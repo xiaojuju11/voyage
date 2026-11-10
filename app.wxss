@@ -1,0 +1,20 @@
+/* 全局公共样式，各页面可覆盖 */
+page {
+  background: #f6f7f9;
+  font-size: 28rpx;
+  color: #333;
+}
+
+.card {
+  margin: 20rpx 24rpx;
+  padding: 24rpx;
+  background: #fff;
+  border-radius: 16rpx;
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.06);
+}
+
+.btn-primary {
+  background: #2f7d5f;
+  color: #fff;
+  font-size: 30rpx;
+}

@@ -1,0 +1,6 @@
+<view class="page">
+  <view class="card">
+    <input class="search" placeholder="搜索目的地 / 景点" value="{{keyword}}" bindinput="onSearchInput" />
+  </view>
+  <view class="card">首页内容区 —— 成员1负责开发</view>
+</view>

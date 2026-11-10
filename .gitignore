@@ -1,0 +1,13 @@
+# 每个人本机的私有配置，不进仓库（导入项目时开发者工具会自动生成）
+project.private.config.json
+
+# npm / 依赖
+node_modules/
+miniprogram_npm/
+
+# 编辑器与系统文件
+.idea/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db

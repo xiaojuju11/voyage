@@ -1,0 +1,4 @@
+.nickname {
+  font-size: 34rpx;
+  font-weight: bold;
+}
