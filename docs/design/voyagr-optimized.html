@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voyagr · 优化版设计稿 — 高山摄影风</title>
+<style>
+:root{
+  --ink:#1B2430; --text:#22303F; --sub:#5E7185; --faint:#8CA0B3;
+  --line:#E3EBF3; --card:#FFFFFF;
+  --blue:#4C7DD3; --blue-deep:#2F5FA8; --blue-soft:#E8F1FB;
+  --sky-1:#CFE4F6; --sky-2:#F3F9FE; --night:#1F2A38;
+  --r-card:24px; --r-pill:999px;
+  --shadow-card:0 10px 30px rgba(31,54,84,.10);
+  --shadow-float:0 6px 18px rgba(31,54,84,.18);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:'PingFang SC','Microsoft YaHei','Helvetica Neue',sans-serif;
+  color:var(--text);
+  background:linear-gradient(160deg,var(--sky-1) 0%,var(--sky-2) 55%,#E4F0FA 100%);
+  padding:48px 32px 72px;
+}
+.board-head{max-width:1240px;margin:0 auto 40px}
+.board-head .kicker{font-size:13px;letter-spacing:.2em;color:var(--blue-deep);font-weight:600;margin-bottom:10px}
+.board-head h1{font-size:34px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
+.board-head h1 em{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:500;color:var(--blue-deep)}
+.board-head p{margin-top:10px;color:var(--sub);font-size:15px;line-height:1.7;max-width:760px}
+.board{display:grid;grid-template-columns:repeat(auto-fit,377px);gap:36px;justify-content:center;max-width:1240px;margin:0 auto}
+.shot{display:flex;flex-direction:column;align-items:center;gap:14px}
+.shot-label{font-size:13px;color:var(--sub);letter-spacing:.08em}
+.shot-label b{color:var(--ink)}
+.phone{
+  width:375px;height:812px;background:#F6FAFD;border-radius:44px;overflow:hidden;
+  box-shadow:0 30px 70px rgba(24,48,80,.22),0 2px 0 rgba(255,255,255,.6) inset;
+  position:relative;display:flex;flex-direction:column;
+}
+.statusbar{display:flex;justify-content:space-between;align-items:center;padding:14px 26px 6px;font-size:14px;font-weight:600;color:var(--ink);position:relative;z-index:5}
+.statusbar .icons{display:flex;gap:5px;align-items:center}
+.sb-dot{width:16px;height:10px;border-radius:3px;background:var(--ink);display:inline-block}
+.screen{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.tabbar{
+  display:flex;justify-content:space-around;align-items:center;background:#fff;
+  border-top:1px solid var(--line);padding:10px 8px 20px;position:relative;z-index:6;
+}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--faint);width:56px}
+.tab svg{width:22px;height:22px;stroke:var(--faint);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab.active{color:var(--ink);font-weight:600}
+.tab.active svg{stroke:var(--ink)}
+.tab .home-orb{width:46px;height:46px;border-radius:50%;background:var(--night);display:flex;align-items:center;justify-content:center;margin-top:-16px;box-shadow:var(--shadow-float)}
+.tab .home-orb svg{stroke:#fff}
+.card{background:var(--card);border-radius:var(--r-card);box-shadow:var(--shadow-card)}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:var(--r-pill);font-size:12px;padding:7px 14px}
+.pill.ghost{background:rgba(255,255,255,.9);color:var(--ink);border:1px solid var(--line);backdrop-filter:blur(6px)}
+.pill.dark{background:var(--night);color:#fff}
+.pill.blue{background:var(--blue-soft);color:var(--blue-deep)}
+.icon-orb{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-float);flex:none}
+.icon-orb svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--sub);background:#F1F6FB;border-radius:8px;padding:4px 8px}
+.chip svg{width:12px;height:12px;stroke:var(--sub);fill:none;stroke-width:1.8;stroke-linecap:round}
+.thumb{background:linear-gradient(155deg,#9FC4E8 0%,#5E8FC6 45%,#33619E 100%);position:relative;overflow:hidden}
+.thumb::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.25),transparent 40%)}
+.thumb .ridge{position:absolute;inset:auto 0 0 0}
+
+/* ---------- S1 首页 ---------- */
+.s1 .logo-row{display:flex;justify-content:space-between;align-items:flex-start;padding:14px 24px 0}
+.logo{font-family:Georgia,serif;font-style:italic;font-size:30px;color:var(--ink);letter-spacing:.01em;line-height:1}
+.logo small{display:block;font-family:inherit;font-style:normal;font-size:10px;letter-spacing:.32em;color:var(--blue-deep);margin-top:6px}
+.avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(140deg,#7FA8D6,#41639B);border:2px solid #fff;box-shadow:var(--shadow-float)}
+.hero{position:relative;margin:16px 16px 0;border-radius:28px;overflow:hidden;height:330px;box-shadow:var(--shadow-card)}
+.hero svg.scene{position:absolute;inset:0;width:100%;height:100%}
+.hero .search-orb{position:absolute;top:16px;right:16px}
+.hero .greet{position:absolute;left:18px;right:18px;bottom:16px;color:#fff}
+.hero .greet h2{font-size:26px;font-weight:700;letter-spacing:.01em;text-shadow:0 2px 12px rgba(10,30,60,.35)}
+.hero .greet .meta{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.hero .greet .pill.ghost{color:#fff;border-color:rgba(255,255,255,.4);background:rgba(20,40,70,.35)}
+.s1 .cta{margin:16px 16px 0;display:flex}
+.btn-primary{
+  flex:1;height:54px;border-radius:var(--r-pill);border:none;cursor:pointer;
+  background:linear-gradient(180deg,#5A88DC,var(--blue));color:#fff;font-size:16px;font-weight:600;
+  display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 24px rgba(47,95,168,.35);
+}
+.s1 .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 16px 0}
+.s1 .quick .card{padding:14px 6px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:11px;color:var(--sub)}
+.qicon{width:34px;height:34px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--blue-soft)}
+.qicon svg{width:17px;height:17px;stroke:var(--blue-deep);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.s1 .next-card{margin:16px 16px 0;padding:14px;display:flex;gap:12px;align-items:center}
+.next-thumb{width:64px;height:64px;border-radius:16px;flex:none}
+.s1 .next-card h4{font-size:15px;color:var(--ink)}
+.s1 .next-card p{font-size:12px;color:var(--sub);margin-top:4px}
+
+/* ---------- S2 我的行程 ---------- */
+.s2 .head{padding:16px 24px 4px;display:flex;justify-content:space-between;align-items:center}
+.s2 .head h2{font-size:24px;color:var(--ink)}
+.s2 .head p{font-size:12px;color:var(--faint);letter-spacing:.14em;margin-top:4px}
+.seg{display:flex;gap:8px;padding:14px 20px}
+.upcoming{display:flex;gap:14px;padding:4px 16px 6px;overflow:hidden}
+.trip-card{width:196px;border-radius:22px;overflow:hidden;flex:none;box-shadow:var(--shadow-card);background:#fff}
+.trip-card .cover{height:118px;position:relative}
+.trip-card .cover .d-badge{position:absolute;top:10px;left:10px;background:rgba(255,255,255,.92);border-radius:10px;padding:4px 9px;font-size:11px;font-weight:700;color:var(--ink)}
+.trip-card .cover .fav{position:absolute;top:10px;right:10px}
+.trip-body{padding:12px 14px 14px}
+.trip-body h3{font-size:16px;color:var(--ink)}
+.trip-body .row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.past{padding:6px 16px}
+.past h3.sec{font-size:15px;color:var(--ink);display:flex;justify-content:space-between;align-items:center;margin:8px 4px 10px}
+.past h3.sec span{font-size:11px;color:var(--faint);font-weight:400}
+.past-row{display:flex;align-items:center;gap:12px;padding:9px 4px}
+.past-row + .past-row{border-top:1px solid var(--line)}
+.past-thumb{width:52px;height:52px;border-radius:14px;flex:none}
+.past-row h4{font-size:14px;color:var(--ink)}
+.past-row p{font-size:11px;color:var(--sub);margin-top:3px}
+.past-row .days{margin-left:auto;font-size:11px;color:var(--blue-deep);background:var(--blue-soft);border-radius:8px;padding:4px 8px}
+.dots{display:flex;gap:5px;justify-content:center;margin:12px 0 4px}
+.dots i{width:6px;height:6px;border-radius:50%;background:#C9D8E8}
+.dots i.on{width:18px;border-radius:4px;background:var(--blue)}
+
+/* ---------- S3 行程详情 ---------- */
+.s3 .detail-hero{position:relative;height:264px;flex:none}
+.s3 .detail-hero svg.scene{position:absolute;inset:0;width:100%;height:100%}
+.s3 .detail-hero .topbar{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between}
+.s3 .detail-hero .titles{position:absolute;left:20px;bottom:44px;color:#fff}
+.s3 .detail-hero .titles h2{font-size:26px;font-weight:700;text-shadow:0 2px 12px rgba(10,30,60,.4)}
+.s3 .detail-hero .titles p{font-size:12px;margin-top:6px;opacity:.95}
+.s3 .weather{position:absolute;left:20px;bottom:14px;display:flex;gap:8px}
+.s3 .weather .pill.ghost{color:#fff;border-color:rgba(255,255,255,.4);background:rgba(20,40,70,.35)}
+.s3 .day-chips{display:flex;gap:8px;padding:14px 20px 4px;align-items:center}
+.dchip{width:44px;height:34px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:#fff;color:var(--sub);border:1px solid var(--line)}
+.dchip.on{background:var(--night);color:#fff;border-color:var(--night)}
+.s3 .route{margin:12px 16px 0;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.s3 .route b{font-size:14px;color:var(--ink)}
+.s3 .route svg.arr{width:26px;height:10px;stroke:var(--blue);stroke-width:2;fill:none;stroke-linecap:round}
+.timeline{padding:10px 20px 4px;flex:1;overflow:hidden}
+.t-row{display:flex;gap:12px;align-items:center;padding:9px 0}
+.t-row + .t-row{border-top:1px solid var(--line)}
+.t-thumb{width:54px;height:54px;border-radius:14px;flex:none}
+.t-row h4{font-size:14px;color:var(--ink)}
+.t-row p{font-size:11px;color:var(--sub);margin-top:3px}
+.t-row .right{margin-left:auto;text-align:right;font-size:11px;color:var(--sub)}
+.t-row .right b{display:block;color:var(--blue-deep);font-size:12px}
+.t-dot{width:9px;height:9px;border-radius:50%;background:var(--blue);flex:none;position:relative}
+.map-card{margin:8px 16px 0;height:110px;border-radius:20px;overflow:hidden;position:relative;flex:none}
+
+/* ---------- S4 日历 ---------- */
+.s4 .head{padding:16px 24px 0;display:flex;justify-content:space-between;align-items:center}
+.s4 .head h2{font-size:24px;color:var(--ink)}
+.month-nav{display:flex;align-items:center;justify-content:space-between;padding:16px 24px 8px;font-size:16px;font-weight:700;color:var(--ink)}
+.month-nav .mv{width:34px;height:34px;border-radius:50%;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--sub)}
+.cal{padding:4px 18px}
+.cal .week{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;color:var(--faint);padding:8px 0}
+.cal .grid{display:grid;grid-template-columns:repeat(7,1fr);row-gap:6px}
+.cal .d{text-align:center;font-size:13px;color:var(--text);position:relative;height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cal .d .num{width:30px;height:30px;line-height:30px;border-radius:50%}
+.cal .d.range .num{background:var(--blue-soft);color:var(--blue-deep);font-weight:600}
+.cal .d.start .num,.cal .d.end .num{background:var(--blue);color:#fff;font-weight:700}
+.cal .d.today .num{border:1.6px solid var(--night);font-weight:700}
+.cal .d .ev{width:4px;height:4px;border-radius:50%;background:var(--blue);margin-top:1px}
+.legend{display:flex;gap:8px;padding:10px 20px 0;flex-wrap:wrap}
+.trip-preview{margin:14px 16px 0;padding:12px 14px;display:flex;gap:12px;align-items:center}
+
+/* ---------- S5 预算 ---------- */
+.s5 .head{padding:16px 24px 0;display:flex;align-items:center;gap:12px}
+.s5 .head h2{font-size:20px;color:var(--ink)}
+.s5 .head p{font-size:11px;color:var(--faint);margin-top:3px}
+.s5 .total{padding:18px 28px 0}
+.s5 .total .amount{font-size:44px;font-weight:700;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.s5 .total .amount small{font-size:20px;color:var(--sub);font-weight:600}
+.s5 .total .pill{margin-top:12px}
+.budget-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:16px 16px 0}
+.b-cat{padding:12px 10px;text-align:center}
+.b-cat .qicon{margin:0 auto}
+.b-cat h5{font-size:12px;color:var(--ink);margin-top:8px}
+.b-cat .amt{font-size:14px;font-weight:700;color:var(--ink);margin-top:3px;font-variant-numeric:tabular-nums}
+.b-cat .bar{height:4px;border-radius:2px;background:#EDF3F9;margin-top:8px;overflow:hidden}
+.b-cat .bar i{display:block;height:100%;border-radius:2px;background:var(--blue)}
+.b-cat .cnt{font-size:10px;color:var(--faint);margin-top:5px}
+.ledger{padding:14px 20px 0;flex:1;overflow:hidden}
+.ledger h3{font-size:15px;color:var(--ink);display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.ledger h3 .add{font-size:11px;color:var(--blue-deep);font-weight:600}
+.l-row{display:flex;align-items:center;gap:10px;padding:9px 0}
+.l-row + .l-row{border-top:1px solid var(--line)}
+.l-ic{width:34px;height:34px;border-radius:12px;background:var(--blue-soft);display:flex;align-items:center;justify-content:center;flex:none}
+.l-ic svg{width:16px;height:16px;stroke:var(--blue-deep);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.l-row h4{font-size:13px;color:var(--ink)}
+.l-row p{font-size:10px;color:var(--faint);margin-top:2px}
+.l-row .amt{margin-left:auto;font-size:14px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* ---------- S6 Ask AI ---------- */
+.s6 .head{padding:16px 24px 0;text-align:left}
+.s6 .head h2{font-size:24px;color:var(--ink)}
+.s6 .head p{font-size:12px;color:var(--sub);margin-top:5px}
+.s6 .ctx{padding:14px 20px 0}
+.ai-list{padding:12px 16px 0;display:flex;flex-direction:column;gap:10px;flex:1;overflow:hidden}
+.ai-card{padding:13px 14px;display:flex;gap:12px;align-items:flex-start}
+.ai-card .qicon{flex:none}
+.ai-card h4{font-size:14px;color:var(--ink);line-height:1.4}
+.ai-card p{font-size:11px;color:var(--sub);margin-top:4px;line-height:1.6}
+.ai-input{
+  margin:12px 16px 14px;background:#fff;border-radius:var(--r-pill);box-shadow:var(--shadow-card);
+  display:flex;align-items:center;padding:8px 8px 8px 18px;gap:10px;flex:none;
+}
+.ai-input span{flex:1;font-size:13px;color:var(--faint)}
+.send{width:40px;height:40px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 6px 16px rgba(47,95,168,.35)}
+.send svg{width:17px;height:17px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- 优化说明 ---------- */
+.notes{max-width:1240px;margin:64px auto 0;background:#fff;border-radius:28px;box-shadow:var(--shadow-card);padding:36px 40px}
+.notes h2{font-size:22px;color:var(--ink);margin-bottom:6px}
+.notes p.lead{color:var(--sub);font-size:14px;margin-bottom:22px;line-height:1.7}
+.notes .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:26px}
+.notes .col h3{font-size:15px;color:var(--blue-deep);margin-bottom:10px}
+.notes .col li{list-style:none;font-size:13.5px;color:var(--text);line-height:1.75;padding-left:20px;position:relative;margin-bottom:9px}
+.notes .col li::before{content:'✓';position:absolute;left:0;color:var(--blue);font-weight:700}
+.tok{display:inline-block;width:14px;height:14px;border-radius:5px;vertical-align:-2px;margin-right:6px;border:1px solid rgba(0,0,0,.08)}
+</style>
+</head>
+<body>
+
+<header class="board-head">
+  <div class="kicker">TRAVEL PLANNER · UI REDESIGN</div>
+  <h1><em>Voyagr</em> 旅游规划小程序 · 优化版设计稿</h1>
+  <p>风格对齐参考稿「阿尔卑斯之旅」：大幅山景摄影 + 白色圆角卡片 + 胶囊控件 + 天蓝渐变底。共 6 屏，内容沿用原稿，视觉与信息层级按 8pt 体系重排。色板对比度满足 WCAG AA。</p>
+</header>
+
+<div class="board">
+
+<!-- ================= S1 首页 ================= -->
+<div class="shot">
+  <div class="phone s1">
+    <div class="statusbar"><span>9:41</span><span class="icons"><i class="sb-dot"></i><i class="sb-dot" style="width:22px"></i><i class="sb-dot" style="width:12px"></i></span></div>
+    <div class="screen">
+      <div class="logo-row">
+        <div class="logo">Voyagr<small>旅图 · 旅行规划</small></div>
+        <div class="avatar"></div>
+      </div>
+      <div class="hero">
+        <svg class="scene" viewBox="0 0 343 330" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#BFDCEF"/><stop offset=".55" stop-color="#DDEBFA"/><stop offset="1" stop-color="#F2F8FD"/>
+            </linearGradient>
+            <linearGradient id="m1a" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#5F86BC"/><stop offset="1" stop-color="#2C4E80"/>
+            </linearGradient>
+            <linearGradient id="m1b" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#89ACD6"/><stop offset="1" stop-color="#4A6FA8"/>
+            </linearGradient>
+            <linearGradient id="fade1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset=".45" stop-color="rgba(20,44,80,0)"/><stop offset="1" stop-color="rgba(16,36,66,.72)"/>
+            </linearGradient>
+          </defs>
+          <rect width="343" height="330" fill="url(#sky1)"/>
+          <circle cx="286" cy="52" r="26" fill="#FFFFFF" opacity=".75"/>
+          <path d="M-10 250 L70 130 L120 200 L175 90 L235 210 L290 150 L360 240 L360 330 L-10 330 Z" fill="url(#m1b)" opacity=".8"/>
+          <path d="M-10 290 L60 190 L130 260 L200 150 L268 250 L330 190 L360 230 L360 330 L-10 330 Z" fill="url(#m1a)"/>
+          <path d="M175 90 L155 125 L168 118 L180 132 L196 118 Z" fill="#F4FAFF"/>
+          <path d="M70 130 L58 152 L70 146 L82 158 L88 150 Z" fill="#F4FAFF" opacity=".9"/>
+          <path d="M-10 292 C 60 276, 140 300, 220 286 C 280 276, 320 288, 360 280 L360 330 L-10 330 Z" fill="#20344F"/>
+          <g stroke="#FFFFFF" stroke-width="1.4" fill="none" opacity=".7">
+            <path d="M60 74 q7 -8 14 0 M74 74 q7 -8 14 0"/>
+            <path d="M250 96 q6 -7 12 0"/>
+          </g>
+          <rect width="343" height="330" fill="url(#fade1)"/>
+        </svg>
+        <div class="search-orb icon-orb"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
+        <div class="greet">
+          <h2>早上好，准备出发吗？</h2>
+          <div class="meta">
+            <span class="pill ghost">7月21日 · 星期二</span>
+            <span class="pill ghost">贵阳 → 成都 · 7天6晚</span>
+          </div>
+        </div>
+      </div>
+      <div class="cta"><button class="btn-primary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>新建行程</button></div>
+      <div class="quick">
+        <div class="card"><span class="qicon"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2"/></svg></span>行程清单</div>
+        <div class="card"><span class="qicon"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M8 15h3"/></svg></span>记账本</div>
+        <div class="card"><span class="qicon"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9c-1.2-3 .8-6 4-6 2 0 3.5 1 5 3 1.5-2 3-3 5-3 3.2 0 5.2 3 4 6-2 4.5-9 9-9 9z"/></svg></span>收藏夹</div>
+        <div class="card"><span class="qicon"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M6 6l1.5 1.5M18 18l-1.5-1.5"/></svg></span>AI 助手</div>
+      </div>
+      <div class="next-card card">
+        <div class="thumb next-thumb"><svg class="ridge" viewBox="0 0 64 64" preserveAspectRatio="none"><path d="M0 64 L14 34 L24 46 L36 26 L48 44 L64 30 L64 64 Z" fill="#274C7E" opacity=".85"/></svg></div>
+        <div><h4>下一程 · 贵阳</h4><p>明天 09:30 出发 · 高铁 G1525 · 距出发 1 天</p></div>
+      </div>
+    </div>
+    <div class="tabbar">
+      <div class="tab active"><span class="home-orb"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/></svg></span>首页</div>
+      <div class="tab"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>行程</div>
+      <div class="tab"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9c-1.2-3 .8-6 4-6 2 0 3.5 1 5 3 1.5-2 3-3 5-3 3.2 0 5.2 3 4 6-2 4.5-9 9-9 9z"/></svg>收藏</div>
+      <div class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>我的</div>
+    </div>
+  </div>
+  <div class="shot-label"><b>01 首页</b> · 大图叙事 + 明确的四个快捷入口</div>
+</div>
+
+<!-- ================= S2 我的行程 ================= -->
+<div class="shot">
+  <div class="phone s2">
+    <div class="statusbar"><span>9:41</span><span class="icons"><i class="sb-dot"></i><i class="sb-dot" style="width:22px"></i><i class="sb-dot" style="width:12px"></i></span></div>
+    <div class="screen">
+      <div class="head">
+        <div><h2>我的行程</h2><p>PLANNED TRIPS</p></div>
+        <div class="avatar" style="width:38px;height:38px"></div>
+      </div>
+      <div class="seg">
+        <span class="pill dark">即将出行 · 2</span>
+        <span class="pill ghost">过往行程 · 4</span>
+        <span class="pill ghost" style="margin-left:auto">查看全部 ›</span>
+      </div>
+      <div class="upcoming">
+        <div class="trip-card">
+          <div class="cover thumb" style="height:118px">
+            <svg viewBox="0 0 196 118" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%">
+              <rect width="196" height="118" fill="#C6DEF2"/>
+              <path d="M-6 118 L40 58 L74 92 L110 48 L150 92 L200 62 L200 118 Z" fill="#4C74AC"/>
+              <path d="M-6 118 L50 84 L110 104 L170 78 L200 96 L200 118 Z" fill="#2A4E7F"/>
+              <path d="M110 48 L98 70 L108 64 L118 74 L124 64 Z" fill="#F4FAFF"/>
+            </svg>
+            <span class="d-badge">D1</span>
+            <span class="fav icon-orb" style="width:30px;height:30px"><svg viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M12 20s-7-4.5-9-9c-1.2-3 .8-6 4-6 2 0 3.5 1 5 3 1.5-2 3-3 5-3 3.2 0 5.2 3 4 6-2 4.5-9 9-9 9z"/></svg></span>
+          </div>
+          <div class="trip-body">
+            <h3>京都 · 红叶季</h3>
+            <div class="row"><span class="chip">7月24日 – 7月27日</span><span class="chip">4 天</span></div>
+            <div class="row"><span class="chip">✈ 已订机票</span><span class="chip">🏨 未订酒店</span></div>
+          </div>
+        </div>
+        <div class="trip-card">
+          <div class="cover thumb" style="height:118px">
+            <svg viewBox="0 0 196 118" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%">
+              <rect width="196" height="118" fill="#BFD9EF"/>
+              <circle cx="150" cy="42" r="22" fill="#fff" opacity=".8"/>
+              <path d="M-6 118 L36 70 L70 96 L104 62 L142 94 L200 70 L200 118 Z" fill="#4C74AC"/>
+              <path d="M-6 118 L60 92 L120 108 L200 88 L200 118 Z" fill="#2A4E7F"/>
+            </svg>
+            <span class="d-badge">D8</span>
+            <span class="fav icon-orb" style="width:30px;height:30px"><svg viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M12 20s-7-4.5-9-9c-1.2-3 .8-6 4-6 2 0 3.5 1 5 3 1.5-2 3-3 5-3 3.2 0 5.2 3 4 6-2 4.5-9 9-9 9z"/></svg></span>
+          </div>
+          <div class="trip-body">
+            <h3>大理 · 环洱海</h3>
+            <div class="row"><span class="chip">8月8日 – 8月15日</span><span class="chip">8 天</span></div>
+            <div class="row"><span class="chip">🚗 自驾中</span><span class="chip">📋 6 个待办</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="dots"><i class="on"></i><i></i></div>
+      <div class="past">
+        <h3 class="sec">过往行程 <span>查看全部 ›</span></h3>
+        <div class="past-row"><div class="thumb past-thumb"></div><div><h4>上海 · 城市漫步</h4><p>5月19日 – 5月23日</p></div><span class="days">5 天</span></div>
+        <div class="past-row"><div class="thumb past-thumb" style="background:linear-gradient(155deg,#A9CBEC,#4F7CB4)"></div><div><h4>成都 · 熊猫与火锅</h4><p>5月8日 – 5月11日</p></div><span class="days">4 天</span></div>
+        <div class="past-row"><div class="thumb past-thumb" style="background:linear-gradient(155deg,#BBD6F0,#39659D)"></div><div><h4>西安 · 长安一周</h4><p>4月30日 – 5月6日</p></div><span class="days">7 天</span></div>
+      </div>
+    </div>
+    <div class="tabbar">
+      <div class="tab"><span class="home-orb" style="opacity:.0;position:absolute;visibility:hidden"></span><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/></svg>首页</div>
+      <div class="tab active"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>行程</div>
+      <div class="tab"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9c-1.2-3 .8-6 4-6 2 0 3.5 1 5 3 1.5-2 3-3 5-3 3.2 0 5.2 3 4 6-2 4.5-9 9-9 9z"/></svg>收藏</div>
+      <div class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>我的</div>
+    </div>
+  </div>
+  <div class="shot-label"><b>02 我的行程</b> · 卡片化 + 状态徽章（已订/待办）</div>
+</div>
+
+<!-- ================= S3 行程详情 ================= -->
+<div class="shot">
+  <div class="phone s3">
+    <div class="detail-hero">
+      <svg class="scene" viewBox="0 0 375 264" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="sky3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9C8E8"/><stop offset="1" stop-color="#E8F2FB"/></linearGradient>
+          <linearGradient id="m3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5279AC"/><stop offset="1" stop-color="#26466F"/></linearGradient>
+          <linearGradient id="fade3" x1="0" y1="0" x2="0" y2="1"><stop offset=".4" stop-color="rgba(20,44,80,0)"/><stop offset="1" stop-color="rgba(16,36,66,.78)"/></linearGradient>
+        </defs>
+        <rect width="375" height="264" fill="url(#sky3)"/>
+        <path d="M-10 200 L80 90 L150 170 L210 70 L280 180 L340 110 L390 190 L390 264 L-10 264 Z" fill="#7799C4" opacity=".85"/>
+        <path d="M-10 240 L90 150 L170 220 L250 130 L330 210 L390 170 L390 264 L-10 264 Z" fill="url(#m3)"/>
+        <path d="M210 70 L192 100 L205 93 L216 106 L224 94 Z" fill="#F4FAFF"/>
+        <path d="M-10 244 C80 230, 180 250, 280 236 C330 230, 360 240, 390 234 L390 264 L-10 264 Z" fill="#1E3350"/>
+        <rect width="375" height="264" fill="url(#fade3)"/>
+      </svg>
+      <div class="topbar">
+        <span class="icon-orb"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span>
+        <span class="icon-orb"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></span>
+      </div>
+      <div class="titles"><h2>Day 3 · 贵阳</h2><p>黔中自驾之旅 · 第 2 天 / 共 7 天</p></div>
+      <div class="weather">
+        <span class="pill ghost">6月30日 · 星期二</span>
+        <span class="pill ghost">☀ 26°C · 适合徒步</span>
+      </div>
+    </div>
+    <div class="screen">
+      <div class="day-chips">
+        <span class="dchip">D1</span><span class="dchip">D2</span><span class="dchip on">D3</span>
+        <span class="chip" style="margin-left:6px">12 个景点 · 已排 6 个</span>
+      </div>
+      <div class="route card">
+        <b>黄果屯</b>
+        <svg class="arr" viewBox="0 0 26 10"><path d="M1 5h20M17 1l4 4-4 4"/></svg>
+        <b>青岩古镇</b>
+        <span class="chip" style="margin-left:auto">预约 09:30</span>
+      </div>
+      <div class="timeline">
+        <div class="t-row"><div class="thumb t-thumb"></div><div><h4>青岩古镇</h4><p>古镇漫步 · 石板街与城墙</p></div><div class="right"><b>3.5 小时</b>21 km</div></div>
+        <div class="t-row"><div class="thumb t-thumb" style="background:linear-gradient(155deg,#A9CBEC,#45719F)"></div><div><h4>甲秀楼</h4><p>地标 · 南明河畔</p></div><div class="right"><b>1 小时</b>33 km</div></div>
+        <div class="t-row"><div class="thumb t-thumb" style="background:linear-gradient(155deg,#BFD9F1,#39659D)"></div><div><h4>黔灵山公园</h4><p>城市山林 · 可以看猴</p></div><div class="right"><b>2.5 小时</b>45 km</div></div>
+        <div class="t-row"><div class="thumb t-thumb" style="background:linear-gradient(155deg,#93BBE6,#2F5580)"></div><div><h4>贵阳北站</h4><p>返程乘车站</p></div><div class="right"><b>17:00 前</b>17 km</div></div>
+      </div>
+      <div class="map-card card">
+        <svg viewBox="0 0 343 110" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%">
+          <rect width="343" height="110" fill="#DCE9F6"/>
+          <path d="M0 30 C60 20, 120 44, 180 34 S 300 26, 343 36 L343 0 L0 0 Z" fill="#CFE2F3"/>
+          <path d="M0 84 C70 74, 150 96, 230 82 S 320 78, 343 84 L343 110 L0 110 Z" fill="#CFE2F3"/>
+          <path d="M30 88 C90 70, 150 60, 210 46 S 300 30, 320 26" stroke="#2F5FA8" stroke-width="3" stroke-dasharray="7 6" fill="none" stroke-linecap="round"/>
+          <circle cx="30" cy="88" r="7" fill="#fff" stroke="#2F5FA8" stroke-width="3"/>
+          <circle cx="320" cy="26" r="7" fill="#4C7DD3" stroke="#fff" stroke-width="3"/>
+          <rect x="252" y="8" width="82" height="24" rx="12" fill="#1B2430"/>
+          <text x="293" y="24" text-anchor="middle" font-size="11" fill="#fff">查看路线</text>
+        </svg>
+      </div>
+      <div class="next-card card" style="margin:12px 16px 0;padding:13px 14px;display:flex;gap:12px;align-items:center">
+        <div style="flex:1"><h4 style="font-size:15px;color:var(--ink)">住宿 · 甲秀楼旁民宿</h4><p style="font-size:12px;color:var(--sub);margin-top:3px">今晚可预订 · 免费取消</p></div>
+        <span class="pill dark">预约</span>
+      </div>
+    </div>
+  </div>
+  <div class="shot-label"><b>03 行程详情</b> · 大图头部 + 时间线 + 地图卡</div>
+</div>
+
+<!-- ================= S4 日历 ================= -->
+<div class="shot">
+  <div class="phone s4">
+    <div class="statusbar"><span>9:41</span><span class="icons"><i class="sb-dot"></i><i class="sb-dot" style="width:22px"></i><i class="sb-dot" style="width:12px"></i></span></div>
+    <div class="screen">
+      <div class="head">
+        <h2>旅行日历</h2>
+        <span class="pill ghost">☰ 筛选</span>
+      </div>
+      <div class="month-nav">
+        <span class="mv">‹</span><span>2026年7月</span><span class="mv">›</span>
+      </div>
+      <div class="cal">
+        <div class="week"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+        <div class="grid">
+          <div class="d" style="color:var(--faint)"><span class="num">28</span></div>
+          <div class="d" style="color:var(--faint)"><span class="num">29</span></div>
+          <div class="d" style="color:var(--faint)"><span class="num">30</span></div>
+          <div class="d"><span class="num">1</span></div>
+          <div class="d"><span class="num">2</span></div>
+          <div class="d"><span class="num">3</span></div>
+          <div class="d"><span class="num">4</span></div>
+          <div class="d"><span class="num">5</span></div>
+          <div class="d"><span class="num">6</span></div>
+          <div class="d"><span class="num">7</span></div>
+          <div class="d"><span class="num">8</span></div>
+          <div class="d"><span class="num">9</span></div>
+          <div class="d"><span class="num">10</span></div>
+          <div class="d"><span class="num">11</span></div>
+          <div class="d"><span class="num">12</span></div>
+          <div class="d"><span class="num">13</span></div>
+          <div class="d"><span class="num">14</span></div>
+          <div class="d"><span class="num">15</span></div>
+          <div class="d"><span class="num">16</span></div>
+          <div class="d"><span class="num">17</span></div>
+          <div class="d"><span class="num">18</span></div>
+          <div class="d"><span class="num">19</span></div>
+          <div class="d"><span class="num">20</span></div>
+          <div class="d start range"><span class="num">21</span><i class="ev"></i></div>
+          <div class="d range"><span class="num">22</span><i class="ev"></i></div>
+          <div class="d range"><span class="num">23</span><i class="ev"></i></div>
+          <div class="d today"><span class="num">24</span><i class="ev"></i></div>
+          <div class="d range"><span class="num">25</span><i class="ev"></i></div>
+          <div class="d range"><span class="num">26</span><i class="ev"></i></div>
+          <div class="d end range"><span class="num">27</span><i class="ev"></i></div>
+          <div class="d"><span class="num">28</span></div>
+          <div class="d"><span class="num">29</span></div>
+          <div class="d"><span class="num">30</span></div>
+          <div class="d"><span class="num">31</span></div>
+          <div class="d" style="color:var(--faint)"><span class="num">1</span></div>
+          <div class="d" style="color:var(--faint)"><span class="num">2</span></div>
+        </div>
+      </div>
+      <div class="legend">
+        <span class="chip"><i style="width:8px;height:8px;border-radius:50%;background:#4C7DD3;display:inline-block"></i>贵阳 · 7.21–7.27</span>
+        <span class="chip"><i style="width:8px;height:8px;border-radius:50%;background:#7FA8D6;display:inline-block"></i>成都 · 8.8–8.15</span>
+      </div>
+      <div class="legend">
+        <span class="chip">✈ 航班</span><span class="chip">🏨 酒店</span><span class="chip">🚄 高铁</span><span class="chip">🚗 自驾</span>
+      </div>
+      <div class="trip-preview card">
+        <div class="thumb next-thumb" style="width:56px;height:56px"></div>
+        <div style="flex:1"><h4 style="font-size:15px;color:var(--ink)">下一程 · 贵阳黔中之旅</h4><p style="font-size:12px;color:var(--sub);margin-top:3px">7月21日 出发 · 7 天 6 晚 · 12 个景点</p></div>
+        <span class="pill blue">查看 ›</span>
+      </div>
+    </div>
+    <div class="tabbar">
+      <div class="tab active"><span class="home-orb"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/></svg></span>首页</div>
+      <div class="tab"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>行程</div>
+      <div class="tab"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9c-1.2-3 .8-6 4-6 2 0 3.5 1 5 3 1.5-2 3-3 5-3 3.2 0 5.2 3 4 6-2 4.5-9 9-9 9z"/></svg>收藏</div>
+      <div class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>我的</div>
+    </div>
+  </div>
+  <div class="shot-label"><b>04 旅行日历</b> · 行程区间染色 + 下一程预告卡</div>
+</div>
+
+<!-- ================= S5 预算 ================= -->
+<div class="shot">
+  <div class="phone s5">
+    <div class="statusbar"><span>9:41</span><span class="icons"><i class="sb-dot"></i><i class="sb-dot" style="width:22px"></i><i class="sb-dot" style="width:12px"></i></span></div>
+    <div class="screen">
+      <div class="head">
+        <span class="icon-orb" style="background:#fff;border:1px solid var(--line);box-shadow:none"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span>
+        <div><h2>预算</h2><p>成都 & 贵阳之旅 · 7天6晚</p></div>
+      </div>
+      <div class="total">
+        <div class="amount"><small>¥</small>3,093<small>.00</small></div>
+        <span class="pill blue">💧 对应花费 ¥1,076.50 · 已用 35%</span>
+      </div>
+      <div class="budget-grid">
+        <div class="card b-cat"><span class="qicon"><svg viewBox="0 0 24 24"><path d="M5 17h14l-2-9H7z"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/></svg></span><h5>交通</h5><div class="amt">¥668</div><div class="bar"><i style="width:22%"></i></div><div class="cnt">2 笔 · 占 22%</div></div>
+        <div class="card b-cat"><span class="qicon"><svg viewBox="0 0 24 24"><path d="M4 20v-9l8-5 8 5v9"/><path d="M10 20v-5h4v5"/></svg></span><h5>住宿</h5><div class="amt">¥1,600</div><div class="bar"><i style="width:52%"></i></div><div class="cnt">1 笔 · 占 52%</div></div>
+        <div class="card b-cat"><span class="qicon"><svg viewBox="0 0 24 24"><path d="M6 3v7a3 3 0 0 0 6 0V3"/><path d="M9 13v8"/><path d="M17 3c-1.5 2-1.5 4 0 6v12"/></svg></span><h5>正餐</h5><div class="amt">¥430</div><div class="bar"><i style="width:14%"></i></div><div class="cnt">6 笔 · 占 14%</div></div>
+        <div class="card b-cat"><span class="qicon"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></span><h5>门票</h5><div class="amt">¥135</div><div class="bar"><i style="width:4%"></i></div><div class="cnt">2 笔 · 占 4%</div></div>
+        <div class="card b-cat"><span class="qicon"><svg viewBox="0 0 24 24"><path d="M6 8h12l-1.5 12h-9z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg></span><h5>购物</h5><div class="amt">¥260</div><div class="bar"><i style="width:8%"></i></div><div class="cnt">1 笔 · 占 8%</div></div>
+        <div class="card b-cat" style="display:flex;align-items:center;justify-content:center;color:var(--blue-deep);font-size:13px;font-weight:600">＋ 新分类</div>
+      </div>
+      <div class="ledger">
+        <h3>记账明细 <span class="add">＋ 添加</span></h3>
+        <div class="l-row"><span class="l-ic"><svg viewBox="0 0 24 24"><path d="M5 17h14l-2-9H7z"/></svg></span><div><h4>打车去机场</h4><p>7月19日 · 18:36</p></div><span class="amt">¥128.00</span></div>
+        <div class="l-row"><span class="l-ic"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/></svg></span><div><h4>成都美居酒店</h4><p>7月19日 · 18:36</p></div><span class="amt">¥1,600.00</span></div>
+        <div class="l-row"><span class="l-ic"><svg viewBox="0 0 24 24"><path d="M6 3v7a3 3 0 0 0 6 0V3"/><path d="M9 13v8"/></svg></span><div><h4>对捞火锅 · 午餐</h4><p>7月20日 · 06:20</p></div><span class="amt">¥248.00</span></div>
+        <div class="l-row"><span class="l-ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/></svg></span><div><h4>熊猫基地门票</h4><p>7月20日 · 06:20</p></div><span class="amt">¥135.00</span></div>
+      </div>
+    </div>
+    <div class="tabbar">
+      <div class="tab"><span class="home-orb" style="position:absolute;visibility:hidden"></span><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/></svg>首页</div>
+      <div class="tab active"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>行程</div>
+      <div class="tab"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9c-1.2-3 .8-6 4-6 2 0 3.5 1 5 3 1.5-2 3-3 5-3 3.2 0 5.2 3 4 6-2 4.5-9 9-9 9z"/></svg>收藏</div>
+      <div class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>我的</div>
+    </div>
+  </div>
+  <div class="shot-label"><b>05 预算</b> · 分类占比条 + 明细流，一眼看清钱花在哪</div>
+</div>
+
+<!-- ================= S6 Ask AI ================= -->
+<div class="shot">
+  <div class="phone s6">
+    <div class="statusbar"><span>9:41</span><span class="icons"><i class="sb-dot"></i><i class="sb-dot" style="width:22px"></i><i class="sb-dot" style="width:12px"></i></span></div>
+    <div class="screen">
+      <div class="head">
+        <h2>旅行助手 <em style="font-family:Georgia,serif;font-style:italic;font-weight:500;color:var(--blue-deep)">Ask AI</em></h2>
+        <p>把想要的旅程说一句话，剩下的交给我</p>
+      </div>
+      <div class="ctx">
+        <span class="pill blue">📍 当前行程：川西自驾之旅 · 第 2 天</span>
+      </div>
+      <div class="ai-list">
+        <div class="card ai-card">
+          <span class="qicon"><svg viewBox="0 0 24 24"><path d="M7 15a4 4 0 0 1 0-8 5 5 0 0 1 9.6 1.3A3.5 3.5 0 0 1 17 15z"/><path d="M9 19h6M10 21h4"/></svg></span>
+          <div><h4>明天店里还会这么挤吗？</h4><p>上午是高峰，建议 8:00 前到，我帮你预留 40 分钟排队缓冲。</p></div>
+        </div>
+        <div class="card ai-card">
+          <span class="qicon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></span>
+          <div><h4>把今天的栈桥压缩到半天</h4><p>已给出新时间线：栈桥 2.5h → 午餐 → 中山街 1.5h，总用时减 2 小时。</p></div>
+        </div>
+        <div class="card ai-card">
+          <span class="qicon"><svg viewBox="0 0 24 24"><path d="M4 19h16M6 19V9l6-4 6 4v10"/><path d="M10 19v-4h4v4"/></svg></span>
+          <div><h4>本地人会去的早餐店</h4><p>按 1.5km 内、评分 ≥4.5、本地评价占比筛选出 3 家，7:00 开门。</p></div>
+        </div>
+        <div class="card ai-card">
+          <span class="qicon"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span>
+          <div><h4>这样安排会不会太赶？</h4><p>节奏评分 7/10：D3 步行 12km 偏多，建议把甲秀楼移到傍晚。</p></div>
+        </div>
+        <div class="card ai-card">
+          <span class="qicon"><svg viewBox="0 0 24 24"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"/></svg></span>
+          <div><h4>第一次来要避开哪些坑？</h4><p>2 条提醒：景区门口的「野生向导」、周末涨价 30% 的网红餐厅。</p></div>
+        </div>
+      </div>
+      <div class="ai-input">
+        <span>问我任何旅行的问题…</span>
+        <span class="icon-orb" style="width:36px;height:36px;box-shadow:none;background:var(--blue-soft)"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg></span>
+        <span class="send"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+      </div>
+    </div>
+    <div class="tabbar">
+      <div class="tab active"><span class="home-orb"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/></svg></span>首页</div>
+      <div class="tab"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>行程</div>
+      <div class="tab"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9c-1.2-3 .8-6 4-6 2 0 3.5 1 5 3 1.5-2 3-3 5-3 3.2 0 5.2 3 4 6-2 4.5-9 9-9 9z"/></svg>收藏</div>
+      <div class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>我的</div>
+    </div>
+  </div>
+  <div class="shot-label"><b>06 Ask AI</b> · 每条建议带答案预览，不只是一句话</div>
+</div>
+
+</div>
+
+<div class="notes">
+  <h2>这版改了什么</h2>
+  <p class="lead">风格从「蓝白手绘插画风」切换到参考稿的「高山实拍摄影风」；同时修掉了原稿的 6 处信息设计问题。以下改动均可直接落到你们的小程序 WXSS 里。</p>
+  <div class="cols">
+    <div class="col">
+      <h3>视觉语言（对齐参考稿）</h3>
+      <ul>
+        <li>主色定为 <span class="tok" style="background:#4C7DD3"></span>#4C7DD3 高山蓝，行动按钮/链接统一用它；<span class="tok" style="background:#1B2430"></span>#1B2430 墨黑只用于活跃态胶囊和首页凸起 Tab，形成参考稿那种「深色点缀」节奏</li>
+        <li>背景从平板灰蓝改为 <span class="tok" style="background:linear-gradient(140deg,#CFE4F6,#F3F9FE)"></span>天蓝→雾白渐变，卡片纯白 24px 圆角 + 大而柔的投影（0 10px 30px / 10%）</li>
+        <li>山景插画改为分层 SVG 实景构图（雪顶、远山、雾谷），真机开发时替换为实拍图或 Unsplash 图源，尺寸规格不变</li>
+        <li>Logo 用衬线斜体 Voyagr + 中文小字「旅图 · 旅行规划」，参考稿的英文大标题气质得以保留</li>
+      </ul>
+    </div>
+    <div class="col">
+      <h3>信息与交互修复</h3>
+      <ul>
+        <li>首页快捷入口从 3 个含义不明（清单/看家米?/收藏夹）改为 4 个带图标的明确入口：行程清单 / 记账本 / 收藏夹 / AI 助手，并新增搜索</li>
+        <li>首页新增「下一程」提醒卡：出发时间、车次、倒计时，原稿缺失的关键信息</li>
+        <li>行程卡增加状态徽章（已订机票 / 未订酒店 / 6 个待办），一眼知道要做什么</li>
+        <li>日历页行程区间用蓝色染色 + 起止日实心圆，今天描边高亮；图例从底部拥挤改为行程色 + 交通方式两组胶囊</li>
+        <li>预算页每个分类加占比进度条，总金额下加「已用 35%」语境；明细统一图标 + 日期时间</li>
+        <li>AI 建议卡每条带答案预览（不再是空洞的问句列表），输入框固定底部，语气文案全部重写</li>
+      </ul>
+    </div>
+    <div class="col">
+      <h3>规范（可直接转 WXSS）</h3>
+      <ul>
+        <li>8pt 间距体系：16 / 24 / 32rpx 对齐，卡片内边距统一 24rpx</li>
+        <li>字号阶梯：44 / 34 / 30 / 28 / 24 / 20rpx，金额用等宽数字（font-variant-numeric: tabular-nums）</li>
+        <li>正文 #22303F（对比 13.2:1），辅助文字 #5E7185（对比 4.6:1），满足 WCAG AA；白字都压在深色渐变上，不放在浅色雪地上</li>
+        <li>触控目标 ≥ 88rpx；Tab 活跃态用凸起圆形（参考稿同款），当前页一目了然</li>
+        <li>对应你们项目：app.json 导航栏色建议改 #1B2430 或 #4C7DD3，替换现在骨架里的绿色</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
