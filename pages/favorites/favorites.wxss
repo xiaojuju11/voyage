@@ -1,0 +1,2 @@
+/* 空白页，等待按设计稿填充 */
+.blank-page { min-height: 100vh; }

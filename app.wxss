@@ -1,20 +1,32 @@
-/* 全局公共样式，各页面可覆盖 */
+/* ============================================================
+   Voyagr 全局样式 —— 品牌蓝方案（优化原型 v2）
+   背景浅蓝 #EAF3FB · 主色 #2E5FA3
+   页面内容由各页面负责人填充，这里只放全局基础与导航栏预留。
+   ============================================================ */
 page {
-  background: #f6f7f9;
+  --bg: #EAF3FB;
+  --card: #FFFFFF;
+  --primary: #2E5FA3;
+  --primary-dark: #254D86;
+  --primary-soft: #D9E8F8;
+  --primary-tint: #F0F6FD;
+  --text: #1B2735;
+  --sub: #5C6B7A;
+  --line: #E4ECF4;
+  --muted: #8A9AAA;
+  --shadow: 0 8rpx 24rpx rgba(46, 95, 163, 0.07);
+
+  background: var(--bg);
+  color: var(--text);
   font-size: 28rpx;
-  color: #333;
+  line-height: 1.55;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-.card {
-  margin: 20rpx 24rpx;
-  padding: 24rpx;
-  background: #fff;
-  border-radius: 16rpx;
-  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.06);
-}
-
-.btn-primary {
-  background: #2f7d5f;
-  color: #fff;
-  font-size: 30rpx;
+/* 给自定义 TabBar 留出的底部安全间距（页面内容需要时可用） */
+.page {
+  min-height: 100vh;
+  padding-bottom: 180rpx;
+  box-sizing: border-box;
 }

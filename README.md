@@ -2,17 +2,29 @@
 
 5 人团队项目。AppID 由管理员（郑小君）注册并维护，代码通过本 Git 仓库协作。
 
+## 当前状态（骨架）
+
+项目目前只有**底部导航栏基建**，四个 Tab 页均为空白，等待各成员按设计稿填充。
+
+- 设计基准：Voyagr 优化原型 v2（品牌蓝 `#2E5FA3`、浅蓝底 `#EAF3FB`），见 `D:/xwechat_files/.../Voyagr二级页面与弹层17张高清UI图/Voyagr优化原型/index.html` 及 17 张高清 UI 图
+- 底部导航：自定义组件 `custom-tab-bar/`，四个入口 **首页 / 行程 / 收藏 / 我的**，选中态为蓝底白图标 + 蓝字
+- 全局配色 token 在 `app.wxss`；路由与 Tab 声明在 `app.json`
+
+> 早期手账风说明书、`docs/design/voyagr-optimized.html` 均已废弃，不作实现依据。
+
 ## 分工表
 
 | 成员 | 负责范围 | 页面目录 |
 |---|---|---|
-| 成员1 | 首页：推荐目的地、搜索 | `pages/index/` |
-| 成员2 | 攻略：列表 + 详情 | `pages/guide/`（详情放 `pages/guide/detail.*`） |
-| 成员3 | 行程：创建行程、按天安排 | `pages/plan/` |
-| 成员4 | 我的：微信登录、收藏、我的行程 | `pages/profile/` |
-| 成员5（技术负责人） | 自建后端 API、数据库、`utils/api.js` 维护、合并代码 | 仓库外另建 `travel-server/` |
+| 成员1 | 首页 | `pages/index/` |
+| 成员2 | 行程 | `pages/trips/` |
+| 成员3 | 收藏 | `pages/favorites/` |
+| 成员4 | 我的 | `pages/profile/` |
+| 成员5（技术负责人） | 后端 API、数据库、全局基建 | `utils/api.js`、仓库外 `travel-server/` |
 
-约定：**只改自己名下的目录**。全局文件 `app.json`、`app.js`、`utils/`、`project.config.json` 由技术负责人统一维护，别人要改先在群里说。
+各成员只在自己名下的页面目录开发。全局文件 `app.json`、`app.js`、`app.wxss`、`custom-tab-bar/`、`utils/` 由技术负责人统一维护；改前先在群里说。
+
+> 二级页面（新建行程、日历、清单、预算、助手、地点详情等）按 17 屏设计稿新开目录，先在 `app.json` 注册路由再开发。
 
 ## 新成员上手（5 分钟）
 
@@ -20,7 +32,7 @@
 2. 克隆仓库：`git clone <仓库地址>`
 3. 打开微信开发者工具 → 导入项目 → 选择本文件夹（就是 `app.json` 所在目录）
 4. AppID：管理员已写进 `project.config.json` 的 `appid` 字段，会随仓库同步，不用自己填；没有权限时先用「测试号」打开
-5. 编译能看到 4 个空白 Tab 页（首页/攻略/行程/我的）即环境正常
+5. 编译能看到底部 4 个 Tab（首页/行程/收藏/我的）且点击能切换高亮即环境正常
 
 ## 后端约定（成员5）
 
@@ -40,10 +52,10 @@
 
 ```
 travel-planner/
-├── app.js / app.json / app.wxss   全局入口、页面注册、全局样式
+├── app.js / app.json / app.wxss   全局入口、页面注册、全局配色 token
+├── custom-tab-bar/                自定义底部导航（图标为 PNG，选中态蓝底白图标）
 ├── project.config.json            项目配置（appid 在这里）
 ├── utils/api.js                   全组共用的后端请求封装
-├── components/                    公共组件（需要时再建）
-├── images/tabbar/                 底部导航图标（81px png，要加图标时放这里）
-└── pages/                         4 个 Tab 页，各成员各管一个目录
+├── images/tabbar/                 导航栏图标（选中/未选中各一色，共 8 张）
+└── pages/                         4 个空白 Tab 页（index / trips / favorites / profile）
 ```

@@ -1,9 +1,2 @@
-.search {
-  width: 100%;
-  height: 72rpx;
-  padding: 0 24rpx;
-  box-sizing: border-box;
-  background: #f0f2f1;
-  border-radius: 36rpx;
-  font-size: 28rpx;
-}
+/* 空白页，等待按设计稿填充 */
+.blank-page { min-height: 100vh; }

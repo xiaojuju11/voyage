@@ -1,23 +1,28 @@
 {
   "pages": [
     "pages/index/index",
-    "pages/guide/guide",
-    "pages/plan/plan",
+    "pages/trips/trips",
+    "pages/favorites/favorites",
     "pages/profile/profile"
   ],
   "window": {
-    "navigationBarTitleText": "旅游规划",
-    "navigationBarBackgroundColor": "#2f7d5f",
-    "navigationBarTextStyle": "white"
+    "navigationBarTitleText": "Voyagr",
+    "navigationBarBackgroundColor": "#EAF3FB",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#EAF3FB",
+    "backgroundTextStyle": "dark",
+    "enablePullDownRefresh": false
   },
   "tabBar": {
-    "color": "#888888",
-    "selectedColor": "#2f7d5f",
-    "backgroundColor": "#ffffff",
+    "custom": true,
+    "color": "#8A9AAA",
+    "selectedColor": "#2E5FA3",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
     "list": [
       { "pagePath": "pages/index/index", "text": "首页" },
-      { "pagePath": "pages/guide/guide", "text": "攻略" },
-      { "pagePath": "pages/plan/plan", "text": "行程" },
+      { "pagePath": "pages/trips/trips", "text": "行程" },
+      { "pagePath": "pages/favorites/favorites", "text": "收藏" },
       { "pagePath": "pages/profile/profile", "text": "我的" }
     ]
   },

@@ -1,1 +1,4 @@
-{ "navigationBarTitleText": "旅游规划", "usingComponents": {} }
+{
+  "navigationBarTitleText": "首页",
+  "usingComponents": {}
+}

@@ -1,11 +1,1 @@
-<view class="page">
-  <view class="card">
-    <block wx:if="{{isLogin}}">
-      <view class="nickname">{{userInfo.nickname}}</view>
-    </block>
-    <block wx:else>
-      <button class="btn-primary" bindtap="login">微信登录</button>
-    </block>
-  </view>
-  <view class="card">个人中心区 —— 成员4负责开发</view>
-</view>
+<view class="blank-page"></view>
