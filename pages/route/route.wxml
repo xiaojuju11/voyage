@@ -1,6 +1,48 @@
-<!-- 路线与地图（s07）Owner: ljy —— 按设计稿填充 -->
-<view class="page stub">
-  <view class="stub__badge">s07 · ljy</view>
-  <view class="stub__title">路线与地图</view>
-  <view class="stub__hint">页面骨架已就绪，ljy 请在此填充内容</view>
+<!-- 路线与地图 s07（Owner: ljy）—— 驾车/步行与 D1/D2 共用同一套分段控件规范 -->
+<view class="page route-page">
+  <view class="seg">
+    <view
+      wx:for="{{segs}}"
+      wx:key="key"
+      class="seg__btn {{mode === item.key ? 'on' : ''}}"
+      data-key="{{item.key}}"
+      bindtap="onMode"
+    >
+      <image class="seg__ic" src="{{mode === item.key ? item.iconOn : item.iconOff}}" />
+      <text>{{item.label}}</text>
+    </view>
+  </view>
+
+  <view class="map">
+    <image class="map__img" src="/pages/trips/assets/img/map_route.jpg" mode="aspectFill" />
+    <view class="map__pin map__pin--from">
+      <view class="map__dot map__dot--from"></view>
+      <view class="map__label">{{from}}</view>
+    </view>
+    <view class="map__pin map__pin--to">
+      <view class="map__dot map__dot--to"></view>
+      <view class="map__label">{{to}}</view>
+    </view>
+    <view class="map__chip">{{active.duration}} · {{active.distance}}</view>
+  </view>
+
+  <view class="info">
+    <view class="info__title">{{from}} → {{to}}</view>
+    <view class="info__chips">
+      <view class="pill">
+        <image class="pill__ic" src="/pages/trips/assets/icons/clock.png" />
+        <text>预计 {{active.duration}}</text>
+      </view>
+      <view class="pill">
+        <image class="pill__ic" src="/pages/trips/assets/icons/pin.png" />
+        <text>约 {{active.distance}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="btn" bindtap="openNavigation" hover-class="btn-hover">
+    <image class="btn__ic" src="/pages/trips/assets/icons/route_w.png" />
+    <text>打开地图导航</text>
+  </view>
+  <view class="note">示意地图 · 点「打开地图导航」可唤起微信内置地图</view>
 </view>
