@@ -10,6 +10,12 @@
     <view class="chev"></view>
   </view>
 
+  <!-- 接口没连上时的轻提示，点一下重试 -->
+  <view class="offtip" wx:if="{{offline}}" hover-class="press" bindtap="retry">
+    <view class="offtip__dot"></view>
+    <text class="offtip__text">接口未连接 · 点击重试（当前为本地示例）</text>
+  </view>
+
   <view class="progress-card">
     <view class="progress__head">
       <view class="progress__title">准备进度</view>
@@ -23,6 +29,10 @@
   <view class="tagbar">
     <view class="chip {{filter === 'all' ? 'on' : ''}}" data-f="all" bindtap="onFilter">全部</view>
     <view class="chip {{filter === 'todo' ? 'on' : ''}}" data-f="todo" bindtap="onFilter">待完成</view>
+  </view>
+
+  <view class="hintlink" wx:if="{{!hasTrip && !loading}}" hover-class="press" bindtap="goCreate">
+    还没有行程，先新建一个 ›
   </view>
 
   <view class="list">

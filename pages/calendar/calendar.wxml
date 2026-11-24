@@ -44,24 +44,36 @@
     <view class="dayinfo__detail">{{selectedDetail}}</view>
   </view>
 
-  <view class="tagbar">
-    <view class="pill">
-      <view class="ic ic--pin"></view>
-      <text>{{trip.dest}}</text>
-    </view>
-    <view class="pill">
-      <view class="ic ic--train"></view>
-      <text>{{trip.transport}}</text>
-    </view>
+  <!-- 接口没连上时的轻提示，点一下重试 -->
+  <view class="offtip" wx:if="{{offline}}" hover-class="press" bindtap="retry">
+    <view class="offtip__dot"></view>
+    <text class="offtip__text">接口未连接 · 点击重试</text>
   </view>
 
-  <view class="tripcard" hover-class="press" bindtap="goTrip">
-    <view class="thumb"></view>
-    <view class="tripcard__main">
-      <view class="tripcard__name">{{trip.name}}</view>
-      <view class="tripcard__meta">{{trip.range}} · {{trip.days}}天</view>
+  <block wx:if="{{hasTrip}}">
+    <view class="tagbar">
+      <view class="pill">
+        <view class="ic ic--pin"></view>
+        <text>{{trip.city}}</text>
+      </view>
+      <view class="pill">
+        <view class="ic ic--train"></view>
+        <text>{{trip.transport}}</text>
+      </view>
     </view>
-    <view class="chev"></view>
+
+    <view class="tripcard" hover-class="press" bindtap="goTrip">
+      <view class="thumb"></view>
+      <view class="tripcard__main">
+        <view class="tripcard__name">{{trip.name}}</view>
+        <view class="tripcard__meta">{{trip.range}} · {{trip.days}}天</view>
+      </view>
+      <view class="chev"></view>
+    </view>
+  </block>
+
+  <view class="hintlink" wx:else hover-class="press" bindtap="goCreate">
+    还没有行程，先去新建一个 ›
   </view>
 
 </view>

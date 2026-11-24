@@ -1,5 +1,8 @@
 // 新建行程 —— s01（Owner: yzh）
-// 只改 pages/trip-edit/**；创建结果写入本地缓存 yzh.trips，首页/日历/清单/备忘统一读取
+// 只改 pages/trip-edit/**。
+// 创建走 POST /api/trips，成功后清掉本地兜底缓存 yzh.trips；
+// 目的地支持高德地理编码（api.amap.geocode），key 未配置时自动跳过，不影响保存。
+const api = require('../../utils/api.js');
 const TRIPS_KEY = 'yzh.trips';
 const TRANSPORTS = ['高铁', '飞机', '自驾', '大巴', '火车', '待定'];
 
@@ -48,12 +51,17 @@ Page({
     transportIndex: 0,
     startText: '',
     endText: '',
-    minDate: ''
+    minDate: '',
+    coordText: '',
+    geocoding: false,
+    submitting: false
   },
 
   onLoad() {
     const start = isoOf(offsetDay(1));
     const end = isoOf(offsetDay(2));
+    this.coord = null;
+    this.amapOn = false;
     this.setData({
       form: {
         name: '',
@@ -67,6 +75,18 @@ Page({
       startText: dateText(start),
       endText: dateText(end)
     });
+    this.checkAmap();
+  },
+
+  // 先问后端 key 是否配好；没配就直接跳过地理编码（不弹错误框）
+  checkAmap() {
+    api.amap.config()
+      .then((res) => {
+        this.amapOn = !!(res && res.configured);
+      })
+      .catch(() => {
+        this.amapOn = false;
+      });
   },
 
   onName(e) {
@@ -75,6 +95,36 @@ Page({
 
   onDest(e) {
     this.setData({ 'form.dest': e.detail.value });
+  },
+
+  // 目的地填完再转坐标，避免每敲一个字就请求一次高德
+  onDestBlur() {
+    const dest = (this.data.form.dest || '').trim();
+    this.coord = null;
+    this.setData({ coordText: '' });
+    if (!dest || !this.amapOn) return;
+
+    this.setData({ geocoding: true });
+    api.amap.geocode(dest, dest)
+      .then((res) => {
+        const loc = res && res.location;
+        if (!loc || loc.lng === undefined || loc.lat === undefined) {
+          this.setData({ geocoding: false });
+          return;
+        }
+        const lng = Number(loc.lng);
+        const lat = Number(loc.lat);
+        this.coord = { lng: lng, lat: lat };
+        this.setData({
+          geocoding: false,
+          coordText: (res.formatted_address || dest) + ' · ' + lng.toFixed(4) + ',' + lat.toFixed(4)
+        });
+      })
+      .catch(() => {
+        // 地址查不到 / 网络慢：保持原输入，允许继续保存
+        this.coord = null;
+        this.setData({ geocoding: false, coordText: '' });
+      });
   },
 
   onStart(e) {
@@ -108,34 +158,53 @@ Page({
   },
 
   submit() {
-    if (this.submitting) return;
+    if (this.data.submitting) return;
+
     const form = this.data.form;
-    const dest = form.dest.trim();
+    const dest = (form.dest || '').trim();
     if (!dest) {
       wx.showToast({ title: '先填一下目的地', icon: 'none' });
       return;
     }
+    if (form.endDate < form.startDate) {
+      wx.showToast({ title: '结束日期不能早于开始日期', icon: 'none' });
+      return;
+    }
 
-    this.submitting = true;
-    const name = form.name.trim() || dest + '之旅';
-    const trip = {
-      id: 't' + Date.now(),
-      name: name,
-      dest: dest,
-      startDate: form.startDate,
-      endDate: form.endDate,
+    const payload = {
+      title: (form.name || '').trim() || dest + '之旅',
+      city: dest,
+      start_date: form.startDate,
+      end_date: form.endDate,
       transport: form.transport,
-      days: form.days
+      budget: 0
     };
+    // 后端 trips 表暂时没有经纬度字段，按高德 TRD 阶段 3 约定先随 note 带上，等 zxj 加字段再改
+    if (this.coord) payload.note = '坐标 ' + this.coord.lng + ',' + this.coord.lat;
 
-    const list = wx.getStorageSync(TRIPS_KEY) || [];
-    list.unshift(trip);
-    wx.setStorageSync(TRIPS_KEY, list);
+    this.setData({ submitting: true });
+    wx.showLoading({ title: '创建中…', mask: true });
 
-    wx.showToast({ title: '行程已创建', icon: 'success' });
-    setTimeout(() => {
-      this.submitting = false;
-      wx.navigateTo({ url: '/pages/trip-detail/trip-detail?tripId=' + trip.id });
-    }, 700);
+    api.trips.create(payload)
+      .then(() => {
+        wx.hideLoading();
+        // 写成功，清掉本地兜底数据，首页/日历下次直接以接口为准
+        wx.removeStorageSync(TRIPS_KEY);
+        this.setData({ submitting: false });
+        wx.showToast({ title: '行程已创建', icon: 'success' });
+        setTimeout(() => {
+          wx.navigateBack({
+            delta: 1,
+            fail() {
+              wx.switchTab({ url: '/pages/index/index' });
+            }
+          });
+        }, 700);
+      })
+      .catch((err) => {
+        wx.hideLoading();
+        this.setData({ submitting: false });
+        wx.showToast({ title: (err && err.message) || '创建失败，请重试', icon: 'none' });
+      });
   }
 });
