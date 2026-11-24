@@ -1,2 +1,125 @@
-/* 空白页，等待按设计稿填充 */
-.blank-page { min-height: 100vh; }
+@import "../favorites/shared.wxss";
+@import "../favorites/icons.wxss";
+.brand-head {
+  padding: 8rpx 0 32rpx;
+}
+.brand-word {
+  color: var(--primary);
+  font-size: 54rpx;
+  font-weight: 800;
+  letter-spacing: -1rpx;
+}
+.brand-head .title {
+  margin-top: 16rpx;
+  font-size: 50rpx;
+}
+.profile-card {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+}
+.avatar {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 40rpx;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.user-details {
+  flex: 1;
+  min-width: 0;
+}
+.nickname {
+  font-size: 32rpx;
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+.user-details .small {
+  margin-top: 6rpx;
+}
+.list-card {
+  margin-top: 28rpx;
+  background: #fff;
+  border-radius: 36rpx;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.settings-card {
+  margin-top: 24rpx;
+}
+button.menu-row {
+  width: calc(100% - 64rpx);
+  min-height: 108rpx;
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  margin: 0 32rpx;
+  border-bottom: 1rpx solid var(--line);
+  font-size: 30rpx;
+  font-weight: 600;
+  text-align: left;
+}
+button.menu-row:last-child {
+  border-bottom: 0;
+}
+button.menu-row .icon {
+  width: 38rpx;
+  height: 38rpx;
+}
+button.menu-row .arrow {
+  margin-left: auto;
+}
+.dialog-overlay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48rpx;
+  box-sizing: border-box;
+}
+.dialog {
+  width: 100%;
+  max-width: 650rpx;
+  background: #fff;
+  border-radius: 40rpx;
+  padding: 44rpx;
+  box-sizing: border-box;
+}
+.dialog-title {
+  font-size: 38rpx;
+  font-weight: 800;
+  margin-bottom: 20rpx;
+}
+.dialog-description {
+  font-size: 28rpx;
+  line-height: 1.65;
+  color: #5C6B7A;
+  margin-bottom: 40rpx;
+}
+.dialog-actions {
+  display: flex;
+  gap: 20rpx;
+}
+.dialog-actions button {
+  flex: 1;
+  height: 92rpx;
+  border-radius: 999rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+button.cancel-button {
+  background: #D9E8F8;
+  color: #2E5FA3;
+}
+button.confirm-button {
+  background: #2E5FA3;
+  color: #fff;
+}

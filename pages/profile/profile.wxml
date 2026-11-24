@@ -1,1 +1,27 @@
-<view class="blank-page"></view>
+<view class="csh-page csh-tab-page profile-page" style="padding-top: {{topInset}}px;">
+  <view class="brand-head"><view class="brand-word">Voyagr</view><view class="title">我的</view></view>
+  <view class="card profile-card">
+    <image wx:if="{{avatarUrl}}" class="avatar" src="{{avatarUrl}}" mode="aspectFill" binderror="avatarFailed" />
+    <view wx:else class="avatar">{{avatarText}}</view>
+    <view class="user-details"><view class="nickname">{{nickname}}</view><view class="small muted">{{userStatus}}</view></view>
+  </view>
+  <view class="list-card">
+    <button class="menu-row" bindtap="goTrips"><view class="icon icon-bag"></view><text>我的行程</text><view class="arrow"></view></button>
+    <button class="menu-row" bindtap="goFavorites"><view class="icon icon-star"></view><text>我的收藏</text><view class="arrow"></view></button>
+  </view>
+  <view class="list-card settings-card">
+    <button class="menu-row" bindtap="openClear"><view class="icon icon-trash"></view><text>清除缓存</text><view class="arrow"></view></button>
+    <button class="menu-row" bindtap="goAbout"><view class="icon icon-info"></view><text>关于 Voyagr</text><view class="arrow"></view></button>
+  </view>
+</view>
+
+<view wx:if="{{clearVisible}}" class="overlay dialog-overlay" bindtap="closeClear" catchtouchmove="noop">
+  <view class="dialog" catchtap="noop" aria-role="dialog" aria-label="清除缓存确认">
+    <view class="dialog-title">清除缓存？</view>
+    <view class="dialog-description">将清除本机的图片和临时数据。已保存的行程和收藏会保留。</view>
+    <view class="dialog-actions">
+      <button class="cancel-button" bindtap="closeClear" disabled="{{clearing}}">取消</button>
+      <button class="confirm-button" bindtap="confirmClear" disabled="{{clearing}}" loading="{{clearing}}">确认清除</button>
+    </view>
+  </view>
+</view>

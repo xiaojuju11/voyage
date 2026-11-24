@@ -1,0 +1,199 @@
+/* csh 页面共享样式，仅供本模块四个页面引用。 */
+.csh-page {
+  min-height: 100vh;
+  padding: 16rpx 40rpx 48rpx;
+  box-sizing: border-box;
+}
+.csh-tab-page {
+  padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
+}
+.card {
+  background: var(--card);
+  border-radius: 36rpx;
+  padding: 32rpx;
+  box-shadow: var(--shadow);
+}
+.card + .card {
+  margin-top: 24rpx;
+}
+.title {
+  font-size: 48rpx;
+  font-weight: 800;
+  line-height: 1.4;
+}
+.muted {
+  color: var(--sub);
+}
+.small {
+  font-size: 24rpx;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 10rpx 22rpx;
+  border-radius: 999rpx;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 24rpx;
+  font-weight: 600;
+}
+button {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+  border-radius: 0;
+  font-size: inherit;
+  line-height: inherit;
+  background: transparent;
+  color: inherit;
+}
+button::after {
+  border: 0;
+}
+button.primary-button {
+  width: 100%;
+  min-height: 108rpx;
+  padding: 24rpx;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  background: var(--primary);
+  color: #fff;
+  border-radius: 999rpx;
+  font-size: 32rpx;
+  font-weight: 700;
+  box-shadow: 0 16rpx 36rpx rgba(46,95,163,.2);
+}
+button.primary-button[disabled] {
+  background: var(--primary-soft);
+  color: var(--sub);
+  box-shadow: none;
+}
+button.primary-button:active {
+  opacity: .85;
+}
+.arrow {
+  width: 14rpx;
+  height: 14rpx;
+  border-top: 3rpx solid #9AAABA;
+  border-right: 3rpx solid #9AAABA;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+  margin-left: 12rpx;
+}
+.icon {
+  display: inline-block;
+  width: 40rpx;
+  height: 40rpx;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  flex-shrink: 0;
+}
+.info-row {
+  min-height: 100rpx;
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  border-bottom: 1rpx solid var(--line);
+  font-size: 28rpx;
+}
+.info-row:last-child {
+  border-bottom: 0;
+}
+.info-label {
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.info-value {
+  margin-left: auto;
+  text-align: right;
+  color: #34455A;
+  overflow-wrap: break-word;
+}
+.empty {
+  text-align: center;
+  padding: 72rpx 32rpx;
+}
+.empty-icon {
+  width: 104rpx;
+  height: 104rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-soft);
+  border-radius: 32rpx;
+  margin: 0 auto 28rpx;
+}
+.empty-icon .icon {
+  width: 52rpx;
+  height: 52rpx;
+}
+.empty-title {
+  font-size: 34rpx;
+  font-weight: 700;
+}
+.empty-description {
+  color: var(--sub);
+  font-size: 26rpx;
+  margin-top: 12rpx;
+}
+.empty .primary-button {
+  margin-top: 36rpx;
+}
+.overlay {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 2000;
+  background: rgba(24,36,52,.42);
+}
+.sheet {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-height: 85vh;
+  background: #fff;
+  border-radius: 52rpx 52rpx 0 0;
+  padding: 20rpx 40rpx calc(40rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+.grabber {
+  width: 76rpx;
+  height: 8rpx;
+  border-radius: 99rpx;
+  background: #D7E2ED;
+  margin: 0 auto 28rpx;
+}
+.sheet-title {
+  font-size: 40rpx;
+  font-weight: 800;
+  padding-right: 72rpx;
+}
+.sheet-subtitle {
+  font-size: 26rpx;
+  color: var(--sub);
+  margin: 10rpx 0 32rpx;
+}
+button.close-button {
+  position: absolute;
+  right: 20rpx;
+  top: 28rpx;
+  width: 88rpx;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.data-note {
+  font-size: 22rpx;
+  color: var(--sub);
+  text-align: center;
+  margin-top: 24rpx;
+}

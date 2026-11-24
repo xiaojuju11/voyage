@@ -1,6 +1,48 @@
-<!-- 地点详情（s13）Owner: csh —— 按设计稿填充 -->
-<view class="page stub">
-  <view class="stub__badge">s13 · csh</view>
-  <view class="stub__title">地点详情</view>
-  <view class="stub__hint">页面骨架已就绪，csh 请在此填充内容</view>
+<view class="csh-page">
+  <view wx:if="{{loadError}}" class="card empty">
+    <view class="empty-title">{{loadError}}</view>
+    <button class="primary-button" bindtap="loadSpot">重试</button>
+    <button class="text-button" bindtap="goFavorites">返回收藏</button>
+  </view>
+  <block wx:elif="{{spot}}">
+    <image class="hero" src="{{spot.image}}" mode="aspectFill" />
+    <view class="card spot-summary">
+      <view class="spot-heading">
+        <view class="spot-name">{{spot.name}}</view>
+        <text class="pill">{{spot.category}}</text>
+      </view>
+      <button class="star-button" bindtap="toggleFavorite" aria-label="{{favorite ? '取消收藏' : '收藏地点'}}">
+        <view class="icon {{favorite ? 'icon-star-filled' : 'icon-star'}}"></view>
+      </button>
+    </view>
+    <view class="card information">
+      <view class="info-row"><view class="icon icon-pin"></view><text class="info-label">地址</text><text class="info-value">{{spot.address}}</text></view>
+      <view class="info-row"><view class="icon icon-clock"></view><text class="info-label">开放时间</text><text class="info-value">{{spot.openingHours}}</text></view>
+      <view class="info-row"><view class="icon icon-ticket"></view><text class="info-label">参考票价</text><text class="info-value">{{spot.ticketPrice}}</text></view>
+    </view>
+    <button class="primary-button join-button" bindtap="openJoin"><text class="plus">＋</text>加入行程</button>
+    <button class="text-button" bindtap="viewMap">查看地图<view class="arrow"></view></button>
+  </block>
+</view>
+
+<view wx:if="{{joinVisible}}" class="overlay" bindtap="closeJoin" catchtouchmove="noop">
+  <view class="sheet" catchtap="noop" aria-role="dialog" aria-label="加入行程">
+    <view class="grabber"></view>
+    <button class="close-button" bindtap="closeJoin" aria-label="关闭加入行程"><view class="icon icon-close"></view></button>
+    <view class="sheet-title">加入行程</view>
+    <view class="sheet-subtitle">将「{{spot.name}}」加入指定日期</view>
+    <block wx:if="{{trips.length}}">
+      <picker mode="selector" range="{{tripNames}}" value="{{tripIndex}}" bindchange="changeTrip" disabled="{{submitting}}">
+        <view class="trip-option"><view class="icon icon-bag"></view><text>{{tripNames[tripIndex]}}</text><view class="arrow"></view></view>
+      </picker>
+      <scroll-view class="day-list" scroll-y>
+        <button wx:for="{{days}}" wx:key="id" class="day-option {{selectedDayId === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="selectDay" disabled="{{item.joined || submitting}}" aria-label="{{item.label}}{{item.joined ? '，已加入' : ''}}">
+          <text>{{item.label}}</text><text wx:if="{{item.joined}}" class="joined-tag">已加入</text><view wx:elif="{{selectedDayId === item.id}}" class="icon icon-check"></view>
+        </button>
+      </scroll-view>
+      <button class="primary-button" bindtap="confirmJoin" disabled="{{!selectedDayId || submitting}}" loading="{{submitting}}">{{selectedDayId ? '确认加入' : '当前行程已全部加入'}}</button>
+    </block>
+    <view wx:else class="empty-description">暂无可加入的行程，请先创建行程。</view>
+    <view class="data-note">本地示例行程，加入记录保存在本机</view>
+  </view>
 </view>

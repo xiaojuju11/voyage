@@ -1,9 +1,39 @@
-/* 关于 Voyagr —— Owner: 成员4 */
-.stub { padding: 48rpx 32rpx 180rpx; box-sizing: border-box; }
-.stub__badge {
-  display: inline-block; padding: 8rpx 20rpx;
-  background: var(--primary-soft); color: var(--primary);
-  border-radius: 999rpx; font-size: 24rpx; font-weight: 700;
+@import "../favorites/shared.wxss";
+@import "../favorites/icons.wxss";
+.about-top {
+  text-align: center;
+  padding: 56rpx 0 44rpx;
 }
-.stub__title { font-size: 48rpx; font-weight: 800; margin-top: 28rpx; color: var(--text); }
-.stub__hint { font-size: 26rpx; color: var(--sub); margin-top: 16rpx; }
+.brand-badge {
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: 32rpx;
+  background: var(--primary-soft);
+  margin: 0 auto 28rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.brand-badge .icon {
+  width: 60rpx;
+  height: 60rpx;
+}
+.brand-name {
+  font-size: 56rpx;
+  font-weight: 800;
+  color: var(--primary);
+}
+.brand-description {
+  font-size: 26rpx;
+  color: var(--sub);
+  margin-top: 10rpx;
+}
+.introduction {
+  font-size: 28rpx;
+  line-height: 1.75;
+  color: var(--sub);
+}
+.version-card {
+  padding-top: 8rpx;
+  padding-bottom: 8rpx;
+}

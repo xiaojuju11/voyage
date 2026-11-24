@@ -1,2 +1,58 @@
-/* 空白页，等待按设计稿填充 */
-.blank-page { min-height: 100vh; }
+@import "./shared.wxss";
+@import "./icons.wxss";
+.favorites-heading {
+  margin: 8rpx 0 32rpx;
+}
+.favorites-heading .small {
+  margin-top: 8rpx;
+}
+.spot-card {
+  position: relative;
+  background: #fff;
+  border-radius: 36rpx;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  margin-bottom: 24rpx;
+}
+button.spot-main {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.spot-cover {
+  width: 100%;
+  height: 340rpx;
+  display: block;
+  background: var(--primary-soft);
+}
+.spot-body {
+  padding: 28rpx 32rpx 32rpx;
+}
+.spot-name {
+  font-size: 38rpx;
+  font-weight: 800;
+}
+.spot-description {
+  font-size: 26rpx;
+  color: var(--sub);
+  margin-top: 8rpx;
+}
+.spot-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 24rpx;
+}
+button.favorite-button {
+  position: absolute;
+  top: 24rpx;
+  right: 24rpx;
+  width: 88rpx;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
