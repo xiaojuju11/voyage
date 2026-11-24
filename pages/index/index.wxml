@@ -1,1 +1,43 @@
-<view class="blank-page"></view>
+<!-- 首页（Owner: yzh）—— 只改本目录，不碰 app.json / app.wxss -->
+<view class="page">
+
+  <view class="brand">
+    <view class="brand__word">Voyagr</view>
+    <view class="brand__slogan">下一站，去哪儿？</view>
+  </view>
+
+  <view class="tripbar" hover-class="press" bindtap="goTrips">
+    <view class="ic ic--bag"></view>
+    <view class="tripbar__main">
+      <view class="tripbar__name">{{trip.name}}</view>
+      <view class="tripbar__meta">{{trip.range}} · {{trip.days}}天</view>
+    </view>
+    <view class="badge">{{trip.badge}}</view>
+    <view class="chev"></view>
+  </view>
+
+  <view class="section">
+    <view class="section__title">旅行工具</view>
+  </view>
+
+  <view class="entries">
+    <view
+      class="entry"
+      wx:for="{{entries}}"
+      wx:key="path"
+      data-path="{{item.path}}"
+      hover-class="press"
+      bindtap="goPage"
+    >
+      <view class="entry__ic ic ic--{{item.icon}}"></view>
+      <view class="entry__title">{{item.title}}</view>
+      <view class="entry__desc">{{item.desc}}</view>
+    </view>
+  </view>
+
+  <view class="tipcard">
+    <view class="tipcard__title">今日提醒</view>
+    <view class="tipcard__text">{{tip}}</view>
+  </view>
+
+</view>
