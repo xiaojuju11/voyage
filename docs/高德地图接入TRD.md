@@ -145,15 +145,19 @@ utils/api.js 的 amap 模块（zxj 独占）
 - `travel-server/server.js`：启动日志显示高德配置状态，不打印 key。
 - `utils/api.js`：新增 `amap` 模块（7 个方法），复用原有 `request()`。
 - `docs/api.md` 第 5 节 + 本文档。
-- `smoke-test.js` 新增 [12] 降级用例，冒烟测试 **20/20 通过**。
+- `smoke-test.js` 新增 [12] 高德用例（未配置走降级 / 已配置拿真实 POI），冒烟测试 **24/24 通过**。
 
-**zxj 剩余待办**
+**阶段 0 收尾（2026-11-24 已完成）**
 
-1. 到 `https://console.amap.com` 申请「Web服务」类型的 key。
-2. 在 `D:/miniprogramstudy/travel-server/` 设置环境变量后重启后端：
+1. ✅ 到 `https://console.amap.com` 申请「Web服务」类型的 key（注意：不能选「微信小程序」或「Web端 JS API」，否则报 `USERKEY_PLAT_NOMATCH`）。
+2. ✅ 在 `D:/miniprogramstudy/travel-server/` 设置环境变量后重启后端：
    - PowerShell：`$env:AMAP_KEY="你的key"; node server.js`
    - Git Bash：`AMAP_KEY=你的key node server.js`
-3. 启动日志出现「高德代理: 已配置 AMAP_KEY」即生效，并通知四位队友可以切换。
+3. ✅ 启动日志出现「高德代理: 已配置 AMAP_KEY」，`api.amap.config()` 返回 `configured: true`；地点搜索、路线规划、地理编码实测返回真实数据。
+
+**注意**：key 只在 zxj 本机环境变量中，未写入任何文件或提交到仓库；队友本机后端若未带该环境变量会自动走本地兜底，页面不会白屏。
+
+**踩坑记录**：高德「距离测量」`/v3/distance` 的参数是 `origins`（复数，多起点 `|` 分隔）+ **`destination`（单数，单个终点）**，`type` 用数字 `1`（驾车）/`3`（步行）；早期实现误用 `destinations` 和字符串 `mode`，导致 `MISSING_REQUIRED_PARAMS`，已修复并在后端兼容旧参数名。
 
 ### 阶段 1：ljy 路线页接真实路线
 

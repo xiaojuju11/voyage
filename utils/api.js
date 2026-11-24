@@ -127,7 +127,7 @@ const amap = {
   geocode: (address, city) => get('/amap/geocode', { address, city }),
   regeo: (lng, lat) => get('/amap/regeo', { location: lng + ',' + lat }),
   direction: (origin, destination, mode) => get('/amap/direction', { origin, destination, mode }),
-  distance: (origins, destinations, mode) => get('/amap/distance', { origins, destinations, mode })
+  distance: (origins, destination, mode) => get('/amap/distance', { origins, destination, mode })
 };
 
 module.exports = {

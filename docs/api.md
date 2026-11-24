@@ -133,7 +133,8 @@ api.post('/notes', { title: '提醒', body: '带伞' }).then(...);
 
 ## 5. 高德地图代理（zxj 基建，全组共用）
 
-> 状态：**代理层已就绪，但 key 未配置**——所有地图接口会返回明确错误文案，页面必须走本地兜底。
+> 状态：**代理层已就绪，key 已配置并实测通过**（2026-11-24）。地点搜索、POI 详情、地理编码、逆地理编码、驾车/步行/骑行路线、距离矩阵均返回真实数据；`GET /api/amap/config` 返回 `configured: true`。
+> **注意**：key 目前通过 zxj 本机的 `AMAP_KEY` 环境变量注入（`node server.js` 启动时携带），**没有写进任何文件、没有提交到仓库**。换机器或重启后若未带该环境变量，会自动退回「未配置」状态并走本地兜底，不会白屏。
 > 高德属于中国合规地图服务商白名单；key 只放在 `travel-server`，小程序前端不接触 key，也不需要把 `restapi.amap.com` 配进合法域名。
 
 ### 5.1 前端调用（不要自己发高德请求）
@@ -146,7 +147,7 @@ api.post('/notes', { title: '提醒', body: '带伞' }).then(...);
 | 地址→坐标 | `api.amap.geocode(address, city)` | `GET /api/amap/geocode` | 返回 `{location:{lng,lat}, formatted_address, level}` |
 | 坐标→地址 | `api.amap.regeo(lng, lat)` | `GET /api/amap/regeo` | 返回 `{formatted_address, addressComponent}` |
 | 路线规划 | `api.amap.direction(origin, destination, mode)` | `GET /api/amap/direction` | `origin/destination` 格式 `经度,纬度`；`mode` = `driving`/`walking`/`riding`；返回 `{mode, paths:[{distance,duration,steps[]}]}` |
-| 距离矩阵 | `api.amap.distance(origins, destinations, mode)` | `GET /api/amap/distance` | 多个点用 `\|` 分隔；返回 `{mode, results:[{distance,duration}]}`；用于替换 ljy 的「步行按驾车估算」 |
+| 距离矩阵 | `api.amap.distance(origins, destination, mode)` | `GET /api/amap/distance` | `origins` 多个起点用 `\|` 分隔、`destination` 是**单个**终点；`mode` = `driving`/`walking`；返回 `{mode, results:[{distance,duration}]}`；用于替换 ljy 的「步行按驾车估算」 |
 
 **坐标约定**：入参和返回都是 **GCJ-02 火星坐标**，顺序是 **经度在前、纬度在后**。高德和微信 `<map>` 组件坐标系一致，不需要做坐标转换。
 
@@ -165,9 +166,10 @@ api.post('/notes', { title: '提醒', body: '带伞' }).then(...);
 
 ### 5.3 未配置时的降级约定
 
-- `/api/amap/config` 永远可用，返回 `configured: false`。
-- 其余地图接口返回 `code: 1`，message 为「高德 API key 未配置…」，`api.js` 会 reject。
-- ljy 的路线页继续用现有 `route/model.js` 估算逻辑；csh 的地点库继续用后端 `/api/spots` 种子数据。**页面不能因此白屏或弹错误框**。
+- `/api/amap/config` 永远可用，key 已配时返回 `configured: true`，未配时为 `false`。
+- 未配置时其余地图接口返回 `code: 1`，message 为「高德 API key 未配置…」，`api.js` 会 reject。
+- 未配置或接口异常时：ljy 的路线页继续用现有 `route/model.js` 估算逻辑；csh 的地点库继续用后端 `/api/spots` 种子数据。**页面不能因此白屏或弹错误框**。
+- **当前状态**：zxj 本机的 key 已配好，地图接口返回真实数据；ljy/csh 可按各自阶段切换，切换前仍用 `config()` 做判断以兼容队友本机未配 key 的情况。
 
 ---
 
