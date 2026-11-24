@@ -2,19 +2,18 @@
 
 5 人团队项目。AppID 由管理员（郑小君）注册并维护，代码通过本 Git 仓库协作。
 
-## 当前状态（骨架）
+## 当前状态（2026-11-24）
 
-项目目前只有**底部导航栏基建**，四个 Tab 页均为空白，等待各成员按设计稿填充。
-
-- 设计基准：Voyagr 优化原型 v2（品牌蓝 `#2E5FA3`、浅蓝底 `#EAF3FB`），见 `D:/xwechat_files/.../Voyagr二级页面与弹层17张高清UI图/Voyagr优化原型/index.html` 及 17 张高清 UI 图
-- 底部导航：自定义组件 `custom-tab-bar/`，四个入口 **首页 / 行程 / 收藏 / 我的**，选中态为蓝底白图标 + 蓝字
-- 全局配色 token 在 `app.wxss`；路由与 Tab 声明在 `app.json`
+- **基建完成**：16 页路由预注册、自定义底部导航（首页 / 行程 / 收藏 / 我的，选中态蓝底白图标 + 蓝字）、品牌蓝配色 token、后端与登录态（`utils/api.js`、`utils/auth.js`、仓库外 `travel-server/`）
+- **第一阶段 UI 进度**：csh（收藏/我的/地点详情/关于）、py（预算/记一笔/分摊/助手）已交付并合并到 main；yzh、ljy 仍在开发中
+- **下一阶段主题：前后端联调**，任务见 [`docs/下一阶段任务.md`](docs/下一阶段任务.md)；接口方法见 [`docs/api.md`](docs/api.md)
+- 设计基准：Voyagr 优化原型 v2（品牌蓝 `#2E5FA3`、浅蓝底 `#EAF3FB`），见 17 张高清 UI 图及 `Voyagr优化原型/index.html`
 
 > 早期手账风说明书、`docs/design/voyagr-optimized.html` 均已废弃，不作实现依据。
 
 ## 分工表
 
-**完整分工与防冲突约定见 [`docs/分工TRD.md`](docs/分工TRD.md)，开工前必读。**
+**完整分工与防冲突约定见 [`docs/分工TRD.md`](docs/分工TRD.md)，开工前必读；当前阶段任务见 [`docs/下一阶段任务.md`](docs/下一阶段任务.md)。**
 
 | 成员 | 负责范围 | 页面目录 |
 |---|---|---|
