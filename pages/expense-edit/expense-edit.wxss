@@ -60,7 +60,6 @@
   border-radius:999rpx;
   font-size:26rpx;
 }
-/*选中：品牌蓝实底，白勾*/
 .tag-active{
   background:#2E5FA3;
   color:#ffffff;

@@ -16,7 +16,7 @@
   padding: 44rpx 0 36rpx;
 }
 .money {
-  font-size: 84rpx; /*42px*/
+  font-size: 84rpx;
   font-weight: 800;
   color: #2E5FA3;
 }
@@ -52,7 +52,6 @@
 .split3 b {
   font-size:32rpx;
 }
-/*我应收 浅蓝底强调块*/
 .receive-block {
   background:#F0F6FD;
   border-radius:24rpx;
@@ -97,7 +96,7 @@
   color:#5C6B7A;
 }
 .cat-money {
-  font-size:30rpx; /*15px 分类字号*/
+  font-size:30rpx;
   font-weight:700;
   margin-top:6rpx;
 }
@@ -113,7 +112,7 @@
   justify-content:space-between;
   padding:24rpx 0;
   border-bottom:1rpx solid #E4ECF4;
-  font-size:28rpx; /*14px明细字号*/
+  font-size:28rpx;
 }
 .bill-row:last-child {
   border-bottom:none;

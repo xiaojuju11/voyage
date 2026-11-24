@@ -1,13 +1,9 @@
 <view class="page-wrap">
-  <!--行程条-->
   <view class="trip-bar">贵阳两日游</view>
-
-  <!--总额 42px-->
   <view class="big-amount">
     <view class="money">¥{{mock.totalPay}}</view>
     <view class="cap">实际支出 · 共 {{mock.billCount}} 笔</view>
   </view>
-
   <view class="card">
     <view class="split3">
       <view>
@@ -23,14 +19,12 @@
         <b>¥{{mock.myShouldPay}}</b>
       </view>
     </view>
-    <!--我应收，点击跳转到结算建议s11-->
     <view class="receive-block" bindtap="goSettlement">
       <text>我应收</text>
       <text class="receive-money">¥{{mock.myReceive}}</text>
       <text class="arrow">›</text>
     </view>
   </view>
-
   <view class="stat-row">
     <view class="stat-card">
       <view class="icon-food"></view>
@@ -47,7 +41,6 @@
       </view>
     </view>
   </view>
-
   <view class="card bill-card">
     <view class="bill-title">记账明细</view>
     <view wx:for="{{mock.billList}}" wx:key="id" class="bill-row">
@@ -55,6 +48,5 @@
       <text class="bill-money">¥{{item.money}}</text>
     </view>
   </view>
-
   <button class="main-btn" bindtap="goExpenseEdit">+ 记一笔</button>
 </view>

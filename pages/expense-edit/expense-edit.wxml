@@ -3,7 +3,6 @@
     <view class="muted-label">消费金额</view>
     <input class="money-input" placeholder="0.00" type="digit" bindinput="onMoneyInput" value="{{form.money}}"/>
   </view>
-
   <view class="card form-card">
     <view class="form-row">
       <text>消费名称</text>
@@ -36,7 +35,6 @@
       <input class="form-input" placeholder="选填" bindinput="onRemarkInput" value="{{form.remark}}"/>
     </view>
   </view>
-
   <view class="card participant-card">
     <view class="part-title">参与者</view>
     <view class="tag-wrap">
@@ -46,6 +44,5 @@
       </view>
     </view>
   </view>
-
   <button class="main-btn" bindtap="saveBill">保存账单</button>
 </view>
