@@ -1,6 +1,9 @@
-// 旅行助手 —— s12（设计稿 s12）
-// Owner: py —— 只改本目录，不要动 app.json / app.wxss
+import mock from "./mock.js"
+const api = require("../../utils/api.js")
+
 Page({
-  data: {},
-  onLoad() {}
-});
+  data:{
+    mock:mock
+  }
+  //原型中卡片点击无交互，不需要写tap事件
+})

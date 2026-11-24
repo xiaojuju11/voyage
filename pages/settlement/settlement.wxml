@@ -1,6 +1,18 @@
-<!-- 费用分摊（s11）Owner: py —— 按设计稿填充 -->
-<view class="page stub">
-  <view class="stub__badge">s11 · py</view>
-  <view class="stub__title">费用分摊</view>
-  <view class="stub__hint">页面骨架已就绪，py 请在此填充内容</view>
+<view class="page-wrap">
+  <view class="trip-bar">贵阳两日游</view>
+
+  <view class="card receive-card">
+    <view class="muted-label">我应收</view>
+    <view class="money">¥{{mock.myReceive}}</view>
+  </view>
+
+  <view class="card transfer-card">
+    <view class="transfer-title">转账明细</view>
+    <view class="transfer-row" wx:for="{{mock.transferList}}" wx:key="id">
+      <text>{{item.from}} → {{item.to}}</text>
+      <text class="t-money">¥{{item.money}}</text>
+    </view>
+  </view>
+
+  <view class="total-tip">合计 {{mock.transferList.length}} 笔转账</view>
 </view>

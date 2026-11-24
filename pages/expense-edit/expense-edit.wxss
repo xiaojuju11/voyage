@@ -1,9 +1,85 @@
-/* 记一笔 —— Owner: 成员3 */
-.stub { padding: 48rpx 32rpx 180rpx; box-sizing: border-box; }
-.stub__badge {
-  display: inline-block; padding: 8rpx 20rpx;
-  background: var(--primary-soft); color: var(--primary);
-  border-radius: 999rpx; font-size: 24rpx; font-weight: 700;
+.page-wrap{
+  background:#EAF3FB;
+  padding:20rpx;
+  min-height:100vh;
 }
-.stub__title { font-size: 48rpx; font-weight: 800; margin-top: 28rpx; color: var(--text); }
-.stub__hint { font-size: 26rpx; color: var(--sub); margin-top: 16rpx; }
+.card{
+  background:#FFFFFF;
+  border-radius:36rpx;
+  padding:32rpx;
+  box-shadow:0 8rpx 24rpx rgba(46,95,163,.07);
+  margin-bottom:24rpx;
+}
+.muted-label{
+  font-size:24rpx;
+  color:#5C6B7A;
+}
+.money-input{
+  font-size:76rpx;
+  font-weight:800;
+  color:#2E5FA3;
+  margin-top:8rpx;
+}
+.form-row{
+  display:flex;
+  align-items:center;
+  min-height:104rpx;
+  border-bottom:1rpx solid #E4ECF4;
+  font-size:28rpx;
+}
+.form-row:last-child{
+  border-bottom:none;
+}
+.form-input{
+  flex:1;
+  text-align:right;
+  font-size:28rpx;
+  color:#5C6B7A;
+}
+.picker-val{
+  margin-left:auto;
+  font-size:28rpx;
+  color:#5C6B7A;
+}
+.part-title{
+  font-size:30rpx;
+  font-weight:700;
+  margin-bottom:24rpx;
+}
+.tag-wrap{
+  display:flex;
+  flex-wrap:wrap;
+  gap:16rpx;
+}
+.tag{
+  display:flex;
+  align-items:center;
+  gap:10rpx;
+  padding:16rpx 28rpx;
+  border:1rpx solid #8A9AAA;
+  border-radius:999rpx;
+  font-size:26rpx;
+}
+/*选中：品牌蓝实底，白勾*/
+.tag-active{
+  background:#2E5FA3;
+  color:#ffffff;
+  border-color:#2E5FA3;
+}
+.check-mark{
+  font-size:24rpx;
+}
+.main-btn {
+  width:100%;
+  height:108rpx;
+  background:#2E5FA3;
+  color:#fff;
+  border-radius:999rpx;
+  border:none;
+  font-size:32rpx;
+  font-weight:700;
+  box-shadow:0 16rpx 36rpx rgba(46,95,163,.20);
+}
+.main-btn:active{
+  background:#254D86;
+}

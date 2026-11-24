@@ -1,6 +1,11 @@
-// 费用分摊 —— s11（设计稿 s11）
-// Owner: py —— 只改本目录，不要动 app.json / app.wxss
+import mock from "./mock.js"
+const api = require("../../utils/api.js")
+
 Page({
-  data: {},
-  onLoad() {}
-});
+  data:{
+    mock:mock
+  },
+  onShow(){
+    //后续接口就绪替换为api请求获取分摊结算数据
+  }
+})
