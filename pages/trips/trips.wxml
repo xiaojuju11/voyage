@@ -1,1 +1,84 @@
-<view class="blank-page"></view>
+<!-- 行程 Tab（Owner: ljy）—— 行程列表入口，点击卡片进入当日计划 s05 -->
+<view class="page trips">
+  <view class="head">
+    <view class="head__title">我的行程</view>
+    <view class="head__sub">{{summary}}</view>
+  </view>
+
+  <view wx:if="{{offline}}" class="offline">
+    <text class="offline__text">{{errorMsg}}</text>
+    <text class="offline__btn" catchtap="retry">重试</text>
+  </view>
+
+  <view class="chips">
+    <view
+      wx:for="{{filters}}"
+      wx:key="key"
+      class="chip {{filter === item.key ? 'on' : ''}}"
+      data-key="{{item.key}}"
+      bindtap="onFilter"
+    >{{item.label}}</view>
+  </view>
+
+  <view
+    wx:if="{{heroTrip}}"
+    class="hero-card"
+    data-id="{{heroTrip.id}}"
+    bindtap="openTrip"
+    hover-class="card-hover"
+  >
+    <image class="hero-card__img" src="{{heroTrip.cover}}" mode="aspectFill" />
+    <view class="hero-card__shade"></view>
+    <view class="hero-card__body">
+      <view class="hero-card__top">
+        <text class="pill">{{heroTrip.statusText}}</text>
+        <text class="hero-card__days">{{heroTrip.duration}}</text>
+      </view>
+      <view class="hero-card__name">{{heroTrip.name}}</view>
+      <view class="hero-card__meta">{{heroTrip.dateText}} · {{heroTrip.duration}}</view>
+    </view>
+  </view>
+
+  <block wx:if="{{listTrips.length}}">
+    <view class="section">
+      <view class="section__title">其他行程</view>
+      <view class="section__count">{{listTrips.length}} 段</view>
+    </view>
+
+    <view
+      wx:for="{{listTrips}}"
+      wx:key="id"
+      class="trip-card"
+      data-id="{{item.id}}"
+      bindtap="openTrip"
+      hover-class="card-hover"
+    >
+      <view class="trip-card__date">
+        <text class="trip-card__month">{{item.startMonth}}</text>
+        <text class="trip-card__day">{{item.startDay}}</text>
+      </view>
+      <view class="trip-card__main">
+        <view class="trip-card__name">{{item.name}}</view>
+        <view class="trip-card__meta">{{item.dateText}} · {{item.duration}}</view>
+      </view>
+      <view class="trip-card__right">
+        <text class="pill pill--soft {{item.status === 'upcoming' ? 'pill--upcoming' : ''}}">{{item.statusText}}</text>
+        <view class="chev"></view>
+      </view>
+    </view>
+  </block>
+
+  <view wx:if="{{!filtered.length}}" class="empty">
+    <view class="empty__ic">
+      <image class="empty__ic-img" src="/pages/trips/assets/icons/route.png" />
+    </view>
+    <view class="empty__title">这个分类下还没有行程</view>
+    <view class="empty__desc">换个筛选条件，或者新建一段旅程</view>
+  </view>
+
+  <view class="btn" bindtap="goCreate" hover-class="btn-hover">
+    <image class="btn__ic" src="/pages/trips/assets/icons/plus_w.png" />
+    <text>新建行程</text>
+  </view>
+  <view class="tip">{{offline ? '当前为本地示例数据 · 修复后可点「重试」' : '共 ' + totalCount + ' 段旅程 · 下拉可刷新'}}</view>
+</view>

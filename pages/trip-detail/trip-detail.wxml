@@ -1,6 +1,223 @@
-<!-- 当日计划（s05）Owner: ljy —— 按设计稿填充 -->
-<view class="page stub">
-  <view class="stub__badge">s05 · ljy</view>
-  <view class="stub__title">当日计划</view>
-  <view class="stub__hint">页面骨架已就绪，ljy 请在此填充内容</view>
+<!-- 当日计划 s05 + 目的地天气弹层 s06 + 添加住宿弹层 s08（Owner: ljy） -->
+<view class="page detail">
+  <image class="hero" src="{{trip.cover}}" mode="aspectFill" />
+
+  <view wx:if="{{offline}}" class="offline">
+    <text class="offline__text">接口未连接，当前展示示例行程</text>
+    <text class="offline__btn" catchtap="retry">重试</text>
+  </view>
+
+  <!-- D1 / D2 分段控件（与路线页驾车/步行共用同一套样式规范） -->
+  <view class="seg">
+    <view
+      wx:for="{{trip.days}}"
+      wx:key="key"
+      class="seg__btn {{dayIndex === index ? 'on' : ''}}"
+      data-index="{{index}}"
+      bindtap="onDay"
+    >
+      <text class="seg__label">{{item.label}}</text>
+      <text class="seg__date">{{item.date}}</text>
+    </view>
+  </view>
+
+  <!-- 天气条：点击打开天气弹层 s06 -->
+  <view class="weather" bindtap="openWeather" hover-class="card-hover">
+    <image class="weather__ic" src="/pages/trips/assets/icons/umbrella.png" />
+    <view class="weather__main">
+      <view class="weather__city">{{trip.city}}</view>
+      <view class="weather__text">{{currentDay.weather.text}}</view>
+    </view>
+    <view class="weather__right">
+      <view class="weather__temp">{{currentDay.weather.temp}}</view>
+      <view wx:if="{{currentDay.weather.rain}}" class="weather__rain">{{currentDay.weather.rain}}</view>
+    </view>
+  </view>
+
+  <!-- 路线卡：点击进入路线与地图 s07 -->
+  <view class="route" bindtap="openRoute" hover-class="card-hover">
+    <image class="route__ic" src="/pages/trips/assets/icons/route.png" />
+    <view class="route__main">
+      <view class="route__title">{{trip.route.from}} → {{trip.route.to}}</view>
+      <view class="route__meta">预计 {{trip.route.duration}} · 约 {{trip.route.distance}}</view>
+    </view>
+    <view class="route__go">查看路线 <view class="chev"></view></view>
+  </view>
+
+  <!-- 排序建议 -->
+  <view class="section">
+    <view class="section__title">
+      <image class="section__ic" src="/pages/trips/assets/icons/sort.png" />
+      <text>排序建议</text>
+    </view>
+    <view class="section__link" bindtap="toggleEdit">
+      <text>{{editing ? '完成调整' : '手动调整'}}</text>
+      <view class="chev chev--primary"></view>
+    </view>
+  </view>
+  <view wx:if="{{editing}}" class="section__hint">当前为手动排序：用右侧 ↑ ↓ 调整当天安排顺序</view>
+
+  <!-- 当日安排 -->
+  <view
+    wx:for="{{currentDay.plans}}"
+    wx:key="key"
+    class="plan"
+    data-index="{{index}}"
+    data-name="{{item.name}}"
+    bindtap="onPlan"
+    hover-class="{{editing ? '' : 'card-hover'}}"
+  >
+    <view class="plan__num">{{index + 1}}</view>
+    <image wx:if="{{item.thumb}}" class="plan__thumb" src="{{item.thumb}}" mode="aspectFill" />
+    <view wx:else class="plan__thumb plan__thumb--ic">
+      <image class="plan__thumb-icon" src="{{item.icon}}" />
+    </view>
+    <view class="plan__main">
+      <view class="plan__time">{{item.time}}</view>
+      <view class="plan__name">{{item.name}}</view>
+      <view class="plan__desc">{{item.desc}}</view>
+    </view>
+    <view wx:if="{{editing}}" class="plan__move">
+      <view class="plan__arrow" data-index="{{index}}" data-dir="-1" catchtap="movePlan">
+        <view class="chev chev--up"></view>
+      </view>
+      <view class="plan__arrow" data-index="{{index}}" data-dir="1" catchtap="movePlan">
+        <view class="chev chev--down"></view>
+      </view>
+    </view>
+    <view wx:else class="chev"></view>
+  </view>
+
+  <view wx:if="{{!currentDay.plans.length}}" class="empty">
+    <image class="empty__ic" src="/pages/trips/assets/icons/pin.png" />
+    <view class="empty__title">当天还没有安排</view>
+    <view class="empty__desc">从收藏里挑地点，或让旅行助手给个建议</view>
+  </view>
+
+  <!-- 当晚住宿：点击打开添加住宿弹层 s08 -->
+  <view class="stay" bindtap="openStay" hover-class="card-hover">
+    <image class="stay__ic" src="/pages/trips/assets/icons/bed.png" />
+    <view class="stay__main">
+      <view class="stay__title">{{stay.name || '当晚住宿'}}</view>
+      <view class="stay__meta">{{stay.meta}}</view>
+    </view>
+    <view class="chev"></view>
+  </view>
+
+  <!-- 预算 / 旅行助手入口（跳转到 py 负责的页面） -->
+  <view class="quick">
+    <view class="quick__card" bindtap="goBudget" hover-class="card-hover">
+      <image class="quick__ic" src="/pages/trips/assets/icons/wallet.png" />
+      <text class="quick__text">预算</text>
+      <view class="chev"></view>
+    </view>
+    <view class="quick__card" bindtap="goAssistant" hover-class="card-hover">
+      <image class="quick__ic" src="/pages/trips/assets/icons/spark.png" />
+      <text class="quick__text">旅行助手</text>
+      <view class="chev"></view>
+    </view>
+  </view>
+</view>
+
+<!-- ===== 遮罩（42% 黑） ===== -->
+<view wx:if="{{sheet}}" class="mask" bindtap="closeSheet" catchtouchmove="noop"></view>
+
+<!-- ===== s06 目的地天气弹层 ===== -->
+<view wx:if="{{sheet === 'weather'}}" class="sheet" catchtap="noop">
+  <view class="sheet__grabber"></view>
+  <view class="sheet__close" catchtap="closeSheet">
+    <view class="close-line close-line--a"></view>
+    <view class="close-line close-line--b"></view>
+  </view>
+  <view class="sheet__title">{{trip.city}}天气</view>
+  <view class="sheet__sub">{{trip.name}} · {{trip.rangeText}}</view>
+
+  <view
+    wx:for="{{trip.days}}"
+    wx:key="key"
+    class="opt {{weatherPick === index ? 'on' : ''}}"
+    data-index="{{index}}"
+    bindtap="pickWeather"
+  >
+    <image class="opt__ic" src="/pages/trips/assets/icons/umbrella.png" />
+    <view class="opt__main">
+      <view class="opt__name">{{item.dateText}} · {{item.weather.text}}</view>
+      <view wx:if="{{item.weather.rain}}" class="opt__desc">{{item.weather.rain}}</view>
+    </view>
+    <view class="opt__temp">{{item.weather.temp}}</view>
+  </view>
+
+  <view class="btn" catchtap="goAssistant" hover-class="btn-hover">
+    <text>查看雨天备选</text>
+  </view>
+  <view class="sheet__note">数据来源 · 和风天气</view>
+</view>
+
+<!-- ===== s08 添加住宿弹层 ===== -->
+<view wx:if="{{sheet === 'stay'}}" class="sheet" catchtap="noop">
+  <view class="sheet__grabber"></view>
+  <view class="sheet__close" catchtap="closeSheet">
+    <view class="close-line close-line--a"></view>
+    <view class="close-line close-line--b"></view>
+  </view>
+  <view class="sheet__title">添加住宿</view>
+  <view class="sheet__sub">{{trip.rangeText}} · 第 1 晚</view>
+
+  <view class="form">
+    <view class="form__row">
+      <image class="form__ic" src="/pages/trips/assets/icons/bed.png" />
+      <text class="form__label">住宿名称</text>
+      <input
+        class="form__input"
+        value="{{stayForm.name}}"
+        data-key="name"
+        placeholder="请输入名称"
+        placeholder-class="form__ph"
+        bindinput="onStayInput"
+        confirm-type="done"
+      />
+    </view>
+    <view class="form__row">
+      <image class="form__ic" src="/pages/trips/assets/icons/pin.png" />
+      <text class="form__label">地址</text>
+      <input
+        class="form__input"
+        value="{{stayForm.address}}"
+        data-key="address"
+        placeholder="选择或填写地址"
+        placeholder-class="form__ph"
+        bindinput="onStayInput"
+        confirm-type="done"
+      />
+    </view>
+    <view class="form__row">
+      <image class="form__ic" src="/pages/trips/assets/icons/user.png" />
+      <text class="form__label">联系方式</text>
+      <input
+        class="form__input"
+        value="{{stayForm.phone}}"
+        data-key="phone"
+        placeholder="选填"
+        placeholder-class="form__ph"
+        type="number"
+        bindinput="onStayInput"
+      />
+    </view>
+    <view class="form__row">
+      <image class="form__ic" src="/pages/trips/assets/icons/note.png" />
+      <text class="form__label">备注</text>
+      <input
+        class="form__input"
+        value="{{stayForm.note}}"
+        data-key="note"
+        placeholder="选填"
+        placeholder-class="form__ph"
+        bindinput="onStayInput"
+      />
+    </view>
+  </view>
+
+  <view class="btn" catchtap="saveStay" hover-class="btn-hover">
+    <text>保存住宿</text>
+  </view>
 </view>

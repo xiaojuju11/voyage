@@ -1,8 +1,107 @@
-// 行程 —— 空白页，仅同步底部导航栏选中态
+// 行程 —— Tab 主页面（Owner: ljy）
+// 数据来源：GET /api/trips（api.trips.list）。先渲染本地兜底数据，接口返回后覆盖；
+// 接口不可用时保留兜底并给出可重试提示，避免白屏。
+
+const api = require('../../utils/api.js');
+const model = require('./model.js');
+
+const FILTERS = [
+  { key: 'all', label: '全部' },
+  { key: 'ongoing', label: '进行中' },
+  { key: 'upcoming', label: '即将出发' },
+  { key: 'done', label: '已完成' }
+];
+
 Page({
+  data: {
+    filter: 'all',
+    filters: FILTERS,
+    heroTrip: null,
+    listTrips: [],
+    filtered: [],
+    totalCount: 0,
+    summary: '',
+    offline: false,
+    errorMsg: ''
+  },
+
+  onLoad() {
+    this.renderList(model.normalizeTrips(model.MOCK_TRIPS));
+    this.fetchTrips();
+  },
+
   onShow() {
-    if (typeof this.getTabBar === "function" && this.getTabBar()) {
+    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 1 });
     }
+  },
+
+  onPullDownRefresh() {
+    this.fetchTrips(true);
+  },
+
+  // ---------- 数据 ----------
+  fetchTrips(fromPull) {
+    api.trips
+      .list()
+      .then((list) => {
+        this.setData({ offline: false, errorMsg: '' });
+        this.renderList(model.normalizeTrips(list));
+      })
+      .catch((err) => {
+        this.setData({
+          offline: true,
+          errorMsg: (err && err.message) || '接口未连接，当前为本地示例数据'
+        });
+      })
+      .then(() => {
+        if (fromPull) wx.stopPullDownRefresh();
+      });
+  },
+
+  retry() {
+    this.setData({ offline: false, errorMsg: '' });
+    this.fetchTrips();
+  },
+
+  renderList(trips) {
+    this.allTrips = trips;
+    const ongoing = trips.filter((item) => item.filter === 'ongoing').length;
+    this.setData({
+      totalCount: trips.length,
+      summary: trips.length
+        ? '共 ' + trips.length + ' 段旅程' + (ongoing ? ' · ' + ongoing + ' 段进行中' : '')
+        : '还没有行程，先新建一段旅程'
+    });
+    this.applyFilter(this.data.filter);
+  },
+
+  applyFilter(key) {
+    const all = this.allTrips || [];
+    const filtered = key === 'all' ? all.slice() : all.filter((item) => item.filter === key);
+    this.setData({
+      filter: key,
+      filtered,
+      heroTrip: filtered.length ? filtered[0] : null,
+      listTrips: filtered.length > 1 ? filtered.slice(1) : []
+    });
+  },
+
+  // ---------- 交互 ----------
+  onFilter(e) {
+    const key = e.currentTarget.dataset.key;
+    if (key === this.data.filter) return;
+    this.applyFilter(key);
+  },
+
+  openTrip(e) {
+    const id = e.currentTarget.dataset.id;
+    const app = getApp();
+    if (app && app.globalData) app.globalData.currentTripId = id;
+    wx.navigateTo({ url: '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(id) });
+  },
+
+  goCreate() {
+    wx.navigateTo({ url: '/pages/trip-edit/trip-edit' });
   }
 });

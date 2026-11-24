@@ -1,9 +1,575 @@
-/* 当日计划 —— Owner: 成员2 */
-.stub { padding: 48rpx 32rpx 180rpx; box-sizing: border-box; }
-.stub__badge {
-  display: inline-block; padding: 8rpx 20rpx;
-  background: var(--primary-soft); color: var(--primary);
-  border-radius: 999rpx; font-size: 24rpx; font-weight: 700;
+/* 当日计划 / 天气弹层 / 住宿弹层 —— Owner: ljy（样式只写在本目录） */
+.detail {
+  padding: 20rpx 32rpx 60rpx;
+  box-sizing: border-box;
 }
-.stub__title { font-size: 48rpx; font-weight: 800; margin-top: 28rpx; color: var(--text); }
-.stub__hint { font-size: 26rpx; color: var(--sub); margin-top: 16rpx; }
+
+/* 顶部封面 */
+.hero {
+  display: block;
+  width: 100%;
+  height: 373rpx;
+  border-radius: 34rpx;
+  box-shadow: var(--shadow);
+  background: var(--primary-soft);
+}
+
+/* 接口异常提示条（离线兜底时可重试，不白屏） */
+.offline {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 20rpx;
+  padding: 20rpx 24rpx;
+  border-radius: 27rpx;
+  background: #fff7e8;
+  border: 1rpx solid #f6dfb4;
+}
+.offline__text {
+  flex: 1;
+  font-size: 23rpx;
+  line-height: 1.5;
+  color: #8a6420;
+}
+.offline__btn {
+  flex: none;
+  font-size: 24rpx;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+/* D1 / D2 分段控件（与路线页驾车/步行同一套规范） */
+.seg {
+  display: flex;
+  background: #ffffff;
+  border-radius: 28rpx;
+  padding: 10rpx;
+  margin-top: 23rpx;
+  box-shadow: var(--shadow);
+}
+.seg__btn {
+  flex: 1;
+  height: 74rpx;
+  border-radius: 20rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  font-size: 27rpx;
+  font-weight: 700;
+  color: var(--sub);
+}
+.seg__btn.on {
+  background: var(--primary);
+  color: #ffffff;
+}
+.seg__label {
+  font-weight: 800;
+}
+.seg__date {
+  font-size: 25rpx;
+}
+.seg__btn.on .seg__date {
+  color: rgba(255, 255, 255, 0.86);
+}
+
+/* 天气条 */
+.weather {
+  display: flex;
+  align-items: center;
+  gap: 22rpx;
+  background: #ffffff;
+  border-radius: 34rpx;
+  padding: 26rpx 30rpx;
+  margin-top: 23rpx;
+  box-shadow: var(--shadow);
+}
+.weather__ic {
+  width: 50rpx;
+  height: 50rpx;
+  flex: none;
+}
+.weather__main {
+  min-width: 0;
+}
+.weather__city {
+  font-size: 29rpx;
+  font-weight: 700;
+  color: var(--text);
+}
+.weather__text {
+  margin-top: 2rpx;
+  font-size: 23rpx;
+  color: var(--sub);
+}
+.weather__right {
+  margin-left: auto;
+  text-align: right;
+}
+.weather__temp {
+  font-size: 33rpx;
+  font-weight: 800;
+  color: var(--primary);
+  line-height: 1.25;
+}
+.weather__rain {
+  margin-top: 2rpx;
+  font-size: 23rpx;
+  color: var(--sub);
+}
+
+/* 路线卡（与地图卡统一 18px 圆角） */
+.route {
+  display: flex;
+  align-items: center;
+  gap: 22rpx;
+  background: #ffffff;
+  border-radius: 34rpx;
+  padding: 26rpx 30rpx;
+  margin-top: 20rpx;
+  box-shadow: var(--shadow);
+}
+.route__ic {
+  width: 42rpx;
+  height: 42rpx;
+  flex: none;
+}
+.route__main {
+  min-width: 0;
+  flex: 1;
+}
+.route__title {
+  font-size: 27rpx;
+  font-weight: 700;
+  color: var(--text);
+}
+.route__meta {
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  color: var(--sub);
+}
+.route__go {
+  display: flex;
+  align-items: center;
+  font-size: 23rpx;
+  font-weight: 700;
+  color: var(--primary);
+  white-space: nowrap;
+}
+.route__go .chev {
+  border-color: var(--primary);
+}
+
+/* 分段标题 */
+.section {
+  display: flex;
+  align-items: center;
+  margin: 34rpx 2rpx 12rpx;
+}
+.section__title {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  font-size: 31rpx;
+  font-weight: 800;
+  color: var(--text);
+}
+.section__ic {
+  width: 34rpx;
+  height: 34rpx;
+}
+.section__link {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  font-size: 25rpx;
+  font-weight: 700;
+  color: var(--primary);
+}
+.section__hint {
+  font-size: 21rpx;
+  color: var(--muted);
+  margin: 0 2rpx 12rpx;
+}
+
+/* 当日安排条目 */
+.plan {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  background: #ffffff;
+  border-radius: 28rpx;
+  padding: 20rpx 22rpx;
+  margin-top: 14rpx;
+  box-shadow: var(--shadow);
+}
+.plan__num {
+  width: 42rpx;
+  height: 42rpx;
+  flex: none;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 22rpx;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.plan__thumb {
+  width: 100rpx;
+  height: 84rpx;
+  flex: none;
+  border-radius: 16rpx;
+  background: var(--primary-tint);
+}
+/* 后端 item 无配图时的分类图标兜底 */
+.plan__thumb--ic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.plan__thumb-icon {
+  width: 38rpx;
+  height: 38rpx;
+}
+.plan__main {
+  min-width: 0;
+  flex: 1;
+}
+.plan__time {
+  font-size: 23rpx;
+  font-weight: 700;
+  color: var(--text);
+}
+.plan__name {
+  font-size: 29rpx;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.35;
+}
+.plan__desc {
+  font-size: 23rpx;
+  color: var(--sub);
+  line-height: 1.35;
+}
+.plan__move {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  flex: none;
+}
+.plan__arrow {
+  width: 56rpx;
+  height: 46rpx;
+  border-radius: 14rpx;
+  background: var(--primary-tint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.plan__arrow .chev {
+  border-color: var(--primary);
+  width: 14rpx;
+  height: 14rpx;
+  margin: 0;
+}
+
+/* 箭头方向 */
+.chev {
+  width: 12rpx;
+  height: 12rpx;
+  border-top: 2rpx solid #9aaaba;
+  border-right: 2rpx solid #9aaaba;
+  transform: rotate(45deg);
+  flex: none;
+}
+.chev--primary {
+  border-color: var(--primary);
+}
+.chev--up {
+  transform: rotate(-45deg);
+  margin-top: 6rpx;
+}
+.chev--down {
+  transform: rotate(135deg);
+  margin-bottom: 6rpx;
+}
+
+/* 空状态 */
+.empty {
+  background: #ffffff;
+  border-radius: 34rpx;
+  box-shadow: var(--shadow);
+  padding: 48rpx 30rpx;
+  text-align: center;
+  margin-top: 8rpx;
+}
+.empty__ic {
+  width: 76rpx;
+  height: 76rpx;
+  margin: 0 auto 14rpx;
+  display: block;
+}
+.empty__title {
+  font-size: 29rpx;
+  font-weight: 700;
+  color: var(--text);
+}
+.empty__desc {
+  margin-top: 8rpx;
+  font-size: 23rpx;
+  color: var(--sub);
+}
+
+/* 当晚住宿 */
+.stay {
+  display: flex;
+  align-items: center;
+  gap: 22rpx;
+  background: #ffffff;
+  border-radius: 34rpx;
+  padding: 26rpx 30rpx;
+  margin-top: 20rpx;
+  box-shadow: var(--shadow);
+}
+.stay__ic {
+  width: 40rpx;
+  height: 40rpx;
+  flex: none;
+}
+.stay__main {
+  min-width: 0;
+  flex: 1;
+}
+.stay__title {
+  font-size: 27rpx;
+  font-weight: 700;
+  color: var(--text);
+}
+.stay__meta {
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  color: var(--sub);
+}
+
+/* 预算 / 助手快捷入口 */
+.quick {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 20rpx;
+}
+.quick__card {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  background: #ffffff;
+  border-radius: 34rpx;
+  padding: 26rpx 24rpx;
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.quick__ic {
+  width: 42rpx;
+  height: 42rpx;
+  flex: none;
+}
+.quick__text {
+  font-size: 27rpx;
+  font-weight: 700;
+  color: var(--text);
+  flex: 1;
+  white-space: nowrap;
+}
+
+/* ================= 弹层 ================= */
+.mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(24, 36, 52, 0.42);
+  z-index: 90;
+  animation: maskIn 0.2s ease both;
+}
+@keyframes maskIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
+  background: #ffffff;
+  border-radius: 50rpx 50rpx 0 0;
+  padding: 20rpx 38rpx calc(36rpx + env(safe-area-inset-bottom));
+  max-height: 84vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  animation: sheetIn 0.24s ease both;
+}
+@keyframes sheetIn {
+  from { transform: translateY(60rpx); opacity: 0.6; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.sheet__grabber {
+  width: 76rpx;
+  height: 8rpx;
+  border-radius: 99rpx;
+  background: #d7e2ed;
+  margin: 0 auto 24rpx;
+}
+.sheet__close {
+  position: absolute;
+  right: 26rpx;
+  top: 26rpx;
+  width: 56rpx;
+  height: 56rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.close-line {
+  position: absolute;
+  width: 30rpx;
+  height: 2rpx;
+  background: #7a8b9c;
+}
+.close-line--a {
+  transform: rotate(45deg);
+}
+.close-line--b {
+  transform: rotate(-45deg);
+}
+.sheet__title {
+  font-size: 38rpx;
+  font-weight: 800;
+  color: var(--text);
+  padding-right: 70rpx;
+}
+.sheet__sub {
+  margin: 8rpx 0 24rpx;
+  font-size: 25rpx;
+  color: var(--sub);
+}
+.sheet__note {
+  margin-top: 22rpx;
+  text-align: center;
+  font-size: 21rpx;
+  color: var(--muted);
+}
+
+/* 天气弹层条目 */
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  border: 1rpx solid var(--line);
+  border-radius: 24rpx;
+  padding: 24rpx 22rpx;
+  margin-bottom: 14rpx;
+}
+.opt.on {
+  border-color: var(--primary);
+  background: var(--primary-tint);
+}
+.opt__ic {
+  width: 40rpx;
+  height: 40rpx;
+  flex: none;
+}
+.opt__main {
+  flex: 1;
+  min-width: 0;
+}
+.opt__name {
+  font-size: 27rpx;
+  font-weight: 700;
+  color: var(--text);
+}
+.opt.on .opt__name {
+  color: var(--primary);
+}
+.opt__desc {
+  margin-top: 4rpx;
+  font-size: 23rpx;
+  color: var(--sub);
+}
+.opt__temp {
+  font-size: 31rpx;
+  font-weight: 800;
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+/* 住宿表单：浅蓝底卡片 + 52px 行高 */
+.form {
+  background: var(--primary-tint);
+  border-radius: 26rpx;
+  padding: 0 24rpx;
+}
+.form__row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  min-height: 100rpx;
+  border-bottom: 1rpx solid var(--line);
+}
+.form__row:last-child {
+  border-bottom: 0;
+}
+.form__ic {
+  width: 34rpx;
+  height: 34rpx;
+  flex: none;
+}
+.form__label {
+  font-size: 26rpx;
+  color: var(--text);
+  font-weight: 600;
+  flex: none;
+}
+.form__input {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: 26rpx;
+  color: var(--text);
+}
+.form__ph {
+  color: var(--sub);
+  font-size: 26rpx;
+}
+
+/* 主按钮（弹层内留 20px 安全边距） */
+.btn {
+  height: 104rpx;
+  border-radius: 999rpx;
+  background: var(--primary);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14rpx;
+  font-size: 31rpx;
+  font-weight: 700;
+  letter-spacing: 0.6rpx;
+  box-shadow: 0 16rpx 34rpx rgba(46, 95, 163, 0.2);
+  margin-top: 30rpx;
+}
+.btn__ic {
+  width: 36rpx;
+  height: 36rpx;
+}
+.btn-hover {
+  background: var(--primary-dark);
+}
+.card-hover {
+  opacity: 0.92;
+}
