@@ -1,7 +1,7 @@
 // 当日计划 s05（含 s06 天气弹层 / s08 住宿弹层）—— Owner: ljy
 // 数据来源：GET /api/trips/:id + GET /api/trips/:id/days（api.trips.get / api.trips.days）。
 // 先用本地兜底行程渲染首屏，接口返回后覆盖；接口不可用时保留兜底并提示，不白屏。
-// 住宿暂无后端接口，按行程 id 存本地 storage（pages/trip-detail/model.js）。
+// 住宿走 api.stays（后端已落库），本地 storage 只作离线兜底，逻辑集中在 model.js。
 
 const api = require('../../utils/api.js');
 const model = require('./model.js');
@@ -29,7 +29,11 @@ Page({
     sheet: '',
     offline: false,
     stay: { name: '', meta: '' },
-    stayForm: { name: '', address: '', phone: '', note: '' }
+    stayForm: { name: '', address: '', phone: '', note: '' },
+    staySynced: true,
+    categories: model.ADD_CATEGORIES,
+    addForm: { time: '', name: '', category: '景点', note: '', duration: '60' },
+    saving: false
   },
 
   onLoad(options) {
@@ -52,7 +56,8 @@ Page({
         const trip = model.buildTrip(tripId, result[0], result[1]);
         if (!trip.days.length) throw new Error('这个行程还没有每日安排');
         this.setData({ offline: false });
-        this.applyTrip(trip);
+        this.applyTrip(trip, this.data.dayIndex);
+        this.loadStay(trip);
       })
       .catch((err) => {
         this.setData({ offline: true });
@@ -68,21 +73,30 @@ Page({
     this.fetchDays(this.tripId);
   },
 
-  applyTrip(trip) {
+  applyTrip(trip, keepIndex) {
     const city = trip.city || '';
-    const saved = model.getStay(trip.id, model.defaultStay(city));
-    const firstDay = trip.days[0] || emptyDay();
+    const cached = model.readStayCache(trip.id, model.defaultStay(city));
+    const total = trip.days.length;
+    const index = total ? Math.min(Math.max(Number(keepIndex) || 0, 0), total - 1) : 0;
+    const day = trip.days[index] || emptyDay();
 
     this.setData({
       trip,
-      dayIndex: 0,
-      currentDay: firstDay,
-      weatherPick: 0,
+      dayIndex: index,
+      currentDay: day,
+      weatherPick: index,
       editing: false,
       sheet: '',
-      stay: saved
+      stay: cached
     });
     wx.setNavigationBarTitle({ title: trip.name });
+  },
+
+  // 住宿：接口优先，失败沿用本地缓存（首屏先用缓存，避免闪烁）
+  loadStay(trip) {
+    model.fetchStay(trip.id, trip.city).then((stay) => {
+      this.setData({ stay });
+    });
   },
 
   noop() {},
@@ -157,6 +171,7 @@ Page({
   },
 
   saveStay() {
+    if (this.data.saving) return;
     const form = this.data.stayForm;
     const name = (form.name || '').trim();
     if (!name) {
@@ -170,11 +185,77 @@ Page({
       address,
       phone: (form.phone || '').trim(),
       note: (form.note || '').trim(),
+      lat: this.data.stay.lat || 0,
+      lng: this.data.stay.lng || 0,
       meta: address ? address + ' · 第 1 晚' : city + '市区 · 第 1 晚'
     };
-    model.saveStay(this.tripId, stay);
-    this.setData({ stay, sheet: '' });
-    wx.showToast({ title: '住宿已保存', icon: 'none' });
+
+    this.setData({ saving: true });
+    model.persistStay(this.tripId, stay).then((result) => {
+      this.setData({
+        stay: result.stay,
+        staySynced: result.synced,
+        sheet: '',
+        saving: false
+      });
+      wx.showToast({
+        title: result.synced ? '住宿已保存' : '已存在本地，后端未连接',
+        icon: 'none'
+      });
+    });
+  },
+
+  // ---------- 新增时间轴项（POST /api/days/:dayId/items） ----------
+  openAdd() {
+    const day = this.data.currentDay;
+    const dayId = day && day.id;
+    if (!dayId) {
+      wx.showToast({ title: '当前为示例数据，连上后端后即可新增', icon: 'none' });
+      return;
+    }
+    this.setData({
+      sheet: 'add',
+      addForm: { time: '', name: '', category: model.ADD_CATEGORIES[0], note: '', duration: '60' }
+    });
+  },
+
+  onAddInput(e) {
+    const key = e.currentTarget.dataset.key;
+    this.setData({ ['addForm.' + key]: e.detail.value });
+  },
+
+  pickCategory(e) {
+    this.setData({ 'addForm.category': e.currentTarget.dataset.key });
+  },
+
+  saveAdd() {
+    if (this.data.saving) return;
+    const day = this.data.currentDay;
+    if (!day || !day.id) {
+      wx.showToast({ title: '示例数据不能新增', icon: 'none' });
+      return;
+    }
+    const built = model.buildItemPayload(this.data.addForm);
+    if (built.error) {
+      wx.showToast({ title: built.error, icon: 'none' });
+      return;
+    }
+
+    this.setData({ saving: true });
+    api.trips
+      .addItem(day.id, built.payload)
+      .then(() => {
+        this.setData({ saving: false, sheet: '' });
+        wx.showToast({ title: '已添加安排', icon: 'none' });
+        this.fetchDays(this.tripId);
+      })
+      .catch((err) => {
+        this.setData({ saving: false });
+        wx.showToast({
+          title: (err && err.message) || '添加失败，请检查后端',
+          icon: 'none'
+        });
+      });
   },
 
   closeSheet() {
@@ -193,6 +274,7 @@ Page({
     const query = [
       'from=' + encodeURIComponent(route.from || ''),
       'to=' + encodeURIComponent(route.to || ''),
+      'city=' + encodeURIComponent(trip.city || ''),
       'duration=' + encodeURIComponent(route.duration || ''),
       'distance=' + encodeURIComponent(route.distance || ''),
       'lat=' + lat,

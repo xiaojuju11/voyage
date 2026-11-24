@@ -3,6 +3,8 @@
 // 2) MOCK_TRIPS: 后端未启动时的兜底行程（结构与接口一致，接口调通后不再使用）；
 // 3) 住宿没有后端接口，按行程 id 存在本地 storage（见 getStay / saveStay）。
 
+const api = require('../../utils/api.js');
+
 const IMG = '/pages/trips/assets/img/';
 const ICON = '/pages/trips/assets/icons/';
 
@@ -244,27 +246,122 @@ function defaultStay(city) {
   };
 }
 
-function getStay(tripId, fallback) {
+// ---------- 住宿：接口优先（api.stays），本地 storage 只作离线兜底 ----------
+// 后端：GET/PUT/DELETE /api/trips/:id/stay，一个行程一条，返回带 meta 文案。
+// 后端未启动时读写都落本地，用户体验不中断；接口恢复后自动以服务端为准。
+
+function normalizeStay(raw, fallback) {
+  const source = raw || {};
+  const base = fallback || defaultStay('');
+  const name = source.name || base.name || '';
+  const address = source.address || base.address || '';
+  return {
+    id: source.id || '',
+    name,
+    address,
+    phone: source.phone || '',
+    note: source.note || '',
+    lat: Number(source.lat || 0),
+    lng: Number(source.lng || 0),
+    meta: source.meta || base.meta || '',
+    // 服务端没有记录时给出"待添加"占位文案
+    placeholderMeta: !name
+  };
+}
+
+function readStayCache(tripId, fallback) {
   try {
     const saved = wx.getStorageSync(STAY_PREFIX + tripId);
-    if (saved && saved.name) return saved;
+    if (saved && saved.name) return normalizeStay(saved, fallback);
   } catch (e) {}
   return fallback || defaultStay('');
 }
 
-function saveStay(tripId, stay) {
+function writeStayCache(tripId, stay) {
   try {
     wx.setStorageSync(STAY_PREFIX + tripId, stay);
   } catch (e) {}
 }
 
+// 读住宿：先接口，失败（或没有记录）回落本地缓存
+function fetchStay(tripId, city) {
+  const fallback = defaultStay(city);
+  return api.stays
+    .get(tripId)
+    .then(function (raw) {
+      if (!raw || !raw.name) return readStayCache(tripId, fallback);
+      const stay = normalizeStay(raw, fallback);
+      writeStayCache(tripId, stay);
+      return stay;
+    })
+    .catch(function () {
+      return readStayCache(tripId, fallback);
+    });
+}
+
+// 存住宿：先写本地（离线不丢），再推服务端；返回 { stay, synced }
+function persistStay(tripId, stay) {
+  writeStayCache(tripId, stay);
+  return api.stays
+    .save(tripId, {
+      name: stay.name,
+      address: stay.address || '',
+      phone: stay.phone || '',
+      note: stay.note || '',
+      lat: stay.lat || 0,
+      lng: stay.lng || 0
+    })
+    .then(function (raw) {
+      const saved = normalizeStay(raw, stay);
+      writeStayCache(tripId, saved);
+      return { stay: saved, synced: true };
+    })
+    .catch(function (err) {
+      return {
+        stay: stay,
+        synced: false,
+        message: (err && err.message) || '后端未连接，已先存在本地'
+      };
+    });
+}
+
+// ---------- 时间轴新增：POST /api/days/:dayId/items ----------
+const ADD_CATEGORIES = ['景点', '餐饮', '交通', '购物', '其他'];
+
+function buildItemPayload(form) {
+  const source = form || {};
+  const name = (source.name || '').trim();
+  if (!name) return { error: '请填写安排名称' };
+
+  const time = (source.time || '').trim();
+  const category = source.category || ADD_CATEGORIES[0];
+  const note = (source.note || '').trim();
+  const duration = Number(source.duration) || 0;
+
+  return {
+    payload: {
+      time: time,
+      name: name,
+      category: category,
+      note: note,
+      duration: duration,
+      lat: Number(source.lat) || 0,
+      lng: Number(source.lng) || 0
+    }
+  };
+}
+
 module.exports = {
   DEFAULT_TRIP_ID,
+  ADD_CATEGORIES,
   buildTrip,
   getMockTrip,
   defaultStay,
-  getStay,
-  saveStay,
+  normalizeStay,
+  fetchStay,
+  persistStay,
+  readStayCache,
+  buildItemPayload,
   parseDate,
   formatRange
 };
