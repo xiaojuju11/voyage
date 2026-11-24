@@ -1,7 +1,12 @@
-// 统一的后端请求封装 —— 全组约定：
+// 统一后端请求封装 —— 全组约定（Owner: zxj，其他人只读不改）
 // 所有页面请求后端都调用 api.get / api.post，不要自己另写 wx.request，
 // 这样换后端地址、加 token 只需要改这一个文件。
-const BASE_URL = 'https://your-server.example.com'; // TODO 成员5部署后端后改成真实地址
+//
+// 接口未就绪期间：各人在自己页面目录内用本地假数据占位，
+// 不要往 utils/ 里加文件，也不要改本文件。
+
+// TODO(zxj): 后端部署后把 BASE_URL 改成真实 HTTPS 地址
+const BASE_URL = 'https://your-server.example.com';
 
 function request(path, method = 'GET', data = {}) {
   return new Promise((resolve, reject) => {

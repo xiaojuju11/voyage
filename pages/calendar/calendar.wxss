@@ -1,0 +1,9 @@
+/* 旅行日历 —— Owner: 成员1 */
+.stub { padding: 48rpx 32rpx 180rpx; box-sizing: border-box; }
+.stub__badge {
+  display: inline-block; padding: 8rpx 20rpx;
+  background: var(--primary-soft); color: var(--primary);
+  border-radius: 999rpx; font-size: 24rpx; font-weight: 700;
+}
+.stub__title { font-size: 48rpx; font-weight: 800; margin-top: 28rpx; color: var(--text); }
+.stub__hint { font-size: 26rpx; color: var(--sub); margin-top: 16rpx; }

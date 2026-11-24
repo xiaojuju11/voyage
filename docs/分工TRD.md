@@ -4,7 +4,17 @@
 > 适用阶段：底部导航栏基建完成、四个 Tab 页为空白、二级页面待开发。
 > 目标：**任何文件同一时间只有一个人拥有修改权**，从根本上避免两人同改产生冲突。
 
-> 文中「成员1～成员5」请替换为真实姓名。成员5 为技术负责人（管理员）。
+## 代号对照表
+
+| 代号 | 角色 | 职责概览 |
+|---|---|---|
+| **yzh** | 首页模块负责人 | 首页 Tab + 新建行程 / 旅行日历 / 出行清单 / 备忘录 |
+| **ljy** | 行程主线负责人 | 行程 Tab + 当日计划 / 天气弹层 / 路线地图 / 住宿弹层 |
+| **py** | 行程财务与助手负责人 | 预算 / 记一笔 / 费用分摊 / 旅行助手 |
+| **csh** | 收藏与我的负责人 | 收藏 Tab + 我的 Tab + 地点详情 / 加入行程弹层 / 清缓存弹层 / 关于 |
+| **zxj** | 技术负责人（管理员，郑小君） | 全局基建、后端、路由预注册、合并发布 |
+
+> 文档中所有 Owner、分支名、页面注释统一使用上述代号。
 
 ---
 
@@ -20,11 +30,11 @@
 ## 1. 防冲突总原则（先读这一节）
 
 1. **文件级独占**：一个文件只有一个 owner，其他人只读不改。跨 owner 的修改一律走「申请 → owner 改」流程。
-2. **路由预注册**：所有二级页面路由由成员5 **开工前一次性**写进 `app.json` 并建好空白四件套（js/json/wxml/wxss）。各成员只往自己的页面目录里填内容，**全程不碰 `app.json`**。这是消除路由冲突的核心机制。
-3. **公共文件只读**：`app.js`、`app.wxss`、`custom-tab-bar/`、`utils/api.js`、`project.config.json`、`sitemap.json` 只有成员5能改。需要全局样式/接口/组件时，报给成员5统一加。
-4. **样式各写各的**：页面样式写在自己目录的 `wxss` 里，**不往 `app.wxss` 加全局类**。确有跨页复用需求，报成员5提取为公共组件或全局类。
+2. **路由预注册**：所有二级页面路由由 zxj **开工前一次性**写进 `app.json` 并建好空白四件套（js/json/wxml/wxss）。各成员只往自己的页面目录里填内容，**全程不碰 `app.json`**。这是消除路由冲突的核心机制。
+3. **公共文件只读**：`app.js`、`app.wxss`、`custom-tab-bar/`、`utils/api.js`、`project.config.json`、`sitemap.json` 只有zxj能改。需要全局样式/接口/组件时，报给 zxj统一加。
+4. **样式各写各的**：页面样式写在自己目录的 `wxss` 里，**不往 `app.wxss` 加全局类**。确有跨页复用需求，报zxj提取为公共组件或全局类。
 5. **提交只加自己的路径**：`git add` 必须明确到自己的目录，禁止 `git add .` / `git add -A`。
-6. **不碰 main 分支**：每人只在自己的 `dev-<姓名>` 分支提交，合并由成员5统一做。
+6. **不碰 main 分支**：每人只在自己的代号分支（`dev-yzh` 等）提交，合并由 zxj 统一做。
 
 ---
 
@@ -32,28 +42,28 @@
 
 | 文件 / 目录 | 唯一 Owner | 其他成员 | 改动申请方式 |
 |---|---|---|---|
-| `app.json` | 成员5 | 只读 | 新页面路径报成员5，由成员5登记 |
-| `app.js` | 成员5 | 只读 | 全局逻辑需求报成员5 |
-| `app.wxss` | 成员5 | 只读 | 全局样式/公共类需求报成员5 |
-| `custom-tab-bar/**` | 成员5 | 只读 | 导航栏问题报成员5 |
-| `utils/api.js` | 成员5 | 只读 | 新接口报成员5登记 |
-| `project.config.json`、`sitemap.json` | 成员5 | 只读 | — |
-| `README.md`、`docs/**` | 成员5 | 只读 | 文档修订报成员5 |
-| `components/**`（公共组件） | 成员5 | 只读 | 复用组件需求报成员5 |
-| `pages/index/**` | 成员1 | 只读 | 成员1 独占 |
-| `pages/trip-edit/**`、`pages/calendar/**`、`pages/checklist/**`、`pages/notes/**` | 成员1 | 只读 | 成员1 独占 |
-| `pages/trips/**`、`pages/trip-detail/**`、`pages/route/**` | 成员2 | 只读 | 成员2 独占 |
-| `pages/budget/**`、`pages/expense-edit/**`、`pages/settlement/**`、`pages/assistant/**` | 成员3 | 只读 | 成员3 独占 |
-| `pages/favorites/**`、`pages/profile/**`、`pages/spot-detail/**`、`pages/about/**` | 成员4 | 只读 | 成员4 独占 |
-| `travel-server/`（仓库外后端） | 成员5 | 不参与 | — |
+| `app.json` | zxj | 只读 | 新页面路径报zxj，由 zxj登记 |
+| `app.js` | zxj | 只读 | 全局逻辑需求报zxj |
+| `app.wxss` | zxj | 只读 | 全局样式/公共类需求报zxj |
+| `custom-tab-bar/**` | zxj | 只读 | 导航栏问题报zxj |
+| `utils/api.js` | zxj | 只读 | 新接口报zxj登记 |
+| `project.config.json`、`sitemap.json` | zxj | 只读 | — |
+| `README.md`、`docs/**` | zxj | 只读 | 文档修订报zxj |
+| `components/**`（公共组件） | zxj | 只读 | 复用组件需求报zxj |
+| `pages/index/**` | yzh | 只读 | yzh 独占 |
+| `pages/trip-edit/**`、`pages/calendar/**`、`pages/checklist/**`、`pages/notes/**` | yzh | 只读 | yzh 独占 |
+| `pages/trips/**`、`pages/trip-detail/**`、`pages/route/**` | ljy | 只读 | ljy 独占 |
+| `pages/budget/**`、`pages/expense-edit/**`、`pages/settlement/**`、`pages/assistant/**` | py | 只读 | py 独占 |
+| `pages/favorites/**`、`pages/profile/**`、`pages/spot-detail/**`、`pages/about/**` | csh | 只读 | csh 独占 |
+| `travel-server/`（仓库外后端） | zxj | 不参与 | — |
 
-> 如某成员要把自己名下的某个模块转交他人，**必须先在群里说明并由成员5更新本表**，交接完成前原 owner 仍负责。
+> 如某成员要把自己名下的某个模块转交他人，**必须先在群里说明并由 zxj更新本表**，交接完成前原 owner 仍负责。
 
 ---
 
 ## 3. 五人分工与页面清单
 
-### 成员1 — 首页模块（对应设计稿 01 首页入口组）
+### yzh — 首页模块（对应设计稿 01 首页入口组）
 
 | 类型 | 页面 | 工作目录 | 设计稿屏号 |
 |---|---|---|---|
@@ -65,7 +75,7 @@
 
 **交付要点**：首页提供进入 4 个二级页的入口；新建行程用浅蓝底表单卡 + 54px 胶囊主按钮；日历选中日为浅蓝底蓝字；清单勾选框 22px、选中蓝底白勾；列表项图标容器统一 38×38 浅蓝圆角块。
 
-### 成员2 — 行程主线模块（对应设计稿 02 行程入口组前半）
+### ljy — 行程主线模块（对应设计稿 02 行程入口组前半）
 
 | 类型 | 页面 | 工作目录 | 设计稿屏号 |
 |---|---|---|---|
@@ -77,7 +87,7 @@
 
 **交付要点**：D1/D2 用白底分段控件；天气条用浅蓝图标 + 品牌蓝温度；路线卡与地图卡统一 18px 圆角；驾车/步行切换与 D1/D2 用同一套分段组件；弹层统一 26px 圆角 + 拖拽把手 + 42% 遮罩。
 
-### 成员3 — 行程财务与助手模块（对应设计稿 02 行程入口组后半）
+### py — 行程财务与助手模块（对应设计稿 02 行程入口组后半）
 
 | 类型 | 页面 | 工作目录 | 设计稿屏号 |
 |---|---|---|---|
@@ -88,7 +98,7 @@
 
 **交付要点**：金额层级为总额 42px / 分类 15px / 明细 14px；「我应收」用浅蓝底强调块；参与者标签为品牌蓝实底白勾；助手页建议卡用 38×38 浅蓝图标容器、卡间距 10px。
 
-### 成员4 — 收藏与我的模块（对应设计稿 03 + 04 组）
+### csh — 收藏与我的模块（对应设计稿 03 + 04 组）
 
 | 类型 | 页面 | 工作目录 | 设计稿屏号 |
 |---|---|---|---|
@@ -101,9 +111,9 @@
 
 **交付要点**：收藏星标与主按钮统一品牌蓝；展示型信息行不带箭头；「我的」页用独立品牌头（Voyagr + 我的）而非标准导航栏；功能项分两张白卡；清缓存为居中对话框（取消=浅蓝底、确认=蓝底）。
 
-> 「我的」模块与登录态关联，若成员4压力过大，可将 `pages/profile/**` + `pages/about/**` 转给成员5（需按第 2 节流程更新所有权表）。
+> 「我的」模块与登录态关联，若csh压力过大，可将 `pages/profile/**` + `pages/about/**` 转给 zxj（需按第 2 节流程更新所有权表）。
 
-### 成员5 — 技术负责人（全局基建 + 后端）
+### zxj — 技术负责人（全局基建 + 后端）
 
 | 职责 | 范围 |
 |---|---|
@@ -115,42 +125,42 @@
 
 ---
 
-## 4. 路由预注册表（成员5 开工前一次性完成）
+## 4. 路由预注册表（zxj 开工前一次性完成）
 
-成员5 先把下表 17 个页面路径注册进 `app.json` 并建好空白四件套；各成员领取后只填自己的目录，**不需要也不允许再改 `app.json`**。
+zxj 先把下表 17 个页面路径注册进 `app.json` 并建好空白四件套；各成员领取后只填自己的目录，**不需要也不允许再改 `app.json`**。
 
 | 屏号 | 页面名称 | 页面路径 | Owner |
 |---|---|---|---|
-| s01 | 新建行程 | `pages/trip-edit/trip-edit` | 成员1 |
-| s02 | 旅行日历 | `pages/calendar/calendar` | 成员1 |
-| s03 | 出行清单 | `pages/checklist/checklist` | 成员1 |
-| s04 | 备忘录 | `pages/notes/notes` | 成员1 |
-| s05 | 当日计划 | `pages/trip-detail/trip-detail` | 成员2 |
-| s06 | 目的地天气（弹层，无独立页） | 内含于 s05 | 成员2 |
-| s07 | 路线与地图 | `pages/route/route` | 成员2 |
-| s08 | 添加住宿（弹层，无独立页） | 内含于 s05 | 成员2 |
-| s09 | 预算 | `pages/budget/budget` | 成员3 |
-| s10 | 记一笔 | `pages/expense-edit/expense-edit` | 成员3 |
-| s11 | 费用分摊 | `pages/settlement/settlement` | 成员3 |
-| s12 | 旅行助手 | `pages/assistant/assistant` | 成员3 |
-| s13 | 地点详情 | `pages/spot-detail/spot-detail` | 成员4 |
-| s14 | 加入行程（弹层，无独立页） | 内含于 s13 | 成员4 |
-| s15 | 我的 | `pages/profile/profile` | 成员4（已有） |
-| s16 | 清除缓存（弹层，无独立页） | 内含于 s15 | 成员4 |
-| s17 | 关于 Voyagr | `pages/about/about` | 成员4 |
+| s01 | 新建行程 | `pages/trip-edit/trip-edit` | yzh |
+| s02 | 旅行日历 | `pages/calendar/calendar` | yzh |
+| s03 | 出行清单 | `pages/checklist/checklist` | yzh |
+| s04 | 备忘录 | `pages/notes/notes` | yzh |
+| s05 | 当日计划 | `pages/trip-detail/trip-detail` | ljy |
+| s06 | 目的地天气（弹层，无独立页） | 内含于 s05 | ljy |
+| s07 | 路线与地图 | `pages/route/route` | ljy |
+| s08 | 添加住宿（弹层，无独立页） | 内含于 s05 | ljy |
+| s09 | 预算 | `pages/budget/budget` | py |
+| s10 | 记一笔 | `pages/expense-edit/expense-edit` | py |
+| s11 | 费用分摊 | `pages/settlement/settlement` | py |
+| s12 | 旅行助手 | `pages/assistant/assistant` | py |
+| s13 | 地点详情 | `pages/spot-detail/spot-detail` | csh |
+| s14 | 加入行程（弹层，无独立页） | 内含于 s13 | csh |
+| s15 | 我的 | `pages/profile/profile` | csh（已有） |
+| s16 | 清除缓存（弹层，无独立页） | 内含于 s15 | csh |
+| s17 | 关于 Voyagr | `pages/about/about` | csh |
 
-4 个 Tab 页已存在：`pages/index/index`（成员1）、`pages/trips/trips`（成员2）、`pages/favorites/favorites`（成员4）、`pages/profile/profile`（成员4）。
+4 个 Tab 页已存在：`pages/index/index`（yzh）、`pages/trips/trips`（ljy）、`pages/favorites/favorites`（csh）、`pages/profile/profile`（csh）。
 
 ---
 
 ## 5. 接口协作约定
 
-- `utils/api.js` 由**成员5独占**。其他人只调用，不修改。
+- `utils/api.js` 由**zxj独占**。其他人只调用，不修改。
 - 调用方式：`api.get('/xxx')`、`api.post('/xxx', data)`；后端基地址只写在 `utils/api.js` 的 `BASE_URL`。
-- 新接口流程：接口需求发到群里 → 成员5在 `travel-server/` 实现 → 在 `utils/api.js` 加封装 → 通知使用方。
+- 新接口流程：接口需求发到群里 → zxj在 `travel-server/` 实现 → 在 `utils/api.js` 加封装 → 通知使用方。
 - 接口未就绪期间：各人在**自己页面目录内**用本地假数据占位（例如 `pages/budget/mock.js`），不要往 `utils/` 里加文件。
-- 本地调试：开发者工具「详情 → 本地设置 → 不校验合法域名」勾上后可调 `http://localhost:3000`；真机/体验版须由成员5在 mp.weixin.qq.com 配置 HTTPS 合法域名。
-- 接口文档放 `docs/api.md`，由成员5维护。
+- 本地调试：开发者工具「详情 → 本地设置 → 不校验合法域名」勾上后可调 `http://localhost:3000`；真机/体验版须由 zxj在 mp.weixin.qq.com 配置 HTTPS 合法域名。
+- 接口文档放 `docs/api.md`，由 zxj维护。
 
 ---
 
@@ -159,13 +169,13 @@
 ### 分支
 
 - `main` 为唯一主干，**任何人都不要直接向 main 提交**。
-- 每人一个长期分支：`dev-member1`、`dev-member2` …… `dev-member5`（或 `dev-<姓名拼音>`）。
-- 合并到 main 只能由成员5执行。
+- 每人一个长期分支，用代号命名：`dev-yzh`、`dev-ljy`、`dev-py`、`dev-csh`、`dev-zxj`。
+- 合并到 main 只能由 zxj 执行。
 
-### 日常操作模板（以成员1为例）
+### 日常操作模板（以 yzh 为例）
 
 ```bash
-git checkout dev-member1
+git checkout dev-yzh
 
 # 只提交自己名下的路径，绝不用 git add .
 git add pages/index/ pages/trip-edit/ pages/calendar/ pages/checklist/ pages/notes/
@@ -173,7 +183,7 @@ git commit -m "feat(index): 完成首页入口与四个二级页布局"
 
 # 推送前先变基，避免无谓冲突
 git pull --rebase origin main
-git push origin dev-member1
+git push origin dev-yzh
 ```
 
 ### 提交信息格式
@@ -192,7 +202,7 @@ git push origin dev-member1
 ### 同步节奏
 
 - 每人每天收工前 push 自己的分支。
-- 成员5每天统一合并一次到 main，并在群里同步合并结果。
+- zxj每天统一合并一次到 main，并在群里同步合并结果。
 
 ---
 
@@ -200,12 +210,12 @@ git push origin dev-member1
 
 | 场景 | 处理方式 |
 |---|---|
-| 发现自己的文件被别人改了 | 不要覆盖对方改动，立即在群里@对方与成员5，由成员5裁定 |
-| 需要新增页面路由 | 报成员5，由成员5改 `app.json`，自己不碰 |
-| 需要全局样式 / 公共组件 | 报成员5，由成员5加，自己页面内先用局部样式 |
+| 发现自己的文件被别人改了 | 不要覆盖对方改动，立即在群里@对方与 zxj，由 zxj裁定 |
+| 需要新增页面路由 | 报zxj，由 zxj改 `app.json`，自己不碰 |
+| 需要全局样式 / 公共组件 | 报zxj，由 zxj加，自己页面内先用局部样式 |
 | 需要新增接口 | 按第 5 节流程，不直接改 `utils/api.js` |
-| 两人都要用同一目录 | 说明第 2 节所有权表，由成员5重新划分并更新文档 |
-| 合并时出现冲突 | 当事人先自查，解决不了由成员5介入，禁止强行 force push |
+| 两人都要用同一目录 | 说明第 2 节所有权表，由 zxj重新划分并更新文档 |
+| 合并时出现冲突 | 当事人先自查，解决不了由 zxj介入，禁止强行 force push |
 
 ---
 
@@ -214,7 +224,7 @@ git push origin dev-member1
 - [ ] 只改动了自己名下的文件（`git status` 确认无越界文件）。
 - [ ] 页面配色符合品牌蓝 token，未使用旧手账风配色。
 - [ ] 页面样式写在自己的 `wxss` 里，未改 `app.wxss`。
-- [ ] 未修改 `app.json`；如需新路由已报成员5。
+- [ ] 未修改 `app.json`；如需新路由已报zxj。
 - [ ] 页面有对应的示例数据，接口未就绪时用自己目录内的本地假数据。
 - [ ] 分支已 push，提交信息符合格式。
 
@@ -224,4 +234,4 @@ git push origin dev-member1
 
 | 日期 | 变更 | 记录人 |
 |---|---|---|
-| 2026-11-24 | 初版：确立文件独占原则、五人分工、17 屏路由预注册、Git 规范 | 成员5 |
+| 2026-11-24 | 初版：确立文件独占原则、五人分工、17 屏路由预注册、Git 规范 | zxj |

@@ -18,13 +18,13 @@
 
 | 成员 | 负责范围 | 页面目录 |
 |---|---|---|
-| 成员1 | 首页 + 首页入口 4 屏（新建行程/日历/清单/备忘录） | `pages/index/`、`pages/trip-edit/`、`pages/calendar/`、`pages/checklist/`、`pages/notes/` |
-| 成员2 | 行程 Tab + 行程主线（当日计划/天气/路线/住宿） | `pages/trips/`、`pages/trip-detail/`、`pages/route/` |
-| 成员3 | 行程财务与助手（预算/记一笔/分摊/助手） | `pages/budget/`、`pages/expense-edit/`、`pages/settlement/`、`pages/assistant/` |
-| 成员4 | 收藏 + 我的（地点详情/加入行程/清缓存/关于） | `pages/favorites/`、`pages/profile/`、`pages/spot-detail/`、`pages/about/` |
-| 成员5（技术负责人） | 全局基建、后端 API、数据库、合并发布 | `app.*`、`custom-tab-bar/`、`utils/api.js`、仓库外 `travel-server/` |
+| yzh | 首页 + 首页入口 4 屏（新建行程/日历/清单/备忘录） | `pages/index/`、`pages/trip-edit/`、`pages/calendar/`、`pages/checklist/`、`pages/notes/` |
+| ljy | 行程 Tab + 行程主线（当日计划/天气/路线/住宿） | `pages/trips/`、`pages/trip-detail/`、`pages/route/` |
+| py | 行程财务与助手（预算/记一笔/分摊/助手） | `pages/budget/`、`pages/expense-edit/`、`pages/settlement/`、`pages/assistant/` |
+| csh | 收藏 + 我的（地点详情/加入行程/清缓存/关于） | `pages/favorites/`、`pages/profile/`、`pages/spot-detail/`、`pages/about/` |
+| zxj（技术负责人） | 全局基建、后端 API、数据库、合并发布 | `app.*`、`custom-tab-bar/`、`utils/api.js`、仓库外 `travel-server/` |
 
-**防冲突核心**：一个文件只有一个 owner；`app.json` 的所有二级页路由由成员5开工前一次性注册好，其他人全程不碰；提交时 `git add` 只加自己的目录，禁止 `git add .`。
+**防冲突核心**：一个文件只有一个 owner；`app.json` 的所有二级页路由由 zxj开工前一次性注册好，其他人全程不碰；提交时 `git add` 只加自己的目录，禁止 `git add .`。
 
 ## 新成员上手（5 分钟）
 
@@ -34,7 +34,7 @@
 4. AppID：管理员已写进 `project.config.json` 的 `appid` 字段，会随仓库同步，不用自己填；没有权限时先用「测试号」打开
 5. 编译能看到底部 4 个 Tab（首页/行程/收藏/我的）且点击能切换高亮即环境正常
 
-## 后端约定（成员5）
+## 后端约定（zxj）
 
 - 后端基地址只写在 `utils/api.js` 的 `BASE_URL`，全组通过 `api.get('/xxx')`、`api.post('/xxx')` 调用
 - 本地开发调试：开发者工具右上角「详情 → 本地设置 → 不校验合法域名」勾上后，可以请求 `http://localhost:3000`

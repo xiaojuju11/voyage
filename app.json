@@ -3,7 +3,19 @@
     "pages/index/index",
     "pages/trips/trips",
     "pages/favorites/favorites",
-    "pages/profile/profile"
+    "pages/profile/profile",
+    "pages/trip-edit/trip-edit",
+    "pages/calendar/calendar",
+    "pages/checklist/checklist",
+    "pages/notes/notes",
+    "pages/trip-detail/trip-detail",
+    "pages/route/route",
+    "pages/budget/budget",
+    "pages/expense-edit/expense-edit",
+    "pages/settlement/settlement",
+    "pages/assistant/assistant",
+    "pages/spot-detail/spot-detail",
+    "pages/about/about"
   ],
   "window": {
     "navigationBarTitleText": "Voyagr",

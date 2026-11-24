@@ -1,0 +1,6 @@
+<!-- 出行清单（s03）Owner: yzh —— 按设计稿填充 -->
+<view class="page stub">
+  <view class="stub__badge">s03 · yzh</view>
+  <view class="stub__title">出行清单</view>
+  <view class="stub__hint">页面骨架已就绪，yzh 请在此填充内容</view>
+</view>
