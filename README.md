@@ -43,9 +43,13 @@
 
 ## Git 约定
 
-- 分支：`main` 为主干；每人用自己的分支 `dev-<名字拼音>` 开发，完成后合并回 `main`
-- 提交信息用一句话写清做了什么，例如 `feat(guide): 攻略列表接口对接`
-- push 前先 `git pull --rebase`，避免无谓冲突
+**完整提交步骤（每个命令都能照抄）见 [`docs/提交指南.md`](docs/提交指南.md)，收工前必看。**
+
+- 分支：`main` 为主干；每人只在自己的 `dev-<代号>` 分支开发（`dev-yzh`/`dev-ljy`/`dev-py`/`dev-csh`），合并由 zxj 统一做
+- **绝对禁止 `git add .`**，只加自己名下目录
+- 提交信息格式：`类型(模块): 一句话说明`，例如 `feat(budget): 完成预算页与记一笔`
+- push 前先 `git fetch origin`（拉分支）+ `git pull --rebase origin main`（同步主干）
+- 四个队友分支已预建，checkout 报错时先 `git fetch origin`
 - `project.private.config.json` 已在 `.gitignore` 里，**不要**强制提交
 
 ## 目录说明
