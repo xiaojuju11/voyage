@@ -81,6 +81,11 @@ api.post('/notes', { title: '提醒', body: '带伞' }).then(...);
 | 当日计划 | `api.trips.days(tripId)` | `GET /api/trips/:id/days` | 返回每天的 `weather/temp/route` 与 `items[]`（s05） |
 | 时间轴/地图点 | 同上 `items[]` | — | 每项带 `lat/lng`，可直接喂给地图标记（s07） |
 | 加时间轴项 | `api.trips.addItem(dayId,d)` | `POST /api/days/:id/items` | 新增景点/餐饮/交通 |
+| 住宿读取 | `api.stays.get(tripId)` | `GET /api/trips/:id/stay` | 返回 `{id,name,address,phone,note,lat,lng,meta}`；未添加时返回 `null`（s08） |
+| 住宿保存 | `api.stays.save(tripId,d)` | `PUT /api/trips/:id/stay` | `name` 必填，其余选填；一个行程一条，重复保存覆盖（UPSERT） |
+| 住宿删除 | `api.stays.remove(tripId)` | `DELETE /api/trips/:id/stay` | 返回 `{deleted}` |
+
+> ljy 注意：`meta` 由后端生成（例如「贵阳市南明区翠微巷 12 号 · 第 1 晚」），可直接 `setData({ stay })`；原 `model.getStay/saveStay()` 的本地 storage 保留作后端未启动时的兜底。路线耗时走高德 `api.amap.direction/distance`，不需要额外后端接口。
 
 ### py — 预算 / 记一笔 / 分摊 / 助手
 
@@ -120,6 +125,7 @@ api.post('/notes', { title: '提醒', body: '带伞' }).then(...);
 - **每日安排**：3 天，第 1 天有时间轴 4 项（青岩古镇 → 卤猪脚 → 甲秀楼 → 二七路小吃街），带经纬度
 - **账目**：4 笔共 1945 元（交通 860 / 住宿 720 / 餐饮 320 / 门票 45），部分已分摊
 - **清单**：4 项；**备忘录**：2 条；**收藏**：2 个；**地点库**：4 个
+- **住宿**：1 条（甲秀楼附近酒店，贵阳市南明区翠微巷 12 号，带经纬度）
 
 想重置数据：`cd travel-server && npm run init-db`（或 `node db.js --reset`）。
 

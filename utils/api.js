@@ -74,6 +74,13 @@ const trips = {
   addItem: (dayId, data) => post('/days/' + dayId + '/items', data)
 };
 
+// 住宿（s08）—— 一个行程一条，返回对象带 meta 文案可直接展示
+const stays = {
+  get: tripId => get('/trips/' + tripId + '/stay'),
+  save: (tripId, data) => put('/trips/' + tripId + '/stay', data),
+  remove: tripId => del('/trips/' + tripId + '/stay')
+};
+
 const spots = {
   list: params => get('/spots', params),
   get: id => get('/spots/' + id),
@@ -126,5 +133,5 @@ const amap = {
 module.exports = {
   BASE_URL, HOST, USE_LOCAL,
   get, post, put, del, request,
-  auth, trips, spots, finance, checklist, notes, assistant, amap
+  auth, trips, stays, spots, finance, checklist, notes, assistant, amap
 };
