@@ -1,6 +1,78 @@
-<!-- 新建行程（s01）Owner: yzh —— 按设计稿填充 -->
-<view class="page stub">
-  <view class="stub__badge">s01 · yzh</view>
-  <view class="stub__title">新建行程</view>
-  <view class="stub__hint">页面骨架已就绪，yzh 请在此填充内容</view>
+<!-- 新建行程（s01 · Owner: yzh）—— 只改本目录 -->
+<view class="page">
+
+  <view class="head">
+    <view class="h1">行程信息</view>
+    <view class="subtitle">设置目的地和出发日期</view>
+  </view>
+
+  <view class="form">
+    <view class="frow">
+      <view class="frow__l">
+        <view class="ic ic--edit"></view>
+        <text>行程名称</text>
+      </view>
+      <input
+        class="frow__input"
+        value="{{form.name}}"
+        maxlength="20"
+        placeholder="例如 贵阳两日游"
+        placeholder-class="ph"
+        bindinput="onName"
+      />
+    </view>
+
+    <view class="frow">
+      <view class="frow__l">
+        <view class="ic ic--pin"></view>
+        <text>目的地</text>
+      </view>
+      <input
+        class="frow__input"
+        value="{{form.dest}}"
+        maxlength="20"
+        placeholder="城市或景点"
+        placeholder-class="ph"
+        bindinput="onDest"
+      />
+    </view>
+
+    <picker mode="date" value="{{form.startDate}}" start="{{minDate}}" bindchange="onStart">
+      <view class="frow">
+        <view class="frow__l">
+          <view class="ic ic--cal"></view>
+          <text>开始日期</text>
+        </view>
+        <view class="frow__v">{{startText}}</view>
+        <view class="chev"></view>
+      </view>
+    </picker>
+
+    <picker mode="date" value="{{form.endDate}}" start="{{form.startDate}}" bindchange="onEnd">
+      <view class="frow">
+        <view class="frow__l">
+          <view class="ic ic--cal"></view>
+          <text>结束日期</text>
+        </view>
+        <view class="frow__v">{{endText}}</view>
+        <view class="chev"></view>
+      </view>
+    </picker>
+
+    <picker mode="selector" range="{{transportOptions}}" value="{{transportIndex}}" bindchange="onTransport">
+      <view class="frow frow--last">
+        <view class="frow__l">
+          <view class="ic ic--train"></view>
+          <text>交通方式</text>
+        </view>
+        <view class="frow__v">{{form.transport}}</view>
+        <view class="chev"></view>
+      </view>
+    </picker>
+  </view>
+
+  <view class="summary">共 {{form.days}} 天 · {{startText}} — {{endText}}</view>
+
+  <button class="btn" hover-class="btn--hover" bindtap="submit">创建行程</button>
+
 </view>

@@ -1,6 +1,67 @@
-<!-- 备忘录（s04）Owner: yzh —— 按设计稿填充 -->
-<view class="page stub">
-  <view class="stub__badge">s04 · yzh</view>
-  <view class="stub__title">备忘录</view>
-  <view class="stub__hint">页面骨架已就绪，yzh 请在此填充内容</view>
+<!-- 备忘录（s04 · Owner: yzh）—— 只改本目录 -->
+<view class="page">
+
+  <view class="tripbar" hover-class="press" bindtap="goTrip">
+    <view class="ic ic--bag"></view>
+    <view class="tripbar__main">
+      <view class="tripbar__name">{{trip.name}}</view>
+      <view class="tripbar__meta">{{trip.range}} · {{trip.days}}天</view>
+    </view>
+    <view class="chev"></view>
+  </view>
+
+  <view class="tagbar">
+    <view class="chip {{filter === 0 ? 'on' : ''}}" data-d="0" bindtap="onFilter">全部</view>
+    <view class="chip {{filter === 1 ? 'on' : ''}}" data-d="1" bindtap="onFilter">第1天</view>
+    <view class="chip {{filter === 2 ? 'on' : ''}}" data-d="2" bindtap="onFilter">第2天</view>
+  </view>
+
+  <view class="note" wx:for="{{visibleNotes}}" wx:key="id" data-id="{{item.id}}" hover-class="press" bindtap="openNote">
+    <view class="note__ic ic ic--{{item.icon}}"></view>
+    <view class="note__main">
+      <view class="note__title">{{item.title}}</view>
+      <view class="note__desc">{{item.content}}</view>
+    </view>
+    <view class="chev"></view>
+  </view>
+
+  <view class="empty" wx:if="{{!visibleNotes.length}}">这里还没有备忘</view>
+
+  <button class="btn" hover-class="btn--hover" bindtap="openAdd">
+    <view class="ic ic--plus-w"></view>
+    <text>新建备忘</text>
+  </button>
+
+  <view class="mask {{sheetShow ? 'show' : ''}}" bindtap="closeSheet"></view>
+  <view class="sheet {{sheetShow ? 'show' : ''}}" style="bottom: {{kb}}rpx">
+    <view class="grabber"></view>
+    <view class="sheet__title">{{editingId ? '编辑备忘' : '新建备忘'}}</view>
+    <view class="sheet__sub">写下这一天的提醒和想法</view>
+
+    <input
+      class="sheet__input"
+      value="{{draft.title}}"
+      maxlength="20"
+      placeholder="标题，例如 雨天备选"
+      placeholder-class="ph"
+      bindinput="onTitle"
+    />
+    <textarea
+      class="sheet__textarea"
+      value="{{draft.content}}"
+      maxlength="200"
+      placeholder="具体内容，例如 准备室内景点"
+      placeholder-class="ph"
+      bindinput="onContent"
+    />
+
+    <view class="days">
+      <view class="chip {{draft.day === 1 ? 'on' : ''}}" data-d="1" bindtap="onDayPick">第1天</view>
+      <view class="chip {{draft.day === 2 ? 'on' : ''}}" data-d="2" bindtap="onDayPick">第2天</view>
+    </view>
+
+    <button class="btn" hover-class="btn--hover" bindtap="saveNote">保存</button>
+    <view class="danger" wx:if="{{editingId}}" bindtap="deleteNote">删除这条备忘</view>
+  </view>
+
 </view>

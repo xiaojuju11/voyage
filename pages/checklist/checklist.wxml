@@ -1,6 +1,68 @@
-<!-- 出行清单（s03）Owner: yzh —— 按设计稿填充 -->
-<view class="page stub">
-  <view class="stub__badge">s03 · yzh</view>
-  <view class="stub__title">出行清单</view>
-  <view class="stub__hint">页面骨架已就绪，yzh 请在此填充内容</view>
+<!-- 出行清单（s03 · Owner: yzh）—— 只改本目录 -->
+<view class="page">
+
+  <view class="tripbar" hover-class="press" bindtap="goTrip">
+    <view class="ic ic--bag"></view>
+    <view class="tripbar__main">
+      <view class="tripbar__name">{{trip.name}}</view>
+      <view class="tripbar__meta">{{trip.range}} · {{trip.days}}天</view>
+    </view>
+    <view class="chev"></view>
+  </view>
+
+  <view class="progress-card">
+    <view class="progress__head">
+      <view class="progress__title">准备进度</view>
+      <view class="progress__count">已完成 {{doneCount}} / {{items.length}}</view>
+    </view>
+    <view class="progress">
+      <view class="progress__bar" style="width: {{percent}}%"></view>
+    </view>
+  </view>
+
+  <view class="tagbar">
+    <view class="chip {{filter === 'all' ? 'on' : ''}}" data-f="all" bindtap="onFilter">全部</view>
+    <view class="chip {{filter === 'todo' ? 'on' : ''}}" data-f="todo" bindtap="onFilter">待完成</view>
+  </view>
+
+  <view class="list">
+    <view
+      class="item"
+      wx:for="{{visibleItems}}"
+      wx:key="id"
+      data-id="{{item.id}}"
+      bindlongpress="onDelete"
+    >
+      <view class="checkbox {{item.done ? 'on' : ''}}" data-id="{{item.id}}" catchtap="toggle">
+        <view class="tick" wx:if="{{item.done}}"></view>
+      </view>
+      <text class="item__text {{item.done ? 'done' : ''}}">{{item.text}}</text>
+    </view>
+    <view class="empty" wx:if="{{!visibleItems.length}}">这里还没有事项</view>
+  </view>
+
+  <button class="btn" hover-class="btn--hover" bindtap="openAdd">
+    <view class="ic ic--plus-w"></view>
+    <text>添加事项</text>
+  </button>
+
+  <view class="mask {{addShow ? 'show' : ''}}" bindtap="closeAdd"></view>
+  <view class="sheet {{addShow ? 'show' : ''}}" style="bottom: {{kb}}rpx">
+    <view class="grabber"></view>
+    <view class="sheet__title">添加事项</view>
+    <view class="sheet__sub">出发前别忘了带的东西</view>
+    <input
+      class="sheet__input"
+      value="{{newText}}"
+      focus="{{addShow}}"
+      maxlength="20"
+      placeholder="例如 充电宝"
+      placeholder-class="ph"
+      confirm-type="done"
+      bindinput="onNewText"
+      bindconfirm="saveNew"
+    />
+    <button class="btn" hover-class="btn--hover" bindtap="saveNew">保存</button>
+  </view>
+
 </view>
