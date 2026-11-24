@@ -1,0 +1,63 @@
+// 登录态管理 —— 全组共用（Owner: zxj，其他人只读不改）
+// 逻辑：本地 token 还在 → 直接用；否则 wx.login 拿 code → 后端换 token
+// 四个队友的页面需要登录态时，只需 `const auth = require('../../utils/auth')`
+
+const api = require('./api');
+
+const TOKEN_KEY = 'voyagr_token';
+const USER_KEY = 'voyagr_user';
+
+function getToken() {
+  return wx.getStorageSync(TOKEN_KEY) || '';
+}
+
+function getUser() {
+  return wx.getStorageSync(USER_KEY) || null;
+}
+
+function isLoggedIn() {
+  return !!getToken();
+}
+
+function clear() {
+  try {
+    wx.removeStorageSync(TOKEN_KEY);
+    wx.removeStorageSync(USER_KEY);
+  } catch (e) {}
+}
+
+// 静默登录：wx.login → code → 后端
+async function login() {
+  if (isLoggedIn()) return { token: getToken(), user: getUser(), cached: true };
+
+  const code = await new Promise((resolve, reject) => {
+    wx.login({
+      success: res => (res.code ? resolve(res.code) : reject(new Error('wx.login 未返回 code'))),
+      fail: reject
+    });
+  });
+
+  const data = await api.post('/auth/login', { code });
+  wx.setStorageSync(TOKEN_KEY, data.token);
+  wx.setStorageSync(USER_KEY, data.user);
+  const app = getApp();
+  if (app && app.globalData) {
+    app.globalData.token = data.token;
+    app.globalData.userInfo = data.user;
+  }
+  return { token: data.token, user: data.user, cached: false, mockMode: data.mockMode };
+}
+
+// 退出登录
+function logout() {
+  clear();
+  const app = getApp();
+  if (app && app.globalData) {
+    app.globalData.token = null;
+    app.globalData.userInfo = null;
+  }
+}
+
+module.exports = {
+  getToken, getUser, isLoggedIn, login, logout, clear, TOKEN_KEY, USER_KEY
+};

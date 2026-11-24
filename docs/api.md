@@ -1,0 +1,146 @@
+# Voyagr 后端接口文档
+
+> Owner：zxj ｜ 状态：**已实现并跑通（18/18 冒烟测试通过）**
+> 更新时间：2026-11-24
+
+四个队友**不需要**自己发 `wx.request`，直接用 `utils/api.js` 封装好的方法即可。本文档说明每个方法对应什么接口、返回什么数据。
+
+---
+
+## 1. 启动后端（联调前必做）
+
+后端在仓库外的 `D:/miniprogramstudy/travel-server/`，零依赖：
+
+```bash
+cd D:/miniprogramstudy/travel-server
+node server.js
+# 看到 [voyagr-server] 已启动: http://localhost:3000 即可
+```
+
+- **Node 版本要求**：≥ 22.5（用了内置 `node:sqlite`，无需 npm install）
+- **开发者工具**：右上角「详情 → 本地设置 → 勾选 不校验合法域名」，才能请求 `http://localhost:3000`
+- **真机 / 体验版**：需 zxj 在 mp.weixin.qq.com 配置 HTTPS 合法域名，并把 `utils/api.js` 的 `USE_LOCAL` 改为 `false`
+- **健康检查**：`http://localhost:3000/api/health`
+
+### 登录模式
+- 当前是**开发 mock 模式**（没配微信 AppSecret）：任何 code 都登录为同一个「林川」账号，四人看到同一份数据，方便联调
+- 配了 `WX_APPID` / `WX_APPSECRET` 环境变量后自动切换为真实微信登录
+
+---
+
+## 2. 统一约定
+
+**响应格式**（`api.js` 已自动拆包，页面拿到的直接是 `data`）：
+```json
+{ "code": 0, "data": { ... }, "message": "ok" }
+```
+- `code = 0` 成功；非 0 为业务错误，`api.js` 会 reject 并带上 `message`
+- HTTP 401 表示未登录/token 过期，`api.js` 会清除本地 token 并 reject「登录已过期」
+
+**登录态**：`app.js` 启动时静默登录（`wx.login` → 后端换 token → 存 storage）。页面一般不用管；若确需等待登录完成：
+```js
+const app = getApp();
+if (app.globalData.token) { /* 已登录 */ }
+else app.userInfoReadyCallback = user => { /* 登录完成 */ };
+```
+
+**调用示例**：
+```js
+const api = require('../../utils/api');
+
+// 方式 A：用封装好的业务方法（推荐）
+api.trips.list().then(trips => this.setData({ trips })).catch(e => wx.showToast({ title: e.message, icon: 'none' }));
+
+// 方式 B：通用方法
+api.get('/spots', { city: '贵阳' }).then(list => ...);
+api.post('/notes', { title: '提醒', body: '带伞' }).then(...);
+```
+
+---
+
+## 3. 接口清单（按负责人分组）
+
+### yzh — 首页 / 新建行程 / 日历 / 清单 / 备忘录
+
+| 功能 | 前端调用 | 后端路由 | 主要参数 / 返回 |
+|---|---|---|---|
+| 行程列表 | `api.trips.list({status})` | `GET /api/trips` | 可按 `status`=upcoming/ongoing/past 筛选，返回行程数组 |
+| 新建行程 | `api.trips.create(data)` | `POST /api/trips` | `title, city, start_date, end_date, transport?, cover?, budget?, status?` |
+| 行程详情 | `api.trips.get(id)` | `GET /api/trips/:id` | 单个行程对象 |
+| 修改 / 删除 | `api.trips.update(id,d)` / `api.trips.remove(id)` | `PUT/DELETE /api/trips/:id` | — |
+| 按天安排 | `api.trips.days(id)` | `GET /api/trips/:id/days` | 每天含 `items[]` 时间轴（s05） |
+| 加时间轴项 | `api.trips.addItem(dayId,d)` | `POST /api/days/:id/items` | `time, name, category, note, duration, lat, lng` |
+| 清单 | `api.checklist.list(tid)` / `.add(tid,d)` / `.toggle(id,done)` / `.remove(id)` | `GET/POST /api/trips/:id/checklist`、`PUT/DELETE /api/checklist/:id` | `text, done, sort_order`（s03） |
+| 备忘录 | `api.notes.list()` / `.add(d)` / `.update(id,d)` / `.remove(id)` | `GET/POST /api/notes`、`PUT/DELETE /api/notes/:id` | `title, body, trip_id?`（s04） |
+
+### ljy — 行程 Tab / 当日计划 / 路线地图
+
+| 功能 | 前端调用 | 后端路由 | 说明 |
+|---|---|---|---|
+| 行程列表 | `api.trips.list()` | `GET /api/trips` | 我的行程页（横滑大卡 + 过往列表） |
+| 当日计划 | `api.trips.days(tripId)` | `GET /api/trips/:id/days` | 返回每天的 `weather/temp/route` 与 `items[]`（s05） |
+| 时间轴/地图点 | 同上 `items[]` | — | 每项带 `lat/lng`，可直接喂给地图标记（s07） |
+| 加时间轴项 | `api.trips.addItem(dayId,d)` | `POST /api/days/:id/items` | 新增景点/餐饮/交通 |
+
+### py — 预算 / 记一笔 / 分摊 / 助手
+
+| 功能 | 前端调用 | 后端路由 | 说明 |
+|---|---|---|---|
+| 预算总览 | `api.finance.budget(tid)` | `GET /api/trips/:id/budget` | 返回 `{budget, spent, remaining, categories[]}`（s09） |
+| 账目明细 | `api.finance.expenses(tid)` | `GET /api/trips/:id/expenses` | 每项含 `payer` 付款人 |
+| 记一笔 | `api.finance.addExpense(tid,d)` | `POST /api/trips/:id/expenses` | `category, amount, note?, spent_on?`（s10） |
+| 删除账目 | `api.finance.removeExpense(id)` | `DELETE /api/expenses/:id` | — |
+| 费用分摊 | `api.finance.settlement(tid)` | `GET /api/trips/:id/settlement` | 返回 `{details[], summary[]}`，summary 按人汇总（s11） |
+| 加分摊 | `api.finance.addSplit(expenseId,d)` | `POST /api/expenses/:id/splits` | `user_id, amount` |
+| 助手问答 | `api.assistant.chat(question,tripId)` | `POST /api/assistant/chat` | 返回 `{answer}`（s12，目前是规则回复，后续可换 LLM） |
+| 对话记录 | `api.assistant.messages()` | `GET /api/assistant/messages` | — |
+
+### csh — 收藏 / 我的 / 地点详情 / 关于
+
+| 功能 | 前端调用 | 后端路由 | 说明 |
+|---|---|---|---|
+| 收藏列表 | `api.spots.favorites()` | `GET /api/favorites` | 含 `spot_name/cover/rating`（Tab 收藏） |
+| 加收藏 | `api.spots.addFavorite(d)` | `POST /api/favorites` | `spot_id?, city?, note?` |
+| 取消收藏 | `api.spots.removeFavorite(id)` | `DELETE /api/favorites/:id` | — |
+| 地点列表/筛选 | `api.spots.list({city,q})` | `GET /api/spots` | 支持 `city` 和关键词 `q` |
+| 地点详情 | `api.spots.get(id)` | `GET /api/spots/:id` | `name/city/address/hours/ticket/rating`（s13） |
+| 我的资料 | `api.auth.profile()` / `.updateProfile(d)` | `GET/PUT /api/profile` | `nickname, avatar`（s15） |
+| 退出登录 | `require('../../utils/auth').logout()` | — | 清本地 token |
+
+> 关于页（s17）和清缓存弹层（s16）是纯前端，不需要接口。
+
+---
+
+## 4. 种子数据（联调时实际看到的内容）
+
+启动后端自动带一份贵阳行程数据，四个队友看到一致：
+
+- **用户**：林川（当前登录）、旅伴（分摊用）
+- **行程**：贵阳 · 山城慢游，2026-07-24 ~ 07-27，预算 3200 元
+- **每日安排**：3 天，第 1 天有时间轴 4 项（青岩古镇 → 卤猪脚 → 甲秀楼 → 二七路小吃街），带经纬度
+- **账目**：4 笔共 1945 元（交通 860 / 住宿 720 / 餐饮 320 / 门票 45），部分已分摊
+- **清单**：4 项；**备忘录**：2 条；**收藏**：2 个；**地点库**：4 个
+
+想重置数据：`cd travel-server && npm run init-db`（或 `node db.js --reset`）。
+
+---
+
+## 5. 新增接口流程
+
+1. 群里提需求 → zxj 在 `travel-server/routes.js` 实现
+2. zxj 在 `utils/api.js` 加封装方法
+3. zxj 更新本文档 + 通知使用方
+
+> 任何人不要直接改 `utils/api.js`；有需求报给 zxj。
+
+---
+
+## 6. 排错
+
+| 现象 | 原因 / 处理 |
+|---|---|
+| 请求失败 `errMsg: url not in domain list` | 开发者工具没勾「不校验合法域名」 |
+| 401 登录已过期 | 后端重启过或 token 过期，前端重新 `wx.login` 即可（app.js 已处理） |
+| 连不上 localhost:3000 | 后端没启动，或手机调 localhost（手机需改用电脑局域网 IP） |
+| `node:sqlite` 报错 | Node 版本 < 22.5，升级 Node |
+| 数据改乱了 | `node db.js --reset` 恢复种子数据 |

@@ -1,33 +1,117 @@
 // 统一后端请求封装 —— 全组约定（Owner: zxj，其他人只读不改）
-// 所有页面请求后端都调用 api.get / api.post，不要自己另写 wx.request，
+// 所有页面请求后端都调用 api.get / api.post，不要自己另写 wx.request。
 // 这样换后端地址、加 token 只需要改这一个文件。
 //
-// 接口未就绪期间：各人在自己页面目录内用本地假数据占位，
-// 不要往 utils/ 里加文件，也不要改本文件。
+// 用法：
+//   const api = require('../../utils/api');
+//   api.get('/trips').then(res => ...)       // res 是后端 { code, data, message } 里的 data
+//   api.post('/trips', { title, city, ... })
+//
+// 各业务模块的方法在文件末尾，直接 api.trips.list() 这样调用即可。
 
-// TODO(zxj): 后端部署后把 BASE_URL 改成真实 HTTPS 地址
+// 后端基地址。本地调试用 localhost:3000（开发者工具勾选"不校验合法域名"）；
+// 真机/体验版由 zxj 在 mp.weixin.qq.com 配置 HTTPS 合法域名后改成线上地址。
 const BASE_URL = 'https://your-server.example.com';
 
+// 开发环境使用本地后端。上线时把 USE_LOCAL 设为 false，并把 BASE_URL 改成 https 域名。
+const USE_LOCAL = true;
+const HOST = USE_LOCAL ? 'http://localhost:3000' : BASE_URL;
+
+function getToken() {
+  try { return wx.getStorageSync('voyagr_token') || ''; } catch (e) { return ''; }
+}
+
 function request(path, method = 'GET', data = {}) {
+  const header = { 'Content-Type': 'application/json' };
+  const token = getToken();
+  if (token) header.Authorization = 'Bearer ' + token;
+
   return new Promise((resolve, reject) => {
     wx.request({
-      url: BASE_URL + path,
+      url: HOST + '/api' + path,
       method,
       data,
+      header,
       success(res) {
-        if (res.statusCode >= 200 && res.statusCode < 300) {
-          resolve(res.data);
+        const body = res.data || {};
+        if (res.statusCode === 401) {
+          // token 失效：清掉本地态，交给调用方处理
+          try { wx.removeStorageSync('voyagr_token'); } catch (e) {}
+          return reject(new Error('登录已过期，请重新登录'));
+        }
+        if (res.statusCode >= 200 && res.statusCode < 300 && body.code === 0) {
+          resolve(body.data);
         } else {
-          reject(new Error('HTTP ' + res.statusCode));
+          reject(new Error(body.message || ('HTTP ' + res.statusCode)));
         }
       },
-      fail: reject
+      fail(err) {
+        reject(new Error(err.errMsg || '网络请求失败'));
+      }
     });
   });
 }
 
+const get = (path, data) => request(path, 'GET', data);
+const post = (path, data) => request(path, 'POST', data);
+const put = (path, data) => request(path, 'PUT', data);
+const del = (path, data) => request(path, 'DELETE', data);
+
+// ---------- 业务接口方法（按 17 屏分组，队友直接调用） ----------
+const auth = {
+  login: code => post('/auth/login', { code }),
+  profile: () => get('/profile'),
+  updateProfile: data => put('/profile', data)
+};
+
+const trips = {
+  list: params => get('/trips', params),
+  get: id => get('/trips/' + id),
+  create: data => post('/trips', data),
+  update: (id, data) => put('/trips/' + id, data),
+  remove: id => del('/trips/' + id),
+  days: id => get('/trips/' + id + '/days'),
+  addItem: (dayId, data) => post('/days/' + dayId + '/items', data)
+};
+
+const spots = {
+  list: params => get('/spots', params),
+  get: id => get('/spots/' + id),
+  favorites: () => get('/favorites'),
+  addFavorite: data => post('/favorites', data),
+  removeFavorite: id => del('/favorites/' + id)
+};
+
+const finance = {
+  budget: tripId => get('/trips/' + tripId + '/budget'),
+  expenses: tripId => get('/trips/' + tripId + '/expenses'),
+  addExpense: (tripId, data) => post('/trips/' + tripId + '/expenses', data),
+  removeExpense: id => del('/expenses/' + id),
+  settlement: tripId => get('/trips/' + tripId + '/settlement'),
+  addSplit: (expenseId, data) => post('/expenses/' + expenseId + '/splits', data)
+};
+
+const checklist = {
+  list: tripId => get('/trips/' + tripId + '/checklist'),
+  add: (tripId, data) => post('/trips/' + tripId + '/checklist', data),
+  toggle: (id, done) => put('/checklist/' + id, { done }),
+  remove: id => del('/checklist/' + id)
+};
+
+const notes = {
+  list: () => get('/notes'),
+  add: data => post('/notes', data),
+  update: (id, data) => put('/notes/' + id, data),
+  remove: id => del('/notes/' + id)
+};
+
+const assistant = {
+  chat: (question, tripId) => post('/assistant/chat', { question, trip_id: tripId }),
+  messages: () => get('/assistant/messages')
+};
+
 module.exports = {
-  BASE_URL,
-  get: (path, data) => request(path, 'GET', data),
-  post: (path, data) => request(path, 'POST', data)
+  BASE_URL, HOST, USE_LOCAL,
+  get, post, put, del, request,
+  auth, trips, spots, finance, checklist, notes, assistant
 };
