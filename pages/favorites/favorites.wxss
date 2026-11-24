@@ -6,6 +6,67 @@
 .favorites-heading .small {
   margin-top: 8rpx;
 }
+.discovery-controls,
+.discovery,
+.favorites-notice {
+  margin-bottom: 24rpx;
+}
+.search-fields,
+.discovery-actions {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+.discovery-actions {
+  justify-content: space-between;
+}
+.search-fields {
+  flex-wrap: wrap;
+}
+.search-input {
+  flex: 2 1 200rpx;
+  min-width: 0;
+  height: 72rpx;
+  padding: 0 16rpx;
+  background: var(--primary-tint);
+  border-radius: 16rpx;
+  font-size: 26rpx;
+}
+.city-input {
+  flex: 1 1 140rpx;
+}
+button.inline-button {
+  min-height: 72rpx;
+  display: flex;
+  align-items: center;
+  padding: 0 12rpx;
+  color: var(--primary);
+  font-size: 26rpx;
+  font-weight: 700;
+}
+button.search-button[disabled] {
+  color: var(--sub);
+}
+.section-title {
+  font-size: 32rpx;
+  font-weight: 800;
+}
+button.discovery-result {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  padding: 20rpx 0;
+  border-top: 1rpx solid var(--line);
+}
+.result-text {
+  min-width: 0;
+}
+.result-name {
+  font-size: 30rpx;
+  font-weight: 700;
+}
 .spot-card {
   position: relative;
   background: #fff;
@@ -26,7 +87,10 @@ button.spot-main {
   background: var(--primary-soft);
 }
 .spot-body {
-  padding: 28rpx 32rpx 32rpx;
+  padding: 28rpx 120rpx 32rpx 32rpx;
+}
+.spot-cover + .spot-body {
+  padding-right: 32rpx;
 }
 .spot-name {
   font-size: 38rpx;

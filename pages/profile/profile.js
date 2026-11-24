@@ -1,4 +1,5 @@
 const model = require('../favorites/model');
+const auth = require('../../utils/auth');
 
 Page({
   data: {
@@ -22,20 +23,29 @@ Page({
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 3 });
     }
-    // 登录由全局模块提供，未登录时展示访客状态。
-    const globalData = getApp().globalData;
-    const user = globalData.userInfo || {};
-    const nickname = user.nickName || user.nickname || '旅行者';
+    this.stopLoginListener = model.onLoginReady(() => this.refreshUser());
+    this.refreshUser();
+  },
+
+  refreshUser() {
+    const token = auth.getToken();
+    const user = token ? auth.getUser() || {} : {};
+    const nickname = user.nickname || user.nickName || '旅行者';
     this.setData({
       nickname,
-      avatarUrl: user.avatarUrl || '',
+      avatarUrl: user.avatar || user.avatarUrl || '',
       avatarText: nickname.slice(0, 1),
-      userStatus: globalData.token ? '微信已登录' : '暂未登录'
+      userStatus: token ? '微信已登录' : '暂未登录'
     });
   },
 
   onHide() {
+    if (this.stopLoginListener) this.stopLoginListener();
     this.closeClear();
+  },
+
+  onUnload() {
+    if (this.stopLoginListener) this.stopLoginListener();
   },
 
   avatarFailed() {

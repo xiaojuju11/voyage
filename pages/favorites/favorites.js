@@ -1,51 +1,160 @@
 const model = require('./model');
+const api = require('../../utils/api');
 
 Page({
-  data: { spots: [], loadError: '', busyId: '' },
+  data: {
+    spots: [],
+    loading: true,
+    loadError: '',
+    offline: false,
+    busyId: '',
+    searchAvailable: false,
+    checkingSearch: true,
+    keyword: '',
+    city: '',
+    discoveryTitle: '',
+    discoveryLoading: false,
+    discoveryError: '',
+    discoverySpots: []
+  },
 
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 2 });
     }
+    this.stopLoginListener = model.onLoginReady(() => {
+      this.loadFavorites();
+      this.checkSearch();
+    });
     this.loadFavorites();
+    this.checkSearch();
   },
 
-  loadFavorites() {
+  onHide() {
+    if (this.stopLoginListener) this.stopLoginListener();
+  },
+
+  onUnload() {
+    this.onHide();
+    this.unloaded = true;
+  },
+
+  async loadFavorites() {
+    const request = {};
+    this.favoritesRequest = request;
+    this.setData({ loading: true, loadError: '' });
     try {
-      this.setData({ spots: model.getFavorites(), loadError: '' });
+      const { spots, offline } = await model.getFavorites();
+      if (!this.unloaded && this.favoritesRequest === request) {
+        this.setData({ spots, offline, loading: false });
+      }
     } catch (error) {
-      this.setData({ loadError: '收藏读取失败，请重试' });
+      if (!this.unloaded && this.favoritesRequest === request) {
+        this.setData({ loadError: '收藏读取失败，请重试', loading: false });
+      }
     }
   },
 
-  openSpot(event) {
-    wx.navigateTo({ url: '/pages/spot-detail/spot-detail?id=' + encodeURIComponent(event.currentTarget.dataset.id) });
+  async checkSearch() {
+    const request = {};
+    this.configRequest = request;
+    let configured = false;
+    try {
+      configured = (await api.amap.config()).configured === true;
+    } catch (error) {
+      // 地点库和收藏读取不依赖高德代理。
+    }
+    if (this.unloaded || this.configRequest !== request) return;
+    if (!configured && this.data.discoveryTitle === '搜索结果') this.closeDiscovery();
+    this.setData({ searchAvailable: configured, checkingSearch: false });
   },
 
-  openExample() {
-    wx.navigateTo({ url: '/pages/spot-detail/spot-detail?id=jiaxiu' });
+  setKeyword(event) {
+    this.setData({ keyword: event.detail.value });
+  },
+
+  setCity(event) {
+    this.setData({ city: event.detail.value });
+  },
+
+  searchPlaces() {
+    const keyword = this.data.keyword.trim();
+    if (!keyword || !this.data.searchAvailable) return;
+    const city = this.data.city.trim();
+    this.loadDiscovery('搜索结果', async () => {
+      const spots = await model.searchPlaces(keyword, city || undefined);
+      return { spots, offline: false };
+    });
+  },
+
+  browseSpots() {
+    this.loadDiscovery('地点库', model.listSpots);
+  },
+
+  async loadDiscovery(title, load) {
+    const request = {};
+    this.discoveryRequest = request;
+    this.setData({
+      discoveryTitle: title,
+      discoveryLoading: true,
+      discoveryError: '',
+      discoverySpots: []
+    });
+    try {
+      const { spots, offline } = await load();
+      if (this.unloaded || this.discoveryRequest !== request) return;
+      this.setData({
+        discoverySpots: spots,
+        discoveryError: offline ? '地点库暂不可用，正在显示本地示例' : '',
+        discoveryLoading: false
+      });
+    } catch (error) {
+      if (this.unloaded || this.discoveryRequest !== request) return;
+      this.setData({ discoveryError: '地点搜索失败，请重试或浏览地点库', discoveryLoading: false });
+    }
+  },
+
+  closeDiscovery() {
+    this.discoveryRequest = null;
+    this.setData({ discoveryTitle: '', discoverySpots: [], discoveryLoading: false, discoveryError: '' });
+  },
+
+  openSpot(event) {
+    const { id, source, name } = event.currentTarget.dataset;
+    if (!id) return;
+    wx.navigateTo({
+      url: '/pages/spot-detail/spot-detail?id=' + encodeURIComponent(id) +
+        '&source=' + encodeURIComponent(source) + '&name=' + encodeURIComponent(name)
+    });
   },
 
   removeFavorite(event) {
     if (this.data.busyId) return;
-    const id = event.currentTarget.dataset.id;
-    this.setData({ busyId: id });
+    const favoriteId = event.currentTarget.dataset.id;
+    const spot = this.data.spots.find(item => item.favoriteId === favoriteId);
+    if (!spot) return;
+    this.setData({ busyId: favoriteId });
     wx.showModal({
       title: '取消收藏？',
       content: '取消后，可在地点详情中重新收藏。',
       confirmText: '取消收藏',
       confirmColor: '#2E5FA3',
-      success: result => {
-        if (!result.confirm) return;
+      success: async result => {
         try {
-          model.setFavorite(id, false);
-          this.loadFavorites();
-          wx.showToast({ title: '已取消收藏', icon: 'none' });
+          if (!result.confirm) return;
+          await model.setFavorite(spot, false, favoriteId);
+          await this.loadFavorites();
+          wx.showToast({
+            title: spot.source === 'local' ? '已取消本地收藏' : '已取消收藏',
+            icon: 'none'
+          });
         } catch (error) {
-          wx.showToast({ title: '保存失败，请重试', icon: 'none' });
+          wx.showToast({ title: error.message || '取消收藏失败，请重试', icon: 'none' });
+        } finally {
+          if (!this.unloaded) this.setData({ busyId: '' });
         }
       },
-      complete: () => this.setData({ busyId: '' })
+      fail: () => this.setData({ busyId: '' })
     });
   }
 });

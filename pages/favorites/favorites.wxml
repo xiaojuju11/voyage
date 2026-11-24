@@ -1,23 +1,57 @@
 <view class="csh-page csh-tab-page">
   <view class="favorites-heading">
     <view class="title">收藏的地点</view>
-    <view class="small muted">本地示例 · {{spots.length}} 个地点</view>
+    <view wx:if="{{!loading && !loadError}}" class="small muted">{{spots.length}} 个地点</view>
   </view>
-  <view wx:if="{{loadError}}" class="card empty">
+  <view class="card discovery-controls">
+    <view wx:if="{{searchAvailable}}" class="search-fields">
+      <input class="search-input" value="{{keyword}}" placeholder="搜索地点" confirm-type="search" bindinput="setKeyword" bindconfirm="searchPlaces" aria-label="地点关键词" />
+      <input class="search-input city-input" value="{{city}}" placeholder="城市（选填）" confirm-type="search" bindinput="setCity" bindconfirm="searchPlaces" aria-label="城市（选填）" />
+      <button class="inline-button search-button" bindtap="searchPlaces" disabled="{{!keyword}}">搜索</button>
+    </view>
+    <view class="discovery-actions">
+      <text wx:if="{{!searchAvailable && !checkingSearch}}" class="small muted">地点搜索暂不可用</text>
+      <button class="inline-button" bindtap="browseSpots">浏览地点库</button>
+    </view>
+  </view>
+  <view wx:if="{{discoveryTitle}}" class="card discovery">
+    <view class="discovery-actions">
+      <text class="section-title">{{discoveryTitle}}</text>
+      <button class="inline-button" bindtap="closeDiscovery">收起</button>
+    </view>
+    <view wx:if="{{discoveryLoading}}" class="small muted">正在查找地点…</view>
+    <view wx:elif="{{discoveryError}}" class="small muted">{{discoveryError}}</view>
+    <view wx:elif="{{!discoverySpots.length}}" class="small muted">暂无匹配地点</view>
+    <button wx:for="{{discoverySpots}}" wx:key="id" class="discovery-result" data-id="{{item.id}}" data-source="{{item.source}}" data-name="{{item.name}}" bindtap="openSpot">
+      <view class="result-text">
+        <view class="result-name">{{item.name}}</view>
+        <view class="small muted">{{item.city}}{{item.city && item.address ? ' · ' : ''}}{{item.address}}</view>
+      </view>
+      <view class="arrow"></view>
+    </button>
+  </view>
+  <view wx:if="{{loading}}" class="card empty">
+    <view class="empty-title">正在加载收藏…</view>
+  </view>
+  <view wx:elif="{{loadError}}" class="card empty">
     <view class="empty-title">{{loadError}}</view>
     <button class="primary-button" bindtap="loadFavorites">重新加载</button>
   </view>
   <block wx:else>
-    <view wx:for="{{spots}}" wx:key="id" class="spot-card">
-      <button class="spot-main" data-id="{{item.id}}" bindtap="openSpot" aria-label="查看{{item.name}}详情">
-        <image class="spot-cover" src="{{item.image}}" mode="aspectFill" />
+    <view wx:if="{{offline}}" class="favorites-notice discovery-actions">
+      <text class="small muted">收藏服务暂不可用，正在显示本机收藏</text>
+      <button class="inline-button" bindtap="loadFavorites">重试</button>
+    </view>
+    <view wx:for="{{spots}}" wx:key="favoriteId" class="spot-card">
+      <button class="spot-main" data-id="{{item.id}}" data-source="{{item.source}}" data-name="{{item.name}}" bindtap="openSpot" disabled="{{!item.id}}" aria-label="{{item.id ? '查看' + item.name + '详情' : item.name}}">
+        <image wx:if="{{item.image}}" class="spot-cover" src="{{item.image}}" mode="aspectFill" />
         <view class="spot-body">
           <view class="spot-name">{{item.name}}</view>
-          <view class="spot-description">{{item.description}}</view>
+          <view wx:if="{{item.description}}" class="spot-description">{{item.description}}</view>
           <view class="spot-footer"><text class="pill">{{item.category}}</text><view class="arrow"></view></view>
         </view>
       </button>
-      <button class="favorite-button" data-id="{{item.id}}" bindtap="removeFavorite" disabled="{{busyId === item.id}}" aria-label="取消收藏{{item.name}}">
+      <button class="favorite-button" data-id="{{item.favoriteId}}" bindtap="removeFavorite" disabled="{{!!busyId}}" aria-label="取消收藏{{item.name}}">
         <view class="icon icon-star-filled"></view>
       </button>
     </view>
@@ -25,7 +59,6 @@
       <view class="empty-icon"><view class="icon icon-star"></view></view>
       <view class="empty-title">还没有收藏的地点</view>
       <view class="empty-description">在地点详情中点亮星标，即可收藏。</view>
-      <button class="primary-button" bindtap="openExample">浏览示例地点</button>
     </view>
   </block>
 </view>

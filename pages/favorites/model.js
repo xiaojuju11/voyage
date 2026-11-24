@@ -1,96 +1,189 @@
-// csh 模块本地示例。接口就绪后替换这些读写入口，不改动其他模块的存储。
-const STORAGE_KEY = 'voyagr.csh.v1';
-const CACHE_PREFIX = 'voyagr.csh.cache.';
-const spots = [{
-  id: 'jiaxiu',
-  name: '甲秀楼',
-  category: '人文景点',
-  description: '临河古楼',
-  address: '贵阳市南明区',
-  openingHours: '待核验',
-  ticketPrice: '待核验',
-  image: '/pages/favorites/assets/jiaxiu.jpg',
-  // 照片 Thehistorianisaac，CC0。https://commons.wikimedia.org/wiki/File:Jiaxiu_pavilion.jpg
-  // 示例坐标用于演示，正式数据由地点接口提供。
-  latitude: 26.5749,
-  longitude: 106.7153
-}];
-const trips = [{
-  id: 'demo-guiyang',
-  name: '贵阳两日游',
-  days: [
-    { id: '2026-11-20', label: '第1天 · 11月20日' },
-    { id: '2026-11-21', label: '第2天 · 11月21日' }
-  ]
-}, {
-  id: 'demo-weekend',
-  name: '贵阳周末游',
-  days: [
-    { id: '2026-11-28', label: '第1天 · 11月28日' },
-    { id: '2026-11-29', label: '第2天 · 11月29日' }
-  ]
-}];
+const api = require('../../utils/api');
+const auth = require('../../utils/auth');
+const local = require('./local');
 
-function readState() {
-  const value = wx.getStorageSync(STORAGE_KEY);
-  if (value === '' || value === undefined || value === null) {
+// 首屏可能早于 App 的静默登录。登录完成后让当前页面重新读取。
+function onLoginReady(callback) {
+  if (auth.getToken()) return () => {};
+  const app = getApp();
+  const previous = app.userInfoReadyCallback;
+  function ready(user) {
+    unsubscribe();
+    if (previous) previous.call(app, user);
+    callback();
+  }
+  function unsubscribe() {
+    if (app.userInfoReadyCallback === ready) app.userInfoReadyCallback = previous;
+  }
+  app.userInfoReadyCallback = ready;
+  return unsubscribe;
+}
+
+function coordinate(value, max) {
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
+  const number = Number(value);
+  return String(value).trim() && Number.isFinite(number) && Math.abs(number) <= max ? number : null;
+}
+
+function normalizeSpot(row, source) {
+  const location = row.location || {};
+  const name = row.name || row.spot_name || '未命名地点';
+  const photo = Array.isArray(row.photos) ? row.photos[0] : null;
+  const photoUrl = typeof photo === 'string' ? photo : photo && photo.url;
+  const sample = local.spots.find(spot => spot.name === name);
+  return {
+    id: row.id == null ? '' : String(row.id),
+    spotId: row.id,
+    source,
+    name,
+    city: row.city || '',
+    address: row.address || '',
+    category: row.category || '地点',
+    description: row.description || row.address || row.note || '',
+    openingHours: row.hours || '',
+    ticketPrice: row.ticket || '',
+    rating: row.rating == null || row.rating === '' ? '' : String(row.rating),
+    phone: row.tel || row.phone || '',
+    image: row.cover || row.image || photoUrl || (sample && sample.image) || '',
+    latitude: coordinate(location.lat ?? row.lat ?? row.latitude, 90),
+    longitude: coordinate(location.lng ?? row.lng ?? row.longitude, 180)
+  };
+}
+
+function localFavorites() {
+  return {
+    spots: local.getFavorites().map(spot => ({ ...spot, favoriteId: spot.id })),
+    offline: true
+  };
+}
+
+async function getFavorites(offlineOnly = false) {
+  if (offlineOnly || !auth.getToken()) return localFavorites();
+  try {
+    const rows = await api.spots.favorites();
     return {
-      favorites: ['jiaxiu'],
-      joins: [{ tripId: 'demo-guiyang', dayId: '2026-11-20', spotId: 'jiaxiu' }]
+      spots: rows.map(row => ({
+        ...normalizeSpot({ ...row, id: row.spot_id }, 'spots'),
+        favoriteId: String(row.favorite_id ?? row.id)
+      })),
+      offline: false
     };
+  } catch (error) {
+    return localFavorites();
   }
-  if (typeof value !== 'object' || !Array.isArray(value.favorites) || !Array.isArray(value.joins)) {
-    throw new Error('本地数据读取失败，请稍后重试');
+}
+
+async function setFavorite(spot, favorite, favoriteId) {
+  if (spot.source === 'local') {
+    local.setFavorite(spot.id, favorite);
+    return favorite ? spot.id : '';
   }
-  return value;
+  if (!favorite) {
+    await api.spots.removeFavorite(favoriteId);
+    return '';
+  }
+  const saved = await api.spots.addFavorite({ spot_id: spot.spotId });
+  return saved ? String(saved.favorite_id ?? saved.id ?? '') : '';
 }
 
-function getSpot(id) {
-  return spots.find(spot => spot.id === id) || null;
+async function listSpots() {
+  try {
+    const rows = await api.spots.list();
+    return { spots: rows.map(row => normalizeSpot(row, 'spots')), offline: false };
+  } catch (error) {
+    return { spots: local.spots, offline: true };
+  }
 }
 
-function getFavorites() {
-  const state = readState();
-  return spots.filter(spot => state.favorites.indexOf(spot.id) >= 0);
+async function getSpot({ id, name, source }) {
+  if (source === 'amap') {
+    const row = await api.amap.detail(id);
+    return row ? normalizeSpot(row, 'amap') : null;
+  }
+  const sample = local.getSpot(id) || local.spots.find(spot => spot.name === name);
+  try {
+    let spotId = id;
+    if (!spotId || source === 'local' || (!source && sample && sample.id === spotId)) {
+      const query = name || (sample && sample.name);
+      const matches = await api.spots.list({ q: query });
+      const match = matches.find(row => row.name === query);
+      if (!match) return null;
+      spotId = match.id;
+    }
+    const row = await api.spots.get(spotId);
+    return row ? normalizeSpot(row, 'spots') : null;
+  } catch (error) {
+    if (sample) return sample;
+    throw error;
+  }
 }
 
-function setFavorite(id, favorite) {
-  if (!getSpot(id)) throw new Error('地点不存在');
-  const state = readState();
-  state.favorites = state.favorites.filter(spotId => spotId !== id);
-  if (favorite) state.favorites.push(id);
-  wx.setStorageSync(STORAGE_KEY, state);
+async function searchPlaces(keyword, city) {
+  const result = await api.amap.search(keyword, city);
+  return result.list.map(row => normalizeSpot(row, 'amap'));
 }
 
-function getTripChoices(spotId) {
-  const state = readState();
-  return trips.map(trip => ({
-    id: trip.id,
-    name: trip.name,
-    days: trip.days.map(day => ({
-      id: day.id,
-      label: day.label,
-      joined: state.joins.some(join => join && join.tripId === trip.id && join.dayId === day.id && join.spotId === spotId)
-    }))
-  }));
+function hasCoordinates(spot) {
+  return Number.isFinite(spot.latitude) && Number.isFinite(spot.longitude);
 }
 
-function joinTrip(spotId, tripId, dayId) {
-  if (!getSpot(spotId)) throw new Error('地点不存在');
-  const trip = trips.find(item => item.id === tripId);
-  if (!trip || !trip.days.some(day => day.id === dayId)) throw new Error('请选择有效的行程日期');
-  const state = readState();
-  const exists = state.joins.some(join => join && join.tripId === tripId && join.dayId === dayId && join.spotId === spotId);
-  if (exists) return false;
-  state.joins.push({ tripId, dayId, spotId });
-  wx.setStorageSync(STORAGE_KEY, state);
+function dayLabel(day, index) {
+  const date = /^(\d{4})-(\d{2})-(\d{2})/.exec(day.date || day.day_date || day.start_date || '');
+  const label = '第' + (index + 1) + '天';
+  return date ? label + ' · ' + Number(date[2]) + '月' + Number(date[3]) + '日' : label;
+}
+
+function alreadyJoined(day, spot) {
+  return (day.items || []).some(item => {
+    if (item.name !== spot.name) return false;
+    const lat = coordinate(item.lat, 90);
+    const lng = coordinate(item.lng, 180);
+    return !hasCoordinates(spot) || lat === null || lng === null ||
+      (Math.abs(lat - spot.latitude) < 0.0001 && Math.abs(lng - spot.longitude) < 0.0001);
+  });
+}
+
+async function getTripChoices(spot) {
+  try {
+    if (!auth.getToken()) throw new Error('请登录后读取行程');
+    const rows = await api.trips.list();
+    const trips = await Promise.all(rows.map(async trip => {
+      const days = await api.trips.days(trip.id);
+      return {
+        id: String(trip.id),
+        name: trip.title || trip.name || '未命名行程',
+        days: days.map((day, index) => ({
+          id: String(day.id),
+          label: dayLabel(day, index),
+          joined: alreadyJoined(day, spot)
+        }))
+      };
+    }));
+    return { trips, offline: false };
+  } catch (error) {
+    if (spot.source !== 'local') throw error;
+    return { trips: local.getTripChoices(spot.id), offline: true };
+  }
+}
+
+async function joinTrip(spot, tripId, dayId, offline) {
+  if (offline) return local.joinTrip(spot.id, tripId, dayId);
+
+  // 提交前重读日程，避免页面过期或重试时重复写入。
+  const days = await api.trips.days(tripId);
+  const day = days.find(item => String(item.id) === dayId);
+  if (!day) throw new Error('请选择有效的行程日期');
+  if (alreadyJoined(day, spot)) return false;
+  await api.trips.addItem(dayId, {
+    name: spot.name,
+    category: spot.category,
+    note: spot.address,
+    ...(hasCoordinates(spot) ? { lat: spot.latitude, lng: spot.longitude } : {})
+  });
   return true;
 }
 
-function clearCache() {
-  // 仅清理本模块临时缓存，保留收藏、加入记录、登录和其他模块的数据。
-  const keys = wx.getStorageInfoSync().keys;
-  keys.filter(key => key.indexOf(CACHE_PREFIX) === 0).forEach(key => wx.removeStorageSync(key));
-}
-
-module.exports = { getSpot, getFavorites, setFavorite, getTripChoices, joinTrip, clearCache };
+module.exports = {
+  onLoginReady, getFavorites, setFavorite, listSpots, getSpot, searchPlaces,
+  hasCoordinates, getTripChoices, joinTrip, clearCache: local.clearCache
+};
