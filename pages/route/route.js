@@ -1,40 +1,28 @@
 // 路线与地图 s07 —— Owner: ljy
-// 从当日计划进入时带上起终点与距离；无参进入时用默认示例（贵阳北站 → 甲秀楼）。
-const ICON = '/pages/trips/assets/icons/';
+// 从当日计划进入时带上起终点、耗时与坐标；无参进入时用默认示例（贵阳北站 → 甲秀楼）。
+// 驾车/步行切换与 D1/D2 共用同一套分段控件规范。
+
+const model = require('./model.js');
 
 Page({
   data: {
     mode: 'car',
-    segs: [
-      { key: 'car', label: '驾车', iconOff: ICON + 'car.png', iconOn: ICON + 'car_w.png' },
-      { key: 'walk', label: '步行', iconOff: ICON + 'walk.png', iconOn: ICON + 'walk_w.png' }
-    ],
-    from: '贵阳北站',
-    to: '甲秀楼',
-    active: { duration: '25 分钟', distance: '10 公里' },
-    paths: {
-      car: { duration: '25 分钟', distance: '10 公里' },
-      walk: { duration: '52 分钟', distance: '3.4 公里' }
-    }
+    segs: model.MODES,
+    from: model.DEFAULT_ROUTE.from,
+    to: model.DEFAULT_ROUTE.to,
+    active: { duration: model.DEFAULT_ROUTE.duration, distance: model.DEFAULT_ROUTE.distance },
+    paths: model.buildPaths(model.DEFAULT_ROUTE)
   },
 
   onLoad(options) {
-    const params = options || {};
-    const from = params.from ? decodeURIComponent(params.from) : '贵阳北站';
-    const to = params.to ? decodeURIComponent(params.to) : '甲秀楼';
-    const carDuration = params.duration ? decodeURIComponent(params.duration) : '25 分钟';
-    const carDistance = params.distance ? decodeURIComponent(params.distance) : '10 公里';
-
-    const paths = {
-      car: { duration: carDuration, distance: carDistance },
-      walk: { duration: '52 分钟', distance: '3.4 公里' }
-    };
+    const parsed = model.parseQuery(options);
+    this.target = parsed.target;
 
     this.setData({
-      from,
-      to,
-      paths,
-      active: paths.car
+      from: parsed.from,
+      to: parsed.to,
+      paths: parsed.paths,
+      active: parsed.paths[this.data.mode]
     });
     wx.setNavigationBarTitle({ title: '路线查询' });
   },
@@ -45,13 +33,17 @@ Page({
     this.setData({ mode: key, active: this.data.paths[key] });
   },
 
+  // 唤起微信内置地图；坐标为行程里最后一个时间轴项（无坐标时用示例点）
   openNavigation() {
-    // 演示坐标：甲秀楼（贵阳市南明区）
+    const target = this.target || {};
+    const latitude = Number(target.lat) || model.DEFAULT_ROUTE.lat;
+    const longitude = Number(target.lng) || model.DEFAULT_ROUTE.lng;
+
     wx.openLocation({
-      latitude: 26.5729,
-      longitude: 106.7042,
-      name: this.data.to,
-      address: '贵阳市南明区翠微巷 8 号',
+      latitude,
+      longitude,
+      name: target.name || this.data.to,
+      address: target.address || model.DEFAULT_ROUTE.address,
       scale: 18,
       fail: () => {
         wx.showToast({ title: '未获取到地图权限，请在真机预览', icon: 'none' });

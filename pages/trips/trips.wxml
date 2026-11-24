@@ -5,6 +5,11 @@
     <view class="head__sub">{{summary}}</view>
   </view>
 
+  <view wx:if="{{offline}}" class="offline">
+    <text class="offline__text">{{errorMsg}}</text>
+    <text class="offline__btn" catchtap="retry">重试</text>
+  </view>
+
   <view class="chips">
     <view
       wx:for="{{filters}}"
@@ -30,7 +35,7 @@
         <text class="hero-card__days">{{heroTrip.duration}}</text>
       </view>
       <view class="hero-card__name">{{heroTrip.name}}</view>
-      <view class="hero-card__meta">{{heroTrip.dateText}} · {{heroTrip.meta}}</view>
+      <view class="hero-card__meta">{{heroTrip.dateText}} · {{heroTrip.duration}}</view>
     </view>
   </view>
 
@@ -75,5 +80,5 @@
     <image class="btn__ic" src="/pages/trips/assets/icons/plus_w.png" />
     <text>新建行程</text>
   </view>
-  <view class="tip">共 {{totalCount}} 段旅程 · 数据为本地示例，接口就绪后自动同步</view>
+  <view class="tip">{{offline ? '当前为本地示例数据 · 修复后可点「重试」' : '共 ' + totalCount + ' 段旅程 · 下拉可刷新'}}</view>
 </view>

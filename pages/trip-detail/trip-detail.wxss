@@ -14,7 +14,31 @@
   background: var(--primary-soft);
 }
 
-/* D1 / D2 分段控件 */
+/* 接口异常提示条（离线兜底时可重试，不白屏） */
+.offline {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 20rpx;
+  padding: 20rpx 24rpx;
+  border-radius: 27rpx;
+  background: #fff7e8;
+  border: 1rpx solid #f6dfb4;
+}
+.offline__text {
+  flex: 1;
+  font-size: 23rpx;
+  line-height: 1.5;
+  color: #8a6420;
+}
+.offline__btn {
+  flex: none;
+  font-size: 24rpx;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+/* D1 / D2 分段控件（与路线页驾车/步行同一套规范） */
 .seg {
   display: flex;
   background: #ffffff;
@@ -199,6 +223,16 @@
   flex: none;
   border-radius: 16rpx;
   background: var(--primary-tint);
+}
+/* 后端 item 无配图时的分类图标兜底 */
+.plan__thumb--ic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.plan__thumb-icon {
+  width: 38rpx;
+  height: 38rpx;
 }
 .plan__main {
   min-width: 0;

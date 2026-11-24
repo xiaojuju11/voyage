@@ -1,4 +1,6 @@
 {
   "navigationBarTitleText": "行程",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark",
   "usingComponents": {}
 }

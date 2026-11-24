@@ -2,6 +2,11 @@
 <view class="page detail">
   <image class="hero" src="{{trip.cover}}" mode="aspectFill" />
 
+  <view wx:if="{{offline}}" class="offline">
+    <text class="offline__text">接口未连接，当前展示示例行程</text>
+    <text class="offline__btn" catchtap="retry">重试</text>
+  </view>
+
   <!-- D1 / D2 分段控件（与路线页驾车/步行共用同一套样式规范） -->
   <view class="seg">
     <view
@@ -25,7 +30,7 @@
     </view>
     <view class="weather__right">
       <view class="weather__temp">{{currentDay.weather.temp}}</view>
-      <view class="weather__rain">{{currentDay.weather.rain}}</view>
+      <view wx:if="{{currentDay.weather.rain}}" class="weather__rain">{{currentDay.weather.rain}}</view>
     </view>
   </view>
 
@@ -55,7 +60,7 @@
   <!-- 当日安排 -->
   <view
     wx:for="{{currentDay.plans}}"
-    wx:key="name"
+    wx:key="key"
     class="plan"
     data-index="{{index}}"
     data-name="{{item.name}}"
@@ -63,7 +68,10 @@
     hover-class="{{editing ? '' : 'card-hover'}}"
   >
     <view class="plan__num">{{index + 1}}</view>
-    <image class="plan__thumb" src="{{item.thumb}}" mode="aspectFill" />
+    <image wx:if="{{item.thumb}}" class="plan__thumb" src="{{item.thumb}}" mode="aspectFill" />
+    <view wx:else class="plan__thumb plan__thumb--ic">
+      <image class="plan__thumb-icon" src="{{item.icon}}" />
+    </view>
     <view class="plan__main">
       <view class="plan__time">{{item.time}}</view>
       <view class="plan__name">{{item.name}}</view>
@@ -134,7 +142,7 @@
     <image class="opt__ic" src="/pages/trips/assets/icons/umbrella.png" />
     <view class="opt__main">
       <view class="opt__name">{{item.dateText}} · {{item.weather.text}}</view>
-      <view class="opt__desc">{{item.weather.rain}}</view>
+      <view wx:if="{{item.weather.rain}}" class="opt__desc">{{item.weather.rain}}</view>
     </view>
     <view class="opt__temp">{{item.weather.temp}}</view>
   </view>

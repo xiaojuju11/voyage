@@ -4,6 +4,30 @@
   box-sizing: border-box;
 }
 
+/* 接口异常提示条（离线兜底时可重试，不白屏） */
+.offline {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 22rpx;
+  padding: 20rpx 24rpx;
+  border-radius: 27rpx;
+  background: #fff7e8;
+  border: 1rpx solid #f6dfb4;
+}
+.offline__text {
+  flex: 1;
+  font-size: 23rpx;
+  line-height: 1.5;
+  color: #8a6420;
+}
+.offline__btn {
+  flex: none;
+  font-size: 24rpx;
+  font-weight: 700;
+  color: var(--primary);
+}
+
 /* 顶部标题 */
 .head {
   padding: 8rpx 2rpx 22rpx;
