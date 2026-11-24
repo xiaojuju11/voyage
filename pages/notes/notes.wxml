@@ -10,6 +10,12 @@
     <view class="chev"></view>
   </view>
 
+  <!-- 接口没连上时的轻提示，点一下重试 -->
+  <view class="offtip" wx:if="{{offline}}" hover-class="press" bindtap="retry">
+    <view class="offtip__dot"></view>
+    <text class="offtip__text">接口未连接 · 点击重试（当前为本地示例）</text>
+  </view>
+
   <view class="tagbar">
     <view class="chip {{filter === 0 ? 'on' : ''}}" data-d="0" bindtap="onFilter">全部</view>
     <view class="chip {{filter === 1 ? 'on' : ''}}" data-d="1" bindtap="onFilter">第1天</view>

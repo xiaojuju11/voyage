@@ -34,6 +34,7 @@
         placeholder="城市或景点"
         placeholder-class="ph"
         bindinput="onDest"
+        bindblur="onDestBlur"
       />
     </view>
 
@@ -71,8 +72,15 @@
     </picker>
   </view>
 
+  <!-- 高德地理编码结果；key 未配置或地址查不到时整行不显示，不影响保存 -->
+  <view class="coord" wx:if="{{geocoding || coordText}}">
+    <text>{{geocoding ? '正在匹配坐标…' : coordText}}</text>
+  </view>
+
   <view class="summary">共 {{form.days}} 天 · {{startText}} — {{endText}}</view>
 
-  <button class="btn" hover-class="btn--hover" bindtap="submit">创建行程</button>
+  <button class="btn" hover-class="btn--hover" loading="{{submitting}}" bindtap="submit">
+    {{submitting ? '创建中…' : '创建行程'}}
+  </button>
 
 </view>

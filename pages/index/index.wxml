@@ -6,7 +6,13 @@
     <view class="brand__slogan">下一站，去哪儿？</view>
   </view>
 
-  <view class="tripbar" hover-class="press" bindtap="goTrips">
+  <!-- 接口没连上时的轻提示，点一下重试（不弹错误框、不白屏） -->
+  <view class="offtip" wx:if="{{offline}}" hover-class="press" bindtap="retry">
+    <view class="offtip__dot"></view>
+    <text class="offtip__text">接口未连接 · 点击重试</text>
+  </view>
+
+  <view class="tripbar" wx:if="{{hasTrip}}" hover-class="press" bindtap="goTrips">
     <view class="ic ic--bag"></view>
     <view class="tripbar__main">
       <view class="tripbar__name">{{trip.name}}</view>
@@ -14,6 +20,19 @@
     </view>
     <view class="badge">{{trip.badge}}</view>
     <view class="chev"></view>
+  </view>
+
+  <view class="tripbar tripbar--ghost" wx:elif="{{loading}}">
+    <view class="ic ic--bag"></view>
+    <view class="tripbar__main">
+      <view class="tripbar__name">正在读取行程…</view>
+      <view class="tripbar__meta">优先读接口，失败会显示本地数据</view>
+    </view>
+  </view>
+
+  <view class="empty-trip" wx:else hover-class="press" bindtap="goCreate">
+    <view class="empty-trip__title">还没有行程</view>
+    <view class="empty-trip__desc">新建一个，开始规划 ›</view>
   </view>
 
   <view class="section">

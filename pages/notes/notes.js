@@ -1,25 +1,27 @@
 // 备忘录 —— s04（Owner: yzh）
-// 只改 pages/notes/**；备忘存本地缓存 yzh.notes，行程信息读 yzh.trips
+// 只改 pages/notes/**。
+// 备忘读写全走接口：GET /api/notes，POST 新增，PUT 更新，DELETE 删除；接口优先，失败回落本地 yzh.notes。
+// 后端备忘字段是 { id, title, body, trip_id }，没有 day；"第几天"用本地映射 yzh.notes.meta 记住，写成功清掉 yzh.notes。
+const api = require('../../utils/api.js');
 const TRIPS_KEY = 'yzh.trips';
 const NOTES_KEY = 'yzh.notes';
+const META_KEY = 'yzh.notes.meta';
 
+// 后端没启动时的兜底示例，仅用于离线展示
 const DEFAULT_NOTES = [
-  { id: 'n1', title: '出发前确认', content: '核对证件、车票和住宿地址', day: 1, icon: 'note' },
-  { id: 'n2', title: '雨天备选', content: '准备室内景点', day: 2, icon: 'umbrella' },
-  { id: 'n3', title: '美食清单', content: '酸汤鱼、丝娃娃别错过', day: 2, icon: 'note' }
+  { id: 'n1', title: '出发前确认', body: '核对证件、车票和住宿地址', day: 1 },
+  { id: 'n2', title: '雨天备选', body: '准备室内景点', day: 2 },
+  { id: 'n3', title: '美食清单', body: '酸汤鱼、丝娃娃别错过', day: 2 }
 ];
 
 function pad2(n) {
   return n < 10 ? '0' + n : '' + n;
 }
 
-function isoOf(date) {
-  return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
-}
-
 function parseISO(str) {
   if (!str) return null;
-  const p = str.split('-');
+  const p = String(str).split('-');
+  if (p.length < 3) return null;
   return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
 }
 
@@ -27,36 +29,73 @@ function midnight(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
+function isoOf(date) {
+  return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
+}
+
 function daysBetween(a, b) {
   return Math.round((midnight(b) - midnight(a)) / 86400000);
 }
 
-function defaultTrip() {
-  const start = midnight(new Date());
-  start.setDate(start.getDate() + 4);
-  const end = new Date(start);
-  end.setDate(end.getDate() + 1);
-  return {
-    name: '贵阳两日游',
-    dest: '贵阳',
-    startDate: isoOf(start),
-    endDate: isoOf(end),
-    transport: '高铁'
-  };
+// 后端是 start_date / end_date，本地兜底是 startDate / endDate
+function datesOf(raw) {
+  if (!raw) return null;
+  const s = parseISO(raw.start_date || raw.startDate);
+  if (!s) return null;
+  const e = parseISO(raw.end_date || raw.endDate) || s;
+  return { start: midnight(s), end: midnight(e) };
 }
 
 function readTrip() {
   const list = wx.getStorageSync(TRIPS_KEY);
-  const raw = list && list.length ? list[0] : defaultTrip();
-  const s = parseISO(raw.startDate);
-  const e = parseISO(raw.endDate);
+  return list && list.length ? list[0] : null;
+}
+
+function tripModel(raw) {
+  const d = datesOf(raw);
+  if (!d) return { name: '还没有行程', range: '', days: 0 };
   return {
-    name: raw.name,
-    days: Math.max(1, daysBetween(s, e) + 1),
-    range:
-      (s.getMonth() + 1) + '月' + s.getDate() + '日–' +
-      (e.getMonth() + 1) + '月' + e.getDate() + '日'
+    name: raw.title || raw.name || '未命名行程',
+    days: Math.max(1, daysBetween(d.start, d.end) + 1),
+    range: (d.start.getMonth() + 1) + '月' + d.start.getDate() + '日–' +
+      (d.end.getMonth() + 1) + '月' + d.end.getDate() + '日'
   };
+}
+
+function readMeta() {
+  const m = wx.getStorageSync(META_KEY);
+  return m && typeof m === 'object' ? m : {};
+}
+
+function writeMeta(m) {
+  try {
+    wx.setStorageSync(META_KEY, m);
+  } catch (e) {}
+}
+
+// 后端没有 day 字段，图标也按标题/正文关键字推断
+function iconOf(title, body) {
+  const text = (title || '') + (body || '');
+  return /雨|伞|天气|台风|降温/.test(text) ? 'umbrella' : 'note';
+}
+
+function normalizeNote(raw, meta, dayDefault) {
+  const id = raw.id === undefined ? 'n' + Date.now() : String(raw.id);
+  const body = raw.body || raw.content || '';
+  return {
+    id: id,
+    title: raw.title || '未命名备忘',
+    content: body,
+    day: meta[id] || dayDefault || 1,
+    icon: iconOf(raw.title, body)
+  };
+}
+
+function readNotes() {
+  const list = wx.getStorageSync(NOTES_KEY);
+  const meta = readMeta();
+  const src = list && list.length ? list : DEFAULT_NOTES;
+  return src.map(function (n) { return normalizeNote(n, meta, 1); });
 }
 
 Page({
@@ -68,7 +107,11 @@ Page({
     sheetShow: false,
     editingId: '',
     draft: { title: '', content: '', day: 1 },
-    kb: 0
+    kb: 0,
+    offline: false,
+    errorMsg: '',
+    loading: true,
+    saving: false
   },
 
   onLoad() {
@@ -76,10 +119,11 @@ Page({
       this.setData({ kb: res.height ? res.height * 2 : 0 });
     };
     wx.onKeyboardHeightChange(this.kbHandler);
-    const stored = wx.getStorageSync(NOTES_KEY);
-    this.notes = stored && stored.length ? stored : DEFAULT_NOTES;
+    this.online = false;
+    this.tripId = '';
+    this.notes = readNotes();
     this.refresh();
-    this.setData({ trip: readTrip() });
+    this.setData({ trip: tripModel(readTrip()) });
   },
 
   onUnload() {
@@ -87,7 +131,34 @@ Page({
   },
 
   onShow() {
-    this.setData({ trip: readTrip() });
+    const app = getApp();
+    this.tripId = (app && app.globalData && app.globalData.currentTripId) ? String(app.globalData.currentTripId) : '';
+    this.fetchNotes();
+  },
+
+  // 接口优先：GET /api/notes；失败保留本地兜底数据
+  fetchNotes() {
+    this.setData({ loading: true });
+    api.notes.list()
+      .then((list) => {
+        this.online = true;
+        const meta = readMeta();
+        this.notes = (list || []).map(function (n) { return normalizeNote(n, meta, 1); });
+        this.setData({ offline: false, errorMsg: '', loading: false });
+        this.refresh();
+      })
+      .catch((err) => {
+        this.online = false;
+        this.setData({
+          offline: true,
+          errorMsg: (err && err.message) || '接口未连接',
+          loading: false
+        });
+      });
+  },
+
+  retry() {
+    this.fetchNotes();
   },
 
   refresh() {
@@ -96,6 +167,11 @@ Page({
       ? this.notes
       : this.notes.filter(function (n) { return n.day === filter; });
     this.setData({ notes: this.notes, visibleNotes: visibleNotes });
+  },
+
+  // 仅接口不可用时使用：本地兜底写入
+  saveLocal() {
+    wx.setStorageSync(NOTES_KEY, this.notes);
   },
 
   onFilter(e) {
@@ -112,8 +188,8 @@ Page({
   },
 
   openNote(e) {
-    const id = e.currentTarget.dataset.id;
-    const target = this.notes.filter(function (n) { return n.id === id; })[0];
+    const id = String(e.currentTarget.dataset.id);
+    const target = this.notes.filter(function (n) { return String(n.id) === id; })[0];
     if (!target) return;
     this.setData({
       sheetShow: true,
@@ -138,52 +214,128 @@ Page({
     this.setData({ 'draft.day': Number(e.currentTarget.dataset.d) });
   },
 
+  // 保存：新增 POST /notes，编辑 PUT /notes/:id；成功后清本地兜底 key，把 day 记进本地 meta
   saveNote() {
+    if (this.data.saving) return;
+
     const draft = this.data.draft;
     const title = (draft.title || '').trim();
     const content = (draft.content || '').trim();
+    const day = draft.day || 1;
     if (!title) {
       wx.showToast({ title: '先写个标题', icon: 'none' });
       return;
     }
 
-    if (this.data.editingId) {
-      const id = this.data.editingId;
-      this.notes = this.notes.map(function (n) {
-        return n.id === id
-          ? { id: n.id, title: title, content: content, day: draft.day, icon: n.icon }
-          : n;
-      });
-    } else {
-      this.notes = this.notes.concat([{
-        id: 'n' + Date.now(),
-        title: title,
-        content: content,
-        day: draft.day,
-        icon: 'note'
-      }]);
+    const editingId = this.data.editingId;
+
+    if (!this.online) {
+      // 离线兜底：只写本地，页面照常可用
+      this.notes = editingId
+        ? this.notes.map(function (n) {
+            return String(n.id) === editingId
+              ? { id: n.id, title: title, content: content, day: day, icon: iconOf(title, content) }
+              : n;
+          })
+        : [{ id: 'n' + Date.now(), title: title, content: content, day: day, icon: iconOf(title, content) }].concat(this.notes);
+      this.saveLocal();
+      this.setData({ sheetShow: false, editingId: '' });
+      this.refresh();
+      wx.showToast({ title: '接口未连接，已存本地', icon: 'none' });
+      return;
     }
 
-    wx.setStorageSync(NOTES_KEY, this.notes);
-    this.setData({ sheetShow: false, editingId: '' });
-    this.refresh();
+    // 后端字段是 body，不是 content
+    const body = { title: title, body: content };
+    if (!editingId && this.tripId) body.trip_id = this.tripId;
+
+    this.setData({ saving: true });
+
+    const afterSave = (id, title2, content2) => {
+      const meta = readMeta();
+      meta[String(id)] = day;
+      writeMeta(meta);
+      wx.removeStorageSync(NOTES_KEY);
+      this.setData({ sheetShow: false, editingId: '', saving: false });
+      this.refresh();
+    };
+
+    const fail = (err) => {
+      this.setData({ saving: false });
+      wx.showToast({ title: (err && err.message) || '保存失败，请重试', icon: 'none' });
+    };
+
+    if (editingId) {
+      api.notes.update(editingId, body)
+        .then(() => {
+          this.notes = this.notes.map(function (n) {
+            return String(n.id) === editingId
+              ? { id: n.id, title: title, content: content, day: day, icon: iconOf(title, content) }
+              : n;
+          });
+          afterSave(editingId);
+        })
+        .catch(fail);
+      return;
+    }
+
+    api.notes.add(body)
+      .then((note) => {
+        const item = normalizeNote(
+          note && note.id !== undefined ? note : { id: 'n' + Date.now(), title: title, body: content },
+          readMeta(),
+          day
+        );
+        item.title = title;
+        item.content = content;
+        item.day = day;
+        item.icon = iconOf(title, content);
+        this.notes = [item].concat(this.notes);
+        afterSave(item.id);
+      })
+      .catch(fail);
   },
 
   deleteNote() {
     const id = this.data.editingId;
     if (!id) return;
+
     wx.showModal({
       title: '删除备忘',
       content: '删除后无法恢复，确定删除吗？',
       confirmColor: '#2E5FA3',
       success: (res) => {
         if (!res.confirm) return;
-        this.notes = this.notes.filter(function (n) { return n.id !== id; });
-        wx.setStorageSync(NOTES_KEY, this.notes);
-        this.setData({ sheetShow: false, editingId: '' });
-        this.refresh();
+
+        const removeLocal = () => {
+          this.notes = this.notes.filter(function (n) { return String(n.id) !== id; });
+          const meta = readMeta();
+          delete meta[id];
+          writeMeta(meta);
+          this.setData({ sheetShow: false, editingId: '' });
+          this.refresh();
+        };
+
+        if (!this.online) {
+          removeLocal();
+          this.saveLocal();
+          return;
+        }
+
+        api.notes.remove(id)
+          .then(() => {
+            wx.removeStorageSync(NOTES_KEY);
+            removeLocal();
+          })
+          .catch((err) => {
+            wx.showToast({ title: (err && err.message) || '删除失败，请重试', icon: 'none' });
+          });
       }
     });
+  },
+
+  goCreate() {
+    wx.navigateTo({ url: '/pages/trip-edit/trip-edit' });
   },
 
   goTrip() {
