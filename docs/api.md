@@ -125,7 +125,47 @@ api.post('/notes', { title: '提醒', body: '带伞' }).then(...);
 
 ---
 
-## 5. 新增接口流程
+## 5. 高德地图代理（zxj 基建，全组共用）
+
+> 状态：**代理层已就绪，但 key 未配置**——所有地图接口会返回明确错误文案，页面必须走本地兜底。
+> 高德属于中国合规地图服务商白名单；key 只放在 `travel-server`，小程序前端不接触 key，也不需要把 `restapi.amap.com` 配进合法域名。
+
+### 5.1 前端调用（不要自己发高德请求）
+
+| 功能 | 前端调用 | 后端路由 | 参数 / 返回 |
+|---|---|---|---|
+| 可用性检查 | `api.amap.config()` | `GET /api/amap/config` | `{configured: false/true, provider:'amap'}`；页面据此决定是否启用地图功能 |
+| POI 搜索 | `api.amap.search(keyword, city, page)` | `GET /api/amap/search` | `keyword` 必填；返回 `{list:[{id,name,address,city,location:{lng,lat},category,tel,cost}], count}` |
+| POI 详情 | `api.amap.detail(id)` | `GET /api/amap/detail` | 同上单个对象，额外 `photos[]` |
+| 地址→坐标 | `api.amap.geocode(address, city)` | `GET /api/amap/geocode` | 返回 `{location:{lng,lat}, formatted_address, level}` |
+| 坐标→地址 | `api.amap.regeo(lng, lat)` | `GET /api/amap/regeo` | 返回 `{formatted_address, addressComponent}` |
+| 路线规划 | `api.amap.direction(origin, destination, mode)` | `GET /api/amap/direction` | `origin/destination` 格式 `经度,纬度`；`mode` = `driving`/`walking`/`riding`；返回 `{mode, paths:[{distance,duration,steps[]}]}` |
+| 距离矩阵 | `api.amap.distance(origins, destinations, mode)` | `GET /api/amap/distance` | 多个点用 `\|` 分隔；返回 `{mode, results:[{distance,duration}]}`；用于替换 ljy 的「步行按驾车估算」 |
+
+**坐标约定**：入参和返回都是 **GCJ-02 火星坐标**，顺序是 **经度在前、纬度在后**。高德和微信 `<map>` 组件坐标系一致，不需要做坐标转换。
+
+### 5.2 申请并配置 key（zxj 一人做，队友不用管）
+
+1. 打开高德开放平台控制台 <https://console.amap.com>，用个人账号完成实名认证。
+2. 「应用管理 → 创建新应用」，再点「添加 Key」，**服务平台必须选「Web服务」**（不要选「微信小程序」或「Web端 JS API」）。
+3. 复制生成的 key，在 `D:/miniprogramstudy/travel-server/` 目录设置环境变量后重启后端：
+   - PowerShell：`$env:AMAP_KEY="你的key"; node server.js`
+   - Git Bash：`AMAP_KEY=你的key node server.js`
+   - 想长期生效，就在系统环境变量里新增 `AMAP_KEY`。
+4. 启动日志出现「高德代理: 已配置 AMAP_KEY」即成功；也可以请求 `GET /api/amap/config` 看 `configured: true`。
+
+> **严禁**把真实 key 写进代码或提交到仓库。`amap.js` 里保留的是占位符 `Please apply for your own key at the 高德开放平台 and replace this placeholder`；仅在本地临时替换时，提交前务必还原成占位符。
+> 服务端已做 5 分钟内存缓存和 8 秒超时，避免浪费个人开发者的调用额度。
+
+### 5.3 未配置时的降级约定
+
+- `/api/amap/config` 永远可用，返回 `configured: false`。
+- 其余地图接口返回 `code: 1`，message 为「高德 API key 未配置…」，`api.js` 会 reject。
+- ljy 的路线页继续用现有 `route/model.js` 估算逻辑；csh 的地点库继续用后端 `/api/spots` 种子数据。**页面不能因此白屏或弹错误框**。
+
+---
+
+## 6. 新增接口流程
 
 1. 群里提需求 → zxj 在 `travel-server/routes.js` 实现
 2. zxj 在 `utils/api.js` 加封装方法
@@ -135,10 +175,12 @@ api.post('/notes', { title: '提醒', body: '带伞' }).then(...);
 
 ---
 
-## 6. 排错
+## 7. 排错
 
 | 现象 | 原因 / 处理 |
 |---|---|
+| 高德接口报「key 未配置」 | 没设 `AMAP_KEY`；按 5.2 申请配置后重启后端（前端无需改） |
+| 高德接口报「请求超时」 | 本机网络到 `restapi.amap.com` 不通；页面走本地兜底即可 |
 | 请求失败 `errMsg: url not in domain list` | 开发者工具没勾「不校验合法域名」 |
 | 401 登录已过期 | 后端重启过或 token 过期，前端重新 `wx.login` 即可（app.js 已处理） |
 | 连不上 localhost:3000 | 后端没启动，或手机调 localhost（手机需改用电脑局域网 IP） |

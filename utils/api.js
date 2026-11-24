@@ -110,8 +110,21 @@ const assistant = {
   messages: () => get('/assistant/messages')
 };
 
+// 高德地图代理（Owner: zxj）—— 只调我们自己的后端，key 永远不出现在小程序里。
+// 坐标统一用「经度,纬度」字符串；高德与微信 map 组件同为 GCJ-02，无需转换。
+// 未配置 key 时 config.configured 为 false，页面应走本地兜底。
+const amap = {
+  config: () => get('/amap/config'),
+  search: (keyword, city, page) => get('/amap/search', { keyword, city, page }),
+  detail: id => get('/amap/detail', { id }),
+  geocode: (address, city) => get('/amap/geocode', { address, city }),
+  regeo: (lng, lat) => get('/amap/regeo', { location: lng + ',' + lat }),
+  direction: (origin, destination, mode) => get('/amap/direction', { origin, destination, mode }),
+  distance: (origins, destinations, mode) => get('/amap/distance', { origins, destinations, mode })
+};
+
 module.exports = {
   BASE_URL, HOST, USE_LOCAL,
   get, post, put, del, request,
-  auth, trips, spots, finance, checklist, notes, assistant
+  auth, trips, spots, finance, checklist, notes, assistant, amap
 };
