@@ -48,6 +48,24 @@
   width: 100%;
   height: 100%;
 }
+/* 真实地图：铺满地图卡 */
+.map__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* cover-view 浮层（原生地图上只能用 cover-view 叠加） */
+.map__chip--cover {
+  position: absolute;
+  left: 24rpx;
+  top: 24rpx;
+  border-radius: 999rpx;
+  background: #ffffff;
+  color: var(--primary);
+  font-size: 22rpx;
+  font-weight: 800;
+  padding: 10rpx 20rpx;
+}
 
 /* 起点 / 终点标记 */
 .map__pin {

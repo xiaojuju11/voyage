@@ -324,6 +324,37 @@
 }
 
 /* 当晚住宿 */
+/* 新增安排入口（时间轴写库） */
+.add-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  margin-top: 16rpx;
+  padding: 26rpx;
+  border-radius: 27rpx;
+  border: 2rpx dashed var(--line);
+  background: #ffffff;
+}
+.add-row__ic {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  background: var(--primary-tint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.add-row__icon {
+  width: 24rpx;
+  height: 24rpx;
+}
+.add-row__text {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: var(--primary);
+}
+
 .stay {
   display: flex;
   align-items: center;
@@ -547,6 +578,35 @@
   font-size: 26rpx;
 }
 
+.form__row--cats {
+  align-items: flex-start;
+}
+
+/* 分类选择（新增安排弹层） */
+.cats {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10rpx;
+  padding: 16rpx 0;
+}
+.cat {
+  padding: 8rpx 14rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid var(--line);
+  background: var(--primary-tint);
+  color: var(--sub);
+  font-size: 22rpx;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.cat.on {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
 /* 主按钮（弹层内留 20px 安全边距） */
 .btn {
   height: 104rpx;
@@ -566,6 +626,9 @@
 .btn__ic {
   width: 36rpx;
   height: 36rpx;
+}
+.btn--busy {
+  opacity: 0.75;
 }
 .btn-hover {
   background: var(--primary-dark);

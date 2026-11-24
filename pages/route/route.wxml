@@ -13,7 +13,25 @@
     </view>
   </view>
 
-  <view class="map">
+  <!-- 真实地图（微信原生 <map>，无需 key）：key 配置成功后展示 -->
+  <view wx:if="{{mapReady}}" class="map">
+    <map
+      class="map__canvas"
+      latitude="{{mapCenter.lat}}"
+      longitude="{{mapCenter.lng}}"
+      scale="{{mapScale}}"
+      markers="{{markers}}"
+      polyline="{{polyline}}"
+      show-location="{{false}}"
+      enable-zoom="{{true}}"
+      enable-scroll="{{true}}"
+    >
+      <cover-view class="map__chip map__chip--cover">{{active.duration}} · {{active.distance}}</cover-view>
+    </map>
+  </view>
+
+  <!-- 兜底示意图：未配置地图服务 / 后端未连接时使用 -->
+  <view wx:else class="map">
     <image class="map__img" src="/pages/trips/assets/img/map_route.jpg" mode="aspectFill" />
     <view class="map__pin map__pin--from">
       <view class="map__dot map__dot--from"></view>
@@ -44,5 +62,5 @@
     <image class="btn__ic" src="/pages/trips/assets/icons/route_w.png" />
     <text>打开地图导航</text>
   </view>
-  <view class="note">示意地图 · 点「打开地图导航」可唤起微信内置地图</view>
+  <view class="note">{{note}}{{loading ? ' · 路线加载中…' : ''}}</view>
 </view>

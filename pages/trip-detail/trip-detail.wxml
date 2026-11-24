@@ -94,6 +94,14 @@
     <view class="empty__desc">从收藏里挑地点，或让旅行助手给个建议</view>
   </view>
 
+  <!-- 新增安排：写库到 day_items（POST /api/days/:dayId/items） -->
+  <view class="add-row" bindtap="openAdd" hover-class="card-hover">
+    <view class="add-row__ic">
+      <image class="add-row__icon" src="/pages/trips/assets/icons/plus.png" />
+    </view>
+    <text class="add-row__text">添加安排</text>
+  </view>
+
   <!-- 当晚住宿：点击打开添加住宿弹层 s08 -->
   <view class="stay" bindtap="openStay" hover-class="card-hover">
     <image class="stay__ic" src="/pages/trips/assets/icons/bed.png" />
@@ -220,4 +228,87 @@
   <view class="btn" catchtap="saveStay" hover-class="btn-hover">
     <text>保存住宿</text>
   </view>
+</view>
+
+<!-- ===== 新增安排弹层（时间轴项写库） ===== -->
+<view wx:if="{{sheet === 'add'}}" class="sheet" catchtap="noop">
+  <view class="sheet__grabber"></view>
+  <view class="sheet__close" catchtap="closeSheet">
+    <view class="close-line close-line--a"></view>
+    <view class="close-line close-line--b"></view>
+  </view>
+  <view class="sheet__title">添加安排</view>
+  <view class="sheet__sub">{{trip.name}} · {{currentDay.dateText}}</view>
+
+  <view class="form">
+    <view class="form__row">
+      <image class="form__ic" src="/pages/trips/assets/icons/clock.png" />
+      <text class="form__label">时间</text>
+      <input
+        class="form__input"
+        value="{{addForm.time}}"
+        data-key="time"
+        placeholder="如 09:30–11:30"
+        placeholder-class="form__ph"
+        bindinput="onAddInput"
+        confirm-type="done"
+      />
+    </view>
+    <view class="form__row">
+      <image class="form__ic" src="/pages/trips/assets/icons/pin.png" />
+      <text class="form__label">名称</text>
+      <input
+        class="form__input"
+        value="{{addForm.name}}"
+        data-key="name"
+        placeholder="必填，如 甲秀楼"
+        placeholder-class="form__ph"
+        bindinput="onAddInput"
+        confirm-type="done"
+      />
+    </view>
+    <view class="form__row form__row--cats">
+      <image class="form__ic" src="/pages/trips/assets/icons/sort.png" />
+      <text class="form__label">分类</text>
+      <view class="cats">
+        <view
+          wx:for="{{categories}}"
+          wx:key="*this"
+          class="cat {{addForm.category === item ? 'on' : ''}}"
+          data-key="{{item}}"
+          bindtap="pickCategory"
+        >{{item}}</view>
+      </view>
+    </view>
+    <view class="form__row">
+      <image class="form__ic" src="/pages/trips/assets/icons/note.png" />
+      <text class="form__label">备注</text>
+      <input
+        class="form__input"
+        value="{{addForm.note}}"
+        data-key="note"
+        placeholder="选填"
+        placeholder-class="form__ph"
+        bindinput="onAddInput"
+      />
+    </view>
+    <view class="form__row">
+      <image class="form__ic" src="/pages/trips/assets/icons/user.png" />
+      <text class="form__label">时长</text>
+      <input
+        class="form__input"
+        value="{{addForm.duration}}"
+        data-key="duration"
+        placeholder="分钟，选填"
+        placeholder-class="form__ph"
+        type="number"
+        bindinput="onAddInput"
+      />
+    </view>
+  </view>
+
+  <view class="btn {{saving ? 'btn--busy' : ''}}" catchtap="saveAdd" hover-class="btn-hover">
+    <text>{{saving ? '保存中…' : '保存安排'}}</text>
+  </view>
+  <view class="sheet__note">新增项会写入后端时间轴，刷新后仍在</view>
 </view>
