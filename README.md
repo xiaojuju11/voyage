@@ -14,17 +14,17 @@
 
 ## 分工表
 
+**完整分工与防冲突约定见 [`docs/分工TRD.md`](docs/分工TRD.md)，开工前必读。**
+
 | 成员 | 负责范围 | 页面目录 |
 |---|---|---|
-| 成员1 | 首页 | `pages/index/` |
-| 成员2 | 行程 | `pages/trips/` |
-| 成员3 | 收藏 | `pages/favorites/` |
-| 成员4 | 我的 | `pages/profile/` |
-| 成员5（技术负责人） | 后端 API、数据库、全局基建 | `utils/api.js`、仓库外 `travel-server/` |
+| 成员1 | 首页 + 首页入口 4 屏（新建行程/日历/清单/备忘录） | `pages/index/`、`pages/trip-edit/`、`pages/calendar/`、`pages/checklist/`、`pages/notes/` |
+| 成员2 | 行程 Tab + 行程主线（当日计划/天气/路线/住宿） | `pages/trips/`、`pages/trip-detail/`、`pages/route/` |
+| 成员3 | 行程财务与助手（预算/记一笔/分摊/助手） | `pages/budget/`、`pages/expense-edit/`、`pages/settlement/`、`pages/assistant/` |
+| 成员4 | 收藏 + 我的（地点详情/加入行程/清缓存/关于） | `pages/favorites/`、`pages/profile/`、`pages/spot-detail/`、`pages/about/` |
+| 成员5（技术负责人） | 全局基建、后端 API、数据库、合并发布 | `app.*`、`custom-tab-bar/`、`utils/api.js`、仓库外 `travel-server/` |
 
-各成员只在自己名下的页面目录开发。全局文件 `app.json`、`app.js`、`app.wxss`、`custom-tab-bar/`、`utils/` 由技术负责人统一维护；改前先在群里说。
-
-> 二级页面（新建行程、日历、清单、预算、助手、地点详情等）按 17 屏设计稿新开目录，先在 `app.json` 注册路由再开发。
+**防冲突核心**：一个文件只有一个 owner；`app.json` 的所有二级页路由由成员5开工前一次性注册好，其他人全程不碰；提交时 `git add` 只加自己的目录，禁止 `git add .`。
 
 ## 新成员上手（5 分钟）
 
