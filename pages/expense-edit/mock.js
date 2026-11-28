@@ -1,4 +1,4 @@
-export default {
+module.exports = {
   catList:["餐饮","交通","住宿","门票","其他"],
   payerList:["我","阿宁","小周"],
   participants:[

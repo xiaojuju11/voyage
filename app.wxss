@@ -1,7 +1,6 @@
 /* ============================================================
    Voyagr 全局样式 —— 品牌蓝方案（优化原型 v2）
    背景浅蓝 #EAF3FB · 主色 #2E5FA3
-   页面内容由各页面负责人填充，这里只放全局基础与导航栏预留。
    ============================================================ */
 page {
   --bg: #EAF3FB;
@@ -14,7 +13,11 @@ page {
   --sub: #5C6B7A;
   --line: #E4ECF4;
   --muted: #8A9AAA;
+  --success: #1F9D6B;
+  --warning: #D9822B;
+  --danger: #D14343;
   --shadow: 0 8rpx 24rpx rgba(46, 95, 163, 0.07);
+  --shadow-lg: 0 16rpx 36rpx rgba(46, 95, 163, 0.14);
 
   background: var(--bg);
   color: var(--text);
@@ -24,9 +27,54 @@ page {
   -webkit-font-smoothing: antialiased;
 }
 
-/* 给自定义 TabBar 留出的底部安全间距（页面内容需要时可用） */
+/* 给自定义 TabBar 留出的底部安全间距 */
 .page {
   min-height: 100vh;
-  padding-bottom: 180rpx;
+  padding-bottom: calc(180rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
+}
+
+/* 通用卡片与按钮基础样式 */
+.v-card {
+  background: var(--card);
+  border-radius: 32rpx;
+  padding: 28rpx 32rpx;
+  box-shadow: var(--shadow);
+  box-sizing: border-box;
+}
+
+.v-btn-primary {
+  width: 100%;
+  height: 100rpx;
+  line-height: 100rpx;
+  background: linear-gradient(135deg, #356CB8 0%, #2E5FA3 100%);
+  color: #FFFFFF;
+  border-radius: 999rpx;
+  border: none;
+  font-size: 30rpx;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 14rpx 32rpx rgba(46, 95, 163, 0.22);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.v-btn-primary::after {
+  border: none;
+}
+
+.v-btn-primary:active {
+  transform: scale(0.985);
+  opacity: 0.92;
+}
+
+.v-offline-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  background: #FFF4E5;
+  color: #B26214;
+  font-size: 22rpx;
+  font-weight: 600;
 }

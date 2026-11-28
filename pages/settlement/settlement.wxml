@@ -1,18 +1,37 @@
 <view class="page-wrap">
-  <view class="trip-bar">贵阳两日游</view>
-
-  <view class="card receive-card">
-    <view class="muted-label">我应收</view>
-    <view class="money">¥{{mock.myReceive}}</view>
+  <view class="trip-bar">
+    <text class="trip-bar__title">{{tripTitle}}</text>
+    <text wx:if="{{offline}}" class="offline-tag">离线示例</text>
   </view>
 
-  <view class="card transfer-card">
-    <view class="transfer-title">转账明细</view>
-    <view class="transfer-row" wx:for="{{mock.transferList}}" wx:key="id">
-      <text>{{item.from}} → {{item.to}}</text>
-      <text class="t-money">¥{{item.money}}</text>
+  <view class="card receive-card">
+    <view class="muted-label">已分摊总额</view>
+    <view class="money">¥{{totalSplit}}</view>
+    <view class="receive-sub">共 {{summary.length}} 位参与成员 · {{details.length}} 笔分摊记录</view>
+  </view>
+
+  <view class="card transfer-card" wx:if="{{summary.length}}">
+    <view class="transfer-title">按成员汇总</view>
+    <view class="summary-row" wx:for="{{summary}}" wx:key="user_id">
+      <view class="user-cell">
+        <view class="avatar-dot">{{item.initial}}</view>
+        <text class="user-name">{{item.nickname}}</text>
+      </view>
+      <text class="t-money">¥{{item.total}}</text>
     </view>
   </view>
 
-  <view class="total-tip">合计 {{mock.transferList.length}} 笔转账</view>
+  <view class="card transfer-card">
+    <view class="transfer-title">分摊明细</view>
+    <view wx:if="{{!details.length}}" class="empty-tip">暂无分摊明细</view>
+    <view class="transfer-row" wx:for="{{details}}" wx:key="id">
+      <view>
+        <view class="detail-name">{{item.note}}（{{item.nickname}}）</view>
+        <view class="detail-meta">{{item.category}} · 账目总额 ¥{{item.amount}}</view>
+      </view>
+      <text class="t-money">¥{{item.share}}</text>
+    </view>
+  </view>
+
+  <view class="total-tip">合计 {{details.length}} 笔分摊明细</view>
 </view>

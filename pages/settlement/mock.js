@@ -1,4 +1,4 @@
-export default {
+module.exports = {
   myReceive:155,
   transferList:[
     {id:1,from:"阿宁",to:"我",money:55},

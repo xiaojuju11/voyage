@@ -1,4 +1,4 @@
-export default {
+module.exports = {
   totalPay: 390,
   billCount: 2,
   myAdvance:300,

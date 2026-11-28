@@ -1,48 +1,54 @@
 <view class="page-wrap">
   <view class="card money-card">
     <view class="muted-label">消费金额</view>
-    <input class="money-input" placeholder="0.00" type="digit" bindinput="onMoneyInput" value="{{form.money}}"/>
+    <view class="money-row">
+      <text class="currency">¥</text>
+      <input class="money-input" placeholder="0.00" type="digit" bindinput="onMoneyInput" value="{{form.money}}" />
+    </view>
   </view>
+
   <view class="card form-card">
     <view class="form-row">
-      <text>消费名称</text>
-      <input class="form-input" placeholder="晚餐" bindinput="onNameInput" value="{{form.name}}"/>
+      <text class="form-label">消费名称</text>
+      <input class="form-input" placeholder="例如：晚餐 / 门票" bindinput="onNameInput" value="{{form.name}}" />
     </view>
     <view class="form-row">
-      <text>分类</text>
-      <picker bindchange="onCatChange" value="{{catIndex}}" range="{{catList}}">
-        <view class="picker-val">{{catList[catIndex]}}</view>
+      <text class="form-label">分类</text>
+      <picker class="form-picker" bindchange="onCatChange" value="{{catIndex}}" range="{{catList}}">
+        <view class="picker-val">{{catList[catIndex]}} ›</view>
       </picker>
     </view>
     <view class="form-row">
-      <text>垫付人</text>
-      <picker bindchange="onPayerChange" value="{{payerIndex}}" range="{{payerList}}">
-        <view class="picker-val">{{payerList[payerIndex]}}</view>
+      <text class="form-label">垫付人（参考）</text>
+      <picker class="form-picker" bindchange="onPayerChange" value="{{payerIndex}}" range="{{payerList}}">
+        <view class="picker-val">{{payerList[payerIndex]}} ›</view>
       </picker>
     </view>
     <view class="form-row">
-      <text>分摊方式</text>
-      <view class="picker-val">AA 均摊</view>
+      <text class="form-label">分摊方式</text>
+      <view class="picker-val is-static">AA 均摊</view>
     </view>
     <view class="form-row">
-      <text>发生日期</text>
-      <picker mode="date" bindchange="onDateChange" value="{{form.date}}">
-        <view class="picker-val">{{form.date}}</view>
+      <text class="form-label">发生日期</text>
+      <picker class="form-picker" mode="date" bindchange="onDateChange" value="{{form.date}}">
+        <view class="picker-val">{{form.date}} ›</view>
       </picker>
     </view>
     <view class="form-row">
-      <text>备注</text>
-      <input class="form-input" placeholder="选填" bindinput="onRemarkInput" value="{{form.remark}}"/>
+      <text class="form-label">备注</text>
+      <input class="form-input" placeholder="选填" bindinput="onRemarkInput" value="{{form.remark}}" />
     </view>
   </view>
+
   <view class="card participant-card">
-    <view class="part-title">参与者</view>
+    <view class="part-title">参与分摊人（本地记录参考）</view>
     <view class="tag-wrap">
-      <view wx:for="{{participants}}" wx:key="id" class="tag {{item.selected?'tag-active':''}}" bindtap="toggleSelect" data-id="{{item.id}}">
-        {{item.name}}
+      <view wx:for="{{participants}}" wx:key="id" class="tag {{item.selected ? 'tag-active' : ''}}" bindtap="toggleSelect" data-id="{{item.id}}">
+        <text>{{item.name}}</text>
         <text wx:if="{{item.selected}}" class="check-mark">✓</text>
       </view>
     </view>
   </view>
-  <button class="main-btn" bindtap="saveBill">保存账单</button>
+
+  <button class="main-btn" disabled="{{saving}}" bindtap="saveBill">{{saving ? '保存中...' : '保存账单'}}</button>
 </view>

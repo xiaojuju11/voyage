@@ -1,16 +1,55 @@
 <view class="page-wrap">
-  <view class="top-hero"></view>
-
-  <view class="card head-card">
-    <view class="icon-pin"></view>
-    <text class="head-text">贵阳两日游 · 第1天</text>
-    <view class="icon-swap"></view>
+  <view class="top-hero">
+    <view class="hero-badge">AI 旅行助手</view>
+    <view class="hero-title">随时帮你调整行程与查贴士</view>
+    <view class="hero-sub">点击下方快捷问题，或直接输入你的旅行疑问</view>
   </view>
 
-  <view wx:for="{{mock.suggestList}}" wx:key="id" class="suggest-card">
-    <!--38×38px 浅蓝圆角图标容器-->
-    <view class="icon-box"></view>
-    <text class="card-text">{{item.text}}</text>
-    <text class="arrow">›</text>
+  <view class="card head-card">
+    <text class="icon-pin">📍</text>
+    <text class="head-text">{{tripTitle}}</text>
+    <text wx:if="{{offline}}" class="offline-tag">离线模式</text>
+  </view>
+
+  <view class="suggest-section">
+    <view
+      wx:for="{{suggestList}}"
+      wx:key="id"
+      class="suggest-card"
+      data-text="{{item.text}}"
+      bindtap="onTapSuggest"
+    >
+      <view class="icon-box">{{item.icon}}</view>
+      <text class="card-text">{{item.text}}</text>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+
+  <view class="chat-list" wx:if="{{messages.length}}">
+    <view class="chat-title">对话记录</view>
+    <view
+      wx:for="{{messages}}"
+      wx:key="id"
+      class="msg-row {{item.role === 'user' ? 'is-user' : 'is-bot'}}"
+    >
+      <view class="msg-bubble {{item.role === 'user' ? 'bubble-user' : 'bubble-bot'}}">
+        <text>{{item.content}}</text>
+      </view>
+    </view>
+    <view wx:if="{{sending}}" class="msg-row is-bot">
+      <view class="msg-bubble bubble-bot is-thinking">正在思考中...</view>
+    </view>
+  </view>
+
+  <view class="input-bar">
+    <input
+      class="chat-input"
+      placeholder="问问天气、美食、路线或预算..."
+      value="{{inputText}}"
+      confirm-type="send"
+      bindinput="onInputChange"
+      bindconfirm="onSend"
+    />
+    <button class="send-btn" disabled="{{sending}}" bindtap="onSend">发送</button>
   </view>
 </view>

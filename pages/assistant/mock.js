@@ -1,4 +1,4 @@
-export default {
+module.exports = {
   suggestList:[
     {id:1,text:"今天哪里适合避雨?"},
     {id:2,text:"把今天路线压缩到半天"},

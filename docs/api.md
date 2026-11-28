@@ -194,3 +194,19 @@ api.post('/notes', { title: '提醒', body: '带伞' }).then(...);
 | 连不上 localhost:3000 | 后端没启动，或手机调 localhost（手机需改用电脑局域网 IP） |
 | `node:sqlite` 报错 | Node 版本 < 22.5，升级 Node |
 | 数据改乱了 | `node db.js --reset` 恢复种子数据 |
+
+---
+
+## 8. 真机与体验版上线准备（zxj）
+
+1. **后端部署与环境变量**：
+   - 将 `D:/miniprogramstudy/travel-server/` 部署到具备公网 HTTPS 域名的服务器（Node >= 22.5）。
+   - 在服务器环境变量中配置：`AMAP_KEY`（高德 Web 服务 key）、`WX_APPID`、`WX_APPSECRET`（开启真实微信登录）。
+2. **微信小程序后台配置**：
+   - 登录微信公众平台 <https://mp.weixin.qq.com> →「开发管理 → 开发设置 → 服务器域名」。
+   - 将后端自己的 **HTTPS 域名** 添加到 `request 合法域名`（高德接口由后端代理，**不需要**配置 `restapi.amap.com`）。
+3. **前端切换线上地址**：
+   - 修改 `utils/api.js`：将 `USE_LOCAL` 改为 `false`，并将 `BASE_URL`（线上分支）改为你的公网 HTTPS 域名。
+4. **真机与体验版验收**：
+   - 关闭微信开发者工具「不校验合法域名」，真机预览确认登录态、行程、住宿、高德路线/搜索、预算记账均正常。
+   - 点击开发者工具「上传」生成体验版，在小程序后台设为体验版并测试。

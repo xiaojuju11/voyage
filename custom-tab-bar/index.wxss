@@ -1,13 +1,16 @@
-/* Voyagr 底部导航 —— 设计稿：白底通栏 + 品牌蓝胶囊选中态 */
+/* Voyagr 底部导航 —— 白底微透 + 品牌蓝胶囊选中态 */
 .tabbar {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
-  height: calc(148rpx + env(safe-area-inset-bottom));
+  height: calc(144rpx + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
-  background: #FFFFFF;
-  border-top: 1rpx solid #E9EFF5;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1rpx solid rgba(228, 236, 244, 0.9);
+  box-shadow: 0 -6rpx 24rpx rgba(27, 39, 53, 0.04);
   display: flex;
   align-items: stretch;
   z-index: 999;
@@ -24,25 +27,39 @@
   color: #8A9AAA;
   font-size: 22rpx;
   font-weight: 600;
+  transition: color 0.18s ease;
 }
 
 .tab-ic {
-  width: 68rpx;
-  height: 60rpx;
+  width: 72rpx;
+  height: 58rpx;
   border-radius: 999rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.18s ease;
+  transition: background 0.2s ease, transform 0.15s ease;
 }
+
+.tab:active .tab-ic {
+  transform: scale(0.92);
+}
+
 .tab-ic__img {
-  width: 40rpx;
-  height: 40rpx;
+  width: 38rpx;
+  height: 38rpx;
   display: block;
 }
 
-.tab-label { line-height: 1; }
+.tab-label {
+  line-height: 1;
+}
 
 /* 选中态：蓝底白图标 + 蓝字 */
-.tab.on { color: #2E5FA3; }
-.tab.on .tab-ic { background: #2E5FA3; }
+.tab.on {
+  color: #2E5FA3;
+}
+
+.tab.on .tab-ic {
+  background: #2E5FA3;
+  box-shadow: 0 6rpx 16rpx rgba(46, 95, 163, 0.24);
+}

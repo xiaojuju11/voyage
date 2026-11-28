@@ -1,52 +1,70 @@
 <view class="page-wrap">
-  <view class="trip-bar">贵阳两日游</view>
-  <view class="big-amount">
-    <view class="money">¥{{mock.totalPay}}</view>
-    <view class="cap">实际支出 · 共 {{mock.billCount}} 笔</view>
+  <view class="trip-bar">
+    <text class="trip-bar__title">{{tripTitle}}</text>
+    <text wx:if="{{offline}}" class="offline-tag">离线示例</text>
   </view>
+
+  <view class="big-amount">
+    <view class="money">¥{{spent}}</view>
+    <view class="cap">实际支出 · 共 {{billCount}} 笔</view>
+    <view class="progress-wrap" wx:if="{{budget > 0}}">
+      <view class="progress-track">
+        <view class="progress-fill {{overBudget ? 'is-over' : ''}}" style="width: {{progressPct}}%;"></view>
+      </view>
+      <text class="progress-text">已用 {{progressPct}}%</text>
+    </view>
+  </view>
+
   <view class="card">
     <view class="split3">
-      <view>
-        <span>我垫付</span>
-        <b>¥{{mock.myAdvance}}</b>
+      <view class="split3-item">
+        <text class="split3-label">总预算</text>
+        <text class="split3-val">¥{{budget}}</text>
       </view>
-      <view>
-        <span>他人垫付</span>
-        <b>¥{{mock.otherAdvance}}</b>
+      <view class="split3-item">
+        <text class="split3-label">已支出</text>
+        <text class="split3-val">¥{{spent}}</text>
       </view>
-      <view>
-        <span>我应承担</span>
-        <b>¥{{mock.myShouldPay}}</b>
+      <view class="split3-item">
+        <text class="split3-label">{{overBudget ? '超支' : '剩余可用'}}</text>
+        <text class="split3-val {{overBudget ? 'is-danger' : 'is-primary'}}">¥{{remaining}}</text>
       </view>
     </view>
+
     <view class="receive-block" bindtap="goSettlement">
-      <text>我应收</text>
-      <text class="receive-money">¥{{mock.myReceive}}</text>
+      <text>查看费用分摊与结算</text>
+      <text class="receive-money">分摊明细</text>
       <text class="arrow">›</text>
     </view>
   </view>
-  <view class="stat-row">
-    <view class="stat-card">
-      <view class="icon-food"></view>
-      <view>
-        <view class="muted-small">餐饮</view>
-        <view class="cat-money">¥{{mock.foodMoney}}</view>
-      </view>
-    </view>
-    <view class="stat-card">
-      <view class="icon-car"></view>
-      <view>
-        <view class="muted-small">交通</view>
-        <view class="cat-money">¥{{mock.carMoney}}</view>
+
+  <view class="stat-grid" wx:if="{{categories.length}}">
+    <view class="stat-card" wx:for="{{categories}}" wx:key="category">
+      <view class="cat-badge">{{item.icon}}</view>
+      <view class="stat-info">
+        <view class="muted-small">{{item.category}} · {{item.count}}笔</view>
+        <view class="cat-money">¥{{item.total}}</view>
       </view>
     </view>
   </view>
+
   <view class="card bill-card">
-    <view class="bill-title">记账明细</view>
-    <view wx:for="{{mock.billList}}" wx:key="id" class="bill-row">
-      <text>{{item.name}}</text>
+    <view class="bill-head">
+      <text class="bill-title">记账明细</text>
+      <text class="bill-count">{{billCount}} 笔</text>
+    </view>
+    <view wx:if="{{!billList.length}}" class="empty-tip">暂无记账记录，点击下方记一笔</view>
+    <view wx:for="{{billList}}" wx:key="id" class="bill-row">
+      <view class="bill-left">
+        <view class="bill-icon">{{item.icon}}</view>
+        <view>
+          <view class="bill-name">{{item.name}}</view>
+          <view class="bill-meta">{{item.category}} · {{item.payer}}付款{{item.spent_on ? ' · ' + item.spent_on : ''}}</view>
+        </view>
+      </view>
       <text class="bill-money">¥{{item.money}}</text>
     </view>
   </view>
+
   <button class="main-btn" bindtap="goExpenseEdit">+ 记一笔</button>
 </view>
