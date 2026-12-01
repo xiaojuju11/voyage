@@ -179,8 +179,11 @@ Page({
       transport: form.transport,
       budget: 0
     };
-    // 后端 trips 表暂时没有经纬度字段，按高德 TRD 阶段 3 约定先随 note 带上，等 zxj 加字段再改
-    if (this.coord) payload.note = '坐标 ' + this.coord.lng + ',' + this.coord.lat;
+    // trips 表已有 lat/lng 字段，地理编码成功时随行程一起落库；没配 key 时 coord 为空，不影响保存
+    if (this.coord) {
+      payload.lat = this.coord.lat;
+      payload.lng = this.coord.lng;
+    }
 
     this.setData({ submitting: true });
     wx.showLoading({ title: '创建中…', mask: true });

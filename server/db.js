@@ -36,6 +36,8 @@ function init() {
       cover       TEXT DEFAULT '',
       budget      REAL DEFAULT 0,
       status      TEXT DEFAULT 'upcoming',   -- upcoming | ongoing | past
+      lat         REAL,                      -- 目的地坐标（高德地理编码，可为空）
+      lng         REAL,
       created_at  TEXT DEFAULT (datetime('now'))
     );
 
@@ -159,6 +161,13 @@ function init() {
   `);
 }
 
+// 旧库兼容：CREATE TABLE IF NOT EXISTS 不会给已存在的 trips 补列，这里显式补上（不丢数据）
+function migrate() {
+  const cols = db.prepare('PRAGMA table_info(trips)').all().map(c => c.name);
+  if (!cols.includes('lat')) db.exec('ALTER TABLE trips ADD COLUMN lat REAL');
+  if (!cols.includes('lng')) db.exec('ALTER TABLE trips ADD COLUMN lng REAL');
+}
+
 function seed() {
   // 开发账号：任何 mock 登录都映射到这个用户，方便四个队友联调
   db.exec(`INSERT OR IGNORE INTO users (id, openid, nickname, avatar)
@@ -253,6 +262,7 @@ function reset() {
 }
 
 init();
+migrate();
 seed();
 
 if (require.main === module && process.argv.includes('--reset')) {

@@ -8,6 +8,7 @@ const { ok, fail, readBody } = require('./http-utils');
 const amap = require('./amap');
 
 const n = v => Number(v);
+const numOrNull = v => (v === undefined || v === null || v === '') ? null : Number(v);
 
 // ---------- 各业务处理函数 ----------
 
@@ -44,9 +45,10 @@ function getTrip(ctx) {
 function createTrip(ctx) {
   const b = ctx.body;
   if (!b.title || !b.city || !b.start_date || !b.end_date) throw new Error('缺少 title/city/start_date/end_date');
-  const r = db.prepare(`INSERT INTO trips (user_id,title,city,start_date,end_date,transport,cover,budget,status)
-    VALUES (?,?,?,?,?,?,?,?,?)`).run(ctx.userId, b.title, b.city, b.start_date, b.end_date,
-      b.transport || '', b.cover || '', b.budget || 0, b.status || 'upcoming');
+  const r = db.prepare(`INSERT INTO trips (user_id,title,city,start_date,end_date,transport,cover,budget,status,lat,lng)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(ctx.userId, b.title, b.city, b.start_date, b.end_date,
+      b.transport || '', b.cover || '', b.budget || 0, b.status || 'upcoming',
+      numOrNull(b.lat), numOrNull(b.lng));
   return getTrip({ ...ctx, params: [String(r.lastInsertRowid)] });
 }
 
@@ -55,9 +57,10 @@ function updateTrip(ctx) {
   const cur = getTrip(ctx);
   const b = ctx.body;
   const merged = { ...cur, ...b };
-  db.prepare(`UPDATE trips SET title=?,city=?,start_date=?,end_date=?,transport=?,cover=?,budget=?,status=?
+  db.prepare(`UPDATE trips SET title=?,city=?,start_date=?,end_date=?,transport=?,cover=?,budget=?,status=?,lat=?,lng=?
     WHERE id=? AND user_id=?`).run(merged.title, merged.city, merged.start_date, merged.end_date,
-      merged.transport, merged.cover, merged.budget, merged.status, id, ctx.userId);
+      merged.transport, merged.cover, merged.budget, merged.status,
+      numOrNull(merged.lat), numOrNull(merged.lng), id, ctx.userId);
   return getTrip(ctx);
 }
 
@@ -218,7 +221,7 @@ function updateNote(ctx) {
   const b = ctx.body;
   const item = db.prepare('SELECT * FROM notes WHERE id=? AND user_id=?').get(n(ctx.params[0]), ctx.userId);
   if (!item) throw new Error('备忘录不存在');
-  db.prepare('UPDATE notes SET title=?, body=?, updated_at=datetime("now") WHERE id=?')
+  db.prepare(`UPDATE notes SET title=?, body=?, updated_at=datetime('now') WHERE id=?`)
     .run(b.title ?? item.title, b.body ?? item.body, item.id);
   return db.prepare('SELECT * FROM notes WHERE id=?').get(item.id);
 }
@@ -232,8 +235,6 @@ function deleteNote(ctx) {
 // ---------- 住宿（s08 添加住宿弹层）----------
 // 一个行程一条住宿；meta 是给卡片展示用的文案，由后端按 address / city 生成，
 // ljy 拿到后可直接 setData({ stay })，不必再在页面里拼。
-const numOrNull = v => (v === undefined || v === null || v === '') ? null : Number(v);
-
 function formatStay(s, city) {
   if (!s) return null;
   return {

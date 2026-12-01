@@ -63,6 +63,14 @@ async function call(method, path, body, token) {
   t('清单勾选切换', r.code === 0);
   r = await call('GET', '/api/notes', null, token);
   t('备忘录列表', r.code === 0 && r.data.length >= 2);
+  const testNote = r.data && r.data[0];
+  if (testNote) {
+    r = await call('PUT', `/api/notes/${testNote.id}`, { title: '测试编辑标题', body: '测试编辑内容' }, token);
+    t('备忘录编辑（datetime 回归）', r.code === 0 && r.data.title === '测试编辑标题' && !!r.data.updated_at,
+      r.msg || '');
+    r = await call('PUT', `/api/notes/${testNote.id}`, { title: testNote.title, body: testNote.body }, token);
+    t('备忘录已还原', r.code === 0 && r.data.title === testNote.title);
+  }
 
   console.log('\n[9] 收藏/地点');
   r = await call('GET', '/api/favorites', null, token);
@@ -75,8 +83,10 @@ async function call(method, path, body, token) {
   t('助手回复', r.code === 0 && !!r.data.answer, r.data && r.data.answer.slice(0, 20) + '...');
 
   console.log('\n[11] 新建行程（写操作）');
-  r = await call('POST', '/api/trips', { title: '测试行程', city: '北京', start_date: '2026-08-01', end_date: '2026-08-03' }, token);
+  r = await call('POST', '/api/trips', { title: '测试行程', city: '北京', start_date: '2026-08-01', end_date: '2026-08-03', lat: 39.9042, lng: 116.4074 }, token);
   t('创建成功', r.code === 0 && r.data.title === '测试行程');
+  t('行程经纬度落库', r.code === 0 && r.data.lat === 39.9042 && r.data.lng === 116.4074,
+    'lat=' + (r.data && r.data.lat) + ' lng=' + (r.data && r.data.lng));
   const newId = r.data.id;
   r = await call('DELETE', `/api/trips/${newId}`, null, token);
   t('删除成功', r.code === 0 && r.data.deleted);
