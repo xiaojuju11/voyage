@@ -54,8 +54,11 @@
 | `pages/trip-edit/**`、`pages/calendar/**`、`pages/checklist/**`、`pages/notes/**` | yzh | 只读 | yzh 独占 |
 | `pages/trips/**`、`pages/trip-detail/**`、`pages/route/**` | ljy | 只读 | ljy 独占 |
 | `pages/budget/**`、`pages/expense-edit/**`、`pages/settlement/**`、`pages/assistant/**` | py | 只读 | py 独占 |
-| `pages/favorites/**`、`pages/profile/**`、`pages/spot-detail/**`、`pages/about/**` | csh | 只读 | csh 独占 |
+| `pages/favorites/**`、`pages/spot-detail/**` | csh | 只读 | csh 独占 |
+| `pages/profile/**`、`pages/about/**` | **zxj**（2026-12-01 从 csh 接手） | csh 只读 | 见第 3 节预案交接 |
 | `server/`（仓库内后端） | zxj | 不参与 | — |
+
+> profile/about 交接说明（2026-12-01）：按第 3 节 csh 模块预案，zxj 接手这两个目录。因 `profile.wxss` 原 `@import "../favorites/shared.wxss"` 和 `icons.wxss` 跨到 csh 目录，zxj 已将所需类直接内联到 `profile.wxss` 并移除 import，不再跨 owner 依赖；csh 的 `favorites/**` 保持不变。`profile.js` 也去掉了对 `favorites/model.js` 的 require，用户态改走 `api.auth.profile()` + `utils/auth.js`。
 
 > 如某成员要把自己名下的某个模块转交他人，**必须先在群里说明并由 zxj更新本表**，交接完成前原 owner 仍负责。
 
@@ -98,28 +101,26 @@
 
 **交付要点**：金额层级为总额 42px / 分类 15px / 明细 14px；「我应收」用浅蓝底强调块；参与者标签为品牌蓝实底白勾；助手页建议卡用 38×38 浅蓝图标容器、卡间距 10px。
 
-### csh — 收藏与我的模块（对应设计稿 03 + 04 组）
+### csh — 收藏模块（对应设计稿 03 组）
 
 | 类型 | 页面 | 工作目录 | 设计稿屏号 |
 |---|---|---|---|
 | Tab 主页面 | 收藏 | `pages/favorites/` | —（已有空白页） |
-| Tab 主页面 | 我的 | `pages/profile/` | s15 |
 | 二级页 | 地点详情 | `pages/spot-detail/` | s13 |
 | 弹层（内含于 s13） | 加入行程 | 写在 `pages/spot-detail/` 内 | s14 |
-| 弹层（内含于 s15） | 清除缓存确认 | 写在 `pages/profile/` 内 | s16 |
-| 二级页 | 关于 Voyagr | `pages/about/` | s17 |
 
-**交付要点**：收藏星标与主按钮统一品牌蓝；展示型信息行不带箭头；「我的」页用独立品牌头（Voyagr + 我的）而非标准导航栏；功能项分两张白卡；清缓存为居中对话框（取消=浅蓝底、确认=蓝底）。
+**交付要点**：收藏星标与主按钮统一品牌蓝；展示型信息行不带箭头；地点详情字段对齐 `name/city/address/hours/ticket/rating`。
 
-> 「我的」模块与登录态关联，若csh压力过大，可将 `pages/profile/**` + `pages/about/**` 转给 zxj（需按第 2 节流程更新所有权表）。
+> 原「我的」模块（`pages/profile/**` + `pages/about/**`，s15/s16/s17）已于 2026-12-01 按本预案转给 zxj，csh 不再负责这两个目录。
 
-### zxj — 技术负责人（全局基建 + 后端）
+### zxj — 技术负责人（全局基建 + 后端 + 我的模块）
 
 | 职责 | 范围 |
 |---|---|
 | 全局基建 | `app.json`、`app.js`、`app.wxss`、`custom-tab-bar/`、`project.config.json`、`sitemap.json` |
 | 公共层 | `utils/api.js`、`components/**` |
 | 后端 | 仓库内 `server/`（数据库、登录、接口） |
+| 我的模块 | `pages/profile/**`（s15 我的 + s16 清缓存弹层）、`pages/about/**`（s17 关于），2026-12-01 从 csh 接手 |
 | 路由预注册 | 开工前把下表全部页面路径写入 `app.json`，并建好空白四件套 |
 | 合并与发布 | 合并各成员分支、处理冲突、维护 README 与本文档 |
 
@@ -145,9 +146,9 @@
 | s12 | 旅行助手 | `pages/assistant/assistant` | py |
 | s13 | 地点详情 | `pages/spot-detail/spot-detail` | csh |
 | s14 | 加入行程（弹层，无独立页） | 内含于 s13 | csh |
-| s15 | 我的 | `pages/profile/profile` | csh（已有） |
-| s16 | 清除缓存（弹层，无独立页） | 内含于 s15 | csh |
-| s17 | 关于 Voyagr | `pages/about/about` | csh |
+| s15 | 我的 | `pages/profile/profile` | zxj（2026-12-01 从 csh 接手） |
+| s16 | 清除缓存（弹层，无独立页） | 内含于 s15 | zxj |
+| s17 | 关于 Voyagr | `pages/about/about` | zxj（2026-12-01 从 csh 接手） |
 
 4 个 Tab 页已存在：`pages/index/index`（yzh）、`pages/trips/trips`（ljy）、`pages/favorites/favorites`（csh）、`pages/profile/profile`（csh）。
 
@@ -235,3 +236,4 @@ git push origin dev-yzh
 | 日期 | 变更 | 记录人 |
 |---|---|---|
 | 2026-11-24 | 初版：确立文件独占原则、五人分工、17 屏路由预注册、Git 规范 | zxj |
+| 2026-12-01 | 按第 3 节预案将 `pages/profile/**` + `pages/about/**` 从 csh 转给 zxj（文件所有权矩阵、职责表、路由表同步）；zxj 消除 profile.wxss 对 favorites/ 的跨 owner 样式依赖 | zxj |
