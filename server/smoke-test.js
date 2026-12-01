@@ -1,0 +1,122 @@
+// 端到端冒烟测试：先启动 server.js，再 node smoke-test.js
+const BASE = process.env.TEST_BASE || 'http://localhost:3000';
+
+async function call(method, path, body, token) {
+  const h = { 'Content-Type': 'application/json' };
+  if (token) h.Authorization = 'Bearer ' + token;
+  const r = await fetch(BASE + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json();
+  return { status: r.status, code: j.code, msg: j.message, data: j.data };
+}
+
+(async () => {
+  let pass = 0, failn = 0;
+  const t = (name, cond, extra = '') => {
+    if (cond) { pass++; console.log('  ✓', name, extra); }
+    else { failn++; console.log('  ✗', name, extra); }
+  };
+
+  console.log('\n[1] 健康检查');
+  let r = await call('GET', '/api/health');
+  t('服务存活', r.code === 0 && r.data.status === 'up');
+
+  console.log('\n[2] 未登录访问受保护接口应 401');
+  r = await call('GET', '/api/trips');
+  t('401 拦截', r.status === 401, r.status + ' ' + r.msg);
+
+  console.log('\n[3] 登录');
+  r = await call('POST', '/api/auth/login', { code: 'tester001' });
+  t('登录成功', r.code === 0 && !!r.data.token);
+  const token = r.data && r.data.token;
+  console.log('    token:', token && token.slice(0, 24) + '...', 'mock:', r.data && r.data.mock);
+
+  console.log('\n[4] 用户资料');
+  r = await call('GET', '/api/profile', null, token);
+  t('读取资料', r.code === 0 && r.data.nickname === '林川', r.data && r.data.nickname);
+
+  console.log('\n[5] 行程列表');
+  r = await call('GET', '/api/trips', null, token);
+  t('行程列表', r.code === 0 && r.data.length >= 1, '共 ' + (r.data && r.data.length) + ' 条');
+  const tripId = r.data[0].id;
+
+  console.log('\n[6] 每日安排含时间轴');
+  r = await call('GET', `/api/trips/${tripId}/days`, null, token);
+  t('按天含 items', r.code === 0 && r.data[0].items.length > 0, '第1天 ' + r.data[0].items.length + ' 项');
+
+  console.log('\n[7] 预算/记账/分摊');
+  r = await call('GET', `/api/trips/${tripId}/budget`, null, token);
+  t('预算汇总', r.code === 0 && r.data.spent > 0, '预算' + r.data.budget + ' 已花' + r.data.spent);
+  r = await call('POST', `/api/trips/${tripId}/expenses`, { category: '购物', amount: 120, note: '伴手礼' }, token);
+  t('记一笔', r.code === 0 && r.data.amount === 120);
+  const testExpenseId = r.data && r.data.id;
+  r = await call('GET', `/api/trips/${tripId}/expenses`, null, token);
+  t('账目列表', r.code === 0 && r.data.length >= 5);
+  // 删掉测试账目，避免每次跑测试都污染队友联调看到的预算数据
+  if (testExpenseId) await call('DELETE', `/api/expenses/${testExpenseId}`, null, token);
+  r = await call('GET', `/api/trips/${tripId}/settlement`, null, token);
+  t('分摊汇总', r.code === 0 && r.data.summary.length > 0);
+
+  console.log('\n[8] 清单/备忘录');
+  r = await call('GET', `/api/trips/${tripId}/checklist`, null, token);
+  t('清单列表', r.code === 0 && r.data.length >= 4);
+  r = await call('PUT', `/api/checklist/${r.data[0].id}`, {}, token);
+  t('清单勾选切换', r.code === 0);
+  r = await call('GET', '/api/notes', null, token);
+  t('备忘录列表', r.code === 0 && r.data.length >= 2);
+
+  console.log('\n[9] 收藏/地点');
+  r = await call('GET', '/api/favorites', null, token);
+  t('收藏列表', r.code === 0 && r.data.length >= 2);
+  r = await call('GET', '/api/spots?city=贵阳', null, token);
+  t('地点筛选', r.code === 0 && r.data.length >= 4);
+
+  console.log('\n[10] 助手');
+  r = await call('POST', '/api/assistant/chat', { question: '预算还剩多少', trip_id: tripId }, token);
+  t('助手回复', r.code === 0 && !!r.data.answer, r.data && r.data.answer.slice(0, 20) + '...');
+
+  console.log('\n[11] 新建行程（写操作）');
+  r = await call('POST', '/api/trips', { title: '测试行程', city: '北京', start_date: '2026-08-01', end_date: '2026-08-03' }, token);
+  t('创建成功', r.code === 0 && r.data.title === '测试行程');
+  const newId = r.data.id;
+  r = await call('DELETE', `/api/trips/${newId}`, null, token);
+  t('删除成功', r.code === 0 && r.data.deleted);
+
+  console.log('\n[12] 高德代理（未配置 key 时应明确降级，不白屏）');
+  r = await call('GET', '/api/amap/config', null, token);
+  t('配置检查接口可用', r.code === 0 && typeof (r.data && r.data.configured) === 'boolean',
+    'configured=' + (r.data && r.data.configured));
+  if (r.data && r.data.configured === false) {
+    r = await call('GET', '/api/amap/search?keyword=' + encodeURIComponent('甲秀楼') + '&city=' + encodeURIComponent('贵阳'), null, token);
+    t('未配置 key 时明确报错', r.code !== 0 && /未配置/.test(r.msg || ''), r.msg);
+  } else {
+    r = await call('GET', '/api/amap/search?keyword=' + encodeURIComponent('甲秀楼') + '&city=' + encodeURIComponent('贵阳'), null, token);
+    t('已配置 key 时能拿到真实 POI', r.code === 0 && ((r.data && r.data.list) || []).length > 0,
+      '首个=' + (r.data && r.data.list && r.data.list[0] && r.data.list[0].name));
+  }
+
+  console.log('\n[13] 住宿接口（s08，新增）');
+  r = await call('GET', `/api/trips/${tripId}/stay`, null, token);
+  t('读取住宿', r.code === 0 && !!r.data && !!r.data.name, r.data && r.data.name);
+  const originalStay = r.data;
+  r = await call('PUT', `/api/trips/${tripId}/stay`, {
+    name: '联调测试酒店', address: '贵阳市南明区测试路 1 号',
+    phone: '0851-00000000', note: '自动化测试'
+  }, token);
+  t('保存住宿（UPSERT）', r.code === 0 && r.data.name === '联调测试酒店' && /第 1 晚/.test(r.data.meta || ''));
+  r = await call('GET', `/api/trips/${tripId}/stay`, null, token);
+  t('刷新后仍在', r.code === 0 && r.data.name === '联调测试酒店');
+  // 还原原数据，避免污染队友联调看到的种子内容
+  if (originalStay && originalStay.name) {
+    await call('PUT', `/api/trips/${tripId}/stay`, {
+      name: originalStay.name, address: originalStay.address, phone: originalStay.phone,
+      note: originalStay.note, lat: originalStay.lat, lng: originalStay.lng
+    }, token);
+  } else {
+    await call('DELETE', `/api/trips/${tripId}/stay`, null, token);
+  }
+  r = await call('GET', `/api/trips/${tripId}/stay`, null, token);
+  t('已还原原数据', r.code === 0 && (r.data === null ? !originalStay : r.data.name === originalStay.name));
+
+  console.log('\n===== 结果: ' + pass + ' 通过 / ' + failn + ' 失败 =====');
+  process.exit(failn ? 1 : 0);
+})().catch(e => { console.error('测试异常', e); process.exit(2); });

@@ -55,7 +55,7 @@
 | `pages/trips/**`、`pages/trip-detail/**`、`pages/route/**` | ljy | 只读 | ljy 独占 |
 | `pages/budget/**`、`pages/expense-edit/**`、`pages/settlement/**`、`pages/assistant/**` | py | 只读 | py 独占 |
 | `pages/favorites/**`、`pages/profile/**`、`pages/spot-detail/**`、`pages/about/**` | csh | 只读 | csh 独占 |
-| `travel-server/`（仓库外后端） | zxj | 不参与 | — |
+| `server/`（仓库内后端） | zxj | 不参与 | — |
 
 > 如某成员要把自己名下的某个模块转交他人，**必须先在群里说明并由 zxj更新本表**，交接完成前原 owner 仍负责。
 
@@ -119,7 +119,7 @@
 |---|---|
 | 全局基建 | `app.json`、`app.js`、`app.wxss`、`custom-tab-bar/`、`project.config.json`、`sitemap.json` |
 | 公共层 | `utils/api.js`、`components/**` |
-| 后端 | 仓库外 `travel-server/`（数据库、登录、接口） |
+| 后端 | 仓库内 `server/`（数据库、登录、接口） |
 | 路由预注册 | 开工前把下表全部页面路径写入 `app.json`，并建好空白四件套 |
 | 合并与发布 | 合并各成员分支、处理冲突、维护 README 与本文档 |
 
@@ -157,7 +157,7 @@
 
 - `utils/api.js` 由**zxj独占**。其他人只调用，不修改。
 - 调用方式：`api.get('/xxx')`、`api.post('/xxx', data)`；后端基地址只写在 `utils/api.js` 的 `BASE_URL`。
-- 新接口流程：接口需求发到群里 → zxj在 `travel-server/` 实现 → 在 `utils/api.js` 加封装 → 通知使用方。
+- 新接口流程：接口需求发到群里 → zxj在 `server/` 实现 → 在 `utils/api.js` 加封装 → 通知使用方。
 - 接口未就绪期间：各人在**自己页面目录内**用本地假数据占位（例如 `pages/budget/mock.js`），不要往 `utils/` 里加文件。
 - 本地调试：开发者工具「详情 → 本地设置 → 不校验合法域名」勾上后可调 `http://localhost:3000`；真机/体验版须由 zxj在 mp.weixin.qq.com 配置 HTTPS 合法域名。
 - 接口文档放 `docs/api.md`，由 zxj维护。

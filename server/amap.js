@@ -1,0 +1,198 @@
+// 高德地图 Web 服务代理 —— Owner: zxj
+//
+// 合规说明：高德（AMap）属于中国合规地图服务商白名单；本代理把 key 留在服务端，
+// 小程序前端永远看不到 key，也不需要配置 restapi.amap.com 域名。
+//
+// 申请 key：https://console.amap.com → 应用管理 → 创建应用 → 添加 Key
+//           服务平台必须选「Web服务」（不是「微信小程序」），拿到 key 后二选一配置：
+//   1）推荐：设置环境变量 AMAP_KEY=你的key，不改任何代码（也不会误提交）
+//   2）本地临时：把下面 PLACEHOLDER 常量替换成你的 key，但严禁提交该改动
+//
+// 未配置 key 时：所有 /api/amap/* 返回明确错误文案，前端据此走本地兜底，不会白屏。
+// 本文件不得出现任何真实可用的 key。
+
+const PLACEHOLDER = 'Please apply for your own key at the 高德开放平台 and replace this placeholder';
+const AMAP_BASE = 'https://restapi.amap.com';
+const CACHE_TTL = 5 * 60 * 1000;   // 5 分钟内存缓存，降低 key 的 QPS 消耗
+const CACHE_MAX = 200;
+const REQUEST_TIMEOUT = 8000;
+
+const cache = new Map();
+
+function keyConfigured() {
+  const k = process.env.AMAP_KEY;
+  return !!k && k !== PLACEHOLDER && !/replace this placeholder/.test(k);
+}
+
+function requireKey() {
+  if (!keyConfigured()) {
+    throw new Error('高德 API key 未配置：请在 server 目录设置环境变量 AMAP_KEY，或替换 amap.js 中的占位符');
+  }
+  return process.env.AMAP_KEY;
+}
+
+function parseLocation(text) {
+  const parts = String(text || '').split(',');
+  if (parts.length < 2) return null;
+  const lng = Number(parts[0]);
+  const lat = Number(parts[1]);
+  return Number.isFinite(lng) && Number.isFinite(lat) ? { lng, lat } : null;
+}
+
+function normalizePoi(p, full) {
+  const item = {
+    id: p.id || '',
+    name: p.name || '',
+    address: p.address || '',
+    city: p.cityname || p.adname || '',
+    adcode: p.adcode || '',
+    category: p.typename || '',
+    location: parseLocation(p.location),
+    tel: p.tel || '',
+    cost: p.cost || ''
+  };
+  if (full) item.photos = p.photos || [];
+  return item;
+}
+
+function normalizePath(p) {
+  return {
+    distance: Number(p.distance || 0),
+    duration: Number(p.duration || 0),
+    traffic_light: Number(p.traffic_light || 0),
+    steps: (p.steps || []).map(s => ({
+      instruction: s.instruction || '',
+      distance: Number(s.distance || 0),
+      duration: Number(s.duration || 0),
+      path: s.path || ''
+    }))
+  };
+}
+
+// 统一请求高德：带 key、超时、缓存、错误归一化
+async function call(path, params) {
+  const key = requireKey();
+  const url = new URL(AMAP_BASE + path);
+  url.searchParams.set('key', key);
+  url.searchParams.set('output', 'json');
+  for (const [k, v] of Object.entries(params || {})) {
+    if (v === undefined || v === null || v === '') continue;
+    url.searchParams.set(k, String(v));
+  }
+
+  const cacheKey = url.toString();   // 仅内存使用，绝不打印（含 key）
+  const cached = cache.get(cacheKey);
+  if (cached && Date.now() - cached.time < CACHE_TTL) return cached.value;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error('高德服务 HTTP ' + response.status);
+    const json = await response.json();
+    if (String(json.status) !== '1') throw new Error(json.info || '高德接口返回异常');
+    if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
+    cache.set(cacheKey, { time: Date.now(), value: json });
+    return json;
+  } catch (err) {
+    if (err && err.name === 'AbortError') throw new Error('高德服务请求超时（8 秒）');
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// ---------- 供 routes.js 注册的 handler ----------
+
+// 前端判断 key 是否配置好，未配置时页面可主动隐藏地图相关入口
+function config() {
+  return { configured: keyConfigured(), provider: 'amap' };
+}
+
+// POI 关键词搜索：/v3/place/text
+async function search(ctx) {
+  const keyword = String(ctx.query.keyword || '').trim();
+  if (!keyword) throw new Error('缺少 keyword');
+  const json = await call('/v3/place/text', {
+    keywords: keyword,
+    city: ctx.query.city || '',
+    page: ctx.query.page || 1,
+    offset: ctx.query.pageSize || 20,
+    extensions: 'base'
+  });
+  return { list: (json.pois || []).map(p => normalizePoi(p, false)), count: Number(json.count || 0) };
+}
+
+// POI 详情：/v3/place/detail
+async function detail(ctx) {
+  const id = ctx.query.id;
+  if (!id) throw new Error('缺少 id');
+  const json = await call('/v3/place/detail', { id, extensions: 'all' });
+  const p = (json.pois || [])[0];
+  if (!p) throw new Error('地点不存在');
+  return normalizePoi(p, true);
+}
+
+// 地理编码：地址 → 经纬度
+async function geocode(ctx) {
+  const address = String(ctx.query.address || '').trim();
+  if (!address) throw new Error('缺少 address');
+  const json = await call('/v3/geocode/geo', { address, city: ctx.query.city || '' });
+  const g = (json.geocodes || [])[0];
+  if (!g) throw new Error('未找到该地址');
+  return {
+    location: parseLocation(g.location),
+    formatted_address: g.formatted_address || '',
+    level: g.level || ''
+  };
+}
+
+// 逆地理编码：经纬度 → 地址
+async function regeo(ctx) {
+  const location = ctx.query.location || '';
+  if (!/^-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?$/.test(location)) {
+    throw new Error('location 格式应为「经度,纬度」，例如 106.7042,26.5729');
+  }
+  const json = await call('/v3/geocode/regeo', { location, extensions: 'base' });
+  const r = json.regeocode || {};
+  return {
+    formatted_address: r.formatted_address || '',
+    addressComponent: r.addressComponent || {}
+  };
+}
+
+// 路线规划：驾车 / 步行 / 骑行
+async function direction(ctx) {
+  const mode = ctx.query.mode || 'driving';
+  if (!['driving', 'walking', 'riding'].includes(mode)) {
+    throw new Error('mode 仅支持 driving / walking / riding');
+  }
+  const origin = ctx.query.origin;
+  const destination = ctx.query.destination;
+  if (!origin || !destination) throw new Error('缺少 origin / destination（格式：经度,纬度）');
+  const json = await call('/v3/direction/' + mode, { origin, destination });
+  return { mode, paths: (((json.route || {}).paths) || []).map(normalizePath) };
+}
+
+// 距离矩阵：批量算距离/耗时，供路线页替换「步行按驾车估算」
+// 注意高德官方文档：参数是 origins（复数，多个起点用 | 分隔）+ destination（单数，单个终点）；
+// type 必须是数字：0=直线距离，1=驾车导航距离，3=步行距离（仅支持 5km 内）。
+async function distance(ctx) {
+  const mode = ctx.query.mode === 'walking' ? 'walking' : 'driving';
+  const type = mode === 'walking' ? 3 : 1;
+  const origins = ctx.query.origins;
+  const destination = ctx.query.destination || ctx.query.destinations; // 兼容旧调用方
+  if (!origins || !destination) throw new Error('缺少 origins / destination（格式：经度,纬度，多个起点用 | 分隔）');
+  const json = await call('/v3/distance', { origins, destination, type });
+  return {
+    mode,
+    results: (json.results || []).map(r => ({
+      distance: Number(r.distance || 0),
+      duration: Number(r.duration || 0)
+    }))
+  };
+}
+
+module.exports = {
+  config, search, detail, geocode, regeo, direction, distance, keyConfigured
+};

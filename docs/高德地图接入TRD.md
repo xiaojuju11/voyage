@@ -54,7 +54,7 @@
 ## 1. 合规红线（所有人必读）
 
 1. **服务商白名单**：中国境内地图服务只允许腾讯地图、高德地图、百度地图、天地图。本项目已选用**高德地图**，属于白名单内，可以正常使用。
-2. **绝不写入真实 key**：代码、文档、提交记录、聊天、截图里都不允许出现真实可用的 key。`travel-server/amap.js` 里保留的只能是占位符：
+2. **绝不写入真实 key**：代码、文档、提交记录、聊天、截图里都不允许出现真实可用的 key。`server/amap.js` 里保留的只能是占位符：
    `Please apply for your own key at the 高德开放平台 and replace this placeholder`
 3. **key 只在服务端**：通过环境变量 `AMAP_KEY` 注入后端进程，由代理层在转发时附加。前端小程序没有任何 key，也不需要把 `restapi.amap.com` 配置到小程序合法域名里。
 4. **申请入口**：高德开放平台控制台 `https://console.amap.com`，个人账号实名认证 → 创建应用 → 添加 Key → **服务平台必须选「Web服务」**。选错成「微信小程序」或「Web端 JS API」会导致本方案全部接口报权限错误。
@@ -72,7 +72,7 @@
 utils/api.js 的 amap 模块（zxj 独占）
    │  自动注入 token，统一走 request()，HOST 仍是 localhost:3000
    ▼
-我们自己的后端 travel-server/  →  /api/amap/*（7 个路由，需登录）
+我们自己的后端 server/  →  /api/amap/*（7 个路由，需登录）
    │  注入 AMAP_KEY + 5 分钟内存缓存 + 8 秒超时 + 错误归一化
    ▼
 高德 Web 服务  https://restapi.amap.com/v3/*
@@ -91,10 +91,10 @@ utils/api.js 的 amap 模块（zxj 独占）
 
 | 文件 / 目录 | 唯一 Owner | 状态 | 其他成员 |
 |---|---|---|---|
-| `travel-server/amap.js`（仓库外） | zxj | 已完成 | 不参与，后端不在 Git 仓库里 |
-| `travel-server/routes.js`（仓库外） | zxj | 已完成（7 路由） | 不参与 |
-| `travel-server/server.js`（仓库外） | zxj | 已完成（启动日志） | 不参与 |
-| `travel-server/smoke-test.js`（仓库外） | zxj | 已完成（用例 [12]） | 不参与 |
+| `server/amap.js`（仓库内） | zxj | 已完成 | 不参与 |
+| `server/routes.js`（仓库内） | zxj | 已完成（7 路由） | 不参与 |
+| `server/server.js`（仓库内） | zxj | 已完成（启动日志） | 不参与 |
+| `server/smoke-test.js`（仓库内） | zxj | 已完成（用例 [12]） | 不参与 |
 | `utils/api.js` 的 `amap` 模块 | zxj | 已完成 | 只读，禁止自行加接口方法 |
 | `docs/api.md` 第 5 节 | zxj | 已完成 | 只读 |
 | `docs/高德地图接入TRD.md` | zxj | 本文档 | 只读 |
@@ -140,9 +140,9 @@ utils/api.js 的 amap 模块（zxj 独占）
 
 **交付内容**
 
-- `travel-server/amap.js`：代理核心，key 占位符、超时、缓存、字段归一化。
-- `travel-server/routes.js`：注册 7 个 `/api/amap/*` 路由。
-- `travel-server/server.js`：启动日志显示高德配置状态，不打印 key。
+- `server/amap.js`：代理核心，key 占位符、超时、缓存、字段归一化。
+- `server/routes.js`：注册 7 个 `/api/amap/*` 路由。
+- `server/server.js`：启动日志显示高德配置状态，不打印 key。
 - `utils/api.js`：新增 `amap` 模块（7 个方法），复用原有 `request()`。
 - `docs/api.md` 第 5 节 + 本文档。
 - `smoke-test.js` 新增 [12] 高德用例（未配置走降级 / 已配置拿真实 POI），冒烟测试 **24/24 通过**。
@@ -150,7 +150,7 @@ utils/api.js 的 amap 模块（zxj 独占）
 **阶段 0 收尾（2026-11-24 已完成）**
 
 1. ✅ 到 `https://console.amap.com` 申请「Web服务」类型的 key（注意：不能选「微信小程序」或「Web端 JS API」，否则报 `USERKEY_PLAT_NOMATCH`）。
-2. ✅ 在 `D:/miniprogramstudy/travel-server/` 设置环境变量后重启后端：
+2. ✅ 在仓库 `server/` 目录设置环境变量后重启后端：
    - PowerShell：`$env:AMAP_KEY="你的key"; node server.js`
    - Git Bash：`AMAP_KEY=你的key node server.js`
 3. ✅ 启动日志出现「高德代理: 已配置 AMAP_KEY」，`api.amap.config()` 返回 `configured: true`；地点搜索、路线规划、地理编码实测返回真实数据。
@@ -242,7 +242,7 @@ utils/api.js 的 amap 模块（zxj 独占）
 - 提交时只 `git add` 自己名下的目录，**禁止 `git add .` / `git add -A`**。
 - 提交信息格式：`类型(模块): 一句话说明`，例如 `feat(route): 接入高德真实驾车与步行耗时`。
 - 提交前先 `git fetch origin`，再 `git pull --rebase origin main`。
-- 需要新增地图接口：群里说明用途和字段 → zxj 在 `travel-server/` 实现 → zxj 在 `utils/api.js` 加方法 → zxj 更新 `docs/api.md` 并通知使用方。**任何人不得自行修改 `utils/api.js`。**
+- 需要新增地图接口：群里说明用途和字段 → zxj 在 `server/` 实现 → zxj 在 `utils/api.js` 加方法 → zxj 更新 `docs/api.md` 并通知使用方。**任何人不得自行修改 `utils/api.js`。**
 - 任何人不得到高德控制台为项目创建第二个 key，也不得把 key 发给队友；key 由 zxj 一人保管。
 
 ---

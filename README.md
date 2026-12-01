@@ -4,7 +4,7 @@
 
 ## 当前状态（2026-11-24）
 
-- **基建完成**：16 页路由预注册、自定义底部导航（首页 / 行程 / 收藏 / 我的，选中态蓝底白图标 + 蓝字）、品牌蓝配色 token、后端与登录态（`utils/api.js`、`utils/auth.js`、仓库外 `travel-server/`）
+- **基建完成**：16 页路由预注册、自定义底部导航（首页 / 行程 / 收藏 / 我的，选中态蓝底白图标 + 蓝字）、品牌蓝配色 token、后端与登录态（`utils/api.js`、`utils/auth.js`、仓库内 `server/`）
 - **第一阶段 UI 进度**：csh（收藏/我的/地点详情/关于）、py（预算/记一笔/分摊/助手）已交付并合并到 main；yzh、ljy 仍在开发中
 - **下一阶段主题：前后端联调**，任务见 [`docs/下一阶段任务.md`](docs/下一阶段任务.md)；接口方法见 [`docs/api.md`](docs/api.md)
 - 设计基准：Voyagr 优化原型 v2（品牌蓝 `#2E5FA3`、浅蓝底 `#EAF3FB`），见 17 张高清 UI 图及 `Voyagr优化原型/index.html`
@@ -21,7 +21,7 @@
 | ljy | 行程 Tab + 行程主线（当日计划/天气/路线/住宿） | `pages/trips/`、`pages/trip-detail/`、`pages/route/` |
 | py | 行程财务与助手（预算/记一笔/分摊/助手） | `pages/budget/`、`pages/expense-edit/`、`pages/settlement/`、`pages/assistant/` |
 | csh | 收藏 + 我的（地点详情/加入行程/清缓存/关于） | `pages/favorites/`、`pages/profile/`、`pages/spot-detail/`、`pages/about/` |
-| zxj（技术负责人） | 全局基建、后端 API、数据库、合并发布 | `app.*`、`custom-tab-bar/`、`utils/api.js`、仓库外 `travel-server/` |
+| zxj（技术负责人） | 全局基建、后端 API、数据库、合并发布 | `app.*`、`custom-tab-bar/`、`utils/api.js`、仓库内 `server/` |
 
 **防冲突核心**：一个文件只有一个 owner；`app.json` 的所有二级页路由由 zxj开工前一次性注册好，其他人全程不碰；提交时 `git add` 只加自己的目录，禁止 `git add .`。
 

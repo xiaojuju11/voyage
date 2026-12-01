@@ -9,18 +9,19 @@
 
 ## 1. 启动后端（联调前必做）
 
-后端在仓库外的 `D:/miniprogramstudy/travel-server/`，零依赖：
+后端已并入仓库 `server/`，零依赖（无需 npm install）。在仓库根目录执行：
 
 ```bash
-cd D:/miniprogramstudy/travel-server
+cd server
 node server.js
 # 看到 [voyagr-server] 已启动: http://localhost:3000 即可
 ```
 
-- **Node 版本要求**：≥ 22.5（用了内置 `node:sqlite`，无需 npm install）
-- **开发者工具**：右上角「详情 → 本地设置 → 勾选 不校验合法域名」，才能请求 `http://localhost:3000`
-- **真机 / 体验版**：需 zxj 在 mp.weixin.qq.com 配置 HTTPS 合法域名，并把 `utils/api.js` 的 `USE_LOCAL` 改为 `false`
-- **健康检查**：`http://localhost:3000/api/health`
+- **Node 版本要求**：≥ 22.5（用了内置 `node:sqlite`）
+- **接口基地址**：`http://localhost:3000/api`（模拟器）；同一局域网真机用 `http://<电脑局域网IP>:3000/api`，例如 `http://192.168.14.114:3000/api`（IP 会随网络变化，以本机 `ipconfig` 结果为准）
+- **开发者工具**：右上角「详情 → 本地设置 → 勾选 不校验合法域名」，才能请求上面的 HTTP 地址；真机调试同样要勾
+- **健康检查**：`http://localhost:3000/api/health`（局域网则用 `http://<电脑局域网IP>:3000/api/health`）
+- **真机 / 体验版**：开发阶段把 `utils/api.js` 的 `HOST` 临时改成电脑局域网 IP；正式体验版需 zxj 在 mp.weixin.qq.com 配置 HTTPS 合法域名，并把 `USE_LOCAL` 改为 `false`
 
 ### 登录模式
 - 当前是**开发 mock 模式**（没配微信 AppSecret）：任何 code 都登录为同一个「林川」账号，四人看到同一份数据，方便联调
@@ -127,7 +128,7 @@ api.post('/notes', { title: '提醒', body: '带伞' }).then(...);
 - **清单**：4 项；**备忘录**：2 条；**收藏**：2 个；**地点库**：4 个
 - **住宿**：1 条（甲秀楼附近酒店，贵阳市南明区翠微巷 12 号，带经纬度）
 
-想重置数据：`cd travel-server && npm run init-db`（或 `node db.js --reset`）。
+想重置数据：`cd server && npm run init-db`（或 `node db.js --reset`）。
 
 ---
 
@@ -135,7 +136,7 @@ api.post('/notes', { title: '提醒', body: '带伞' }).then(...);
 
 > 状态：**代理层已就绪，key 已配置并实测通过**（2026-11-24）。地点搜索、POI 详情、地理编码、逆地理编码、驾车/步行/骑行路线、距离矩阵均返回真实数据；`GET /api/amap/config` 返回 `configured: true`。
 > **注意**：key 目前通过 zxj 本机的 `AMAP_KEY` 环境变量注入（`node server.js` 启动时携带），**没有写进任何文件、没有提交到仓库**。换机器或重启后若未带该环境变量，会自动退回「未配置」状态并走本地兜底，不会白屏。
-> 高德属于中国合规地图服务商白名单；key 只放在 `travel-server`，小程序前端不接触 key，也不需要把 `restapi.amap.com` 配进合法域名。
+> 高德属于中国合规地图服务商白名单；key 只放在 `server`，小程序前端不接触 key，也不需要把 `restapi.amap.com` 配进合法域名。
 
 ### 5.1 前端调用（不要自己发高德请求）
 
@@ -155,7 +156,7 @@ api.post('/notes', { title: '提醒', body: '带伞' }).then(...);
 
 1. 打开高德开放平台控制台 <https://console.amap.com>，用个人账号完成实名认证。
 2. 「应用管理 → 创建新应用」，再点「添加 Key」，**服务平台必须选「Web服务」**（不要选「微信小程序」或「Web端 JS API」）。
-3. 复制生成的 key，在 `D:/miniprogramstudy/travel-server/` 目录设置环境变量后重启后端：
+3. 复制生成的 key，在仓库的 `server/` 目录设置环境变量后重启后端：
    - PowerShell：`$env:AMAP_KEY="你的key"; node server.js`
    - Git Bash：`AMAP_KEY=你的key node server.js`
    - 想长期生效，就在系统环境变量里新增 `AMAP_KEY`。
@@ -175,7 +176,7 @@ api.post('/notes', { title: '提醒', body: '带伞' }).then(...);
 
 ## 6. 新增接口流程
 
-1. 群里提需求 → zxj 在 `travel-server/routes.js` 实现
+1. 群里提需求 → zxj 在 `server/routes.js` 实现
 2. zxj 在 `utils/api.js` 加封装方法
 3. zxj 更新本文档 + 通知使用方
 
@@ -200,7 +201,7 @@ api.post('/notes', { title: '提醒', body: '带伞' }).then(...);
 ## 8. 真机与体验版上线准备（zxj）
 
 1. **后端部署与环境变量**：
-   - 将 `D:/miniprogramstudy/travel-server/` 部署到具备公网 HTTPS 域名的服务器（Node >= 22.5）。
+   - 将仓库里的 `server/` 部署到具备公网 HTTPS 域名的服务器（Node >= 22.5）。
    - 在服务器环境变量中配置：`AMAP_KEY`（高德 Web 服务 key）、`WX_APPID`、`WX_APPSECRET`（开启真实微信登录）。
 2. **微信小程序后台配置**：
    - 登录微信公众平台 <https://mp.weixin.qq.com> →「开发管理 → 开发设置 → 服务器域名」。
