@@ -19,6 +19,7 @@ node server.js
 
 - **Node 版本要求**：≥ 22.5（用了内置 `node:sqlite`）
 - **接口基地址**：`http://localhost:3000/api`（模拟器）；同一局域网真机用 `http://<电脑局域网IP>:3000/api`，例如 `http://192.168.14.114:3000/api`（IP 会随网络变化，以本机 `ipconfig` 结果为准）
+- **真机配置**：在 `utils/dev-host.local.js` 中导出本机局域网地址，例如 `module.exports = 'http://192.168.14.114:3000';`。该文件已加入 `.gitignore`，每人按自己电脑 IP 填写；没有该文件时自动回退 `localhost`，模拟器不受影响。
 - **开发者工具**：右上角「详情 → 本地设置 → 勾选 不校验合法域名」，才能请求上面的 HTTP 地址；真机调试同样要勾
 - **健康检查**：`http://localhost:3000/api/health`（局域网则用 `http://<电脑局域网IP>:3000/api/health`）
 - **真机 / 体验版**：开发阶段把 `utils/api.js` 的 `HOST` 临时改成电脑局域网 IP；正式体验版需 zxj 在 mp.weixin.qq.com 配置 HTTPS 合法域名，并把 `USE_LOCAL` 改为 `false`

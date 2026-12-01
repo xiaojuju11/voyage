@@ -15,7 +15,13 @@ const BASE_URL = 'https://your-server.example.com';
 
 // 开发环境使用本地后端。上线时把 USE_LOCAL 设为 false，并把 BASE_URL 改成 https 域名。
 const USE_LOCAL = true;
-const HOST = USE_LOCAL ? 'http://localhost:3000' : BASE_URL;
+// 真机调试时，手机上的 localhost 指向手机自己，连不到电脑后端。
+// 在本机新建 utils/dev-host.local.js，导出电脑的局域网地址（该文件不入库，每人按自己 IP 填写）：
+//   module.exports = 'http://192.168.x.x:3000';
+// 没有该文件时回退到 localhost，模拟器照常可用。
+let DEV_HOST = '';
+try { DEV_HOST = require('./dev-host.local') || ''; } catch (e) { DEV_HOST = ''; }
+const HOST = USE_LOCAL ? (DEV_HOST || 'http://localhost:3000') : BASE_URL;
 
 function getToken() {
   try { return wx.getStorageSync('voyagr_token') || ''; } catch (e) { return ''; }

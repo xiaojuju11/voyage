@@ -9,7 +9,7 @@
   <!-- 接口没连上时的轻提示，点一下重试（不弹错误框、不白屏） -->
   <view class="offtip" wx:if="{{offline}}" hover-class="press" bindtap="retry">
     <view class="offtip__dot"></view>
-    <text class="offtip__text">接口未连接 · 点击重试</text>
+    <text class="offtip__text">接口未连接：{{errorMsg}} · 点击重试</text>
   </view>
 
   <view class="tripbar" wx:if="{{hasTrip}}" hover-class="press" bindtap="goTrips">

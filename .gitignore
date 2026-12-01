@@ -18,3 +18,6 @@ Thumbs.db
 # 后端运行时数据库（首次启动自动生成种子数据，不入库）
 server/data/
 *.db
+
+# 真机联调的本机后端地址（每人按自己 IP 填写，不入库）
+utils/dev-host.local.js
