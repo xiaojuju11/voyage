@@ -212,8 +212,8 @@ function listNotes(ctx) {
 function addNote(ctx) {
   const b = ctx.body;
   if (!b.title) throw new Error('缺少 title');
-  const r = db.prepare('INSERT INTO notes (user_id,trip_id,title,body) VALUES (?,?,?,?)')
-    .run(ctx.userId, b.trip_id ?? null, b.title, b.body || '');
+  const r = db.prepare('INSERT INTO notes (user_id,trip_id,title,body,day) VALUES (?,?,?,?,?)')
+    .run(ctx.userId, b.trip_id ?? null, b.title, b.body || '', Math.max(1, Number(b.day) || 1));
   return db.prepare('SELECT * FROM notes WHERE id=?').get(Number(r.lastInsertRowid));
 }
 
@@ -221,8 +221,9 @@ function updateNote(ctx) {
   const b = ctx.body;
   const item = db.prepare('SELECT * FROM notes WHERE id=? AND user_id=?').get(n(ctx.params[0]), ctx.userId);
   if (!item) throw new Error('备忘录不存在');
-  db.prepare(`UPDATE notes SET title=?, body=?, updated_at=datetime('now') WHERE id=?`)
-    .run(b.title ?? item.title, b.body ?? item.body, item.id);
+  db.prepare(`UPDATE notes SET title=?, body=?, day=?, updated_at=datetime('now') WHERE id=?`)
+    .run(b.title ?? item.title, b.body ?? item.body,
+      b.day === undefined ? item.day : Math.max(1, Number(b.day) || 1), item.id);
   return db.prepare('SELECT * FROM notes WHERE id=?').get(item.id);
 }
 

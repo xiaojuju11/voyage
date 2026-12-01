@@ -126,6 +126,7 @@ function init() {
       trip_id     INTEGER REFERENCES trips(id) ON DELETE SET NULL,
       title       TEXT NOT NULL,
       body        TEXT DEFAULT '',
+      day         INTEGER DEFAULT 1,          -- 归属第几天，随账号跨设备同步
       updated_at  TEXT DEFAULT (datetime('now'))
     );
 
@@ -161,11 +162,13 @@ function init() {
   `);
 }
 
-// 旧库兼容：CREATE TABLE IF NOT EXISTS 不会给已存在的 trips 补列，这里显式补上（不丢数据）
+// 旧库兼容：CREATE TABLE IF NOT EXISTS 不会给已存在的表补新列，这里显式补上（不丢数据）
 function migrate() {
-  const cols = db.prepare('PRAGMA table_info(trips)').all().map(c => c.name);
-  if (!cols.includes('lat')) db.exec('ALTER TABLE trips ADD COLUMN lat REAL');
-  if (!cols.includes('lng')) db.exec('ALTER TABLE trips ADD COLUMN lng REAL');
+  const trips = db.prepare('PRAGMA table_info(trips)').all().map(c => c.name);
+  if (!trips.includes('lat')) db.exec('ALTER TABLE trips ADD COLUMN lat REAL');
+  if (!trips.includes('lng')) db.exec('ALTER TABLE trips ADD COLUMN lng REAL');
+  const notes = db.prepare('PRAGMA table_info(notes)').all().map(c => c.name);
+  if (!notes.includes('day')) db.exec('ALTER TABLE notes ADD COLUMN day INTEGER DEFAULT 1');
 }
 
 function seed() {

@@ -1,11 +1,10 @@
 // 备忘录 —— s04（Owner: yzh）
 // 只改 pages/notes/**。
 // 备忘读写全走接口：GET /api/notes，POST 新增，PUT 更新，DELETE 删除；接口优先，失败回落本地 yzh.notes。
-// 后端备忘字段是 { id, title, body, trip_id }，没有 day；"第几天"用本地映射 yzh.notes.meta 记住，写成功清掉 yzh.notes。
+// 后端备忘字段是 { id, title, body, day, trip_id }，"第几天"随账号存在服务端，换设备也能看到。
 const api = require('../../utils/api.js');
 const TRIPS_KEY = 'yzh.trips';
 const NOTES_KEY = 'yzh.notes';
-const META_KEY = 'yzh.notes.meta';
 
 // 后端没启动时的兜底示例，仅用于离线展示
 const DEFAULT_NOTES = [
@@ -62,40 +61,28 @@ function tripModel(raw) {
   };
 }
 
-function readMeta() {
-  const m = wx.getStorageSync(META_KEY);
-  return m && typeof m === 'object' ? m : {};
-}
-
-function writeMeta(m) {
-  try {
-    wx.setStorageSync(META_KEY, m);
-  } catch (e) {}
-}
-
-// 后端没有 day 字段，图标也按标题/正文关键字推断
+// 图标按标题/正文关键字推断
 function iconOf(title, body) {
   const text = (title || '') + (body || '');
   return /雨|伞|天气|台风|降温/.test(text) ? 'umbrella' : 'note';
 }
 
-function normalizeNote(raw, meta, dayDefault) {
+function normalizeNote(raw, dayDefault) {
   const id = raw.id === undefined ? 'n' + Date.now() : String(raw.id);
   const body = raw.body || raw.content || '';
   return {
     id: id,
     title: raw.title || '未命名备忘',
     content: body,
-    day: meta[id] || dayDefault || 1,
+    day: Number(raw.day) || dayDefault || 1,
     icon: iconOf(raw.title, body)
   };
 }
 
 function readNotes() {
   const list = wx.getStorageSync(NOTES_KEY);
-  const meta = readMeta();
   const src = list && list.length ? list : DEFAULT_NOTES;
-  return src.map(function (n) { return normalizeNote(n, meta, 1); });
+  return src.map(function (n) { return normalizeNote(n, 1); });
 }
 
 Page({
@@ -142,8 +129,7 @@ Page({
     api.notes.list()
       .then((list) => {
         this.online = true;
-        const meta = readMeta();
-        this.notes = (list || []).map(function (n) { return normalizeNote(n, meta, 1); });
+        this.notes = (list || []).map(function (n) { return normalizeNote(n, 1); });
         this.setData({ offline: false, errorMsg: '', loading: false });
         this.refresh();
       })
@@ -214,7 +200,7 @@ Page({
     this.setData({ 'draft.day': Number(e.currentTarget.dataset.d) });
   },
 
-  // 保存：新增 POST /notes，编辑 PUT /notes/:id；成功后清本地兜底 key，把 day 记进本地 meta
+  // 保存：新增 POST /notes，编辑 PUT /notes/:id；day 随 body 一起提交，由服务端持久化
   saveNote() {
     if (this.data.saving) return;
 
@@ -245,16 +231,13 @@ Page({
       return;
     }
 
-    // 后端字段是 body，不是 content
-    const body = { title: title, body: content };
+    // 后端字段是 body，不是 content；day 一并提交，跨设备可见
+    const body = { title: title, body: content, day: day };
     if (!editingId && this.tripId) body.trip_id = this.tripId;
 
     this.setData({ saving: true });
 
-    const afterSave = (id, title2, content2) => {
-      const meta = readMeta();
-      meta[String(id)] = day;
-      writeMeta(meta);
+    const afterSave = () => {
       wx.removeStorageSync(NOTES_KEY);
       this.setData({ sheetShow: false, editingId: '', saving: false });
       this.refresh();
@@ -273,7 +256,7 @@ Page({
               ? { id: n.id, title: title, content: content, day: day, icon: iconOf(title, content) }
               : n;
           });
-          afterSave(editingId);
+          afterSave();
         })
         .catch(fail);
       return;
@@ -282,8 +265,7 @@ Page({
     api.notes.add(body)
       .then((note) => {
         const item = normalizeNote(
-          note && note.id !== undefined ? note : { id: 'n' + Date.now(), title: title, body: content },
-          readMeta(),
+          note && note.id !== undefined ? note : { id: 'n' + Date.now(), title: title, body: content, day: day },
           day
         );
         item.title = title;
@@ -291,7 +273,7 @@ Page({
         item.day = day;
         item.icon = iconOf(title, content);
         this.notes = [item].concat(this.notes);
-        afterSave(item.id);
+        afterSave();
       })
       .catch(fail);
   },
@@ -309,9 +291,6 @@ Page({
 
         const removeLocal = () => {
           this.notes = this.notes.filter(function (n) { return String(n.id) !== id; });
-          const meta = readMeta();
-          delete meta[id];
-          writeMeta(meta);
           this.setData({ sheetShow: false, editingId: '' });
           this.refresh();
         };

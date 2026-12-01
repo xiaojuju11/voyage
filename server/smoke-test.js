@@ -65,11 +65,15 @@ async function call(method, path, body, token) {
   t('备忘录列表', r.code === 0 && r.data.length >= 2);
   const testNote = r.data && r.data[0];
   if (testNote) {
-    r = await call('PUT', `/api/notes/${testNote.id}`, { title: '测试编辑标题', body: '测试编辑内容' }, token);
+    r = await call('PUT', `/api/notes/${testNote.id}`, { title: '测试编辑标题', body: '测试编辑内容', day: 2 }, token);
     t('备忘录编辑（datetime 回归）', r.code === 0 && r.data.title === '测试编辑标题' && !!r.data.updated_at,
       r.msg || '');
-    r = await call('PUT', `/api/notes/${testNote.id}`, { title: testNote.title, body: testNote.body }, token);
-    t('备忘录已还原', r.code === 0 && r.data.title === testNote.title);
+    t('备忘录 day 更新落库', r.code === 0 && r.data.day === 2, 'day=' + (r.data && r.data.day));
+    r = await call('PUT', `/api/notes/${testNote.id}`, { title: testNote.title, body: testNote.body, day: testNote.day }, token);
+    t('备忘录已还原', r.code === 0 && r.data.title === testNote.title && r.data.day === testNote.day);
+    r = await call('POST', '/api/notes', { title: '测试 day 新增', body: '', day: 3 }, token);
+    t('备忘录 day 新增落库', r.code === 0 && r.data.day === 3, 'day=' + (r.data && r.data.day));
+    if (r.data && r.data.id) await call('DELETE', `/api/notes/${r.data.id}`, token);
   }
 
   console.log('\n[9] 收藏/地点');
