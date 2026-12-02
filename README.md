@@ -34,9 +34,11 @@
 
 ## 文档索引
 
+- [`docs/项目说明与答辩.md`](docs/项目说明与答辩.md) —— **答辩/交付主文档**（架构、数据库 12 表、演示流程、四条作业要求对应、AI 使用说明）
 - [`docs/两人分工TRD.md`](docs/两人分工TRD.md) —— 当前唯一权威分工（所有权矩阵 + 任务 + 协作规范）
 - [`docs/api.md`](docs/api.md) —— 接口文档
-- [`docs/提交指南.md`](docs/提交指南.md) —— Git 提交流程
+- [`docs/提交指南.md`](docs/提交指南.md) —— Git 提交流程（两人版，双远程）
+- [`docs/新队友上手.md`](docs/新队友上手.md) —— csh 上手指南（GitHub clone + 后端连接）
 - [`docs/高德地图接入TRD.md`](docs/高德地图接入TRD.md) —— 地图代理方案
 - [`SECURITY.md`](SECURITY.md) —— 安全说明
 
