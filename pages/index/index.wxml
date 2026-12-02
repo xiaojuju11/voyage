@@ -1,62 +1,90 @@
-<!-- 首页（Owner: yzh）—— 只改本目录，不碰 app.json / app.wxss -->
-<view class="page">
+<!-- 首页（手账绘本风）—— 只改本目录，不碰 app.json / app.wxss -->
+<!-- 数据绑定与事件全部保留：trip / entries / tip / offline / loading + goTrips/goCreate/goPage/retry -->
+<view class="page home">
 
+  <!-- 品牌头 -->
   <view class="brand">
     <view class="brand__word">Voyagr</view>
-    <view class="brand__slogan">下一站，去哪儿？</view>
   </view>
 
-  <!-- 接口没连上时的轻提示，点一下重试（不弹错误框、不白屏） -->
+  <!-- 接口没连上时的轻提示，点一下重试 -->
   <view class="offtip" wx:if="{{offline}}" hover-class="press" bindtap="retry">
     <view class="offtip__dot"></view>
-    <text class="offtip__text">接口未连接：{{errorMsg}} · 点击重试</text>
+    <text class="offtip__text">手账暂未同步：{{errorMsg}} · 点击重试</text>
   </view>
 
-  <view class="tripbar" wx:if="{{hasTrip}}" hover-class="press" bindtap="goTrips">
-    <view class="ic ic--bag"></view>
-    <view class="tripbar__main">
-      <view class="tripbar__name">{{trip.name}}</view>
-      <view class="tripbar__meta">{{trip.range}} · {{trip.days}}天</view>
+  <!-- 行程标题 -->
+  <view class="hero-title">
+    <image class="hero-title__leaf" src="/images/story/leaf.png" mode="aspectFit" />
+    <view class="hero-title__main">
+      <view class="hero-title__name">{{hasTrip ? trip.name : '下一站，去哪儿？'}}</view>
+      <view class="hero-title__date" wx:if="{{hasTrip}}">{{trip.range}} · {{trip.days}}天</view>
     </view>
-    <view class="badge">{{trip.badge}}</view>
+    <image class="hero-title__sun" src="/images/story/sun.png" mode="aspectFit" />
+  </view>
+
+  <!-- 插画横幅：有行程时显示行程插画 + 状态胶囊 + 查看按钮 -->
+  <view class="hero" wx:if="{{hasTrip}}" hover-class="press" bindtap="goTrips">
+    <image class="hero__art" src="/images/story/hero-river.jpg" mode="widthFix" />
+    <view class="hero__badge">{{trip.badge}}</view>
+    <view class="hero__cta">查看行程 ›</view>
+  </view>
+
+  <!-- 加载中 -->
+  <view class="hero hero--ghost" wx:elif="{{loading}}">
+    <image class="hero__art" src="/images/story/hero-river.jpg" mode="widthFix" />
+    <view class="hero__badge">正在读取…</view>
+  </view>
+
+  <!-- 无行程：引导新建 -->
+  <view class="hero-placeholder" wx:else hover-class="press" bindtap="goCreate">
+    <image class="hero-placeholder__art" src="/images/story/picnic.jpg" mode="widthFix" />
+    <view class="hero-placeholder__text">还没有行程 · 新建一个，开始规划 ›</view>
+  </view>
+
+  <!-- 当日路线（有行程时显示，数据来自当前行程） -->
+  <view class="route-card" wx:if="{{hasTrip}}" hover-class="press" bindtap="goTrips">
+    <view class="route-card__sign"><image src="/images/story/signpost.png" mode="aspectFit" /></view>
+    <view class="route-card__main">
+      <view class="route-card__label">当日路线</view>
+      <view class="route-card__value">{{trip.name}} · 行程详情</view>
+    </view>
+    <view class="route-card__days">{{trip.days}} 站</view>
     <view class="chev"></view>
   </view>
 
-  <view class="tripbar tripbar--ghost" wx:elif="{{loading}}">
-    <view class="ic ic--bag"></view>
-    <view class="tripbar__main">
-      <view class="tripbar__name">正在读取行程…</view>
-      <view class="tripbar__meta">优先读接口，失败会显示本地数据</view>
-    </view>
-  </view>
-
-  <view class="empty-trip" wx:else hover-class="press" bindtap="goCreate">
-    <view class="empty-trip__title">还没有行程</view>
-    <view class="empty-trip__desc">新建一个，开始规划 ›</view>
-  </view>
-
+  <!-- 旅行工具 -->
   <view class="section">
     <view class="section__title">旅行工具</view>
+    <view class="section__leaf"><image src="/images/story/leaf.png" mode="aspectFit" /></view>
   </view>
 
   <view class="entries">
     <view
-      class="entry"
+      class="entry entry--{{index}}"
       wx:for="{{entries}}"
       wx:key="path"
       data-path="{{item.path}}"
       hover-class="press"
       bindtap="goPage"
     >
-      <view class="entry__ic ic ic--{{item.icon}}"></view>
+      <view class="entry__pic">
+        <image wx:if="{{index === 0}}" src="/images/story/ticket.png" mode="aspectFit" />
+        <image wx:elif="{{index === 1}}" src="/images/story/folded-map.png" mode="aspectFit" />
+        <image wx:elif="{{index === 2}}" src="/images/story/backpack.png" mode="aspectFit" />
+        <image wx:else src="/images/story/notebook.png" mode="aspectFit" />
+      </view>
       <view class="entry__title">{{item.title}}</view>
-      <view class="entry__desc">{{item.desc}}</view>
     </view>
   </view>
 
+  <!-- 今日提醒：胶带便签 -->
   <view class="tipcard">
+    <view class="tape tape--left"></view>
     <view class="tipcard__title">今日提醒</view>
     <view class="tipcard__text">{{tip}}</view>
+    <image class="tipcard__flower" src="/images/story/wildflower.png" mode="aspectFit" />
   </view>
 
+  <image class="footer-deco" src="/images/story/flower-border.png" mode="widthFix" />
 </view>

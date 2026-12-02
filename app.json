@@ -19,17 +19,17 @@
   ],
   "window": {
     "navigationBarTitleText": "Voyagr",
-    "navigationBarBackgroundColor": "#EAF3FB",
+    "navigationBarBackgroundColor": "#FAF5E5",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#EAF3FB",
+    "backgroundColor": "#FAF5E5",
     "backgroundTextStyle": "dark",
     "enablePullDownRefresh": false
   },
   "tabBar": {
     "custom": true,
-    "color": "#8A9AAA",
-    "selectedColor": "#2E5FA3",
-    "backgroundColor": "#FFFFFF",
+    "color": "#A79B74",
+    "selectedColor": "#385737",
+    "backgroundColor": "#FFFDF5",
     "borderStyle": "white",
     "list": [
       { "pagePath": "pages/index/index", "text": "首页" },

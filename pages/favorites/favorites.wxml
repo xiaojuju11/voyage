@@ -1,4 +1,9 @@
 <view class="csh-page csh-tab-page">
+  <view class="page-head">
+    <image class="page-head__side" src="/images/story/leaf.png" mode="aspectFit" />
+    <view class="page-head__title">地点收藏簿</view>
+    <image class="page-head__side" src="/images/story/camera.png" mode="aspectFit" />
+  </view>
   <view class="favorites-heading">
     <view class="title">收藏的地点</view>
     <view wx:if="{{!loading && !loadError}}" class="small muted">{{spots.length}} 个地点</view>
@@ -61,4 +66,5 @@
       <view class="empty-description">在地点详情中点亮星标，即可收藏。</view>
     </view>
   </block>
+  <image class="footer-deco" src="/images/story/stationery.png" mode="widthFix" />
 </view>

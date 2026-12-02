@@ -1,4 +1,9 @@
 <view class="page-wrap">
+  <view class="hand-head">
+    <image class="hand-head__side" src="/images/story/budget-coin.jpg" mode="aspectFit" />
+    <view class="hand-head__title">旅行账本</view>
+    <image class="hand-head__side" src="/images/story/leaf.png" mode="aspectFit" />
+  </view>
   <view class="trip-bar">
     <text class="trip-bar__title">{{tripTitle}}</text>
     <text wx:if="{{offline}}" class="offline-tag">离线示例</text>

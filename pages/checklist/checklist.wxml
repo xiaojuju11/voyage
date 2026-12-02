@@ -1,5 +1,10 @@
 <!-- 出行清单（s03 · Owner: yzh）—— 只改本目录 -->
 <view class="page">
+  <view class="hand-head">
+    <image class="hand-head__side" src="/images/story/backpack.png" mode="aspectFit" />
+    <view class="hand-head__title">出行清单</view>
+    <image class="hand-head__side" src="/images/story/leaf.png" mode="aspectFit" />
+  </view>
 
   <view class="tripbar" hover-class="press" bindtap="goTrip">
     <view class="ic ic--bag"></view>

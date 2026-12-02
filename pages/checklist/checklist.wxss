@@ -260,7 +260,7 @@
   opacity: 0.9;
 }
 
-/* ===== line icons: base64 SVG (blue #2E5FA3 / white #FFFFFF) ===== */
+/* ===== line icons: base64 SVG (blue #637349 / white #FFFFFF) ===== */
 .ic--bag { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkU1RkEzIiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cmVjdCB4PSIzIiB5PSI3IiB3aWR0aD0iMTgiIGhlaWdodD0iMTQiIHJ4PSIzIi8+PHBhdGggZD0iTTggN1Y1YTIgMiAwIDAgMSAyLTJoNGEyIDIgMCAwIDEgMiAydjIiLz48L3N2Zz4="); }
 .ic--check-w { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0ibTUgMTIgNSA1TDE5IDciLz48L3N2Zz4="); }
 .ic--plus-w { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTEyIDV2MTRNNSAxMmgxNCIvPjwvc3ZnPg=="); }
@@ -292,4 +292,120 @@
   margin: 12rpx 0 24rpx;
   font-size: 26rpx;
   color: var(--primary);
+}
+
+
+/* ============================================================
+   手账绘本风覆盖（追加，压过上方旧样式；不改结构/绑定）
+   ============================================================ */
+.page-wrap, .csh-page, .page { background: var(--paper); }
+.csh-page { padding: 20rpx 28rpx 60rpx; box-sizing: border-box; }
+
+/* 卡片：暖白纸 + 细描边 + 小圆角 */
+.card, .v-card, .trip-bar, .money-card, .setting-card {
+  background: var(--card) !important;
+  border: 2rpx solid var(--line) !important;
+  border-radius: 16rpx !important;
+  box-shadow: var(--shadow) !important;
+}
+
+/* 标题：楷体深绿 */
+.h1, .h2, .title, .section-title, .trip-bar__title, .hand-title,
+.head-title, .hero-title, .category-title, .stat-title {
+  font-family: var(--font-hand) !important;
+  color: var(--ink-green) !important;
+  font-weight: 700 !important;
+}
+
+/* 胶囊选中态 */
+.seg-item.on, .seg.on, .chip.on, .filter-chip.on, .pill.on {
+  background: var(--olive-soft) !important;
+  border-color: var(--olive-line) !important;
+  color: var(--ink-green) !important;
+}
+.pill { border: 2rpx solid var(--line-hand) !important; }
+
+/* 按钮：淡绿纸片 */
+.btn, .primary-button, .confirm-button, .add-btn, .submit-btn,
+.action-btn, .bottom-btn, .save-btn {
+  background: var(--olive-soft) !important;
+  color: var(--ink-green) !important;
+  border: 2rpx solid var(--olive-line) !important;
+  border-radius: 999rpx !important;
+  box-shadow: 0 6rpx 0 rgba(99, 115, 73, 0.18) !important;
+  font-family: var(--font-hand) !important;
+  font-weight: 700 !important;
+}
+
+/* 虚线分隔 */
+.dash-line, .divider { border-top: 2rpx dashed var(--line-hand) !important; }
+
+/* 次级文字 */
+.muted, .subtitle, .hint, .small { color: var(--sub) !important; }
+
+/* 清单：勾选态橄榄绿 */
+.checkbox.on, .check-item.done .box { background: var(--olive) !important; border-color: var(--olive) !important; }
+
+
+/* ============================================================
+   手账绘本风覆盖（追加，压过上方旧样式；不改结构/绑定）
+   ============================================================ */
+.page-wrap, .csh-page, .page { background: var(--paper); }
+.csh-page { padding: 20rpx 28rpx 60rpx; box-sizing: border-box; }
+
+/* 卡片：暖白纸 + 细描边 + 小圆角 */
+.card, .v-card, .trip-bar, .money-card, .setting-card {
+  background: var(--card) !important;
+  border: 2rpx solid var(--line) !important;
+  border-radius: 16rpx !important;
+  box-shadow: var(--shadow) !important;
+}
+
+/* 标题：楷体深绿 */
+.h1, .h2, .title, .section-title, .trip-bar__title, .hand-title,
+.head-title, .hero-title, .category-title, .stat-title {
+  font-family: var(--font-hand) !important;
+  color: var(--ink-green) !important;
+  font-weight: 700 !important;
+}
+
+/* 胶囊选中态 */
+.seg-item.on, .seg.on, .chip.on, .filter-chip.on, .pill.on {
+  background: var(--olive-soft) !important;
+  border-color: var(--olive-line) !important;
+  color: var(--ink-green) !important;
+}
+.pill { border: 2rpx solid var(--line-hand) !important; }
+
+/* 按钮：淡绿纸片 */
+.btn, .primary-button, .confirm-button, .add-btn, .submit-btn,
+.action-btn, .bottom-btn, .save-btn {
+  background: var(--olive-soft) !important;
+  color: var(--ink-green) !important;
+  border: 2rpx solid var(--olive-line) !important;
+  border-radius: 999rpx !important;
+  box-shadow: 0 6rpx 0 rgba(99, 115, 73, 0.18) !important;
+  font-family: var(--font-hand) !important;
+  font-weight: 700 !important;
+}
+
+/* 虚线分隔 */
+.dash-line, .divider { border-top: 2rpx dashed var(--line-hand) !important; }
+
+/* 次级文字 */
+.muted, .subtitle, .hint, .small { color: var(--sub) !important; }
+
+/* 清单：勾选态橄榄绿 */
+.checkbox.on, .check-item.done .box { background: var(--olive) !important; border-color: var(--olive) !important; }
+
+/* 手账风页头 */
+.hand-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20rpx 28rpx 12rpx; gap: 16rpx;
+}
+.hand-head__side { width: 88rpx; height: 88rpx; flex: none; }
+.hand-head__title {
+  flex: 1; text-align: center;
+  font-family: var(--font-hand);
+  font-size: 44rpx; font-weight: 700; color: var(--ink-green);
 }

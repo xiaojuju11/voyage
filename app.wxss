@@ -1,29 +1,49 @@
 /* ============================================================
-   Voyagr 全局样式 —— 品牌蓝方案（优化原型 v2）
-   背景浅蓝 #EAF3FB · 主色 #2E5FA3
+   Voyagr 全局样式 —— 溪边旅行绘本 · 手账风
+   纸底 #FAF5E5 · 主绿 #385737 · 楷体标题 · 胶带/虚线/圆角卡片
+
+   注意：旧 token 名（--bg/--primary/--text 等）保留并映射到手账色，
+   兼容各页面已有 var() 引用；新增 --paper/--olive 等语义变量供新样式使用。
    ============================================================ */
 page {
-  --bg: #EAF3FB;
-  --card: #FFFFFF;
-  --primary: #2E5FA3;
-  --primary-dark: #254D86;
-  --primary-soft: #D9E8F8;
-  --primary-tint: #F0F6FD;
-  --text: #1B2735;
-  --sub: #5C6B7A;
-  --line: #E4ECF4;
-  --muted: #8A9AAA;
-  --success: #1F9D6B;
-  --warning: #D9822B;
-  --danger: #D14343;
-  --shadow: 0 8rpx 24rpx rgba(46, 95, 163, 0.07);
-  --shadow-lg: 0 16rpx 36rpx rgba(46, 95, 163, 0.14);
+  /* ---- 手账风语义 token ---- */
+  --paper: #FAF5E5;
+  --paper-2: #FFF9E9;
+  --card-warm: #FFFCF1;
+  --card-green: #F1F5E3;
+  --card-yellow: #FAF0CE;
+  --card-blue: #E4F0F2;
+  --ink-green: #385737;
+  --olive: #637349;
+  --olive-soft: #DCE7B5;
+  --olive-line: #A8B98A;
+  --line-hand: #D3C9AA;
+  --line-soft: #E2D9BC;
+  --tape: #D9C89C;
+  --font-hand: 'KaiTi', 'STKaiti', 'Kaiti SC', '楷体', serif;
 
-  background: var(--bg);
+  /* ---- 旧 token 名（映射到手账色，保证已有页面不失效）---- */
+  --bg: #FAF5E5;
+  --card: #FFFCF1;
+  --primary: #637349;
+  --primary-dark: #385737;
+  --primary-soft: #DCE7B5;
+  --primary-tint: #F1F5E3;
+  --text: #3F382C;
+  --sub: #655F4E;
+  --line: #D3C9AA;
+  --muted: #A79B74;
+  --success: #4F7A46;
+  --warning: #B98432;
+  --danger: #B25B4B;
+  --shadow: 0 6rpx 18rpx rgba(85, 74, 48, 0.08);
+  --shadow-lg: 0 12rpx 30rpx rgba(85, 74, 48, 0.14);
+
+  background: var(--paper);
   color: var(--text);
   font-size: 28rpx;
   line-height: 1.55;
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -32,49 +52,151 @@ page {
   min-height: 100vh;
   padding-bottom: calc(180rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
+  background: var(--paper);
 }
 
-/* 通用卡片与按钮基础样式 */
+/* ---------- 通用卡片：暖白纸卡 + 细描边 ---------- */
 .v-card {
   background: var(--card);
-  border-radius: 32rpx;
+  border: 2rpx solid var(--line-soft);
+  border-radius: 20rpx;
   padding: 28rpx 32rpx;
   box-shadow: var(--shadow);
   box-sizing: border-box;
 }
 
+/* ---------- 主按钮：淡绿底 + 深绿字 ---------- */
 .v-btn-primary {
   width: 100%;
-  height: 100rpx;
-  line-height: 100rpx;
-  background: linear-gradient(135deg, #356CB8 0%, #2E5FA3 100%);
-  color: #FFFFFF;
+  height: 96rpx;
+  line-height: 96rpx;
+  background: var(--olive-soft);
+  color: var(--ink-green);
+  border: 2rpx solid var(--olive-line);
   border-radius: 999rpx;
-  border: none;
-  font-size: 30rpx;
+  font-size: 32rpx;
   font-weight: 700;
+  font-family: var(--font-hand);
   text-align: center;
-  box-shadow: 0 14rpx 32rpx rgba(46, 95, 163, 0.22);
+  box-shadow: 0 6rpx 0 rgba(99, 115, 73, 0.18);
   transition: transform 0.15s ease, opacity 0.15s ease;
 }
+.v-btn-primary::after { border: none; }
+.v-btn-primary:active { transform: scale(0.985); opacity: 0.92; }
 
-.v-btn-primary::after {
-  border: none;
-}
-
-.v-btn-primary:active {
-  transform: scale(0.985);
-  opacity: 0.92;
-}
-
+/* ---------- 离线提示 ---------- */
 .v-offline-pill {
   display: inline-flex;
   align-items: center;
   gap: 8rpx;
   padding: 6rpx 18rpx;
   border-radius: 999rpx;
-  background: #FFF4E5;
-  color: #B26214;
+  background: #F6E6CE;
+  color: #9A6531;
   font-size: 22rpx;
   font-weight: 600;
+}
+
+/* ============================================================
+   手账风通用原子类
+   ============================================================ */
+
+/* 楷体标题 */
+.h-hand {
+  font-family: var(--font-hand);
+  color: var(--ink-green);
+  font-weight: 700;
+}
+
+/* 页头：左插画 + 中间标题 + 右插画 */
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 32rpx 8rpx;
+  min-height: 120rpx;
+}
+.page-head__side { width: 96rpx; height: 96rpx; flex: none; }
+.page-head__title {
+  flex: 1;
+  text-align: center;
+  font-family: var(--font-hand);
+  font-size: 46rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+  line-height: 1.2;
+}
+.page-head__sub {
+  display: block;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  font-size: 22rpx;
+  font-weight: 400;
+  color: var(--sub);
+  margin-top: 6rpx;
+  letter-spacing: 2rpx;
+}
+
+/* 胶带装饰 */
+.tape {
+  position: absolute;
+  top: -14rpx;
+  left: 50%;
+  width: 140rpx;
+  height: 34rpx;
+  margin-left: -70rpx;
+  background: rgba(214, 200, 150, 0.72);
+  border-left: 2rpx dashed rgba(160, 145, 100, 0.4);
+  border-right: 2rpx dashed rgba(160, 145, 100, 0.4);
+  transform: rotate(-3deg);
+  z-index: 2;
+}
+.tape--left { left: 36rpx; margin-left: 0; transform: rotate(-8deg); }
+.tape--right { left: auto; right: 32rpx; margin-left: 0; transform: rotate(6deg); }
+
+/* 虚线分隔 */
+.dash-line {
+  height: 1rpx;
+  border-top: 2rpx dashed var(--line-hand);
+  margin: 18rpx 0;
+}
+
+/* 章节标题 */
+.sec-title {
+  font-family: var(--font-hand);
+  font-size: 36rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+/* 胶囊标签 */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 6rpx 20rpx;
+  border-radius: 999rpx;
+  border: 2rpx solid var(--line-hand);
+  background: var(--card);
+  color: var(--sub);
+  font-size: 22rpx;
+}
+.tag--on {
+  background: var(--olive-soft);
+  border-color: var(--olive-line);
+  color: var(--ink-green);
+  font-weight: 700;
+}
+
+/* 底部花边 */
+.footer-deco { display: block; width: 100%; height: 88rpx; margin-top: 24rpx; }
+
+/* 纸张页角 */
+.page-corner {
+  position: absolute;
+  right: 0; bottom: 0;
+  width: 120rpx; height: 120rpx;
+  opacity: 0.9; pointer-events: none;
 }

@@ -1,8 +1,9 @@
-<!-- 行程 Tab（Owner: ljy）—— 行程列表入口，点击卡片进入当日计划 s05 -->
+<!-- 行程 Tab（手账绘本风）—— 保留全部数据绑定与事件 -->
 <view class="page trips">
-  <view class="head">
-    <view class="head__title">我的行程</view>
-    <view class="head__sub">{{summary}}</view>
+  <view class="page-head">
+    <image class="page-head__side" src="/images/story/ticket.png" mode="aspectFit" />
+    <view class="page-head__title">我的行程</view>
+    <image class="page-head__side" src="/images/story/leaf.png" mode="aspectFit" />
   </view>
 
   <view wx:if="{{offline}}" class="offline">
@@ -20,6 +21,7 @@
     >{{item.label}}</view>
   </view>
 
+  <!-- 主行程卡：绿边框 + 插画 + 胶带 -->
   <view
     wx:if="{{heroTrip}}"
     class="hero-card"
@@ -27,8 +29,8 @@
     bindtap="openTrip"
     hover-class="card-hover"
   >
+    <view class="tape tape--left"></view>
     <image class="hero-card__img" src="{{heroTrip.cover}}" mode="aspectFill" />
-    <view class="hero-card__shade"></view>
     <view class="hero-card__body">
       <view class="hero-card__top">
         <text class="pill">{{heroTrip.statusText}}</text>
@@ -53,10 +55,7 @@
       bindtap="openTrip"
       hover-class="card-hover"
     >
-      <view class="trip-card__date">
-        <text class="trip-card__month">{{item.startMonth}}</text>
-        <text class="trip-card__day">{{item.startDay}}</text>
-      </view>
+      <image class="trip-card__thumb" src="{{item.cover}}" mode="aspectFill" />
       <view class="trip-card__main">
         <view class="trip-card__name">{{item.name}}</view>
         <view class="trip-card__meta">{{item.dateText}} · {{item.duration}}</view>
@@ -69,16 +68,12 @@
   </block>
 
   <view wx:if="{{!filtered.length}}" class="empty">
-    <view class="empty__ic">
-      <image class="empty__ic-img" src="/pages/trips/assets/icons/route.png" />
-    </view>
+    <image class="empty__ic" src="/images/story/hero-river.jpg" mode="aspectFit" />
     <view class="empty__title">这个分类下还没有行程</view>
     <view class="empty__desc">换个筛选条件，或者新建一段旅程</view>
   </view>
 
-  <view class="btn" bindtap="goCreate" hover-class="btn-hover">
-    <image class="btn__ic" src="/pages/trips/assets/icons/plus_w.png" />
-    <text>新建行程</text>
-  </view>
-  <view class="tip">{{offline ? '当前为本地示例数据 · 修复后可点「重试」' : '共 ' + totalCount + ' 段旅程 · 下拉可刷新'}}</view>
+  <view class="btn" bindtap="goCreate" hover-class="btn-hover">＋ 新建行程</view>
+  <view class="tip">{{offline ? '当前为本地示例数据 · 修复后可点「重试」' : '共 ' + totalCount + ' 段旅程'}}</view>
+  <image class="footer-deco" src="/images/story/stream-border.png" mode="widthFix" />
 </view>

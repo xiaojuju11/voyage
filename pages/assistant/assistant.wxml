@@ -1,4 +1,9 @@
 <view class="page-wrap">
+  <view class="hand-head">
+    <image class="hand-head__side" src="/images/story/frog.png" mode="aspectFit" />
+    <view class="hand-head__title">旅行助手</view>
+    <image class="hand-head__side" src="/images/story/sun.png" mode="aspectFit" />
+  </view>
   <view class="top-hero">
     <view class="hero-badge">AI 旅行助手</view>
     <view class="hero-title">随时帮你调整行程与查贴士</view>

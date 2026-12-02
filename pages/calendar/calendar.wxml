@@ -1,5 +1,10 @@
 <!-- 旅行日历（s02 · Owner: yzh）—— 只改本目录 -->
 <view class="page">
+  <view class="hand-head">
+    <image class="hand-head__side" src="/images/story/leaf.png" mode="aspectFit" />
+    <view class="hand-head__title">{{monthText}}</view>
+    <image class="hand-head__side" src="/images/story/sun.png" mode="aspectFit" />
+  </view>
 
   <view class="head">
     <view class="h1">{{monthText}}</view>

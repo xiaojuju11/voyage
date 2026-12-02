@@ -1,5 +1,10 @@
 <!-- 新建行程（s01 · Owner: yzh）—— 只改本目录 -->
 <view class="page">
+  <view class="hand-head">
+    <image class="hand-head__side" src="/images/story/ticket.png" mode="aspectFit" />
+    <view class="hand-head__title">新建行程</view>
+    <image class="hand-head__side" src="/images/story/leaf.png" mode="aspectFit" />
+  </view>
 
   <view class="head">
     <view class="h1">行程信息</view>

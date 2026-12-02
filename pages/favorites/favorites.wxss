@@ -120,3 +120,47 @@ button.favorite-button {
   background: #fff;
   box-shadow: var(--shadow);
 }
+
+/* ===== 手账风覆盖（追加在末尾，压过上方旧样式） ===== */
+.csh-page { background: var(--paper); padding: 20rpx 28rpx 60rpx; }
+.csh-tab-page { padding-bottom: calc(180rpx + env(safe-area-inset-bottom)); }
+.favorites-heading { margin: 12rpx 8rpx 24rpx; }
+.favorites-heading .title {
+  font-family: var(--font-hand);
+  font-size: 34rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+}
+.favorites-heading .small { color: var(--faint); }
+
+.card {
+  border: 2rpx solid var(--line);
+  border-radius: 16rpx;
+  box-shadow: var(--shadow);
+}
+.section-title { font-family: var(--font-hand); color: var(--ink-green); }
+.search-input {
+  background: var(--card-green);
+  border: 2rpx solid var(--line);
+  border-radius: 12rpx;
+}
+button.inline-button { color: var(--ink-green); }
+.discovery-result { border-top: 2rpx dashed var(--line); }
+
+.spot-card {
+  border: 4rpx solid #C9D3AB;
+  border-radius: 16rpx;
+  background: var(--card);
+}
+.spot-cover { background: var(--card-green); }
+.spot-name { font-family: var(--font-hand); color: var(--ink-green); font-size: 36rpx; }
+.spot-description { color: var(--sub); }
+button.favorite-button { background: var(--olive-soft); border: 2rpx solid var(--olive-line); }
+.empty .empty-title { font-family: var(--font-hand); color: var(--ink-green); }
+.primary-button {
+  background: var(--olive-soft) !important;
+  color: var(--ink-green) !important;
+  border: 2rpx solid var(--olive-line) !important;
+  border-radius: 999rpx !important;
+}
+.footer-deco { width: 100%; height: 72rpx; margin-top: 20rpx; }

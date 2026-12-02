@@ -186,10 +186,62 @@ button.menu-row .arrow {
   justify-content: center;
 }
 button.cancel-button {
-  background: #D9E8F8;
-  color: #2E5FA3;
+  background: #DCE7B5;
+  color: #637349;
 }
 button.confirm-button {
-  background: #2E5FA3;
+  background: #637349;
   color: #fff;
 }
+
+/* ===== 手账风覆盖 ===== */
+.csh-page { background: var(--paper); padding: 20rpx 28rpx 60rpx; }
+.csh-tab-page { padding-bottom: calc(180rpx + env(safe-area-inset-bottom)); }
+.brand-head { padding: 6rpx 8rpx 0; }
+.brand-head .brand-word {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic; font-size: 48rpx; font-weight: 700;
+  color: var(--ink-green); line-height: 1;
+}
+.brand-head .title { display: none; }
+.hand-title {
+  font-family: var(--font-hand);
+  font-size: 44rpx; font-weight: 700; color: var(--ink-green);
+  text-align: center; padding: 12rpx 0 20rpx;
+}
+.card {
+  border: 2rpx solid var(--line);
+  border-radius: 18rpx;
+  box-shadow: var(--shadow);
+}
+.profile-card { padding: 0; overflow: hidden; border: 4rpx solid #C9D3AB; }
+.profile-cover { display: block; width: 100%; height: 300rpx; background: var(--card-green); }
+.profile-row {
+  display: flex; align-items: center; gap: 20rpx;
+  margin: -36rpx 20rpx 0; padding: 16rpx 20rpx;
+  background: var(--card); border: 2rpx solid var(--line); border-radius: 14rpx;
+  position: relative;
+}
+.profile-row .avatar {
+  width: 88rpx; height: 88rpx; border-radius: 50%;
+  border: 4rpx solid #fff; background: var(--olive-soft);
+  color: var(--ink-green); font-weight: 700; flex: none;
+  display: flex; align-items: center; justify-content: center;
+}
+.nickname { font-family: var(--font-hand); font-size: 32rpx; font-weight: 700; color: var(--ink-green); }
+.list-card {
+  margin-top: 24rpx; background: var(--card);
+  border: 2rpx solid var(--line); border-radius: 16rpx;
+  box-shadow: var(--shadow); overflow: hidden;
+}
+.list-card .menu-row {
+  display: flex; align-items: center; gap: 16rpx;
+  padding: 26rpx 28rpx; font-size: 28rpx; color: var(--ink);
+  border-bottom: 2rpx dashed var(--line);
+}
+.list-card .menu-row:last-child { border-bottom: none; }
+.list-card .arrow { margin-left: auto; }
+.dialog { border: 2rpx solid var(--line); border-radius: 18rpx; background: var(--card); }
+.dialog-title { font-family: var(--font-hand); color: var(--ink-green); }
+.confirm-button { background: var(--olive-soft) !important; color: var(--ink-green) !important; border: 2rpx solid var(--olive-line) !important; border-radius: 999rpx !important; }
+.footer-deco { width: 100%; height: 80rpx; margin-top: 24rpx; }

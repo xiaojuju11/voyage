@@ -1,5 +1,5 @@
 .page-wrap {
-  background: #EAF3FB;
+  background: #FAF5E5;
   padding: 24rpx 24rpx calc(160rpx + env(safe-area-inset-bottom));
   min-height: 100vh;
   box-sizing: border-box;
@@ -10,7 +10,7 @@
   box-sizing: border-box;
   border-radius: 36rpx;
   padding: 40rpx 36rpx;
-  background: linear-gradient(135deg, #2E5FA3 0%, #4A82CE 100%);
+  background: linear-gradient(135deg, #637349 0%, #6E8A50 100%);
   color: #FFFFFF;
   margin-bottom: 24rpx;
   box-shadow: 0 14rpx 32rpx rgba(46, 95, 163, 0.22);
@@ -146,7 +146,7 @@
 }
 
 .bubble-user {
-  background: #2E5FA3;
+  background: #637349;
   color: #FFFFFF;
   border-bottom-right-radius: 8rpx;
 }
@@ -181,7 +181,7 @@
   height: 76rpx;
   padding: 0 28rpx;
   border-radius: 999rpx;
-  background: #F0F6FD;
+  background: #F1F5E3;
   font-size: 28rpx;
   color: #1B2735;
 }
@@ -191,7 +191,7 @@
   line-height: 76rpx;
   padding: 0 36rpx;
   border-radius: 999rpx;
-  background: #2E5FA3;
+  background: #637349;
   color: #FFFFFF;
   font-size: 28rpx;
   font-weight: 700;
@@ -205,3 +205,152 @@
 .send-btn[disabled] {
   opacity: 0.6;
 }
+
+
+/* ============================================================
+   手账绘本风覆盖（追加，压过上方旧样式；不改结构/绑定）
+   ============================================================ */
+.page-wrap, .csh-page, .page { background: var(--paper); }
+.csh-page { padding: 20rpx 28rpx 60rpx; box-sizing: border-box; }
+
+/* 卡片：暖白纸 + 细描边 + 小圆角 */
+.card, .v-card, .trip-bar, .money-card, .setting-card {
+  background: var(--card) !important;
+  border: 2rpx solid var(--line) !important;
+  border-radius: 16rpx !important;
+  box-shadow: var(--shadow) !important;
+}
+
+/* 标题：楷体深绿 */
+.h1, .h2, .title, .section-title, .trip-bar__title, .hand-title,
+.head-title, .hero-title, .category-title, .stat-title {
+  font-family: var(--font-hand) !important;
+  color: var(--ink-green) !important;
+  font-weight: 700 !important;
+}
+
+/* 胶囊选中态 */
+.seg-item.on, .seg.on, .chip.on, .filter-chip.on, .pill.on {
+  background: var(--olive-soft) !important;
+  border-color: var(--olive-line) !important;
+  color: var(--ink-green) !important;
+}
+.pill { border: 2rpx solid var(--line-hand) !important; }
+
+/* 按钮：淡绿纸片 */
+.btn, .primary-button, .confirm-button, .add-btn, .submit-btn,
+.action-btn, .bottom-btn, .save-btn {
+  background: var(--olive-soft) !important;
+  color: var(--ink-green) !important;
+  border: 2rpx solid var(--olive-line) !important;
+  border-radius: 999rpx !important;
+  box-shadow: 0 6rpx 0 rgba(99, 115, 73, 0.18) !important;
+  font-family: var(--font-hand) !important;
+  font-weight: 700 !important;
+}
+
+/* 虚线分隔 */
+.dash-line, .divider { border-top: 2rpx dashed var(--line-hand) !important; }
+
+/* 次级文字 */
+.muted, .subtitle, .hint, .small { color: var(--sub) !important; }
+
+/* 助手：顶部横幅换成绿色系 */
+.top-hero, .assistant-hero { background: var(--card-green) !important; border: 2rpx solid var(--olive-line) !important; }
+.hero-badge { background: var(--olive-soft) !important; color: var(--ink-green) !important; border-radius: 999rpx !important; }
+.ai-card { background: var(--card) !important; border: 2rpx solid var(--line) !important; }
+
+
+/* ============================================================
+   手账绘本风覆盖（追加，压过上方旧样式；不改结构/绑定）
+   ============================================================ */
+.page-wrap, .csh-page, .page { background: var(--paper); }
+.csh-page { padding: 20rpx 28rpx 60rpx; box-sizing: border-box; }
+
+/* 卡片：暖白纸 + 细描边 + 小圆角 */
+.card, .v-card, .trip-bar, .money-card, .setting-card {
+  background: var(--card) !important;
+  border: 2rpx solid var(--line) !important;
+  border-radius: 16rpx !important;
+  box-shadow: var(--shadow) !important;
+}
+
+/* 标题：楷体深绿 */
+.h1, .h2, .title, .section-title, .trip-bar__title, .hand-title,
+.head-title, .hero-title, .category-title, .stat-title {
+  font-family: var(--font-hand) !important;
+  color: var(--ink-green) !important;
+  font-weight: 700 !important;
+}
+
+/* 胶囊选中态 */
+.seg-item.on, .seg.on, .chip.on, .filter-chip.on, .pill.on {
+  background: var(--olive-soft) !important;
+  border-color: var(--olive-line) !important;
+  color: var(--ink-green) !important;
+}
+.pill { border: 2rpx solid var(--line-hand) !important; }
+
+/* 按钮：淡绿纸片 */
+.btn, .primary-button, .confirm-button, .add-btn, .submit-btn,
+.action-btn, .bottom-btn, .save-btn {
+  background: var(--olive-soft) !important;
+  color: var(--ink-green) !important;
+  border: 2rpx solid var(--olive-line) !important;
+  border-radius: 999rpx !important;
+  box-shadow: 0 6rpx 0 rgba(99, 115, 73, 0.18) !important;
+  font-family: var(--font-hand) !important;
+  font-weight: 700 !important;
+}
+
+/* 虚线分隔 */
+.dash-line, .divider { border-top: 2rpx dashed var(--line-hand) !important; }
+
+/* 次级文字 */
+.muted, .subtitle, .hint, .small { color: var(--sub) !important; }
+
+/* 助手：顶部横幅换成绿色系 */
+.top-hero, .assistant-hero { background: var(--card-green) !important; border: 2rpx solid var(--olive-line) !important; }
+.hero-badge { background: var(--olive-soft) !important; color: var(--ink-green) !important; border-radius: 999rpx !important; }
+.ai-card { background: var(--card) !important; border: 2rpx solid var(--line) !important; }
+
+/* 手账风页头 */
+.hand-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20rpx 28rpx 12rpx; gap: 16rpx;
+}
+.hand-head__side { width: 88rpx; height: 88rpx; flex: none; }
+.hand-head__title {
+  flex: 1; text-align: center;
+  font-family: var(--font-hand);
+  font-size: 44rpx; font-weight: 700; color: var(--ink-green);
+}
+
+/* ===== 手账风深度覆盖：旅行助手 ===== */
+.page-wrap { background: var(--paper) !important; }
+.top-hero {
+  background: var(--card-green) !important;
+  border: 2rpx solid var(--olive-line) !important;
+  border-radius: 18rpx !important;
+}
+.hero-badge {
+  background: var(--olive-soft) !important;
+  color: var(--ink-green) !important;
+  border-radius: 999rpx !important;
+}
+.hero-title { color: var(--ink-green) !important; font-family: var(--font-hand) !important; }
+.hero-sub { color: var(--sub) !important; }
+.card, .head-card, .suggest-card {
+  background: var(--card) !important;
+  border: 2rpx solid var(--line) !important;
+  border-radius: 16rpx !important;
+  box-shadow: var(--shadow) !important;
+}
+.msg-bubble.bubble-user { background: var(--olive-soft) !important; color: var(--ink-green) !important; border-radius: 16rpx !important; }
+.msg-bubble.bubble-bot { background: #F1F5E3 !important; color: var(--ink) !important; border-radius: 16rpx !important; }
+.send-btn {
+  background: var(--olive) !important;
+  border-radius: 50% !important;
+}
+.chat-input, .input-bar { background: var(--card) !important; border: 2rpx solid var(--line) !important; }
+.icon-box { background: var(--card-green) !important; color: var(--ink-green) !important; }
