@@ -1,9 +1,26 @@
 <view class="csh-page">
-  <view class="about-top">
-    <view class="brand-badge"><view class="icon icon-bag"></view></view>
-    <view class="brand-name">Voyagr</view>
-    <view class="brand-description">旅行规划微信小程序</view>
+  <view class="hand-head">
+    <image class="hand-head__side" src="/images/story/notebook.png" mode="aspectFit" />
+    <view class="hand-head__title">关于 Voyagr</view>
+    <image class="hand-head__side" src="/images/story/sun.png" mode="aspectFit" />
   </view>
-  <view class="card introduction">集中整理目的地、行程、天气和预算，方便出发前规划和旅途中查看。</view>
-  <view class="card version-card"><view class="info-row"><view class="icon icon-info"></view><text class="info-label">版本</text><text class="info-value">{{version}}</text></view></view>
+
+  <view class="about-hero-card">
+    <image class="about-hero" src="/images/story/camera-album.jpg" mode="aspectFill" />
+    <view class="about-tape"></view>
+  </view>
+
+  <view class="card about-intro">
+    <view class="about-brand">Voyagr</view>
+    <view class="about-sub">旅行手账 · 旅行规划微信小程序</view>
+    <view class="about-desc">集中整理目的地、行程、天气和预算，方便出发前规划和旅途中查看。</view>
+  </view>
+
+  <view class="card about-info">
+    <view class="info-row"><text class="info-label">版本</text><text class="info-value">{{version}}</text></view>
+    <view class="info-row"><text class="info-label">界面风格</text><text class="info-value">手账绘本风</text></view>
+    <view class="info-row"><text class="info-label">技术架构</text><text class="info-value">原生小程序 + Node 后端</text></view>
+  </view>
+
+  <image class="about-footer" src="/images/story/flower-border.png" mode="aspectFill" />
 </view>

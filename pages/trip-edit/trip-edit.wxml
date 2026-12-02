@@ -3,6 +3,7 @@
   <view class="hand-head">
     <image class="hand-head__side" src="/images/story/ticket.png" mode="aspectFit" />
     <view class="hand-head__title">新建行程</view>
+  <image class="hand-corner" src="/images/story/water-corner.png" mode="aspectFit" />
     <image class="hand-head__side" src="/images/story/leaf.png" mode="aspectFit" />
   </view>
 

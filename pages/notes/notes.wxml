@@ -3,6 +3,7 @@
   <view class="hand-head">
     <image class="hand-head__side" src="/images/story/notebook.png" mode="aspectFit" />
     <view class="hand-head__title">旅行备忘录</view>
+  <image class="hand-corner" src="/images/story/water-corner.png" mode="aspectFit" />
     <image class="hand-head__side" src="/images/story/rabbit.png" mode="aspectFit" />
   </view>
 
@@ -36,7 +37,10 @@
     <view class="chev"></view>
   </view>
 
-  <view class="empty" wx:if="{{!visibleNotes.length}}">这里还没有备忘</view>
+  <view class="empty empty--hand" wx:if="{{!visibleNotes.length}}">
+    <image class="empty-illust" src="/images/story/stationery.png" mode="aspectFit" />
+    <view>这里还没有备忘</view>
+  </view>
 
   <button class="btn" hover-class="btn--hover" bindtap="openAdd">
     <view class="ic ic--plus-w"></view>

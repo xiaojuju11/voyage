@@ -32,51 +32,36 @@
   ```
 - csh 首次上手：`git clone https://github.com/xiaojuju11/voyage.git`（或 Gitee 地址），然后 `git checkout -b dev-csh`。
 
-## 3. csh 的任务清单（按优先级排序）
+## 3. 任务清单（2026-12-02 重排：阶段一 = 前端手账风完成，最高优先级）
 
-**可改目录**：`pages/trips/` `trip-detail/` `route/` `budget/` `expense-edit/` `settlement/` `assistant/` `favorites/` `spot-detail/`（共 9 页）
+> 优先级调整：原"部署真机"等任务延后，**两人先把新设计稿（旅行手账-完整设计包，44 屏）的前端全部做完**。当前改造进度：4 个 Tab 页完整重排 ✅；trip-edit/calendar/checklist/notes/budget/assistant 有页头+覆盖 ✅；**trip-detail/route/expense-edit/settlement/spot-detail/about 仅配色覆盖，未按设计稿重排**；各页弹层（mask/sheet）待手账风化。
 
-### A. 财务助手组收尾（先做，工作量最集中）
-1. 核对 4 页的 mock 残留（budget/expense-edit/settlement/assistant 各有 2–6 处 `mock.` 引用）：区分"正常离线兜底"和"该删未删"，写操作必须走接口，mock 只允许兜底展示
-2. `expense-edit.js`：记一笔失败时保留表单 + 明确报错提示（现在疑似 toast 完表单就清了，需要真机验证）
-3. `settlement.js`：分摊结果与刚记的账核对一次金额一致性
-4. `assistant.js`：确认输入框 + 发送已可用；接口报错时给友好提示不白屏
+### 阶段一 · zxj（已完成 2026-12-02）
+1. ✅ about 页按设计稿重排（插画横幅+胶带+信息卡）
+2. ✅ trip-edit/calendar/checklist/notes 深化：页角插画、空态插画、胶带效果、弹层手账风
+3. ✅ profile 清缓存弹层手账风（此前已完成）
+4. 收尾：全局走查 4 个 Tab 页与 5 个二级页的衔接观感，微调间距
 
-### B. 行程组收尾
-5. `trips.js`：补"接口失败重试"按钮（任务清单里有，尚未确认完成）
-6. `trip-detail/`：时间轴新增表单确认已接 `api.trips.addItem`；住宿增删改走 `api.stays` 离线兜底验证
-7. `route/`：`api.amap.config()` 为 false 时的兜底文案检查（现在显示"待估算"）
+### 阶段一 · csh（待做，9 页中 5 页需重排 + 弹层）
+按优先级：
+1. **expense-edit 重排**：记一笔表单按设计稿 s10（金额大字 42px、分类胶囊、暖白纸卡+胶带），保存弹层手账风
+2. **settlement 重排**：分摊结果页 s11（"我应收"橄榄绿强调块、转账列表虚线分隔）
+3. **trip-detail 重排**：当日计划 s05 + 天气弹层 s06 + 住宿弹层 s08（分段控件、时间轴虚线、弹层 26px 圆角+拖拽把手）
+4. **route 重排**：路线地图 s07（路线卡/地图卡 18px 圆角、驾车/步行分段组件）
+5. **spot-detail 重排**：地点详情 s13 + 加入行程弹层 s14（甲秀楼/青岩等绘本插画头图已在 images/story/）
+6. budget/assistant 深化：已有页头，补胶带、空态插画、弹层手账风（参照 checklist/notes 的做法）
+7. favorites 视觉走查：已有绿框相片卡，检查空态
 
-### C. 收藏组自查
-8. `spot-detail/`：s14 加入行程弹层走真实 `api.trips.days` + `addItem`，选真实日期后查数据库确认落库
-9. 后端关掉时 9 个页面全部有友好提示，不白屏
+**参照实现**：checklist/notes 是阶段一深化的标准样板（页角 hand-corner、空态 empty-illust、弹层 sheet 手账风、胶带 ::before），csh 照抄这套类名和写法即可，素材都在 `/images/story/`。
 
-### D. 手账风视觉走查（csh 名下 9 页）
-10. 对照设计包逐页检查：楷体标题、插画位置、胶带/虚线元素、深绿标题色；发现样式问题先截图发群里，样式问题自己修（wxss 在自己名下），需要改全局 token 的报 zxj
+**阶段一验收**：16 页 + 全部弹层均为手账风；无品牌蓝残留；后端关闭时各页不白屏。
 
-**验收标准**：9 个页面在后端开启/关闭两种状态下都正常；记一笔→预算→分摊全链路金额一致；视觉与设计稿偏差仅限字体回退。
+### 阶段二（阶段一验收后启动）
+- zxj：后端部署公网 + 合法域名 + 高德 key 配置 + 助手接 LLM
+- csh：真机走查自己名下页面
+- 共同：期末材料（README 截图、演示流程）
 
-## 4. zxj 的任务清单
-
-### A. 首页组收尾（原 yzh，5 页）
-1. 逐页验证接口联调实际效果（index 2 处 / trip-edit 1 处 / calendar 1 处 / checklist 5 处 / notes 4 处 api 调用），补"接口优先、本地兜底、写操作成功后清本地 key"的统一约定
-2. `trip-edit.js`：新建行程落库后跳转与行程页刷新链路验证
-3. `notes`：备忘天数后端持久化已做（368c816），回归测试跑一遍
-
-### B. 后端部署与真机准备（关键路径）
-4. 后端部署公网（或与队友局域网联调过渡），数据库迁移脚本确认
-5. mp.weixin.qq.com 配 HTTPS 合法域名，`utils/api.js` 的 `USE_LOCAL` 切换步骤补进 `docs/api.md`
-6. 高德 `AMAP_KEY` 环境变量配置到部署环境，route/spot-detail 的高德功能真机可用
-
-### C. 助手接 LLM（可选加分项）
-7. `server/` 助手接口接大模型（后端侧改动，不影响 csh 前端调用方式）
-
-### D. 全局与合并
-8. csh 提交 `dev-csh` 后审查合并（越界检查 → JS/WXML/WXSS 校验 → 合并 → 双远程推送）
-9. 手账风全局层（app.wxss / tabbar / images）的后续调整
-10. 期末材料：README 完善截图、接口文档核对、演示流程梳理
-
-## 5. 协作节奏
+## 4. 协作节奏
 
 ```
 csh: 财务组收尾 → 行程组收尾 → 收藏组自查 → 视觉走查 → dev-csh 提交
@@ -88,7 +73,7 @@ zxj: 首页组收尾 + 后端部署 ──────────────�
 - 跨目录需求（csh 要动全局样式/接口）→ 发群里报 zxj，不直接改。
 - 两人都在改动前先 `git pull --rebase origin main`。
 
-## 6. 变更记录
+## 5. 变更记录
 
 | 日期 | 变更 | 记录人 |
 |---|---|---|

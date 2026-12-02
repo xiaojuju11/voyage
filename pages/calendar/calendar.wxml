@@ -3,6 +3,7 @@
   <view class="hand-head">
     <image class="hand-head__side" src="/images/story/leaf.png" mode="aspectFit" />
     <view class="hand-head__title">{{monthText}}</view>
+  <image class="hand-corner" src="/images/story/flower-corner.png" mode="aspectFit" />
     <image class="hand-head__side" src="/images/story/sun.png" mode="aspectFit" />
   </view>
 

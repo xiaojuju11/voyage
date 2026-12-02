@@ -3,6 +3,7 @@
   <view class="hand-head">
     <image class="hand-head__side" src="/images/story/backpack.png" mode="aspectFit" />
     <view class="hand-head__title">出行清单</view>
+  <image class="hand-corner" src="/images/story/flower-corner.png" mode="aspectFit" />
     <image class="hand-head__side" src="/images/story/leaf.png" mode="aspectFit" />
   </view>
 
@@ -53,7 +54,10 @@
       </view>
       <text class="item__text {{item.done ? 'done' : ''}}">{{item.text}}</text>
     </view>
-    <view class="empty" wx:if="{{!visibleItems.length}}">这里还没有事项</view>
+    <view class="empty empty--hand" wx:if="{{!visibleItems.length}}">
+      <image class="empty-illust" src="/images/story/notebook.png" mode="aspectFit" />
+      <view>这里还没有事项</view>
+    </view>
   </view>
 
   <button class="btn" hover-class="btn--hover" bindtap="openAdd">
