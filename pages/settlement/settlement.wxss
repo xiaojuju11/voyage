@@ -251,3 +251,64 @@
 .detail-meta, .muted-label, .receive-sub, .total-tip { color: var(--sub) !important; }
 .avatar-dot { background: var(--olive-soft) !important; color: var(--ink-green) !important; }
 .transfer-row, .summary-row { border-bottom: 2rpx dashed var(--line) !important; }
+
+/* ===== 阶段一：费用分摊结构重排（s13） ===== */
+.st-page { background: var(--paper) !important; min-height: 100vh; padding: 20rpx 28rpx 80rpx; }
+.hand-head { display: flex; align-items: center; justify-content: space-between; padding: 12rpx 8rpx 20rpx; gap: 12rpx; }
+.hand-head__side { width: 92rpx; height: 92rpx; flex: none; }
+.hand-head__center { flex: 1; text-align: center; }
+.hand-head__title { font-family: var(--font-hand); font-size: 48rpx; font-weight: 700; color: var(--ink-green); line-height: 1.2; }
+.hand-head__sub { font-size: 24rpx; color: var(--sub); margin-top: 4rpx; }
+.st-offline { text-align: center; font-size: 22rpx; color: var(--muted); margin-bottom: 12rpx; }
+
+.st-hero { position: relative; margin-top: 16rpx; }
+.st-hero__img {
+  display: block; width: 100%; height: 280rpx;
+  border: 4rpx solid #C9D3AB; border-radius: 18rpx;
+  background: var(--card-green); box-shadow: var(--shadow);
+}
+.st-total {
+  position: absolute; left: 24rpx; right: 24rpx; bottom: -30rpx;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 24rpx 30rpx;
+  background: #FFF6DC; border: 2rpx solid var(--line-hand); border-radius: 12rpx;
+  box-shadow: 0 8rpx 24rpx rgba(56,87,55,.16);
+}
+.st-total__label { font-size: 28rpx; color: var(--sub); }
+.st-total__money { font-family: Georgia, serif; font-size: 52rpx; font-weight: 700; color: var(--ink-green); }
+
+.st-card {
+  margin-top: 60rpx; padding: 28rpx;
+  background: var(--card); border: 2rpx solid var(--line); border-radius: 18rpx;
+  box-shadow: var(--shadow);
+}
+.st-card:first-of-type { margin-top: 68rpx; }
+.st-card__head { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 20rpx; }
+.st-card__title { font-family: var(--font-hand); font-size: 36rpx; font-weight: 700; color: var(--ink-green); }
+.st-card__meta { font-size: 22rpx; color: var(--muted); }
+
+.st-members { display: flex; flex-wrap: wrap; gap: 24rpx; padding: 8rpx 0 4rpx; }
+.st-member { display: flex; align-items: center; gap: 16rpx; flex: 1; min-width: 220rpx; }
+.st-member__avatar {
+  width: 80rpx; height: 80rpx; flex: none; border-radius: 50%;
+  background: var(--olive-soft); border: 3rpx solid #fff;
+  color: var(--ink-green); font-size: 32rpx; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.st-member__info { display: flex; flex-direction: column; gap: 4rpx; }
+.st-member__name { font-size: 24rpx; color: var(--sub); }
+.st-member__money { font-family: Georgia, serif; font-size: 36rpx; font-weight: 700; color: var(--ink-green); }
+.st-members::after { content: ''; display: block; width: 100%; border-top: 2rpx dashed var(--line-soft); margin-top: 16rpx; }
+
+.st-empty { text-align: center; color: var(--muted); font-size: 26rpx; padding: 40rpx 0; }
+.st-detail {
+  display: flex; align-items: center; justify-content: space-between; gap: 16rpx;
+  padding: 22rpx 0; border-bottom: 2rpx dashed var(--line-soft);
+}
+.st-detail:last-child { border-bottom: none; }
+.st-detail__name { font-size: 28rpx; color: var(--text); font-weight: 600; }
+.st-detail__meta { font-size: 22rpx; color: var(--muted); margin-top: 6rpx; }
+.st-detail__money { font-family: Georgia, serif; font-size: 32rpx; font-weight: 700; color: var(--ink-green); flex: none; }
+
+.st-foot { text-align: center; font-size: 24rpx; color: var(--sub); margin-top: 28rpx; }
+.st-footer { display: block; width: 260rpx; height: 70rpx; margin: 24rpx auto 0; opacity: .9; }

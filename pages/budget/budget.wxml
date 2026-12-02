@@ -2,6 +2,7 @@
   <view class="hand-head">
     <image class="hand-head__side" src="/images/story/budget-coin.jpg" mode="aspectFit" />
     <view class="hand-head__title">旅行账本</view>
+  <image class="hand-corner" src="/images/story/budget-coin.jpg" mode="aspectFit" />
     <image class="hand-head__side" src="/images/story/leaf.png" mode="aspectFit" />
   </view>
   <view class="trip-bar">

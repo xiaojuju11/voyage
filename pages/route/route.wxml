@@ -1,5 +1,13 @@
 <!-- 路线与地图 s07（Owner: ljy）—— 驾车/步行与 D1/D2 共用同一套分段控件规范 -->
 <view class="page route-page">
+  <view class="hand-head">
+    <image class="hand-head__side" src="/images/story/signpost.png" mode="aspectFit" />
+    <view class="hand-head__center">
+      <view class="hand-head__title">路线与地图</view>
+      <view class="hand-head__sub">{{from}} → {{to}}</view>
+    </view>
+    <image class="hand-head__side" src="/images/story/leaf.png" mode="aspectFit" />
+  </view>
   <view class="seg">
     <view
       wx:for="{{segs}}"

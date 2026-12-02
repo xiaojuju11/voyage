@@ -215,3 +215,46 @@ button.day-option[disabled] {
 
 /* 地点详情：封面纸框 */
 .spot-cover, .detail-cover { border-radius: 16rpx !important; background: var(--card-green) !important; }
+
+/* ===== 阶段一：地点详情 + 加入行程弹层（s13/s14） ===== */
+.csh-page { background: var(--paper) !important; }
+.hand-head { display: flex; align-items: center; justify-content: space-between; padding: 16rpx 20rpx 12rpx; gap: 12rpx; }
+.hand-head__side { width: 92rpx; height: 92rpx; flex: none; }
+.hand-head__center { flex: 1; text-align: center; }
+.hand-head__title { font-family: var(--font-hand); font-size: 48rpx; font-weight: 700; color: var(--ink-green); line-height: 1.2; }
+.hand-head__sub { font-size: 24rpx; color: var(--sub); margin-top: 4rpx; }
+
+.hero { border: 4rpx solid #C9D3AB !important; border-radius: 18rpx !important; box-shadow: var(--shadow) !important; }
+.spot-summary, .information {
+  background: var(--card) !important; border: 2rpx solid var(--line) !important;
+  border-radius: 18rpx !important; box-shadow: var(--shadow) !important;
+}
+.spot-name { font-family: var(--font-hand); font-size: 44rpx; font-weight: 700; color: var(--ink-green) !important; }
+.pill { background: var(--olive-soft) !important; color: var(--ink-green) !important; border: 2rpx solid var(--olive-line) !important; border-radius: 999rpx !important; }
+.information .info-row { border-bottom: 2rpx dashed var(--line-soft) !important; }
+.information .info-row:last-child { border-bottom: none !important; }
+.info-label { color: var(--sub) !important; }
+.info-value { color: var(--ink-green) !important; }
+.data-note { color: var(--muted) !important; font-size: 22rpx !important; }
+.join-button, .primary-button {
+  background: var(--olive-soft) !important; color: var(--ink-green) !important;
+  border: 2rpx solid var(--olive-line) !important; border-radius: 999rpx !important;
+  font-family: var(--font-hand) !important; font-weight: 700 !important;
+  box-shadow: 0 6rpx 0 rgba(99,115,73,.18) !important;
+}
+.text-button { color: var(--olive) !important; }
+
+/* 加入行程弹层 */
+.overlay { background: rgba(56,87,55,.42) !important; }
+.sheet {
+  background: var(--card) !important; border-radius: 32rpx 32rpx 0 0 !important;
+  border-top: 4rpx solid var(--olive-line) !important;
+}
+.grabber { background: var(--olive-line) !important; }
+.sheet-title { font-family: var(--font-hand) !important; color: var(--ink-green) !important; font-size: 40rpx !important; font-weight: 700 !important; }
+.sheet-subtitle, .empty-description { color: var(--sub) !important; }
+.trip-option, .day-option {
+  background: var(--card-green) !important; border: 2rpx solid var(--line) !important; border-radius: 14rpx !important;
+}
+.day-option.selected { background: var(--olive-soft) !important; border-color: var(--olive-line) !important; color: var(--ink-green) !important; }
+.day-option .joined-tag { color: var(--muted) !important; }

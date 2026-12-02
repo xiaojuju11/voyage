@@ -1,54 +1,83 @@
-<view class="page-wrap">
-  <view class="card money-card">
-    <view class="muted-label">消费金额</view>
-    <view class="money-row">
-      <text class="currency">¥</text>
-      <input class="money-input" placeholder="0.00" type="digit" bindinput="onMoneyInput" value="{{form.money}}" />
+<view class="eb-page">
+  <!-- 手账风页头 -->
+  <view class="hand-head">
+    <image class="hand-head__side" src="/images/story/flower-border.png" mode="aspectFit" />
+    <view class="hand-head__center">
+      <view class="hand-head__title">记一笔</view>
+      <view class="hand-head__sub">记录旅途中的每一笔开销</view>
     </view>
+    <image class="hand-head__side hand-head__ticket" src="/images/story/ticket.png" mode="aspectFit" />
   </view>
 
-  <view class="card form-card">
-    <view class="form-row">
-      <text class="form-label">消费名称</text>
-      <input class="form-input" placeholder="例如：晚餐 / 门票" bindinput="onNameInput" value="{{form.name}}" />
-    </view>
-    <view class="form-row">
-      <text class="form-label">分类</text>
-      <picker class="form-picker" bindchange="onCatChange" value="{{catIndex}}" range="{{catList}}">
-        <view class="picker-val">{{catList[catIndex]}} ›</view>
-      </picker>
-    </view>
-    <view class="form-row">
-      <text class="form-label">垫付人（参考）</text>
-      <picker class="form-picker" bindchange="onPayerChange" value="{{payerIndex}}" range="{{payerList}}">
-        <view class="picker-val">{{payerList[payerIndex]}} ›</view>
-      </picker>
-    </view>
-    <view class="form-row">
-      <text class="form-label">分摊方式</text>
-      <view class="picker-val is-static">AA 均摊</view>
-    </view>
-    <view class="form-row">
-      <text class="form-label">发生日期</text>
-      <picker class="form-picker" mode="date" bindchange="onDateChange" value="{{form.date}}">
-        <view class="picker-val">{{form.date}} ›</view>
-      </picker>
-    </view>
-    <view class="form-row">
-      <text class="form-label">备注</text>
-      <input class="form-input" placeholder="选填" bindinput="onRemarkInput" value="{{form.remark}}" />
-    </view>
-  </view>
-
-  <view class="card participant-card">
-    <view class="part-title">参与分摊人（本地记录参考）</view>
-    <view class="tag-wrap">
-      <view wx:for="{{participants}}" wx:key="id" class="tag {{item.selected ? 'tag-active' : ''}}" bindtap="toggleSelect" data-id="{{item.id}}">
-        <text>{{item.name}}</text>
-        <text wx:if="{{item.selected}}" class="check-mark">✓</text>
+  <!-- 插画横幅 + 叠层金额卡 -->
+  <view class="eb-hero">
+    <image class="eb-hero__img" src="/images/story/elephant.png" mode="aspectFill" />
+    <view class="eb-amount">
+      <view class="eb-amount__label">消费金额</view>
+      <view class="eb-amount__row">
+        <text class="eb-amount__cur">¥</text>
+        <input class="eb-amount__input" placeholder="0.00" type="digit" bindinput="onMoneyInput" value="{{form.money}}" />
       </view>
     </view>
   </view>
 
-  <button class="main-btn" disabled="{{saving}}" bindtap="saveBill">{{saving ? '保存中...' : '保存账单'}}</button>
+  <!-- 表单卡：图标 + 标签 + 值，虚线分隔 -->
+  <view class="eb-form">
+    <view class="eb-row">
+      <view class="eb-row__ico">✎</view>
+      <text class="eb-row__label">消费名称</text>
+      <input class="eb-row__input" placeholder="例如：晚餐 / 门票" bindinput="onNameInput" value="{{form.name}}" />
+    </view>
+    <view class="eb-row">
+      <view class="eb-row__ico">✂</view>
+      <text class="eb-row__label">分类</text>
+      <picker class="eb-row__picker" bindchange="onCatChange" value="{{catIndex}}" range="{{catList}}">
+        <view class="eb-row__val">{{catList[catIndex]}} ›</view>
+      </picker>
+    </view>
+    <view class="eb-row">
+      <view class="eb-row__ico">☺</view>
+      <text class="eb-row__label">垫付人（参考）</text>
+      <picker class="eb-row__picker" bindchange="onPayerChange" value="{{payerIndex}}" range="{{payerList}}">
+        <view class="eb-row__val">{{payerList[payerIndex]}} ›</view>
+      </picker>
+    </view>
+    <view class="eb-row">
+      <view class="eb-row__ico">▤</view>
+      <text class="eb-row__label">分摊方式</text>
+      <view class="eb-row__val eb-row__val--static">AA 均摊</view>
+    </view>
+    <view class="eb-row">
+      <view class="eb-row__ico">▣</view>
+      <text class="eb-row__label">发生日期</text>
+      <picker class="eb-row__picker" mode="date" bindchange="onDateChange" value="{{form.date}}">
+        <view class="eb-row__val">{{form.date}} ›</view>
+      </picker>
+    </view>
+    <view class="eb-row">
+      <view class="eb-row__ico">☰</view>
+      <text class="eb-row__label">备注</text>
+      <input class="eb-row__input" placeholder="选填" bindinput="onRemarkInput" value="{{form.remark}}" />
+    </view>
+  </view>
+
+  <!-- 参与分摊人 -->
+  <view class="eb-part">
+    <view class="eb-part__head">
+      <text class="eb-part__title">参与分摊人</text>
+      <text class="eb-part__hint">本地记录参考</text>
+    </view>
+    <view class="eb-part__body">
+      <view class="eb-tags">
+        <view wx:for="{{participants}}" wx:key="id" class="eb-tag {{item.selected ? 'on' : ''}}" bindtap="toggleSelect" data-id="{{item.id}}">
+          <text wx:if="{{item.selected}}" class="eb-tag__check">✓</text>
+          <text>{{item.name}}</text>
+        </view>
+      </view>
+      <image class="eb-part__leaf" src="/images/story/leaf.png" mode="aspectFit" />
+    </view>
+  </view>
+
+  <button class="eb-save" disabled="{{saving}}" bindtap="saveBill">{{saving ? '保存中...' : '保存账单'}}</button>
+  <image class="eb-footer" src="/images/story/stationery.png" mode="aspectFit" />
 </view>

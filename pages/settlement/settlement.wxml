@@ -1,37 +1,56 @@
-<view class="page-wrap">
-  <view class="trip-bar">
-    <text class="trip-bar__title">{{tripTitle}}</text>
-    <text wx:if="{{offline}}" class="offline-tag">离线示例</text>
+<view class="st-page">
+  <view class="hand-head">
+    <image class="hand-head__side" src="/images/story/leaf.png" mode="aspectFit" />
+    <view class="hand-head__center">
+      <view class="hand-head__title">费用分摊</view>
+      <view class="hand-head__sub">{{tripTitle}}</view>
+    </view>
+    <image class="hand-head__side" src="/images/story/flower-border.png" mode="aspectFit" />
   </view>
+  <view class="st-offline" wx:if="{{offline}}">离线示例 · 后端未连接</view>
 
-  <view class="card receive-card">
-    <view class="muted-label">已分摊总额</view>
-    <view class="money">¥{{totalSplit}}</view>
-    <view class="receive-sub">共 {{summary.length}} 位参与成员 · {{details.length}} 笔分摊记录</view>
-  </view>
-
-  <view class="card transfer-card" wx:if="{{summary.length}}">
-    <view class="transfer-title">按成员汇总</view>
-    <view class="summary-row" wx:for="{{summary}}" wx:key="user_id">
-      <view class="user-cell">
-        <view class="avatar-dot">{{item.initial}}</view>
-        <text class="user-name">{{item.nickname}}</text>
-      </view>
-      <text class="t-money">¥{{item.total}}</text>
+  <!-- 伙伴插画横幅 + 已分摊总额 -->
+  <view class="st-hero">
+    <image class="st-hero__img" src="/images/story/picnic.jpg" mode="aspectFill" />
+    <view class="st-total">
+      <text class="st-total__label">已分摊总额</text>
+      <text class="st-total__money">¥ {{totalSplit}}</text>
     </view>
   </view>
 
-  <view class="card transfer-card">
-    <view class="transfer-title">分摊明细</view>
-    <view wx:if="{{!details.length}}" class="empty-tip">暂无分摊明细</view>
-    <view class="transfer-row" wx:for="{{details}}" wx:key="id">
-      <view>
-        <view class="detail-name">{{item.note}}（{{item.nickname}}）</view>
-        <view class="detail-meta">{{item.category}} · 账目总额 ¥{{item.amount}}</view>
+  <!-- 按成员汇总 -->
+  <view class="st-card" wx:if="{{summary.length}}">
+    <view class="st-card__head">
+      <text class="st-card__title">按成员汇总</text>
+      <text class="st-card__meta">{{summary.length}} 位成员</text>
+    </view>
+    <view class="st-members">
+      <view class="st-member" wx:for="{{summary}}" wx:key="user_id">
+        <view class="st-member__avatar">{{item.initial}}</view>
+        <view class="st-member__info">
+          <text class="st-member__name">{{item.nickname}}</text>
+          <text class="st-member__money">¥{{item.total}}</text>
+        </view>
       </view>
-      <text class="t-money">¥{{item.share}}</text>
     </view>
   </view>
 
-  <view class="total-tip">合计 {{details.length}} 笔分摊明细</view>
+  <!-- 分摊明细 -->
+  <view class="st-card">
+    <view class="st-card__head">
+      <text class="st-card__title">分摊明细</text>
+      <text class="st-card__meta">{{details.length}} 笔记录</text>
+    </view>
+    <view wx:if="{{!details.length}}" class="st-empty">暂无分摊明细</view>
+    <view class="st-detail" wx:for="{{details}}" wx:key="id">
+      <view class="st-detail__main">
+        <view class="st-detail__name">{{item.note}}（{{item.nickname}}）</view>
+        <view class="st-detail__meta">{{item.category}} · 账目总额 ¥{{item.amount}}</view>
+      </view>
+      <text class="st-detail__money">¥{{item.share}}</text>
+    </view>
+  </view>
+
+  <view class="st-foot">合计 {{details.length}} 笔分摊明细</view>
+  <image class="st-footer" src="/images/story/stationery.png" mode="aspectFit" />
 </view>

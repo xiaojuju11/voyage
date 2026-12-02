@@ -742,3 +742,72 @@
 /* 行程详情：头图加纸框 */
 .hero, .detail-hero { border: 4rpx solid #E7DFC4 !important; border-radius: 20rpx !important; }
 .timeline .dot, .t-dot { background: var(--olive) !important; }
+
+/* ===== 阶段一：当日计划 + 三个弹层手账风（s05/s06/s08） ===== */
+.page.detail { background: var(--paper) !important; }
+.hand-head { display: flex; align-items: center; justify-content: space-between; padding: 16rpx 20rpx 12rpx; gap: 12rpx; }
+.hand-head__side { width: 92rpx; height: 92rpx; flex: none; }
+.hand-head__center { flex: 1; text-align: center; }
+.hand-head__title { font-family: var(--font-hand); font-size: 48rpx; font-weight: 700; color: var(--ink-green); line-height: 1.2; }
+.hand-head__sub { font-size: 24rpx; color: var(--sub); margin-top: 4rpx; }
+.hero { border: 4rpx solid #C9D3AB !important; border-radius: 18rpx !important; }
+
+/* 分段控件：淡绿胶囊选中态 */
+.seg { background: var(--card) !important; border: 2rpx solid var(--line) !important; border-radius: 20rpx !important; }
+.seg__btn.on { background: var(--olive-soft) !important; color: var(--ink-green) !important; border-radius: 14rpx !important; }
+.seg__btn { color: var(--sub) !important; }
+.seg__btn.on .seg__date { color: var(--ink-green) !important; }
+
+/* 天气条 / 路线卡 / 住宿卡：暖白纸卡 */
+.weather, .route, .stay, .plan, .quick__card, .add-row {
+  background: var(--card) !important; border: 2rpx solid var(--line) !important;
+  border-radius: 18rpx !important; box-shadow: var(--shadow) !important;
+}
+.weather__city, .route__title, .stay__title, .plan__name { color: var(--ink-green) !important; }
+.weather__temp, .route__go { color: var(--olive) !important; }
+
+/* 时间轴：编号圆点 + 左侧虚线 */
+.plan { position: relative !important; }
+.plan__num {
+  background: var(--olive-soft) !important; color: var(--ink-green) !important;
+  border: 2rpx solid var(--olive-line) !important;
+}
+.plan:not(:last-child)::before {
+  content: ''; position: absolute; left: 43rpx; top: 60rpx; bottom: -20rpx;
+  border-left: 2rpx dashed var(--olive-line); z-index: 0;
+}
+.plan__num { position: relative; z-index: 1; }
+.plan__time { color: var(--olive) !important; font-weight: 700 !important; }
+.plan__desc { color: var(--sub) !important; }
+
+/* 区块标题：楷体 */
+.section__title text { font-family: var(--font-hand); font-size: 36rpx; font-weight: 700; color: var(--ink-green) !important; }
+.section__link, .add-row__text { color: var(--olive) !important; }
+
+/* 住宿卡：淡绿底 + 胶带 */
+.stay { background: var(--card-green) !important; border-color: var(--olive-line) !important; }
+.quick__card { background: var(--card-green) !important; }
+.quick__text { color: var(--ink-green) !important; font-family: var(--font-hand) !important; font-weight: 700 !important; }
+
+/* 弹层：手账纸卡 */
+.mask { background: rgba(56,87,55,.42) !important; }
+.sheet {
+  background: var(--card) !important; border-radius: 32rpx 32rpx 0 0 !important;
+  border-top: 4rpx solid var(--olive-line) !important;
+  box-shadow: 0 -10rpx 40rpx rgba(56,87,55,.18) !important;
+}
+.sheet__grabber { background: var(--olive-line) !important; }
+.sheet__title { font-family: var(--font-hand) !important; color: var(--ink-green) !important; font-size: 40rpx !important; font-weight: 700 !important; }
+.sheet__sub { color: var(--sub) !important; }
+.sheet__note { color: var(--muted) !important; }
+.opt, .form__row { border-bottom-color: var(--line-soft) !important; }
+.opt.on { background: var(--card-green) !important; }
+.opt__name, .form__label { color: var(--ink-green) !important; }
+.form__input { background: var(--card-green) !important; border: 2rpx solid var(--line) !important; border-radius: 12rpx !important; }
+.form__ph { color: var(--muted) !important; }
+.cat.on { background: var(--olive-soft) !important; color: var(--ink-green) !important; border-color: var(--olive-line) !important; }
+.btn {
+  background: var(--olive-soft) !important; color: var(--ink-green) !important;
+  border: 2rpx solid var(--olive-line) !important; border-radius: 999rpx !important;
+  font-family: var(--font-hand) !important; font-weight: 700 !important;
+}

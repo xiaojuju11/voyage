@@ -4,6 +4,7 @@
     <view class="page-head__title">地点收藏簿</view>
     <image class="page-head__side" src="/images/story/camera.png" mode="aspectFit" />
   </view>
+  <image class="hand-corner" src="/images/story/elephant.png" mode="aspectFit" />
   <view class="favorites-heading">
     <view class="title">收藏的地点</view>
     <view wx:if="{{!loading && !loadError}}" class="small muted">{{spots.length}} 个地点</view>
