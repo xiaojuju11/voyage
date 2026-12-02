@@ -16,7 +16,7 @@
       data-key="{{item.key}}"
       bindtap="onMode"
     >
-      <image class="seg__ic" src="{{mode === item.key ? item.iconOn : item.iconOff}}" />
+      <image class="seg__ic" src="{{mode === item.key ? item.iconOn : item.iconOff}}" / mode="aspectFit" />
       <text>{{item.label}}</text>
     </view>
   </view>
@@ -56,18 +56,18 @@
     <view class="info__title">{{from}} → {{to}}</view>
     <view class="info__chips">
       <view class="pill">
-        <image class="pill__ic" src="/pages/trips/assets/icons/clock.png" />
+        <image class="pill__ic" src="/pages/trips/assets/icons/clock.png" / mode="aspectFit" />
         <text>预计 {{active.duration}}</text>
       </view>
       <view class="pill">
-        <image class="pill__ic" src="/pages/trips/assets/icons/pin.png" />
+        <image class="pill__ic" src="/pages/trips/assets/icons/pin.png" / mode="aspectFit" />
         <text>约 {{active.distance}}</text>
       </view>
     </view>
   </view>
 
   <view class="btn" bindtap="openNavigation" hover-class="btn-hover">
-    <image class="btn__ic" src="/pages/trips/assets/icons/route_w.png" />
+    <image class="btn__ic" src="/pages/trips/assets/icons/route_w.png" / mode="aspectFit" />
     <text>打开地图导航</text>
   </view>
   <view class="note">{{note}}{{loading ? ' · 路线加载中…' : ''}}</view>

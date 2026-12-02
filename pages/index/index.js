@@ -170,6 +170,8 @@ Page({
   goPage(e) {
     const path = e.currentTarget.dataset.path;
     if (!path) return;
+    // 只允许跳到本页配置过的工具页，避免 data-path 被外部数据污染时跳到任意页面
+    if (!ENTRIES.some(entry => entry.path === path)) return;
     wx.navigateTo({ url: path });
   },
 

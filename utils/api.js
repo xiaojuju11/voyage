@@ -15,6 +15,11 @@ const BASE_URL = 'https://your-server.example.com';
 
 // 开发环境使用本地后端。上线时把 USE_LOCAL 设为 false，并把 BASE_URL 改成 https 域名。
 const USE_LOCAL = true;
+
+// 防呆：关闭本地模式却没换掉占位域名时，明确告警，避免请求打到不存在的地址却难以排查。
+if (typeof console !== 'undefined' && !USE_LOCAL && /example\.com/.test(BASE_URL)) {
+  console.error('[voyagr] BASE_URL 仍是占位地址，请把 utils/api.js 的 BASE_URL 改成真实 HTTPS 域名');
+}
 // 真机调试时，手机上的 localhost 指向手机自己，连不到电脑后端。
 // 在本机新建 utils/dev-host.local.js，导出电脑的局域网地址（该文件不入库，每人按自己 IP 填写）：
 //   module.exports = 'http://192.168.x.x:3000';
