@@ -2,12 +2,16 @@
   <view class="hand-head">
     <image class="hand-head__side" src="/images/story/budget-coin.jpg" mode="aspectFit" />
     <view class="hand-head__title">旅行账本</view>
-  <image class="hand-corner" src="/images/story/budget-coin.jpg" mode="aspectFit" />
     <image class="hand-head__side" src="/images/story/leaf.png" mode="aspectFit" />
   </view>
+  <image class="hand-corner" src="/images/story/budget-coin.jpg" mode="aspectFit" />
   <view class="trip-bar">
     <text class="trip-bar__title">{{tripTitle}}</text>
     <text wx:if="{{offline}}" class="offline-tag">离线示例</text>
+  </view>
+  <view wx:if="{{offline}}" class="offline-bar">
+    <text class="offline-bar__text">后端未连接，当前显示示例数据 · 启动后端后可重试</text>
+    <view class="offline-bar__btn" bindtap="retry">重试</view>
   </view>
 
   <view class="big-amount">

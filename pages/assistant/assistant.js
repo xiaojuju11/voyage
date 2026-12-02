@@ -47,6 +47,11 @@ Page({
     }
   },
 
+  retry() {
+    this.setData({ offline: false });
+    this.initAssistant();
+  },
+
   onInputChange(e) {
     this.setData({ inputText: e.detail.value });
   },

@@ -2,9 +2,9 @@
   <view class="hand-head">
     <image class="hand-head__side" src="/images/story/frog.png" mode="aspectFit" />
     <view class="hand-head__title">旅行助手</view>
-  <image class="hand-corner" src="/images/story/frog.png" mode="aspectFit" />
     <image class="hand-head__side" src="/images/story/sun.png" mode="aspectFit" />
   </view>
+  <image class="hand-corner" src="/images/story/frog.png" mode="aspectFit" />
   <view class="top-hero">
     <view class="hero-badge">AI 旅行助手</view>
     <view class="hero-title">随时帮你调整行程与查贴士</view>
@@ -15,6 +15,10 @@
     <text class="icon-pin">📍</text>
     <text class="head-text">{{tripTitle}}</text>
     <text wx:if="{{offline}}" class="offline-tag">离线模式</text>
+  </view>
+  <view wx:if="{{offline}}" class="offline-bar">
+    <text class="offline-bar__text">后端未连接 · 启动后端后可重试重新加载</text>
+    <view class="offline-bar__btn" bindtap="retry">重试</view>
   </view>
 
   <view class="suggest-section">

@@ -22,6 +22,11 @@ Page({
     this.loadSettlement();
   },
 
+  retry() {
+    this.setData({ offline: false });
+    this.loadSettlement();
+  },
+
   async resolveTrip() {
     const app = getApp();
     let tid = this.data.tripId || (app && app.globalData ? app.globalData.currentTripId : null);

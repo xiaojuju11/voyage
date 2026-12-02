@@ -39,6 +39,11 @@ Page({
     this.loadBudgetData();
   },
 
+  retry() {
+    this.setData({ offline: false });
+    this.loadBudgetData();
+  },
+
   async resolveTrip() {
     const app = getApp();
     let tid = app && app.globalData ? app.globalData.currentTripId : null;

@@ -200,3 +200,18 @@ page {
   width: 120rpx; height: 120rpx;
   opacity: 0.9; pointer-events: none;
 }
+
+/* 通用离线重试条（后端不可用时的友好提示 + 一键重试） */
+.offline-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16rpx; margin: 16rpx 0 8rpx; padding: 16rpx 22rpx;
+  background: #FFF6DC; border: 2rpx dashed var(--olive-line);
+  border-radius: 14rpx;
+}
+.offline-bar__text { flex: 1; font-size: 24rpx; color: var(--sub); }
+.offline-bar__btn {
+  flex: none; padding: 8rpx 28rpx;
+  background: var(--olive-soft); border: 2rpx solid var(--olive-line);
+  border-radius: 999rpx; color: var(--ink-green);
+  font-family: var(--font-hand); font-size: 26rpx; font-weight: 700;
+}
