@@ -1,5 +1,6 @@
 const mock = require('./mock.js');
 const api = require('../../utils/api.js');
+const { resolveCurrentTrip } = require('../../utils/trip.js');
 
 const CAT_ICONS = {
   '餐饮': '🍜',
@@ -44,24 +45,10 @@ Page({
     this.loadBudgetData();
   },
 
-  async resolveTrip() {
-    const app = getApp();
-    let tid = app && app.globalData ? app.globalData.currentTripId : null;
-    let title = '当前行程';
-    const trips = await api.trips.list();
-    if (Array.isArray(trips) && trips.length) {
-      const target = (tid && trips.find(t => String(t.id) === String(tid))) || trips[0];
-      tid = target.id;
-      title = target.title || target.city || '当前行程';
-      if (app && app.globalData) app.globalData.currentTripId = tid;
-    }
-    return { tid, title };
-  },
-
   async loadBudgetData() {
     this.setData({ loading: true });
     try {
-      const { tid, title } = await this.resolveTrip();
+      const { tid, title } = await resolveCurrentTrip();
       if (!tid) throw new Error('暂无行程');
 
       const [budgetData, expenses] = await Promise.all([

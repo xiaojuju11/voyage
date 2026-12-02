@@ -1,5 +1,6 @@
 const mock = require('./mock.js');
 const api = require('../../utils/api.js');
+const { resolveCurrentTrip } = require('../../utils/trip.js');
 
 function todayStr() {
   const d = new Date();
@@ -48,15 +49,12 @@ Page({
   },
 
   async resolveTripId() {
-    if (this.data.tripId) return this.data.tripId;
-    const app = getApp();
-    let tid = app && app.globalData ? app.globalData.currentTripId : null;
-    if (tid) return tid;
-    const trips = await api.trips.list();
-    if (Array.isArray(trips) && trips.length) {
-      tid = trips[0].id;
-      if (app && app.globalData) app.globalData.currentTripId = tid;
-    }
+    // 已知 id 时跳过列表请求（原行为，保存场景省一次网络往返）
+    const { tid } = await resolveCurrentTrip(
+      this.data.tripId,
+      '当前行程',
+      { skipListWhenKnown: true }
+    );
     return tid;
   },
 

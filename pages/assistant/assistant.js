@@ -1,5 +1,6 @@
 const mock = require('./mock.js');
 const api = require('../../utils/api.js');
+const { resolveCurrentTrip } = require('../../utils/trip.js');
 
 const SUGGEST_ICONS = ['🌦️', '⏱️', '⚡', '💡'];
 
@@ -23,16 +24,7 @@ Page({
 
   async initAssistant() {
     try {
-      const app = getApp();
-      let tid = app && app.globalData ? app.globalData.currentTripId : null;
-      let title = this.data.tripTitle;
-      const trips = await api.trips.list();
-      if (Array.isArray(trips) && trips.length) {
-        const target = (tid && trips.find(t => String(t.id) === String(tid))) || trips[0];
-        tid = target.id;
-        title = target.title || target.city || title;
-        if (app && app.globalData) app.globalData.currentTripId = tid;
-      }
+      const { tid, title } = await resolveCurrentTrip(null, this.data.tripTitle);
 
       const history = await api.assistant.messages();
       const messages = (Array.isArray(history) ? history : []).map((m, i) => ({
