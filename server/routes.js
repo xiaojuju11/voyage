@@ -10,6 +10,30 @@ const amap = require('./amap');
 const n = v => Number(v);
 const numOrNull = v => (v === undefined || v === null || v === '') ? null : Number(v);
 
+// ---------- 归属校验（防止越权操作他人数据）----------
+// 这些子表没有 user_id，但都能沿 trip_id / day_id 回溯到 trips.user_id。
+// 所有按 id 改删的子表资源都必须先过这一关，否则登录用户猜 id 就能操作别人的数据。
+function assertTripOwner(tripId, userId) {
+  const row = db.prepare('SELECT user_id FROM trips WHERE id=?').get(n(tripId));
+  if (!row || row.user_id !== userId) throw new Error('无权操作该行程数据');
+  return row;
+}
+function assertExpenseOwner(expenseId, userId) {
+  const row = db.prepare('SELECT t.user_id FROM expenses e JOIN trips t ON t.id=e.trip_id WHERE e.id=?').get(n(expenseId));
+  if (!row || row.user_id !== userId) throw new Error('无权操作该账目');
+  return row;
+}
+function assertChecklistOwner(itemId, userId) {
+  const row = db.prepare('SELECT t.user_id FROM checklists c JOIN trips t ON t.id=c.trip_id WHERE c.id=?').get(n(itemId));
+  if (!row || row.user_id !== userId) throw new Error('无权操作该清单项');
+  return row;
+}
+function assertDayItemOwner(itemId, userId) {
+  const row = db.prepare('SELECT t.user_id FROM day_items i JOIN trip_days d ON d.id=i.day_id JOIN trips t ON t.id=d.trip_id WHERE i.id=?').get(n(itemId));
+  if (!row || row.user_id !== userId) throw new Error('无权操作该安排');
+  return row;
+}
+
 // ---------- 各业务处理函数 ----------
 
 async function authLogin(ctx) {
@@ -81,6 +105,9 @@ function listDays(ctx) {
 }
 
 function listItems(ctx) {
+  // 校验 day_id 归属，防止越权读取他人行程的安排
+  const day = db.prepare('SELECT d.id, t.user_id FROM trip_days d JOIN trips t ON t.id=d.trip_id WHERE d.id=?').get(n(ctx.params[0]));
+  if (!day || day.user_id !== ctx.userId) throw new Error('无权查看该安排');
   return db.prepare('SELECT * FROM day_items WHERE day_id = ? ORDER BY sort_order').all(n(ctx.params[0]));
 }
 
@@ -146,15 +173,20 @@ function listExpenses(ctx) {
 }
 
 function addExpense(ctx) {
+  assertTripOwner(ctx.params[0], ctx.userId);
   const b = ctx.body;
-  if (!b.category || !b.amount) throw new Error('缺少 category/amount');
+  if (!b.category) throw new Error('缺少 category');
+  // 后端不信任客户端：金额必须是正数且为有限数字，防止写入 NaN / 负数污染预算与分摊
+  const amount = Number(b.amount);
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error('金额必须大于 0');
   const r = db.prepare(`INSERT INTO expenses (trip_id,category,amount,note,spent_on,payer_id)
-    VALUES (?,?,?,?,?,?)`).run(n(ctx.params[0]), b.category, Number(b.amount), b.note || '',
+    VALUES (?,?,?,?,?,?)`).run(n(ctx.params[0]), b.category, amount, b.note || '',
       b.spent_on || new Date().toISOString().slice(0, 10), ctx.userId);
   return db.prepare('SELECT * FROM expenses WHERE id=?').get(Number(r.lastInsertRowid));
 }
 
 function deleteExpense(ctx) {
+  assertExpenseOwner(ctx.params[0], ctx.userId);
   const r = db.prepare('DELETE FROM expenses WHERE id=?').run(n(ctx.params[0]));
   if (!r.changes) throw new Error('账目不存在');
   return { deleted: true };
@@ -162,6 +194,7 @@ function deleteExpense(ctx) {
 
 function getSettlement(ctx) {
   const tripId = n(ctx.params[0]);
+  assertTripOwner(tripId, ctx.userId);
   const rows = db.prepare(`SELECT e.category, e.amount, e.note, s.user_id, s.amount share, u.nickname
     FROM expenses e JOIN expense_splits s ON s.expense_id=e.id JOIN users u ON u.id=s.user_id
     WHERE e.trip_id=? ORDER BY e.id`).all(tripId);
@@ -175,16 +208,20 @@ function getSettlement(ctx) {
 
 function addSplit(ctx) {
   const b = ctx.body;
+  const expenseId = n(ctx.params[0]);
+  assertExpenseOwner(expenseId, ctx.userId);
   db.prepare('INSERT INTO expense_splits (expense_id,user_id,amount) VALUES (?,?,?)')
-    .run(n(ctx.params[0]), b.user_id, Number(b.amount));
+    .run(expenseId, b.user_id, Number(b.amount));
   return getSettlement({ ...ctx, params: [String(b.trip_id)] });
 }
 
 function listChecklist(ctx) {
+  assertTripOwner(ctx.params[0], ctx.userId);
   return db.prepare('SELECT * FROM checklists WHERE trip_id=? ORDER BY sort_order').all(n(ctx.params[0]));
 }
 
 function addChecklist(ctx) {
+  assertTripOwner(ctx.params[0], ctx.userId);
   const b = ctx.body;
   const max = db.prepare('SELECT MAX(sort_order) m FROM checklists WHERE trip_id=?').get(n(ctx.params[0])).m || 0;
   const r = db.prepare('INSERT INTO checklists (trip_id,text,sort_order) VALUES (?,?,?)')
@@ -193,6 +230,7 @@ function addChecklist(ctx) {
 }
 
 function toggleChecklist(ctx) {
+  assertChecklistOwner(ctx.params[0], ctx.userId);
   const item = db.prepare('SELECT * FROM checklists WHERE id=?').get(n(ctx.params[0]));
   if (!item) throw new Error('清单项不存在');
   const done = ctx.body.done !== undefined ? ctx.body.done : (item.done ? 0 : 1);
@@ -201,6 +239,7 @@ function toggleChecklist(ctx) {
 }
 
 function deleteChecklist(ctx) {
+  assertChecklistOwner(ctx.params[0], ctx.userId);
   db.prepare('DELETE FROM checklists WHERE id=?').run(n(ctx.params[0]));
   return { deleted: true };
 }
@@ -371,7 +410,16 @@ async function dispatch(req, res, pathname, query) {
       const data = await handler({ params: match.slice(1), query, body, userId, req });
       ok(res, data);
     } catch (err) {
-      fail(res, err.message || '服务器内部错误', 400, 400);
+      // 业务错误用 AppError 或已知中文提示 → 400 原样回传；未知异常一律 500 且只回通用文案，
+      // 避免把 SQL 语句、文件路径等内部细节泄漏给客户端。内部细节只写服务端日志。
+      const msg = err && err.message ? String(err.message) : '';
+      const isBusinessError = msg && !/ECONNREFUSED|SQLITE_|ENOENT|TypeError|ReferenceError|Cannot read/.test(msg);
+      if (isBusinessError) {
+        fail(res, msg, 400, 400);
+      } else {
+        console.error('[voyagr-server] 内部错误:', method, pathname, msg);
+        fail(res, '服务器内部错误，请稍后重试', 500, 500);
+      }
     }
     return true;
   }
