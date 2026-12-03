@@ -667,11 +667,6 @@
 
 /* ===== 阶段一：当日计划 + 三个弹层手账风（s05/s06/s08） ===== */
 .page.detail { background: var(--paper) !important; }
-.hand-head { display: flex; align-items: center; justify-content: space-between; padding: 16rpx 20rpx 12rpx; gap: 12rpx; }
-.hand-head__side { width: 92rpx; height: 92rpx; flex: none; }
-.hand-head__center { flex: 1; text-align: center; }
-.hand-head__title { font-family: var(--font-hand); font-size: 48rpx; font-weight: 700; color: var(--ink-green); line-height: 1.2; }
-.hand-head__sub { font-size: 24rpx; color: var(--sub); margin-top: 4rpx; }
 .hero { border: 4rpx solid #C9D3AB !important; border-radius: 18rpx !important; }
 
 /* 分段控件：淡绿胶囊选中态 */

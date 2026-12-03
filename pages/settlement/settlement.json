@@ -2,6 +2,7 @@
   "navigationBarTitleText": "结算建议",
   "backgroundColor": "#EAF3FB",
   "usingComponents": {
+    "page-head": "/components/page-head/page-head",
     "empty": "/components/empty/empty"
   }
 }

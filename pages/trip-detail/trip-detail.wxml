@@ -1,13 +1,6 @@
 <!-- 当日计划 s05 + 目的地天气弹层 s06 + 添加住宿弹层 s08（Owner: ljy） -->
 <view class="page detail">
-  <view class="hand-head">
-    <image class="hand-head__side" src="/images/story/boots.png" mode="aspectFit" />
-    <view class="hand-head__center">
-      <view class="hand-head__title">当日计划</view>
-      <view class="hand-head__sub">{{trip.city}}</view>
-    </view>
-    <image class="hand-head__side" src="/images/story/sun.png" mode="aspectFit" />
-  </view>
+  <page-head title="当日计划" sub="{{trip.city}}" left="/images/story/boots.png" right="/images/story/sun.png" />
   <image class="hero" src="{{trip.cover}}" mode="aspectFill" />
 
   <!-- AI 排行程入口：生成草稿 → 预览 → 导入时间轴 -->

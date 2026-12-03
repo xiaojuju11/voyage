@@ -1,10 +1,6 @@
 <!-- 行程 Tab（手账绘本风）—— 保留全部数据绑定与事件 -->
 <view class="page trips">
-  <view class="page-head">
-    <image class="page-head__side" src="/images/story/ticket.png" mode="aspectFit" />
-    <view class="page-head__title">我的行程</view>
-    <image class="page-head__side" src="/images/story/leaf.png" mode="aspectFit" />
-  </view>
+  <page-head title="我的行程" left="/images/story/ticket.png" right="/images/story/leaf.png" />
 
   <view wx:if="{{offline}}" class="offline">
     <text class="offline__text">{{errorMsg}}</text>

@@ -7,6 +7,12 @@
     <view wx:if="{{sub}}" class="pgh__sub">{{sub}}</view>
   </view>
 
-  <image wx:if="{{right}}" class="pgh__side right-class" src="{{right}}" mode="aspectFit" />
+  <image
+    wx:if="{{right}}"
+    class="pgh__side"
+    src="{{right}}"
+    mode="aspectFit"
+    style="{{rightStyle}}"
+  />
   <view wx:else class="pgh__side pgh__side--ghost"></view>
 </view>

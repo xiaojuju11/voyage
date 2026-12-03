@@ -108,33 +108,7 @@ page {
   font-weight: 700;
 }
 
-/* 页头：左插画 + 中间标题 + 右插画 */
-.page-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 24rpx 32rpx 8rpx;
-  min-height: 120rpx;
-}
-.page-head__side { width: 96rpx; height: 96rpx; flex: none; }
-.page-head__title {
-  flex: 1;
-  text-align: center;
-  font-family: var(--font-hand);
-  font-size: 46rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-  line-height: 1.2;
-}
-.page-head__sub {
-  display: block;
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
-  font-size: 22rpx;
-  font-weight: 400;
-  color: var(--sub);
-  margin-top: 6rpx;
-  letter-spacing: 2rpx;
-}
+/* 页头：已抽成 components/page-head（favorites / trips 等 15 个页面共用） */
 
 /* 胶带装饰 */
 .tape {

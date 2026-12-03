@@ -1,12 +1,10 @@
 <view class="csh-page">
-  <view class="hand-head">
-    <image class="hand-head__side" src="/images/story/leaf.png" mode="aspectFit" />
-    <view class="hand-head__center">
-      <view class="hand-head__title">地点详情</view>
-      <view class="hand-head__sub">收藏夹里的小记号</view>
-    </view>
-    <image class="hand-head__side" src="/images/story/flower-border.png" mode="aspectFit" />
-  </view>
+  <page-head
+    title="地点详情"
+    sub="收藏夹里的小记号"
+    left="/images/story/leaf.png"
+    right="/images/story/flower-border.png"
+  />
   <loading wx:if="{{loading}}" text="正在加载地点详情…" rows="{{2}}" />
   <empty wx:elif="{{loadError}}" title="{{loadError}}" action-text="重试" action-primary bind:action="loadSpot">
     <view slot="actions" class="empty-actions">

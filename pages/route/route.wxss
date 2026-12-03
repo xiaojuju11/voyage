@@ -293,11 +293,6 @@
 
 /* ===== 阶段一：路线与地图手账风（s07） ===== */
 .route-page { background: var(--paper) !important; min-height: 100vh; }
-.hand-head { display: flex; align-items: center; justify-content: space-between; padding: 16rpx 20rpx 12rpx; gap: 12rpx; }
-.hand-head__side { width: 92rpx; height: 92rpx; flex: none; }
-.hand-head__center { flex: 1; text-align: center; }
-.hand-head__title { font-family: var(--font-hand); font-size: 48rpx; font-weight: 700; color: var(--ink-green); line-height: 1.2; }
-.hand-head__sub { font-size: 24rpx; color: var(--sub); margin-top: 4rpx; }
 
 .seg { background: var(--card) !important; border: 2rpx solid var(--line) !important; border-radius: 20rpx !important; }
 .seg__btn.on { background: var(--olive-soft) !important; color: var(--ink-green) !important; border-radius: 14rpx !important; }

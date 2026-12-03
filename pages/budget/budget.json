@@ -2,6 +2,7 @@
   "navigationBarTitleText": "预算",
   "backgroundColor": "#EAF3FB",
   "usingComponents": {
+    "page-head": "/components/page-head/page-head",
     "empty": "/components/empty/empty"
   }
 }

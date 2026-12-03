@@ -377,16 +377,6 @@
 .cal .d.today .num, .calendar-day.today .num { border: 3rpx solid var(--ink-green) !important; }
 
 /* 手账风页头 */
-.hand-head {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 20rpx 28rpx 12rpx; gap: 16rpx;
-}
-.hand-head__side { width: 88rpx; height: 88rpx; flex: none; }
-.hand-head__title {
-  flex: 1; text-align: center;
-  font-family: var(--font-hand);
-  font-size: 44rpx; font-weight: 700; color: var(--ink-green);
-}
 
 /* ===== 阶段一深化：页角 / 空态 / 弹层（阶段一：前端完成） ===== */
 .hand-corner {

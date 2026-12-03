@@ -1,6 +1,7 @@
 {
   "navigationBarTitleText": "收藏",
   "usingComponents": {
+    "page-head": "/components/page-head/page-head",
     "empty": "/components/empty/empty",
     "loading": "/components/loading/loading"
   }

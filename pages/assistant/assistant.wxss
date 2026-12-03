@@ -315,16 +315,6 @@
 .ai-card { background: var(--card) !important; border: 2rpx solid var(--line) !important; }
 
 /* 手账风页头 */
-.hand-head {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 20rpx 28rpx 12rpx; gap: 16rpx;
-}
-.hand-head__side { width: 88rpx; height: 88rpx; flex: none; }
-.hand-head__title {
-  flex: 1; text-align: center;
-  font-family: var(--font-hand);
-  font-size: 44rpx; font-weight: 700; color: var(--ink-green);
-}
 
 /* ===== 手账风深度覆盖：旅行助手 ===== */
 .page-wrap { background: var(--paper) !important; }

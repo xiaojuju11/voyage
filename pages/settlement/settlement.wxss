@@ -201,11 +201,6 @@
 
 /* ===== 阶段一：费用分摊结构重排（s13） ===== */
 .st-page { background: var(--paper) !important; min-height: 100vh; padding: 20rpx 28rpx 80rpx; }
-.hand-head { display: flex; align-items: center; justify-content: space-between; padding: 12rpx 8rpx 20rpx; gap: 12rpx; }
-.hand-head__side { width: 92rpx; height: 92rpx; flex: none; }
-.hand-head__center { flex: 1; text-align: center; }
-.hand-head__title { font-family: var(--font-hand); font-size: 48rpx; font-weight: 700; color: var(--ink-green); line-height: 1.2; }
-.hand-head__sub { font-size: 24rpx; color: var(--sub); margin-top: 4rpx; }
 .st-offline { text-align: center; font-size: 22rpx; color: var(--muted); margin-bottom: 12rpx; }
 
 .st-hero { position: relative; margin-top: 16rpx; }

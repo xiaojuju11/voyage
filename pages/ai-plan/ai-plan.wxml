@@ -1,13 +1,11 @@
 <!-- AI 排行程 —— 参考开源 travel-road-sage 的生成流程，视觉沿用旅行手账 -->
 <view class="ai-page">
-  <view class="hand-head">
-    <image class="hand-head__side" src="/images/story/leaf.png" mode="aspectFit" />
-    <view class="hand-head__center">
-      <view class="hand-head__title">AI 排行程</view>
-      <view class="hand-head__sub">{{city}}{{range ? ' · ' + range : ''}}</view>
-    </view>
-    <image class="hand-head__side" src="/images/story/flower-border.png" mode="aspectFit" />
-  </view>
+  <page-head
+    title="AI 排行程"
+    sub="{{city}}{{range ? ' · ' + range : ''}}"
+    left="/images/story/leaf.png"
+    right="/images/story/flower-border.png"
+  />
 
   <view class="intro">
     <view class="intro__tip">说说这趟想怎么玩，AI 会按天排出时间轴，确认后再导入。</view>
