@@ -371,13 +371,16 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 | `amount` | 是 | **必须 > 0 且为有限数字**，保留 2 位小数 |
 | `note` | 否 | 备注 |
 | `spent_on` | 否 | `YYYY-MM-DD`，默认今天 |
-| `split_type` | 否 | `equal` 均摊 / `none` 付款人自付（默认 `none`） |
-| `participant_ids` | 否 | `split_type=equal` 时的分摊人 id 数组，必须是本行程成员 |
+| `split_type` | 否 | `equal` 均摊 / `by_head` 按人头 / `by_share` 按份额 / `by_custom` 自定义金额 / `none` 付款人自付（默认 `none`） |
+| `participants` | 否 | 分摊人数组，`[{ "user_id": 1, "share": 3, "amount": 60 }]`；按份额看 `share`，自定义看 `amount` |
+| `participant_ids` + `participant_shares` / `participant_amounts` | 否 | 兼容写法：`participant_ids: [1,2]` 配 `participant_shares: { "1": 3, "2": 1 }` 或 `participant_amounts: { "1": 60, "2": 40 }` |
 
 账目与分摊在**同一事务**内写入：分摊失败则账目回滚，不会出现「账记了、分摊没写」的中间态。
-分摊精度由 `server/settlement-calc.js` 保证，100 元 3 人均摊为 33.34/33.33/33.33。
+分摊精度由 `server/settlement-calc.js` 保证，100 元 3 人均摊为 33.34/33.33/33.33；
+按份额用最大余额法，自定义金额必须**合计等于总额**，否则返回 400。
 
-错误：`金额必须大于 0`、`缺少分类`、`消费日期格式应为 YYYY-MM-DD`。
+错误：`金额必须大于 0`、`缺少分类`、`消费日期格式应为 YYYY-MM-DD`、
+`分摊人不在本次行程中`、`分摊份额必须大于 0`、`自定义金额合计 90 与总额 100 不一致`。
 
 **PUT `/api/expenses/:id`** — 部分更新（同上字段），校验归属；金额同样必须 > 0。
 **DELETE `/api/expenses/:id`** → `{ "deleted": true }`，级联删除该账目的分摊明细。
@@ -429,7 +432,7 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 - `trip_id` 由账目反查，不接受客户端传入。
 - 响应为更新后的完整 `settlement`。
 
-前端方法：`api.finance.addExpense` / `updateExpense` / `removeExpense` / `budget` / `expenses` / `settlement` / `settlementPlan` / `addSplit`。
+前端方法：`api.finance.addExpense` / `updateExpense` / `removeExpense` / `budget` / `expenses` / `settlement` / `settlementPlan` / `addSplit` / `autoSplit`。
 
 ---
 

@@ -351,3 +351,40 @@
 .eb-part.is-off { opacity: .55; }
 .eb-tag--empty { border-style: dashed; color: var(--muted, #A79B74); }
 .eb-part__offline { margin-top: 12rpx; font-size: 20rpx; color: var(--muted, #A79B74); }
+
+/* 份额 / 自定义金额的明细面板 */
+.eb-sub {
+  margin-top: 16rpx; padding: 16rpx 24rpx;
+  background: var(--card-green); border: 2rpx dashed var(--olive-line); border-radius: 16rpx;
+}
+.eb-sub__row { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; padding: 12rpx 0; }
+.eb-sub__row + .eb-sub__row { border-top: 2rpx dashed var(--line-soft); }
+.eb-sub__name { font-size: 26rpx; color: var(--text); }
+.eb-step { display: flex; align-items: center; gap: 14rpx; }
+.eb-step__btn {
+  width: 52rpx; height: 52rpx; line-height: 48rpx; text-align: center;
+  border-radius: 50%; background: var(--card); border: 2rpx solid var(--olive-line);
+  color: var(--ink-green); font-size: 30rpx; font-weight: 700;
+}
+.eb-step__num { min-width: 86rpx; text-align: center; font-size: 26rpx; color: var(--ink-green); font-weight: 700; }
+.eb-sub__foot {
+  margin-top: 14rpx; padding-top: 14rpx; border-top: 2rpx dashed var(--line-soft);
+  display: flex; align-items: center; justify-content: space-between; gap: 12rpx;
+  font-size: 23rpx; color: var(--sub);
+}
+.eb-sub__empty { margin-top: 10rpx; font-size: 23rpx; color: var(--muted); text-align: center; }
+.eb-sub__ok { color: var(--success); font-weight: 700; }
+.eb-sub__bad { color: var(--danger); }
+.eb-sub__fill {
+  flex: none; padding: 8rpx 24rpx; border-radius: 999rpx;
+  background: var(--olive-soft); border: 2rpx solid var(--olive-line);
+  color: var(--ink-green); font-family: var(--font-hand); font-size: 24rpx; font-weight: 700;
+}
+.eb-sub__fill--hover { opacity: .85; }
+.eb-money { display: flex; align-items: center; gap: 6rpx; }
+.eb-money__cur { font-size: 24rpx; color: var(--sub); }
+.eb-money__input {
+  width: 170rpx; text-align: right; font-size: 28rpx; font-weight: 700; color: var(--ink-green);
+  border-bottom: 2rpx dashed var(--line-hand); padding-bottom: 4rpx;
+}
+.eb-money__ph { color: var(--muted); font-weight: 400; }

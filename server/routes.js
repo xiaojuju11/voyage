@@ -352,6 +352,54 @@ function listExpenses(ctx) {
     WHERE e.trip_id=? ORDER BY e.spent_on DESC, e.id DESC`).all(n(ctx.params[0]));
 }
 
+// 兼容两种入参：participants 数组优先（[{user_id, share, amount}]），
+// 其次是 participant_ids + participant_shares / participant_amounts 映射（以 user_id 为键）
+function normalizeParticipants(b) {
+  const raw = Array.isArray(b.participants) ? b.participants : null;
+  if (raw && raw.length) {
+    return raw
+      .map(p => ({
+        user_id: Number(p && p.user_id),
+        share: p && p.share !== undefined ? Number(p.share) : 1,
+        amount: p && p.amount !== undefined && p.amount !== null ? Number(p.amount) : null
+      }))
+      .filter(p => Number.isInteger(p.user_id) && p.user_id > 0);
+  }
+  const ids = (Array.isArray(b.participant_ids) ? b.participant_ids : [])
+    .map(Number).filter(v => Number.isInteger(v) && v > 0);
+  const shareMap = b.participant_shares && typeof b.participant_shares === 'object' ? b.participant_shares : {};
+  const amountMap = b.participant_amounts && typeof b.participant_amounts === 'object' ? b.participant_amounts : {};
+  return ids.map(id => ({
+    user_id: id,
+    share: shareMap[id] === undefined ? 1 : Number(shareMap[id]),
+    amount: amountMap[id] === undefined ? null : Number(amountMap[id])
+  }));
+}
+
+// 分摊统一入口：none 返回 null（不写 splits）；
+// 纯函数抛的 Error 统一转成 400，避免算法层的校验错误落到 500
+function splitExpense(amount, splitType, list) {
+  const type = String(splitType || 'none');
+  if (type === 'none') return null;
+  if (!list.length) throw AppError.badRequest('请至少选择一位分摊人');
+  if (type === 'by_custom') {
+    if (list.some(p => p.amount === null || Number.isNaN(p.amount))) {
+      throw AppError.badRequest('自定义金额需为每位分摊人填写');
+    }
+  }
+  if (type === 'by_share') {
+    if (list.some(p => !(Number(p.share) > 0))) {
+      throw AppError.badRequest('分摊份额必须大于 0');
+    }
+  }
+  try {
+    // participants 与 customAmounts 传同一份数组：按份额看 share，自定义看 amount
+    return settlementCalc.calculateSplit(amount, type, list, list);
+  } catch (err) {
+    throw AppError.badRequest(err.message);
+  }
+}
+
 function addExpense(ctx) {
   assertTripOwner(ctx.params[0], ctx.userId);
   const b = ctx.body;
@@ -359,21 +407,15 @@ function addExpense(ctx) {
   const amount = positiveAmount(b.amount);
   const spentOn = b.spent_on ? validDate(b.spent_on, '消费日期') : new Date().toISOString().slice(0, 10);
 
-  // 可选：顺手把分摊一起写掉。split_type=equal 时按参与人均摊，none 表示付款人自己承担。
+  // 可选：顺手把分摊一起写掉。split_type 支持 none / equal / by_head / by_share / by_custom
   const tripId = n(ctx.params[0]);
   const splitType = String(b.split_type || 'none');
-  let shares = null;
-  if (splitType === 'equal') {
-    const ids = (Array.isArray(b.participant_ids) ? b.participant_ids : [])
-      .map(Number).filter(v => Number.isInteger(v) && v > 0);
-    if (!ids.length) throw AppError.badRequest('请至少选择一位分摊人');
-    const allowed = tripMemberIds(getTrip(ctx));
-    ids.forEach(id => {
-      if (!allowed.has(id)) throw AppError.badRequest('分摊人不在本次行程中');
-    });
-    shares = settlementCalc.calculateSplit(amount, settlementCalc.SPLIT_TYPES.EQUAL,
-      ids.map(id => ({ user_id: id })));
-  }
+  const participants = normalizeParticipants(b);
+  const allowed = tripMemberIds(getTrip(ctx));
+  participants.forEach(p => {
+    if (!allowed.has(p.user_id)) throw AppError.badRequest('分摊人不在本次行程中');
+  });
+  const shares = splitExpense(amount, splitType, participants);
 
   db.exec('BEGIN');
   try {
@@ -432,18 +474,16 @@ function autoSplit(ctx) {
   const expense = assertExpenseOwner(expenseId, ctx.userId);
   const b = ctx.body;
   const splitType = String(b.split_type || 'equal');
-  const list = Array.isArray(b.participants) ? b.participants : [];
+  const list = normalizeParticipants(b);
   if (!list.length) throw AppError.badRequest('请至少选择一位分摊人');
 
   const memberIds = [...tripMemberIds({ id: expense.trip_id })];
   const allowed = new Set(memberIds);
   list.forEach(p => {
-    const id = Number(p && p.user_id);
-    if (!allowed.has(id)) throw AppError.badRequest('分摊人不在本次行程中');
+    if (!allowed.has(p.user_id)) throw AppError.badRequest('分摊人不在本次行程中');
   });
 
-  const shares = settlementCalc.calculateSplit(expense.amount, splitType,
-    list.map(p => ({ user_id: Number(p.user_id), share: p.share })));
+  const shares = splitExpense(expense.amount, splitType, list);
 
   db.exec('BEGIN');
   try {

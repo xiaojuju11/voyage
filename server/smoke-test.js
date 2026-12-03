@@ -67,6 +67,58 @@ async function call(method, path, body, token) {
   t('均摊后净额随之变化', r.code === 0 && me && me.net === 1000, 'net=' + (me && me.net));
   if (splitExpenseId) await call('DELETE', `/api/expenses/${splitExpenseId}`, null, token);
 
+  // 以下按「增量」断言，不依赖种子数据的具体金额
+  r = await call('GET', `/api/trips/${tripId}/settlement/plan`, null, token);
+  const baseSummary = (r.data && r.data.summary) || [];
+  const baseMe = baseSummary.find(x => x.user_id === 1) || { net: 0 };
+  const baseOther = baseSummary.find(x => x.user_id === 2) || { share: 0 };
+
+  // 按份额 3:1 分 100 元 → 我 75、对方 25；我先付 100，净额增加 100−75=25
+  r = await call('POST', `/api/trips/${tripId}/expenses`,
+    {
+      category: '餐饮', amount: 100, note: '按份额测试', split_type: 'by_share',
+      participants: [{ user_id: 1, share: 3 }, { user_id: 2, share: 1 }]
+    }, token);
+  t('按份额分摊写入', r.code === 0, r.msg);
+  const shareExpenseId2 = r.data && r.data.id;
+  r = await call('GET', `/api/trips/${tripId}/settlement/plan`, null, token);
+  let sum2 = (r.data && r.data.summary) || [];
+  let rowMe = sum2.find(x => x.user_id === 1) || { net: 0 };
+  let rowOther = sum2.find(x => x.user_id === 2) || { share: 0 };
+  t('按份额 3:1 → 对方摊 25', rowOther.share - baseOther.share === 25, '增量=' + (rowOther.share - baseOther.share));
+  t('按份额后我的净额 +25', rowMe.net - baseMe.net === 25, '增量=' + (rowMe.net - baseMe.net));
+  if (shareExpenseId2) await call('DELETE', `/api/expenses/${shareExpenseId2}`, null, token);
+
+  // 自定义金额 60/40 分 100 元 → 我 60、对方 40
+  r = await call('POST', `/api/trips/${tripId}/expenses`,
+    {
+      category: '餐饮', amount: 100, note: '自定义分摊测试', split_type: 'by_custom',
+      participants: [{ user_id: 1, amount: 60 }, { user_id: 2, amount: 40 }]
+    }, token);
+  t('自定义金额分摊写入', r.code === 0, r.msg);
+  const customExpenseId = r.data && r.data.id;
+  r = await call('GET', `/api/trips/${tripId}/settlement/plan`, null, token);
+  sum2 = (r.data && r.data.summary) || [];
+  rowOther = sum2.find(x => x.user_id === 2) || { share: 0 };
+  t('自定义 60/40 → 对方摊 40', rowOther.share - baseOther.share === 40, '增量=' + (rowOther.share - baseOther.share));
+  if (customExpenseId) await call('DELETE', `/api/expenses/${customExpenseId}`, null, token);
+
+  // 自定义金额合计与总额不一致 → 400
+  r = await call('POST', `/api/trips/${tripId}/expenses`,
+    {
+      category: '餐饮', amount: 100, note: '合计不符', split_type: 'by_custom',
+      participants: [{ user_id: 1, amount: 30 }, { user_id: 2, amount: 30 }]
+    }, token);
+  t('自定义金额合计不符返回 400', r.code === 400, 'code=' + r.code + ' ' + r.msg);
+
+  // 份额为 0 → 400
+  r = await call('POST', `/api/trips/${tripId}/expenses`,
+    {
+      category: '餐饮', amount: 100, note: '零份额', split_type: 'by_share',
+      participants: [{ user_id: 1, share: 0 }, { user_id: 2, share: 1 }]
+    }, token);
+  t('份额为 0 返回 400', r.code === 400, 'code=' + r.code + ' ' + r.msg);
+
   r = await call('GET', `/api/trips/${tripId}/settlement`, null, token);
   t('分摊汇总', r.code === 0 && r.data.summary.length > 0);
   r = await call('GET', `/api/trips/${tripId}/settlement/plan`, null, token);

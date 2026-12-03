@@ -62,27 +62,70 @@
   </view>
 
   <!-- 参与分摊人：来自后端行程成员；「我自己承担」时整体置灰 -->
-  <view class="eb-part {{splitModes[splitIndex].type === 'none' ? 'is-off' : ''}}">
+  <view class="eb-part {{splitType === 'none' ? 'is-off' : ''}}">
     <view class="eb-part__head">
       <text class="eb-part__title">参与分摊人</text>
-      <text class="eb-part__hint">{{splitModes[splitIndex].type === 'none' ? '由我独自承担' : '所选成员均摊'}}</text>
+      <text class="eb-part__hint">{{splitHint}}</text>
     </view>
     <view class="eb-part__body">
       <view class="eb-tags">
         <view
           wx:for="{{members}}"
           wx:key="id"
-          class="eb-tag {{item.selected && splitModes[splitIndex].type !== 'none' ? 'on' : ''}}"
+          class="eb-tag {{item.selected && splitType !== 'none' ? 'on' : ''}}"
           bindtap="toggleSelect"
           data-id="{{item.id}}"
         >
-          <text wx:if="{{item.selected && splitModes[splitIndex].type !== 'none'}}" class="eb-tag__check">✓</text>
+          <text wx:if="{{item.selected && splitType !== 'none'}}" class="eb-tag__check">✓</text>
           <text>{{item.name}}{{item.me ? '（我）' : ''}}</text>
         </view>
         <view wx:if="{{!members.length}}" class="eb-tag eb-tag--empty">加载中…</view>
       </view>
       <image class="eb-part__leaf" src="/images/story/leaf.png" mode="aspectFit" />
     </view>
+
+    <!-- 按份额：每人份额可加减，总额按份额比例分配 -->
+    <view wx:if="{{splitType === 'by_share'}}" class="eb-sub">
+      <view class="eb-sub__row" wx:for="{{picked}}" wx:key="id">
+        <text class="eb-sub__name">{{item.name}}{{item.me ? '（我）' : ''}}</text>
+        <view class="eb-step">
+          <view class="eb-step__btn" data-id="{{item.id}}" data-delta="-1" bindtap="stepShare">−</view>
+          <text class="eb-step__num">{{item.share}} 份</text>
+          <view class="eb-step__btn" data-id="{{item.id}}" data-delta="1" bindtap="stepShare">+</view>
+        </view>
+      </view>
+      <view wx:if="{{!picked.length}}" class="eb-sub__empty">先在上面勾选参与分摊的人</view>
+      <view wx:else class="eb-sub__foot">
+        共 {{shareTotal}} 份 · 每份约 ¥{{perShare}}
+      </view>
+    </view>
+
+    <!-- 自定义金额：逐人填写，实时显示合计与差额 -->
+    <view wx:if="{{splitType === 'by_custom'}}" class="eb-sub">
+      <view class="eb-sub__row" wx:for="{{picked}}" wx:key="id">
+        <text class="eb-sub__name">{{item.name}}{{item.me ? '（我）' : ''}}</text>
+        <view class="eb-money">
+          <text class="eb-money__cur">¥</text>
+          <input
+            class="eb-money__input"
+            type="digit"
+            value="{{item.amount}}"
+            data-id="{{item.id}}"
+            placeholder="0.00"
+            placeholder-class="eb-money__ph"
+            bindinput="onAmountInput"
+          />
+        </view>
+      </view>
+      <view wx:if="{{!picked.length}}" class="eb-sub__empty">先在上面勾选参与分摊的人</view>
+      <view wx:else class="eb-sub__foot">
+        <text class="{{customOk ? 'eb-sub__ok' : (form.money ? 'eb-sub__bad' : '')}}">
+          合计 ¥{{customTotal}} / 金额 ¥{{form.money || '0.00'}}{{customOk ? ' ✓' : ''}}
+        </text>
+        <view class="eb-sub__fill" hover-class="eb-sub__fill--hover" bindtap="onFillEven">按人数平分</view>
+      </view>
+    </view>
+
     <view wx:if="{{!membersLoaded}}" class="eb-part__offline">后端未连接，当前为示例成员</view>
   </view>
 
