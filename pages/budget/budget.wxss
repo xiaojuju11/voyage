@@ -461,3 +461,50 @@
   border: 2rpx solid var(--olive-line) !important; border-radius: 999rpx !important;
   font-family: var(--font-hand) !important; font-weight: 700 !important;
 }
+
+/* ===== 列表 / 按天 切换（借鉴 travelbook 的账本日历） ===== */
+.view-switch {
+  display: flex; align-items: center;
+  padding: 4rpx;
+  background: var(--card-green, #F2EDDC);
+  border: 2rpx solid var(--line, #DCD3B4);
+  border-radius: 999rpx;
+}
+.view-switch__item {
+  padding: 8rpx 22rpx;
+  font-size: 22rpx;
+  color: var(--sub, #7A7157);
+  border-radius: 999rpx;
+  line-height: 1.4;
+}
+.view-switch__item.on {
+  background: var(--olive-soft, #E7EBD5);
+  color: var(--ink-green, #385737);
+  font-weight: 700;
+  box-shadow: 0 2rpx 0 rgba(99, 115, 73, .18);
+}
+
+.day-group { padding-top: 22rpx; }
+.day-group + .day-group { border-top: 2rpx dashed var(--line-soft, #E7DFC4); margin-top: 6rpx; }
+.day-head { display: flex; align-items: baseline; justify-content: space-between; }
+.day-head__left { display: flex; align-items: baseline; gap: 12rpx; }
+.day-date {
+  font-family: var(--font-hand, Georgia, serif);
+  font-size: 28rpx; font-weight: 700; color: var(--ink-green, #385737);
+}
+.day-count { font-size: 20rpx; color: var(--muted, #A79B74); }
+.day-total { font-family: Georgia, serif; font-size: 30rpx; font-weight: 700; color: var(--ink-green, #385737); }
+
+.day-bar {
+  height: 10rpx; margin: 12rpx 0 4rpx;
+  background: var(--card-green, #F2EDDC);
+  border-radius: 999rpx; overflow: hidden;
+}
+.day-bar__fill {
+  height: 100%;
+  background: linear-gradient(90deg, #C9D3AB, #8FA06B);
+  border-radius: 999rpx;
+  transition: width .3s ease;
+}
+
+.bill-row--nested { padding-left: 8rpx; }

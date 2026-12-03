@@ -1,5 +1,6 @@
 const mock = require('./mock.js');
 const api = require('../../utils/api.js');
+const { groupByDay } = require('../../utils/ledger.js');
 const { resolveCurrentTrip } = require('../../utils/trip.js');
 
 const CAT_ICONS = {
@@ -9,6 +10,7 @@ const CAT_ICONS = {
   '门票': '🎫',
   '其他': '🧾'
 };
+
 
 Page({
   data: {
@@ -22,8 +24,15 @@ Page({
     categories: [],
     billList: [],
     billCount: 0,
+    viewMode: 'list',   // list 平铺 / day 按天分组
+    dayGroups: [],
     loading: true,
     offline: false
+  },
+
+  switchView(e) {
+    const mode = e.currentTarget.dataset.mode;
+    if (mode && mode !== this.data.viewMode) this.setData({ viewMode: mode });
   },
 
   goExpenseEdit() {
@@ -89,6 +98,7 @@ Page({
         categories,
         billList,
         billCount: billList.length,
+        dayGroups: groupByDay(billList),
         loading: false,
         offline: false
       });
@@ -101,6 +111,15 @@ Page({
     const budget = 3200;
     const spent = mock.totalPay;
     const remaining = budget - spent;
+    const billList = mock.billList.map(b => ({
+      id: b.id,
+      name: b.name,
+      category: b.name === '车费' ? '交通' : '餐饮',
+      icon: b.name === '车费' ? '🚗' : '🍜',
+      payer: '我',
+      spent_on: '',
+      money: b.money
+    }));
     this.setData({
       tripTitle: '贵阳两日游（示例）',
       budget,
@@ -112,16 +131,9 @@ Page({
         { category: '餐饮', total: mock.foodMoney, count: 1, icon: '🍜' },
         { category: '交通', total: mock.carMoney, count: 1, icon: '🚗' }
       ],
-      billList: mock.billList.map(b => ({
-        id: b.id,
-        name: b.name,
-        category: b.name === '车费' ? '交通' : '餐饮',
-        icon: b.name === '车费' ? '🚗' : '🍜',
-        payer: '我',
-        spent_on: '',
-        money: b.money
-      })),
-      billCount: mock.billCount,
+      billList,
+      billCount: billList.length,
+      dayGroups: groupByDay(billList),
       loading: false,
       offline: true
     });

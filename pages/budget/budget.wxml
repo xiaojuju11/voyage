@@ -61,19 +61,52 @@
   <view class="card bill-card">
     <view class="bill-head">
       <text class="bill-title">记账明细</text>
-      <text class="bill-count">{{billCount}} 笔</text>
+      <view class="view-switch">
+        <view class="view-switch__item {{viewMode === 'list' ? 'on' : ''}}" data-mode="list" bindtap="switchView">列表</view>
+        <view class="view-switch__item {{viewMode === 'day' ? 'on' : ''}}" data-mode="day" bindtap="switchView">按天</view>
+      </view>
     </view>
     <view wx:if="{{!billList.length}}" class="empty-tip">暂无记账记录，点击下方记一笔</view>
-    <view wx:for="{{billList}}" wx:key="id" class="bill-row">
-      <view class="bill-left">
-        <view class="bill-icon">{{item.icon}}</view>
-        <view>
-          <view class="bill-name">{{item.name}}</view>
-          <view class="bill-meta">{{item.category}} · {{item.payer}}付款{{item.spent_on ? ' · ' + item.spent_on : ''}}</view>
+
+    <!-- 列表视图 -->
+    <block wx:if="{{viewMode === 'list'}}">
+      <view wx:for="{{billList}}" wx:key="id" class="bill-row">
+        <view class="bill-left">
+          <view class="bill-icon">{{item.icon}}</view>
+          <view>
+            <view class="bill-name">{{item.name}}</view>
+            <view class="bill-meta">{{item.category}} · {{item.payer}}付款{{item.spent_on ? ' · ' + item.spent_on : ''}}</view>
+          </view>
+        </view>
+        <text class="bill-money">¥{{item.money}}</text>
+      </view>
+    </block>
+
+    <!-- 按天视图：借鉴开源 travelbook 的账本日历分组 -->
+    <block wx:else>
+      <view class="day-group" wx:for="{{dayGroups}}" wx:key="date" wx:for-item="group">
+        <view class="day-head">
+          <view class="day-head__left">
+            <text class="day-date">{{group.label}}</text>
+            <text class="day-count">{{group.count}} 笔</text>
+          </view>
+          <text class="day-total">¥{{group.total}}</text>
+        </view>
+        <view class="day-bar">
+          <view class="day-bar__fill" style="width: {{group.pct}}%;"></view>
+        </view>
+        <view wx:for="{{group.items}}" wx:key="id" class="bill-row bill-row--nested">
+          <view class="bill-left">
+            <view class="bill-icon">{{item.icon}}</view>
+            <view>
+              <view class="bill-name">{{item.name}}</view>
+              <view class="bill-meta">{{item.category}} · {{item.payer}}付款</view>
+            </view>
+          </view>
+          <text class="bill-money">¥{{item.money}}</text>
         </view>
       </view>
-      <text class="bill-money">¥{{item.money}}</text>
-    </view>
+    </block>
   </view>
 
   <button class="main-btn" bindtap="goExpenseEdit">+ 记一笔</button>
