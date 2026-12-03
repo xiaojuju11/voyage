@@ -11,6 +11,8 @@
 // 未配置 key 时：所有 /api/amap/* 返回明确错误文案，前端据此走本地兜底，不会白屏。
 // 本文件不得出现任何真实可用的 key。
 
+const cfg = require('./config');
+
 const PLACEHOLDER = 'Please apply for your own key at the 高德开放平台 and replace this placeholder';
 const AMAP_BASE = 'https://restapi.amap.com';
 const CACHE_TTL = 5 * 60 * 1000;   // 5 分钟内存缓存，降低 key 的 QPS 消耗
@@ -20,7 +22,7 @@ const REQUEST_TIMEOUT = 8000;
 const cache = new Map();
 
 function keyConfigured() {
-  const k = process.env.AMAP_KEY;
+  const k = cfg.AMAP_KEY;
   return !!k && k !== PLACEHOLDER && !/replace this placeholder/.test(k);
 }
 
@@ -28,7 +30,7 @@ function requireKey() {
   if (!keyConfigured()) {
     throw new Error('高德 API key 未配置：请在 server 目录设置环境变量 AMAP_KEY，或替换 amap.js 中的占位符');
   }
-  return process.env.AMAP_KEY;
+  return cfg.AMAP_KEY;
 }
 
 function parseLocation(text) {

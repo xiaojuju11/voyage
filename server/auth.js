@@ -4,12 +4,12 @@
 
 const crypto = require('node:crypto');
 const { db } = require('./db');
+const config = require('./config');
 
-const APPID = process.env.WX_APPID || '';
-const APPSECRET = process.env.WX_APPSECRET || '';
-// 生产务必改成环境变量注入的随机密钥；开发默认固定值便于队友联调
-const JWT_SECRET = process.env.JWT_SECRET || 'voyage-dev-secret-change-me';
-const TOKEN_TTL = 7 * 24 * 60 * 60; // 7 天
+const APPID = config.WX_APPID;
+const APPSECRET = config.WX_APPSECRET;
+const JWT_SECRET = config.JWT_SECRET;
+const TOKEN_TTL = config.TOKEN_TTL;
 
 function b64url(buf) {
   return Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

@@ -21,3 +21,11 @@ server/data/
 
 # 真机联调的本机后端地址（每人按自己 IP 填写，不入库）
 utils/dev-host.local.js
+
+# 环境变量真实值（只提交 server/.env.example 占位文件，绝不提交真实密钥）
+.env
+.env.*
+server/.env
+server/.env.*
+!*.env.example
+!server/.env.example

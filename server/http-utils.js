@@ -2,12 +2,12 @@
 
 function send(res, status, body) {
   const payload = JSON.stringify(body);
+  // CORS 头由 server.js 统一设置（支持白名单），这里只写响应内容头。
+  // 注意：res.writeHead 传入的对象会与 setHeader 已设置的头合并，同名以这里为准，
+  // 所以绝不能在这里再写 Access-Control-* 覆盖白名单配置。
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
-    'Content-Length': Buffer.byteLength(payload),
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS'
+    'Content-Length': Buffer.byteLength(payload)
   });
   res.end(payload);
 }

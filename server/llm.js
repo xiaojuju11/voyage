@@ -13,10 +13,12 @@
 //
 // 兼容任何 OpenAI Chat Completions 服务：OpenAI / DeepSeek / 通义 / 智谱 / 本地 Ollama 等。
 
-const LLM_API_KEY = process.env.LLM_API_KEY || '';
-const LLM_BASE_URL = (process.env.LLM_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
-const LLM_MODEL = process.env.LLM_MODEL || 'gpt-4o-mini';
-const LLM_TIMEOUT = Number(process.env.LLM_TIMEOUT || 12000);
+const config = require('./config');
+
+const LLM_API_KEY = config.LLM_API_KEY;
+const LLM_BASE_URL = config.LLM_BASE_URL;
+const LLM_MODEL = config.LLM_MODEL;
+const LLM_TIMEOUT = config.LLM_TIMEOUT;
 
 const SYSTEM_PROMPT = [
   '你是「Voyage 旅行手账」小程序里的智能旅行助手，语气亲切简洁，像旅伴一样给建议。',
