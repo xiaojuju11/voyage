@@ -52,6 +52,11 @@
       <view wx:if="{{!item.items.length}}" class="sh-day__empty">这天还没有安排</view>
     </view>
 
+    <view class="sh-poster" hover-class="sh-poster--hover" bindtap="makePoster">
+      <image class="sh-poster__ic" src="/images/story/camera.png" mode="aspectFit" />
+      <text>生成分享海报</text>
+    </view>
+
     <view class="sh-cta" hover-class="sh-cta--hover" bindtap="goHome">我也要规划一段旅程</view>
     <view class="sh-foot">由 Voyage 旅行手账生成</view>
   </block>

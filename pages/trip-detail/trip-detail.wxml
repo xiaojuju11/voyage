@@ -154,6 +154,7 @@
       <view class="share-row__title">{{shareCode ? '分享已开启' : '分享这份计划'}}</view>
       <view class="share-row__meta">{{shareCode ? '点右上角「···」转发，对方只读' : '生成只读链接，朋友只能看不能改'}}</view>
     </view>
+    <view class="share-row__poster" catchtap="openPoster">海报</view>
     <view class="chev"></view>
   </view>
 </view>

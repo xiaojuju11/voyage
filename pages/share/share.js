@@ -75,6 +75,12 @@ Page({
     wx.reLaunch({ url: '/pages/index/index' });
   },
 
+  // 访客也能生成海报：数据全走免登录的只读接口，不要求登录
+  makePoster() {
+    if (!this.data.code) return;
+    wx.navigateTo({ url: '/pages/share-poster/share-poster?code=' + this.data.code });
+  },
+
   // 让朋友也能把这份计划继续转出去
   onShareAppMessage() {
     const trip = this.data.trip;

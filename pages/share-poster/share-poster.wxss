@@ -1,0 +1,104 @@
+.ps-page {
+  min-height: 100vh;
+  background: #FAF5E5;
+  padding-bottom: 60rpx;
+}
+
+.ps-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 660rpx;
+  padding: 8rpx 26rpx 0;
+}
+
+/* canvas 是原生组件，阴影放在外层容器上更稳 */
+.ps-frame {
+  border-radius: 20rpx;
+  overflow: hidden;
+  background: #FAF5E5;
+  box-shadow: 0 14rpx 44rpx rgba(56, 87, 55, 0.16);
+  line-height: 0;
+}
+
+.ps-canvas {
+  display: block;
+  background: #FAF5E5;
+}
+
+.ps-placeholder {
+  width: 100%;
+  min-height: 620rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.ps-placeholder__ic {
+  width: 190rpx;
+  height: 190rpx;
+  margin-bottom: 22rpx;
+}
+
+.ps-placeholder__title {
+  padding: 0 40rpx;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #385737;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.ps-placeholder__text {
+  margin-top: 14rpx;
+  padding: 0 56rpx;
+  font-size: 25rpx;
+  color: #A79B74;
+  text-align: center;
+  line-height: 1.75;
+}
+
+.ps-actions {
+  display: flex;
+  gap: 24rpx;
+  padding: 38rpx 40rpx 0;
+}
+
+.ps-btn {
+  flex: 1;
+  height: 96rpx;
+  line-height: 96rpx;
+  border-radius: 48rpx;
+  text-align: center;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.ps-btn--main {
+  background: #385737;
+  color: #FFFDF5;
+  box-shadow: 0 8rpx 20rpx rgba(56, 87, 55, 0.22);
+}
+
+.ps-btn--ghost {
+  background: #FFFDF5;
+  color: #385737;
+  border: 2rpx solid #A8B98A;
+}
+
+.ps-btn--hover {
+  opacity: 0.86;
+}
+
+.ps-btn.is-disabled {
+  opacity: 0.6;
+}
+
+.ps-tip {
+  padding: 30rpx 44rpx 0;
+  text-align: center;
+  font-size: 24rpx;
+  color: #A79B74;
+  line-height: 1.75;
+}

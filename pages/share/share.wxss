@@ -135,7 +135,7 @@
 
 /* 底部号召 */
 .sh-cta {
-  margin: 34rpx 8rpx 0;
+  margin: 20rpx 8rpx 0;
   padding: 26rpx 0;
   text-align: center;
   border-radius: 999rpx;
@@ -150,6 +150,32 @@
 .sh-cta--hover {
   opacity: 0.9;
   transform: translateY(2rpx);
+}
+
+/* 生成海报：次要入口，虚线框 + 米白底，把实心主 CTA 让出来 */
+.sh-poster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  margin: 34rpx 8rpx 0;
+  padding: 24rpx 0;
+  border-radius: 999rpx;
+  background: var(--card-warm);
+  border: 2rpx dashed var(--olive-line);
+  font-family: var(--font-hand);
+  font-size: 28rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+}
+
+.sh-poster--hover {
+  opacity: 0.9;
+}
+
+.sh-poster__ic {
+  width: 40rpx;
+  height: 40rpx;
 }
 .sh-foot {
   margin-top: 20rpx;

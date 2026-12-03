@@ -17,6 +17,7 @@
     "pages/assistant/assistant",
     "pages/spot-detail/spot-detail",
     "pages/share/share",
+    "pages/share-poster/share-poster",
     "pages/about/about"
   ],
   "window": {

@@ -411,6 +411,33 @@ Page({
     }
   },
 
+  // 生成海报：还没开分享就顺手开掉，再进海报页（不打断用户去点弹窗）
+  async openPoster() {
+    const trip = this.data.trip;
+    if (!trip || !trip.id) {
+      wx.showToast({ title: '行程还在加载中', icon: 'none' });
+      return;
+    }
+
+    let code = this.data.shareCode;
+    if (!code) {
+      wx.showLoading({ title: '准备海报…', mask: true });
+      try {
+        const r = await api.trips.share(trip.id);
+        code = r.share_code;
+        this.setData({ shareCode: code });
+        wx.showShareMenu({ menus: ['shareAppMessage'] });
+      } catch (err) {
+        wx.hideLoading();
+        wx.showToast({ title: err.message || '分享开启失败', icon: 'none' });
+        return;
+      }
+      wx.hideLoading();
+    }
+
+    wx.navigateTo({ url: '/pages/share-poster/share-poster?code=' + code });
+  },
+
   // 转发卡片：带上分享码，好友点开直接进只读页；没开启分享就退回首页
   onShareAppMessage() {
     const trip = this.data.trip || {};

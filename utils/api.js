@@ -127,7 +127,9 @@ const finance = {
 
 // 只读分享快照（免登录）
 const share = {
-  get: code => get('/share/' + code)
+  get: code => get('/share/' + code),
+  // 海报二维码点阵：只回 0/1 矩阵，前端用 canvas 逐格画，不用拉网络图片
+  qr: code => get('/share/' + code + '/qr')
 };
 
 const checklist = {

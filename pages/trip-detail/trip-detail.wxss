@@ -800,6 +800,18 @@
   flex: 1;
   min-width: 0;
 }
+.share-row__poster {
+  flex: none;
+  height: 52rpx;
+  line-height: 48rpx;
+  padding: 0 22rpx;
+  border-radius: 26rpx;
+  border: 2rpx solid var(--olive-line);
+  background: var(--card-green);
+  color: var(--ink-green);
+  font-size: 24rpx;
+  font-weight: 700;
+}
 .share-row__title {
   font-family: var(--font-hand);
   font-size: 28rpx;

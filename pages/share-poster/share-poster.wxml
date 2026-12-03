@@ -1,0 +1,49 @@
+<view class="ps-page">
+  <page-head
+    variant="tight"
+    title="分享海报"
+    sub="存到相册就能发朋友圈，朋友扫码看完整行程"
+    left="/images/story/camera.png"
+    right="/images/story/ticket.png"
+  />
+
+  <view class="ps-stage">
+    <!-- canvas 只在需要绘制/已绘制时挂载，避免加载态占位错位 -->
+    <view wx:if="{{stage === 'drawing' || stage === 'ready'}}" class="ps-frame">
+      <canvas
+        type="2d"
+        id="poster"
+        class="ps-canvas"
+        style="width:{{viewW}}px;height:{{viewH}}px"
+      ></canvas>
+    </view>
+
+    <view wx:if="{{stage === 'loading'}}" class="ps-placeholder">
+      <loading rows="6" />
+      <view class="ps-placeholder__text">正在把这趟旅行画成一张图…</view>
+    </view>
+
+    <view wx:if="{{stage === 'error'}}" class="ps-placeholder ps-placeholder--error">
+      <image class="ps-placeholder__ic" src="/images/story/signpost.png" mode="aspectFit" />
+      <view class="ps-placeholder__title">{{error}}</view>
+      <view class="ps-placeholder__text">海报是从只读分享里生成的，分享关闭后就画不出来了</view>
+    </view>
+  </view>
+
+  <view wx:if="{{stage === 'ready'}}" class="ps-actions">
+    <view class="ps-btn ps-btn--ghost" hover-class="ps-btn--hover" bindtap="preview">预览</view>
+    <view
+      class="ps-btn ps-btn--main {{saving ? 'is-disabled' : ''}}"
+      hover-class="ps-btn--hover"
+      bindtap="save"
+    >{{saving ? '正在保存…' : '保存到相册'}}</view>
+  </view>
+
+  <view wx:if="{{stage === 'error'}}" class="ps-actions">
+    <view class="ps-btn ps-btn--main" hover-class="ps-btn--hover" bindtap="retry">重新生成</view>
+  </view>
+
+  <view wx:if="{{stage === 'ready'}}" class="ps-tip">
+    图片 1500 × 2360，已含分享码。二维码扫出来是这份行程的只读页面。
+  </view>
+</view>
