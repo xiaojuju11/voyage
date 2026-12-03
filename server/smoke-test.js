@@ -134,6 +134,38 @@ async function call(method, path, body, token) {
   r = await call('GET', `/api/trips/${tripId}/stay`, null, token);
   t('已还原原数据', r.code === 0 && (r.data === null ? !originalStay : r.data.name === originalStay.name));
 
+  console.log('\n[14] 输入校验与新增接口');
+  // 非法金额/日期/空文本一律 400
+  r = await call('POST', `/api/trips/${tripId}/expenses`, { category: '购物', amount: -50 }, token);
+  t('负数金额被拒', r.code !== 0 && /金额/.test(r.msg || ''), r.msg);
+  r = await call('POST', `/api/trips/${tripId}/checklist`, { text: '   ' }, token);
+  t('空清单项被拒', r.code !== 0 && /清单/.test(r.msg || ''), r.msg);
+  r = await call('POST', `/api/trips`, { title: '日期倒置', city: '测试', start_date: '2026-09-10', end_date: '2026-09-01' }, token);
+  t('结束早于开始被拒', r.code !== 0 && /结束日期/.test(r.msg || ''), r.msg);
+  // 重复收藏拦截（种子里 user1 已收藏 spot 1）
+  r = await call('POST', '/api/favorites', { spot_id: 1, city: '贵阳' }, token);
+  t('重复收藏被拒', r.code !== 0 && /已收藏/.test(r.msg || ''), r.msg);
+  // day_items 改删：新增一条 → 改名 → 删除，全程不留痕
+  r = await call('GET', `/api/trips/${tripId}/days`, null, token);
+  const dayId = r.data[0].id;
+  r = await call('POST', `/api/days/${dayId}/items`, { time: '20:00', name: '校验测试项', category: '其他' }, token);
+  const testItemId = r.data && r.data.id;
+  t('安排新增', r.code === 0 && !!testItemId);
+  if (testItemId) {
+    r = await call('PUT', `/api/items/${testItemId}`, { name: '校验测试项-已改' }, token);
+    t('安排改名', r.code === 0 && r.data.name === '校验测试项-已改');
+    r = await call('DELETE', `/api/items/${testItemId}`, null, token);
+    t('安排删除', r.code === 0 && r.data.deleted);
+  }
+  // 账目编辑：新增 → 改金额 → 删除
+  r = await call('POST', `/api/trips/${tripId}/expenses`, { category: '其他', amount: 30, note: '编辑测试' }, token);
+  const testExp = r.data && r.data.id;
+  if (testExp) {
+    r = await call('PUT', `/api/expenses/${testExp}`, { amount: 45 }, token);
+    t('账目改金额', r.code === 0 && r.data.amount === 45);
+    await call('DELETE', `/api/expenses/${testExp}`, null, token);
+  }
+
   console.log('\n===== 结果: ' + pass + ' 通过 / ' + failn + ' 失败 =====');
   process.exit(failn ? 1 : 0);
 })().catch(e => { console.error('测试异常', e); process.exit(2); });

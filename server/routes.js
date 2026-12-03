@@ -11,6 +11,26 @@ const llm = require('./llm');
 const n = v => Number(v);
 const numOrNull = v => (v === undefined || v === null || v === '') ? null : Number(v);
 
+// ---------- 输入校验工具（边界处绝不信任客户端数据） ----------
+function requiredText(v, label, maxLen = 200) {
+  const s = String(v === undefined || v === null ? '' : v).trim();
+  if (!s) throw new Error('缺少' + label);
+  if (s.length > maxLen) throw new Error(label + '不能超过 ' + maxLen + ' 字');
+  return s;
+}
+function positiveAmount(v) {
+  const amount = Number(v);
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error('金额必须大于 0');
+  return Math.round(amount * 100) / 100; // 保留两位小数，避免浮点误差
+}
+function validDate(v, label) {
+  const s = String(v || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(Date.parse(s))) {
+    throw new Error(label + '格式应为 YYYY-MM-DD');
+  }
+  return s;
+}
+
 // ---------- 归属校验（防止越权操作他人数据）----------
 // 这些子表没有 user_id，但都能沿 trip_id / day_id 回溯到 trips.user_id。
 // 所有按 id 改删的子表资源都必须先过这一关，否则登录用户猜 id 就能操作别人的数据。
@@ -49,9 +69,15 @@ function getProfile(ctx) {
 }
 
 function updateProfile(ctx) {
-  const { nickname, avatar } = ctx.body;
-  if (nickname) db.prepare('UPDATE users SET nickname = ? WHERE id = ?').run(nickname, ctx.userId);
-  if (avatar !== undefined) db.prepare('UPDATE users SET avatar = ? WHERE id = ?').run(avatar, ctx.userId);
+  const b = ctx.body;
+  if (b.nickname !== undefined) {
+    const nickname = requiredText(b.nickname, '昵称', 30);
+    db.prepare('UPDATE users SET nickname = ? WHERE id = ?').run(nickname, ctx.userId);
+  }
+  if (b.avatar !== undefined) {
+    const avatar = String(b.avatar || '').slice(0, 1000);
+    db.prepare('UPDATE users SET avatar = ? WHERE id = ?').run(avatar, ctx.userId);
+  }
   return getProfile(ctx);
 }
 
@@ -67,12 +93,23 @@ function getTrip(ctx) {
   return t;
 }
 
+function checkTripInput(b) {
+  const title = requiredText(b.title, '行程标题', 100);
+  const city = requiredText(b.city, '目的地', 100);
+  const startDate = validDate(b.start_date, '开始日期');
+  const endDate = validDate(b.end_date, '结束日期');
+  if (endDate < startDate) throw new Error('结束日期不能早于开始日期');
+  const budget = Number(b.budget || 0);
+  if (!Number.isFinite(budget) || budget < 0) throw new Error('预算不能为负数');
+  return { title, city, startDate, endDate, budget };
+}
+
 function createTrip(ctx) {
   const b = ctx.body;
-  if (!b.title || !b.city || !b.start_date || !b.end_date) throw new Error('缺少 title/city/start_date/end_date');
+  const v = checkTripInput(b);
   const r = db.prepare(`INSERT INTO trips (user_id,title,city,start_date,end_date,transport,cover,budget,status,lat,lng)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(ctx.userId, b.title, b.city, b.start_date, b.end_date,
-      b.transport || '', b.cover || '', b.budget || 0, b.status || 'upcoming',
+    VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(ctx.userId, v.title, v.city, v.startDate, v.endDate,
+      b.transport || '', b.cover || '', v.budget, b.status || 'upcoming',
       numOrNull(b.lat), numOrNull(b.lng));
   return getTrip({ ...ctx, params: [String(r.lastInsertRowid)] });
 }
@@ -81,11 +118,12 @@ function updateTrip(ctx) {
   const id = n(ctx.params[0]);
   const cur = getTrip(ctx);
   const b = ctx.body;
-  const merged = { ...cur, ...b };
+  // 合并后用统一规则校验，避免部分更新绕过日期/金额检查
+  const v = checkTripInput({ ...cur, ...b });
   db.prepare(`UPDATE trips SET title=?,city=?,start_date=?,end_date=?,transport=?,cover=?,budget=?,status=?,lat=?,lng=?
-    WHERE id=? AND user_id=?`).run(merged.title, merged.city, merged.start_date, merged.end_date,
-      merged.transport, merged.cover, merged.budget, merged.status,
-      numOrNull(merged.lat), numOrNull(merged.lng), id, ctx.userId);
+    WHERE id=? AND user_id=?`).run(v.title, v.city, v.startDate, v.endDate,
+      b.transport ?? cur.transport, b.cover ?? cur.cover, v.budget, b.status ?? cur.status,
+      numOrNull(b.lat ?? cur.lat), numOrNull(b.lng ?? cur.lng), id, ctx.userId);
   return getTrip(ctx);
 }
 
@@ -114,13 +152,34 @@ function listItems(ctx) {
 
 function addItem(ctx) {
   const b = ctx.body;
+  const name = requiredText(b.name, '安排名称', 100);
   const day = db.prepare('SELECT d.*, t.user_id FROM trip_days d JOIN trips t ON t.id=d.trip_id WHERE d.id=?').get(n(ctx.params[0]));
   if (!day || day.user_id !== ctx.userId) throw new Error('无权操作');
   const max = db.prepare('SELECT MAX(sort_order) m FROM day_items WHERE day_id=?').get(day.id).m || 0;
   const r = db.prepare(`INSERT INTO day_items (day_id,time,name,category,note,duration,lat,lng,sort_order)
-    VALUES (?,?,?,?,?,?,?,?,?)`).run(day.id, b.time || '', b.name, b.category || '', b.note || '',
-      b.duration || '', b.lat ?? null, b.lng ?? null, b.sort_order || max + 1);
+    VALUES (?,?,?,?,?,?,?,?,?)`).run(day.id, b.time || '', name, b.category || '', b.note || '',
+      b.duration || '', numOrNull(b.lat), numOrNull(b.lng), b.sort_order || max + 1);
   return db.prepare('SELECT * FROM day_items WHERE id=?').get(Number(r.lastInsertRowid));
+}
+
+function updateItem(ctx) {
+  const id = n(ctx.params[0]);
+  assertDayItemOwner(id, ctx.userId);
+  const cur = db.prepare('SELECT * FROM day_items WHERE id=?').get(id);
+  const b = ctx.body;
+  const name = b.name === undefined ? cur.name : requiredText(b.name, '安排名称', 100);
+  db.prepare(`UPDATE day_items SET time=?,name=?,category=?,note=?,duration=?,lat=?,lng=?,sort_order=? WHERE id=?`)
+    .run(b.time ?? cur.time, name, b.category ?? cur.category, b.note ?? cur.note,
+      b.duration ?? cur.duration, b.lat === undefined ? cur.lat : numOrNull(b.lat),
+      b.lng === undefined ? cur.lng : numOrNull(b.lng), b.sort_order ?? cur.sort_order, id);
+  return db.prepare('SELECT * FROM day_items WHERE id=?').get(id);
+}
+
+function deleteItem(ctx) {
+  const id = n(ctx.params[0]);
+  assertDayItemOwner(id, ctx.userId);
+  db.prepare('DELETE FROM day_items WHERE id=?').run(id);
+  return { deleted: true };
 }
 
 function listSpots(ctx) {
@@ -147,8 +206,18 @@ function listFavorites(ctx) {
 
 function addFavorite(ctx) {
   const b = ctx.body;
+  let spotId = numOrNull(b.spot_id);
+  // spot_id 若提供必须是真实存在的地点，防止收藏悬挂 id
+  if (spotId !== null && !db.prepare('SELECT 1 FROM spots WHERE id=?').get(spotId)) {
+    throw new Error('地点不存在');
+  }
+  // 同一地点不重复收藏
+  if (spotId !== null) {
+    const dup = db.prepare('SELECT id FROM favorites WHERE user_id=? AND spot_id=?').get(ctx.userId, spotId);
+    if (dup) throw new Error('该地点已收藏');
+  }
   const r = db.prepare('INSERT INTO favorites (user_id,spot_id,city,note) VALUES (?,?,?,?)')
-    .run(ctx.userId, b.spot_id ?? null, b.city || '', b.note || '');
+    .run(ctx.userId, spotId, b.city || '', b.note || '');
   return db.prepare('SELECT * FROM favorites WHERE id=?').get(Number(r.lastInsertRowid));
 }
 
@@ -176,14 +245,25 @@ function listExpenses(ctx) {
 function addExpense(ctx) {
   assertTripOwner(ctx.params[0], ctx.userId);
   const b = ctx.body;
-  if (!b.category) throw new Error('缺少 category');
-  // 后端不信任客户端：金额必须是正数且为有限数字，防止写入 NaN / 负数污染预算与分摊
-  const amount = Number(b.amount);
-  if (!Number.isFinite(amount) || amount <= 0) throw new Error('金额必须大于 0');
+  const category = requiredText(b.category, '分类', 50);
+  const amount = positiveAmount(b.amount);
+  const spentOn = b.spent_on ? validDate(b.spent_on, '消费日期') : new Date().toISOString().slice(0, 10);
   const r = db.prepare(`INSERT INTO expenses (trip_id,category,amount,note,spent_on,payer_id)
-    VALUES (?,?,?,?,?,?)`).run(n(ctx.params[0]), b.category, amount, b.note || '',
-      b.spent_on || new Date().toISOString().slice(0, 10), ctx.userId);
+    VALUES (?,?,?,?,?,?)`).run(n(ctx.params[0]), category, amount, b.note || '', spentOn, ctx.userId);
   return db.prepare('SELECT * FROM expenses WHERE id=?').get(Number(r.lastInsertRowid));
+}
+
+function updateExpense(ctx) {
+  const id = n(ctx.params[0]);
+  assertExpenseOwner(id, ctx.userId);
+  const cur = db.prepare('SELECT * FROM expenses WHERE id=?').get(id);
+  const b = ctx.body;
+  const category = b.category === undefined ? cur.category : requiredText(b.category, '分类', 50);
+  const amount = b.amount === undefined ? cur.amount : positiveAmount(b.amount);
+  const spentOn = b.spent_on === undefined ? cur.spent_on : validDate(b.spent_on, '消费日期');
+  db.prepare('UPDATE expenses SET category=?,amount=?,note=?,spent_on=? WHERE id=?')
+    .run(category, amount, b.note ?? cur.note, spentOn, id);
+  return db.prepare('SELECT * FROM expenses WHERE id=?').get(id);
 }
 
 function deleteExpense(ctx) {
@@ -211,9 +291,14 @@ function addSplit(ctx) {
   const b = ctx.body;
   const expenseId = n(ctx.params[0]);
   assertExpenseOwner(expenseId, ctx.userId);
+  const userId = n(b.user_id);
+  if (!Number.isInteger(userId) || userId <= 0) throw new Error('缺少有效的 user_id');
+  const amount = positiveAmount(b.amount);
+  // 从账目反查 trip_id，不信任客户端传来的 trip_id（防越权/串数据）
+  const expense = db.prepare('SELECT trip_id FROM expenses WHERE id=?').get(expenseId);
   db.prepare('INSERT INTO expense_splits (expense_id,user_id,amount) VALUES (?,?,?)')
-    .run(expenseId, b.user_id, Number(b.amount));
-  return getSettlement({ ...ctx, params: [String(b.trip_id)] });
+    .run(expenseId, userId, amount);
+  return getSettlement({ ...ctx, params: [String(expense.trip_id)] });
 }
 
 function listChecklist(ctx) {
@@ -223,10 +308,10 @@ function listChecklist(ctx) {
 
 function addChecklist(ctx) {
   assertTripOwner(ctx.params[0], ctx.userId);
-  const b = ctx.body;
+  const text = requiredText(ctx.body.text, '清单内容', 200);
   const max = db.prepare('SELECT MAX(sort_order) m FROM checklists WHERE trip_id=?').get(n(ctx.params[0])).m || 0;
   const r = db.prepare('INSERT INTO checklists (trip_id,text,sort_order) VALUES (?,?,?)')
-    .run(n(ctx.params[0]), b.text, max + 1);
+    .run(n(ctx.params[0]), text, max + 1);
   return db.prepare('SELECT * FROM checklists WHERE id=?').get(Number(r.lastInsertRowid));
 }
 
@@ -411,6 +496,8 @@ const routes = [
 
   ['GET',  /^\/api\/days\/(\d+)\/items$/, true, listItems],
   ['POST', /^\/api\/days\/(\d+)\/items$/, true, addItem],
+  ['PUT',    /^\/api\/items\/(\d+)$/, true, updateItem],
+  ['DELETE', /^\/api\/items\/(\d+)$/, true, deleteItem],
 
   ['GET',  /^\/api\/spots$/,           true,  listSpots],
   ['GET',  /^\/api\/spots\/(\d+)$/,    true,  getSpot],
@@ -422,6 +509,7 @@ const routes = [
   ['GET',  /^\/api\/trips\/(\d+)\/budget$/, true, getBudget],
   ['GET',  /^\/api\/trips\/(\d+)\/expenses$/, true, listExpenses],
   ['POST', /^\/api\/trips\/(\d+)\/expenses$/, true, addExpense],
+  ['PUT', /^\/api\/expenses\/(\d+)$/, true, updateExpense],
   ['DELETE', /^\/api\/expenses\/(\d+)$/, true, deleteExpense],
   ['GET',  /^\/api\/trips\/(\d+)\/settlement$/, true, getSettlement],
   ['POST', /^\/api\/expenses\/(\d+)\/splits$/, true, addSplit],

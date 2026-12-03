@@ -82,7 +82,9 @@ const trips = {
   update: (id, data) => put('/trips/' + id, data),
   remove: id => del('/trips/' + id),
   days: id => get('/trips/' + id + '/days'),
-  addItem: (dayId, data) => post('/days/' + dayId + '/items', data)
+  addItem: (dayId, data) => post('/days/' + dayId + '/items', data),
+  updateItem: (itemId, data) => put('/items/' + itemId, data),
+  removeItem: itemId => del('/items/' + itemId)
 };
 
 // 住宿（s08）—— 一个行程一条，返回对象带 meta 文案可直接展示
@@ -104,6 +106,7 @@ const finance = {
   budget: tripId => get('/trips/' + tripId + '/budget'),
   expenses: tripId => get('/trips/' + tripId + '/expenses'),
   addExpense: (tripId, data) => post('/trips/' + tripId + '/expenses', data),
+  updateExpense: (id, data) => put('/expenses/' + id, data),
   removeExpense: id => del('/expenses/' + id),
   settlement: tripId => get('/trips/' + tripId + '/settlement'),
   addSplit: (expenseId, data) => post('/expenses/' + expenseId + '/splits', data)
