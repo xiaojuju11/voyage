@@ -1,263 +1,539 @@
 # Voyage 后端接口文档
 
 > Owner：zxj ｜ 状态：**已实现并跑通（39/39 冒烟测试通过）**
-> 更新时间：2026-12-03（新增真实 LLM 助手、集中配置校验、结构化日志、就绪检查与优雅停机、输入校验与改删接口）
-
-四个队友**不需要**自己发 `wx.request`，直接用 `utils/api.js` 封装好的方法即可。本文档说明每个方法对应什么接口、返回什么数据。
+> 更新时间：2026-12-03
+> 本文与 `server/routes.js`（45 条业务路由）+ `server/server.js`（2 个系统端点）严格对应，共 **47 个 HTTP 端点**。
+> 小程序端不需要自己发 `wx.request`，统一用 `utils/api.js` 封装好的方法；本文说明每个方法打到的接口、参数、返回与错误。
 
 ---
 
-## 1. 启动后端（联调前必做）
+## 1. 快速开始
 
-后端已并入仓库 `server/`，零依赖（无需 npm install）。在仓库根目录执行：
+### 1.1 启动
 
 ```bash
 cd server
-node server.js
-# 看到 [voyage-server] 已启动: http://localhost:3000 即可
+node --no-warnings server.js
+# 输出 [voyage-server] 已启动: http://localhost:3000
 ```
 
-- **Node 版本要求**：≥ 22.5（用了内置 `node:sqlite`）
-- **接口基地址**：`http://localhost:3000/api`（模拟器）；同一局域网真机用 `http://<电脑局域网IP>:3000/api`，例如 `http://192.168.14.114:3000/api`（IP 会随网络变化，以本机 `ipconfig` 结果为准）
-- **真机配置**：在 `utils/dev-host.local.js` 中导出本机局域网地址，例如 `module.exports = 'http://192.168.14.114:3000';`。该文件已加入 `.gitignore`，每人按自己电脑 IP 填写；没有该文件时自动回退 `localhost`，模拟器不受影响。
-- **开发者工具**：右上角「详情 → 本地设置 → 勾选 不校验合法域名」，才能请求上面的 HTTP 地址；真机调试同样要勾
-- **健康检查**：`GET /api/health` 只表示进程活着；`GET /api/ready` 会额外检查数据库可用（部署探活建议用后者）
-- **请求日志**：每个请求输出一行 JSON 日志，带 `requestId` / method / path / status / 耗时；响应头回传 `X-Request-Id` 便于排障
-- **真机 / 体验版**：开发阶段把 `utils/api.js` 的 `HOST` 临时改成电脑局域网 IP；正式体验版需 zxj 在 mp.weixin.qq.com 配置 HTTPS 合法域名，并把 `USE_LOCAL` 改为 `false`
+- **零依赖**：只用 Node 内置 `http` + `node:sqlite`，无需 `npm install`，也没有 Express。
+- **Node ≥ 22.5**（内置 `node:sqlite`）。
+- 接口基地址 `http://localhost:3000/api`。
+- 启动日志会打印一行 JSON，只显示「是否配置」，**绝不打印密钥**：
+  `{"ts":"...","level":"info","msg":"server started","env":"development","port":3000,"mockLogin":true,"amap":true,"llm":false,"cors":"*"}`
 
-### 环境变量（集中配置，见 `server/.env.example`）
-后端所有配置集中在 `server/config.js` 读取，启动时校验合法性，非法值会快速失败并给出人话提示。支持的变量：
+### 1.2 验证服务
 
-| 变量 | 用途 | 默认 | 生产要求 |
+| 端点 | 需登录 | 说明 |
+|---|---|---|
+| `GET /api/health` | 否 | 只表示进程活着，返回 `{status:'up', mockLogin, time}` |
+| `GET /api/ready` | 否 | 额外检查数据库可用，返回 `{ready:true}`；不可用返回 HTTP 503 |
+
+部署探活建议用 `/api/ready`。每个响应都带 `X-Request-Id` 响应头，服务端同时输出一行 JSON 请求日志（`requestId` / method / path / status / 耗时 ms），排障时按 requestId 串联。
+
+### 1.3 环境变量
+
+所有配置集中在 `server/config.js` 读取并在**启动时校验**，非法值直接拒绝启动并打印原因。清单见 `server/.env.example`（只有占位值，可入库）。
+
+| 变量 | 用途 | 默认值 | 生产约束 |
 |---|---|---|---|
-| `NODE_ENV` | 运行环境 | `development` | `production` 时强制校验密钥与 CORS |
-| `PORT` | 端口 | `3000` | — |
-| `WX_APPID` / `WX_APPSECRET` | 微信真实登录 | 空（mock 登录） | 上线必填 |
-| `JWT_SECRET` | token 签名密钥 | 开发固定值 | **必须 ≥32 位随机串**，否则拒绝启动 |
-| `AMAP_KEY` | 高德 Web 服务 key | 空（走兜底） | 建议配置 |
-| `LLM_API_KEY` | 大模型 key | 空（规则回复） | 可选 |
-| `LLM_BASE_URL` / `LLM_MODEL` | OpenAI 兼容地址 / 模型名 | `api.openai.com/v1` / `gpt-4o-mini` | 可选 |
-| `LLM_TIMEOUT` | 大模型超时毫秒 | `12000` | 可选 |
-| `CORS_ORIGINS` | 允许来源，逗号分隔 | `*` | **禁止 `*`**，须显式列出 |
+| `NODE_ENV` | 运行环境 | `development` | `production` 时启用下面两条强制校验 |
+| `PORT` | 端口 | `3000` | 1~65535 |
+| `WX_APPID` / `WX_APPSECRET` | 微信真实登录 | 空 = 开发 mock 登录 | 上线必填 |
+| `JWT_SECRET` | token 签名密钥 | 开发固定值 | **必须 ≥ 32 位随机串**，否则拒绝启动 |
+| `TOKEN_TTL` | token 有效期（秒） | `604800`（7 天） | 60 ~ 2592000 |
+| `AMAP_KEY` | 高德 Web 服务 key | 空 = 地图走兜底 | 建议配置 |
+| `LLM_API_KEY` | 大模型 key | 空 = 助手走规则回复 | 可选 |
+| `LLM_BASE_URL` | OpenAI 兼容地址 | `https://api.openai.com/v1` | 可选 |
+| `LLM_MODEL` | 模型名 | `gpt-4o-mini` | 可选 |
+| `LLM_TIMEOUT` | 大模型超时毫秒 | `12000` | 1000 ~ 120000 |
+| `CORS_ORIGINS` | 允许来源，逗号分隔 | `*` | **生产禁止 `*`**，须显式列出 |
 | `LOG_REQUESTS` | 是否打印请求日志 | `true` | 可选 |
+| `DB_PATH` | 数据库路径 | `server/data/voyage.db` | 可选 |
 
-复制 `server/.env.example` 为 `server/.env` 填写真实值（`.env` 已加入 `.gitignore`，绝不入库）。当前后端不自动读取 `.env` 文件，请用 shell 导出后启动，例如 Git Bash：`export JWT_SECRET=xxx && node server.js`。
+复制 `server/.env.example` 为 `server/.env` 填写真实值；`.env` 已加入 `.gitignore`，**绝不入库**。当前后端不自动读取 `.env` 文件，请用 shell 导出后启动：
 
-### 登录模式
-- 当前是**开发 mock 模式**（没配微信 AppSecret）：任何 code 都登录为同一个「林川」账号，四人看到同一份数据，方便联调
-- 配了 `WX_APPID` / `WX_APPSECRET` 环境变量后自动切换为真实微信登录
+```bash
+# Git Bash
+export JWT_SECRET=一个至少32位的随机串 && export AMAP_KEY=你的key && node server.js
+# PowerShell
+$env:JWT_SECRET="..."; $env:AMAP_KEY="..."; node server.js
+```
+
+### 1.4 登录模式
+
+- **开发 mock（默认）**：没配 `WX_APPSECRET`，任何 `code` 都登录为同一个「林川」账号，队友看到同一份数据，方便联调。
+- **真实微信登录**：配了 `WX_APPID` + `WX_APPSECRET` 后，后端用 `code2session` 换 openid，签发 7 天 token。
+- 小程序侧 `app.js` 启动时静默登录（`wx.login` → 后端换 token → 存 storage），页面一般不用管。
 
 ---
 
 ## 2. 统一约定
 
-**响应格式**（`api.js` 已自动拆包，页面拿到的直接是 `data`）：
+### 2.1 响应格式
+
 ```json
-{ "code": 0, "data": { ... }, "message": "ok" }
-```
-- `code = 0` 成功；非 0 为业务错误，`api.js` 会 reject 并带上 `message`
-- HTTP 401 表示未登录/token 过期，`api.js` 会清除本地 token 并 reject「登录已过期」
-
-**登录态**：`app.js` 启动时静默登录（`wx.login` → 后端换 token → 存 storage）。页面一般不用管；若确需等待登录完成：
-```js
-const app = getApp();
-if (app.globalData.token) { /* 已登录 */ }
-else app.userInfoReadyCallback = user => { /* 登录完成 */ };
+{ "code": 0, "data": { }, "message": "ok" }
 ```
 
-**调用示例**：
+- `code = 0` 成功，`data` 为业务数据；`utils/api.js` 已自动拆包，页面拿到的直接是 `data`。
+- `code ≠ 0` 为失败，`message` 是可直接展示给用户的中文文案；`api.js` 会 `reject(new Error(message))`。
+- **`code` 与 HTTP 状态码保持一致**（成功时 `code=0`、HTTP 200）。
+
+### 2.2 HTTP 状态码与错误码
+
+| HTTP | code | message 示例 | 触发场景 |
+|---|---|---|---|
+| 200 | 0 | `ok` | 成功 |
+| 400 | 400 | `金额必须大于 0`、`缺少 question`、`无权操作该行程数据` | 参数校验失败、业务规则拒绝、越权 |
+| 401 | 401 | `未登录或 token 已过期` | 受保护接口缺 token / token 失效 |
+| 404 | 404 | `接口不存在: /api/xxx` | 路径或方法不匹配 |
+| 500 | 500 | `服务器内部错误，请稍后重试` | 未知异常（内部细节只写服务端日志，不回传客户端） |
+| 503 | 503 | `依赖未就绪` | `/api/ready` 数据库不可用 |
+| 204 | — | 无响应体 | `OPTIONS` 预检 |
+
+业务错误会把具体中文提示原样返回；未知异常一律换成通用文案，避免把 SQL、路径等内部信息泄漏出去。
+
+### 2.3 鉴权
+
+- 除 `/api/auth/login`、`/api/health`、`/api/ready` 外，**所有接口都需要登录**。
+- 请求头：`Authorization: Bearer <token>`（也兼容 `?token=` 供图片等场景）。
+- token 由 `server/auth.js` 用 HMAC-SHA256 签发，格式 `base64url(payload).base64url(signature)`，含 `uid` 与 `exp`。
+- 401 时 `api.js` 会清除本地 token 并 reject「登录已过期，请重新登录」。
+
+### 2.4 参数传递与校验
+
+- `POST` / `PUT`：JSON 请求体（`Content-Type: application/json`），超过 1 MB 或非合法 JSON 会被拒。
+- `GET`：query 参数。
+- 路径中的 `:id` 均为正整数，正则 `(\d+)` 匹配。
+- 后端在边界处统一校验，绝不信任客户端：
+
+| 规则 | 说明 |
+|---|---|
+| `requiredText(v, label, max)` | 去空格后非空，最长 200 字（标题 100、分类 50、昵称 30） |
+| `positiveAmount(v)` | 先 `Number()` 转换，必须是**有限正数**，四舍五入保留 2 位小数；拒绝 0、负数、NaN、Infinity、空串与无法转数字的值（数字字符串如 `"120"` 会被正常转换为 120） |
+| `validDate(v)` | 必须 `YYYY-MM-DD` 且可被解析 |
+| 日期顺序 | `end_date` 不能早于 `start_date` |
+| 归属校验 | `assertTripOwner` / `assertExpenseOwner` / `assertChecklistOwner` / `assertDayItemOwner`，沿 `trip_id`/`day_id` 回溯到 `trips.user_id`，防止猜 id 操作他人数据 |
+| 分摊去重 | `addSplit` 的 `trip_id` 由账目反查，不信任客户端传值 |
+
+### 2.5 调用示例
+
 ```js
 const api = require('../../utils/api');
 
-// 方式 A：用封装好的业务方法（推荐）
-api.trips.list().then(trips => this.setData({ trips })).catch(e => wx.showToast({ title: e.message, icon: 'none' }));
+// 推荐：业务方法
+api.trips.list({ status: 'upcoming' })
+  .then(trips => this.setData({ trips }))
+  .catch(e => wx.showToast({ title: e.message, icon: 'none' }));
 
-// 方式 B：通用方法
-api.get('/spots', { city: '贵阳' }).then(list => ...);
-api.post('/notes', { title: '提醒', body: '带伞' }).then(...);
+// 通用方法
+api.get('/spots', { city: '贵阳' });
+api.post('/notes', { title: '提醒', body: '带伞' });
 ```
 
 ---
 
-## 3. 接口清单（按负责人分组）
+## 3. 接口总览（47 个端点）
 
-### yzh — 首页 / 新建行程 / 日历 / 清单 / 备忘录
-
-| 功能 | 前端调用 | 后端路由 | 主要参数 / 返回 |
-|---|---|---|---|
-| 行程列表 | `api.trips.list({status})` | `GET /api/trips` | 可按 `status`=upcoming/ongoing/past 筛选，返回行程数组 |
-| 新建行程 | `api.trips.create(data)` | `POST /api/trips` | `title, city, start_date, end_date, transport?, cover?, budget?, status?` |
-| 行程详情 | `api.trips.get(id)` | `GET /api/trips/:id` | 单个行程对象 |
-| 修改 / 删除 | `api.trips.update(id,d)` / `api.trips.remove(id)` | `PUT/DELETE /api/trips/:id` | — |
-| 按天安排 | `api.trips.days(id)` | `GET /api/trips/:id/days` | 每天含 `items[]` 时间轴（s05） |
-| 加时间轴项 | `api.trips.addItem(dayId,d)` | `POST /api/days/:id/items` | `time, name(必填), category, note, duration, lat, lng` |
-| 改 / 删时间轴项 | `api.trips.updateItem(id,d)` / `.removeItem(id)` | `PUT/DELETE /api/items/:id` | 部分字段更新；改删均校验归属 |
-| 清单 | `api.checklist.list(tid)` / `.add(tid,d)` / `.toggle(id,done)` / `.remove(id)` | `GET/POST /api/trips/:id/checklist`、`PUT/DELETE /api/checklist/:id` | `text, done, sort_order`（s03） |
-| 备忘录 | `api.notes.list()` / `.add(d)` / `.update(id,d)` / `.remove(id)` | `GET/POST /api/notes`、`PUT/DELETE /api/notes/:id` | `title, body, trip_id?`（s04） |
-
-### ljy — 行程 Tab / 当日计划 / 路线地图
-
-| 功能 | 前端调用 | 后端路由 | 说明 |
-|---|---|---|---|
-| 行程列表 | `api.trips.list()` | `GET /api/trips` | 我的行程页（横滑大卡 + 过往列表） |
-| 当日计划 | `api.trips.days(tripId)` | `GET /api/trips/:id/days` | 返回每天的 `weather/temp/route` 与 `items[]`（s05） |
-| 时间轴/地图点 | 同上 `items[]` | — | 每项带 `lat/lng`，可直接喂给地图标记（s07） |
-| 加时间轴项 | `api.trips.addItem(dayId,d)` | `POST /api/days/:id/items` | 新增景点/餐饮/交通 |
-| 住宿读取 | `api.stays.get(tripId)` | `GET /api/trips/:id/stay` | 返回 `{id,name,address,phone,note,lat,lng,meta}`；未添加时返回 `null`（s08） |
-| 住宿保存 | `api.stays.save(tripId,d)` | `PUT /api/trips/:id/stay` | `name` 必填，其余选填；一个行程一条，重复保存覆盖（UPSERT） |
-| 住宿删除 | `api.stays.remove(tripId)` | `DELETE /api/trips/:id/stay` | 返回 `{deleted}` |
-
-> ljy 注意：`meta` 由后端生成（例如「贵阳市南明区翠微巷 12 号 · 第 1 晚」），可直接 `setData({ stay })`；原 `model.getStay/saveStay()` 的本地 storage 保留作后端未启动时的兜底。路线耗时走高德 `api.amap.direction/distance`，不需要额外后端接口。
-
-### py — 预算 / 记一笔 / 分摊 / 助手
-
-| 功能 | 前端调用 | 后端路由 | 说明 |
-|---|---|---|---|
-| 预算总览 | `api.finance.budget(tid)` | `GET /api/trips/:id/budget` | 返回 `{budget, spent, remaining, categories[]}`（s09） |
-| 账目明细 | `api.finance.expenses(tid)` | `GET /api/trips/:id/expenses` | 每项含 `payer` 付款人 |
-| 记一笔 | `api.finance.addExpense(tid,d)` | `POST /api/trips/:id/expenses` | `category, amount(>0), note?, spent_on?`（s10） |
-| 改账目 | `api.finance.updateExpense(id,d)` | `PUT /api/expenses/:id` | 部分字段更新；金额校验 >0 |
-| 删除账目 | `api.finance.removeExpense(id)` | `DELETE /api/expenses/:id` | — |
-| 费用分摊 | `api.finance.settlement(tid)` | `GET /api/trips/:id/settlement` | 返回 `{details[], summary[]}`，summary 按人汇总（s11） |
-| 加分摊 | `api.finance.addSplit(expenseId,d)` | `POST /api/expenses/:id/splits` | `user_id, amount` |
-| 助手问答 | `api.assistant.chat(question,tripId)` | `POST /api/assistant/chat` | 返回 `{answer, source}`；`source` = `llm`（真实大模型）/ `rule`（降级规则），见第 9 节 |
-| 对话记录 | `api.assistant.messages()` | `GET /api/assistant/messages` | — |
-
-### csh — 收藏 / 我的 / 地点详情 / 关于
-
-| 功能 | 前端调用 | 后端路由 | 说明 |
-|---|---|---|---|
-| 收藏列表 | `api.spots.favorites()` | `GET /api/favorites` | 含 `spot_name/cover/rating`（Tab 收藏） |
-| 加收藏 | `api.spots.addFavorite(d)` | `POST /api/favorites` | `spot_id?, city?, note?` |
-| 取消收藏 | `api.spots.removeFavorite(id)` | `DELETE /api/favorites/:id` | — |
-| 地点列表/筛选 | `api.spots.list({city,q})` | `GET /api/spots` | 支持 `city` 和关键词 `q` |
-| 地点详情 | `api.spots.get(id)` | `GET /api/spots/:id` | `name/city/address/hours/ticket/rating`（s13） |
-| 我的资料 | `api.auth.profile()` / `.updateProfile(d)` | `GET/PUT /api/profile` | `nickname, avatar`（s15） |
-| 退出登录 | `require('../../utils/auth').logout()` | — | 清本地 token |
-
-> 关于页（s17）和清缓存弹层（s16）是纯前端，不需要接口。
+| # | 方法 | 路径 | 需登录 | 用途 |
+|---|---|---|---|---|
+| 1 | GET | `/api/health` | 否 | 健康检查 |
+| 2 | GET | `/api/ready` | 否 | 就绪检查（含数据库） |
+| 3 | POST | `/api/auth/login` | 否 | 登录换 token |
+| 4 | GET | `/api/profile` | 是 | 我的资料 |
+| 5 | PUT | `/api/profile` | 是 | 修改资料 |
+| 6 | GET | `/api/trips` | 是 | 行程列表 |
+| 7 | POST | `/api/trips` | 是 | 新建行程 |
+| 8 | GET | `/api/trips/:id` | 是 | 行程详情 |
+| 9 | PUT | `/api/trips/:id` | 是 | 修改行程 |
+| 10 | DELETE | `/api/trips/:id` | 是 | 删除行程 |
+| 11 | GET | `/api/trips/:id/days` | 是 | 每日安排（含时间轴） |
+| 12 | GET | `/api/trips/:id/stay` | 是 | 读取住宿 |
+| 13 | PUT | `/api/trips/:id/stay` | 是 | 保存住宿（UPSERT） |
+| 14 | DELETE | `/api/trips/:id/stay` | 是 | 删除住宿 |
+| 15 | GET | `/api/days/:id/items` | 是 | 某天时间轴条目 |
+| 16 | POST | `/api/days/:id/items` | 是 | 新增时间轴条目 |
+| 17 | PUT | `/api/items/:id` | 是 | 修改时间轴条目 |
+| 18 | DELETE | `/api/items/:id` | 是 | 删除时间轴条目 |
+| 19 | GET | `/api/spots` | 是 | 地点列表/搜索 |
+| 20 | GET | `/api/spots/:id` | 是 | 地点详情 |
+| 21 | GET | `/api/favorites` | 是 | 收藏列表 |
+| 22 | POST | `/api/favorites` | 是 | 加收藏 |
+| 23 | DELETE | `/api/favorites/:id` | 是 | 取消收藏 |
+| 24 | GET | `/api/trips/:id/budget` | 是 | 预算总览 |
+| 25 | GET | `/api/trips/:id/expenses` | 是 | 账目明细 |
+| 26 | POST | `/api/trips/:id/expenses` | 是 | 记一笔 |
+| 27 | PUT | `/api/expenses/:id` | 是 | 修改账目 |
+| 28 | DELETE | `/api/expenses/:id` | 是 | 删除账目 |
+| 29 | GET | `/api/trips/:id/settlement` | 是 | 费用分摊汇总 |
+| 30 | POST | `/api/expenses/:id/splits` | 是 | 新增分摊 |
+| 31 | GET | `/api/trips/:id/checklist` | 是 | 出行清单 |
+| 32 | POST | `/api/trips/:id/checklist` | 是 | 新增清单项 |
+| 33 | PUT | `/api/checklist/:id` | 是 | 勾选/改清单项 |
+| 34 | DELETE | `/api/checklist/:id` | 是 | 删除清单项 |
+| 35 | GET | `/api/notes` | 是 | 备忘录列表 |
+| 36 | POST | `/api/notes` | 是 | 新增备忘录 |
+| 37 | PUT | `/api/notes/:id` | 是 | 修改备忘录 |
+| 38 | DELETE | `/api/notes/:id` | 是 | 删除备忘录 |
+| 39 | POST | `/api/assistant/chat` | 是 | AI 助手问答 |
+| 40 | GET | `/api/assistant/messages` | 是 | 助手对话记录 |
+| 41 | GET | `/api/amap/config` | 是 | 高德 key 可用性 |
+| 42 | GET | `/api/amap/search` | 是 | POI 关键词搜索 |
+| 43 | GET | `/api/amap/detail` | 是 | POI 详情 |
+| 44 | GET | `/api/amap/geocode` | 是 | 地址 → 坐标 |
+| 45 | GET | `/api/amap/regeo` | 是 | 坐标 → 地址 |
+| 46 | GET | `/api/amap/direction` | 是 | 路线规划 |
+| 47 | GET | `/api/amap/distance` | 是 | 距离矩阵 |
 
 ---
 
-## 4. 种子数据（联调时实际看到的内容）
+## 4. 接口详解
 
-启动后端自动带一份贵阳行程数据，四个队友看到一致：
+### 4.1 系统与认证
 
-- **用户**：林川（当前登录）、旅伴（分摊用）
+**POST `/api/auth/login`**（免登录）
+
+请求体：`{ "code": "wx.login 返回的 code" }`
+
+响应：
+```json
+{
+  "code": 0,
+  "data": {
+    "token": "eyJ1aWQi...",
+    "user": { "id": 1, "nickname": "林川", "avatar": "" },
+    "mock": true,
+    "mockMode": true
+  },
+  "message": "ok"
+}
+```
+错误：`缺少 code`（400）、`微信登录失败: ...`（400，真实模式）。
+
+**GET `/api/profile`** → `{ id, nickname, avatar, created_at }`
+
+**PUT `/api/profile`** 请求体（均为选填，只更新传入字段）：
+`{ "nickname": "新昵称", "avatar": "" }`
+- 昵称去空格后非空、最长 30 字；avatar 最长 1000 字。
+- 响应同 `GET /api/profile`。
+
+---
+
+### 4.2 行程
+
+**GET `/api/trips`** — query 可选 `status` = `upcoming` / `ongoing` / `past`。返回行程对象数组，按 `start_date` 倒序。
+
+**POST `/api/trips`** 请求体：
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| `title` | 是 | 行程标题，≤100 字 |
+| `city` | 是 | 目的地，≤100 字 |
+| `start_date` | 是 | `YYYY-MM-DD` |
+| `end_date` | 是 | `YYYY-MM-DD`，不能早于开始 |
+| `transport` | 否 | 交通方式 |
+| `cover` | 否 | 封面图 |
+| `budget` | 否 | 预算，**不能为负数**，默认 0 |
+| `status` | 否 | 默认 `upcoming` |
+| `lat` / `lng` | 否 | 目的地坐标（高德地理编码得到） |
+
+错误示例：`缺少行程标题`、`开始日期格式应为 YYYY-MM-DD`、`结束日期不能早于开始日期`、`预算不能为负数`。
+
+**GET `/api/trips/:id`** → 单个行程；非本人或不存在 → `行程不存在`（400）。
+
+**PUT `/api/trips/:id`** — 部分字段更新，合并现有数据后按同一套规则校验。响应为更新后的行程。
+
+**DELETE `/api/trips/:id`** → `{ "deleted": true }`；级联删除该行程下所有天数、账目、清单、住宿、分摊。
+
+**GET `/api/trips/:id/days`** → 按 `day_index` 升序，每天对象含 `items[]`：
+
+```json
+[
+  {
+    "id": 1, "trip_id": 1, "day_index": 1, "date": "2026-07-24",
+    "weather": "多云", "temp": "22~28℃", "route": "青岩古镇 → 甲秀楼",
+    "items": [
+      { "id": 1, "day_id": 1, "time": "09:00", "name": "青岩古镇",
+        "category": "景点", "note": "西门进，先逛背街", "duration": "2.5h",
+        "lat": 26.35, "lng": 106.66, "sort_order": 1 }
+    ]
+  }
+]
+```
+
+---
+
+### 4.3 每日安排与时间轴
+
+**GET `/api/days/:id/items`** → 该天条目数组，按 `sort_order` 升序；会校验 `day_id` 归属。
+
+**POST `/api/days/:id/items`** 请求体：
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| `name` | 是 | 安排名称，≤100 字 |
+| `time` | 否 | 如 `09:00` |
+| `category` | 否 | 景点 / 餐饮 / 交通 / 住宿 |
+| `note` / `duration` | 否 | 备注、时长 |
+| `lat` / `lng` | 否 | 坐标，喂给地图标记 |
+| `sort_order` | 否 | 默认排到末尾（`MAX(sort_order)+1`） |
+
+**PUT `/api/items/:id`** — 部分更新（同上字段），校验归属。
+**DELETE `/api/items/:id`** → `{ "deleted": true }`，校验归属。
+
+前端方法：`api.trips.addItem(dayId, data)` / `api.trips.updateItem(itemId, data)` / `api.trips.removeItem(itemId)`。
+
+---
+
+### 4.4 住宿（一个行程一条，UPSERT）
+
+**GET `/api/trips/:id/stay`** → 无记录时返回 `null`；有记录时：
+
+```json
+{
+  "id": 1, "trip_id": 1, "name": "甲秀楼附近酒店",
+  "address": "贵阳市南明区翠微巷 12 号", "phone": "0851-85801234",
+  "note": "近地铁，步行到甲秀楼 5 分钟", "lat": 26.5729, "lng": 106.7042,
+  "created_at": "...", "updated_at": "...",
+  "meta": "贵阳市南明区翠微巷 12 号 · 第 1 晚"
+}
+```
+`meta` 由后端按 address / city 生成，可直接 `setData({ stay })`。
+
+**PUT `/api/trips/:id/stay`** 请求体：`name` 必填，其余 `address` / `phone` / `note` / `lat` / `lng` 选填。重复保存覆盖同一条（`ON CONFLICT(trip_id) DO UPDATE`）。错误：`缺少 name`。
+
+**DELETE `/api/trips/:id/stay`** → `{ "deleted": true|false }`。
+
+---
+
+### 4.5 地点与收藏
+
+**GET `/api/spots`** — query 可选 `city`（精确匹配）、`q`（名称/城市/分类模糊匹配）。按 `rating` 倒序。
+
+**GET `/api/spots/:id`** → 单个地点；不存在 → `地点不存在`（400）。
+
+**GET `/api/favorites`** → 收藏数组，联表补齐 `spot_name` / `spot_category` / `cover` / `rating`，按 `created_at` 倒序。
+
+**POST `/api/favorites`** 请求体：`{ "spot_id": 1, "city": "贵阳", "note": "古镇背街很出片" }`
+- `spot_id` 若提供必须是库里真实存在的地点，否则 `地点不存在`（400）。
+- 同一地点不重复收藏，否则 `该地点已收藏`（400）。
+- 响应为新插入的收藏行。
+
+**DELETE `/api/favorites/:id`** → `{ "deleted": true }`；只能删本人的。
+
+---
+
+### 4.6 预算与账目
+
+**GET `/api/trips/:id/budget`**
+
+```json
+{
+  "budget": 3200, "spent": 1945, "remaining": 1255,
+  "categories": [
+    { "category": "交通", "total": 860, "count": 1 },
+    { "category": "住宿", "total": 720, "count": 1 }
+  ]
+}
+```
+
+**GET `/api/trips/:id/expenses`** → 账目数组，每项含 `payer`（付款人昵称），按 `spent_on` 与 id 倒序。
+
+**POST `/api/trips/:id/expenses`** 请求体：
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| `category` | 是 | 交通/住宿/餐饮/门票/购物/其他，≤50 字 |
+| `amount` | 是 | **必须 > 0 且为有限数字**，保留 2 位小数 |
+| `note` | 否 | 备注 |
+| `spent_on` | 否 | `YYYY-MM-DD`，默认今天 |
+
+错误：`金额必须大于 0`、`缺少分类`、`消费日期格式应为 YYYY-MM-DD`。
+
+**PUT `/api/expenses/:id`** — 部分更新（同上字段），校验归属；金额同样必须 > 0。
+**DELETE `/api/expenses/:id`** → `{ "deleted": true }`，级联删除该账目的分摊明细。
+
+**GET `/api/trips/:id/settlement`**
+
+```json
+{
+  "details": [
+    { "category": "交通", "amount": 860, "note": "往返高铁票",
+      "user_id": 1, "share": 430, "nickname": "林川" }
+  ],
+  "summary": [ { "user_id": 1, "nickname": "林川", "total": 950 } ]
+}
+```
+
+**POST `/api/expenses/:id/splits`** 请求体：`{ "user_id": 2, "amount": 430 }`
+- `user_id` 必须是正整数；`amount` 必须 > 0。
+- `trip_id` 由账目反查，不接受客户端传入。
+- 响应为更新后的完整 `settlement`。
+
+前端方法：`api.finance.addExpense` / `updateExpense` / `removeExpense` / `budget` / `expenses` / `settlement` / `addSplit`。
+
+---
+
+### 4.7 出行清单
+
+| 接口 | 说明 |
+|---|---|
+| `GET /api/trips/:id/checklist` | 按 `sort_order` 升序 |
+| `POST /api/trips/:id/checklist` | 请求体 `{ "text": "充电宝" }`，去空格后非空、≤200 字；自动排到末尾 |
+| `PUT /api/checklist/:id` | 请求体 `{ "done": 1 }`；**不传 done 时自动取反**；返回更新后的行 |
+| `DELETE /api/checklist/:id` | `{ "deleted": true }` |
+
+改删都校验归属。错误：`缺少清单内容`。
+
+---
+
+### 4.8 备忘录
+
+| 接口 | 说明 |
+|---|---|
+| `GET /api/notes` | 本人全部备忘录，按 `updated_at` 倒序 |
+| `POST /api/notes` | `{ "title": "行前提醒", "body": "...", "trip_id": 1, "day": 1 }`；`title` 必填，`day` 最小为 1 |
+| `PUT /api/notes/:id` | 部分更新，`updated_at` 自动刷新 |
+| `DELETE /api/notes/:id` | `{ "deleted": true }` |
+
+`day` 落库，跨设备可见。错误：`缺少 title`、`备忘录不存在`。
+
+---
+
+### 4.9 AI 助手（真实大模型 + 自动降级）
+
+**POST `/api/assistant/chat`** 请求体：
+
+```json
+{ "question": "预算还剩多少", "trip_id": 1 }
+```
+`question` 必填（去空格后非空）；`trip_id` 选填。
+
+响应：
+```json
+{ "code": 0, "data": { "answer": "本次行程预算 3200 元，已记账 1945 元，剩余 1255 元。", "source": "rule" }, "message": "ok" }
+```
+
+| `source` | 含义 |
+|---|---|
+| `llm` | 真实大模型返回 |
+| `rule` | 未配置 `LLM_API_KEY`，或调用失败/超时后自动降级 |
+
+**上下文**：后端会把当前行程的**真实数据**拼进 prompt——行程标题/城市/日期/交通、总预算、已花与剩余、分类支出、每日时间轴（含时间、名称、天气）、最近 5 笔账目。所以回答基于本账号本行程的真实数字，不是写死文案。规则降级回复同样从库里读真实预算与目的地。
+
+**降级保证**：没配 key 直接走规则回复；配了但大模型报错或超过 `LLM_TIMEOUT`（默认 12 秒）时，服务端记录错误日志并自动回退，**用户侧无感、演示不会白屏**。用户提问与助手回答都会写入 `assistant_messages` 表。
+
+**GET `/api/assistant/messages`** → `[{ role: 'user'|'assistant', content, created_at }]`，按 id 升序。
+
+**配置示例**（兼容 OpenAI / DeepSeek / 通义 / 智谱 / 本地 Ollama）：
+```bash
+export LLM_API_KEY=你的key
+export LLM_BASE_URL=https://api.deepseek.com/v1
+export LLM_MODEL=deepseek-chat
+node server.js
+```
+启动日志出现「助手: 已配置大模型」即生效。key 只在服务端环境变量，不下发小程序、不写日志、不入库。
+
+---
+
+### 4.10 高德地图代理（key 只在后端）
+
+> 高德属于中国合规地图服务商白名单。前端只调自己的后端，不接触 key，也不需要在小程序后台配置 `restapi.amap.com` 合法域名。
+> 坐标统一 **GCJ-02** 火星坐标，顺序 **经度在前、纬度在后**，与微信 `<map>` 组件一致，无需转换。
+> 服务端带 **5 分钟内存缓存** 与 **8 秒超时**，避免浪费个人开发者额度。
+
+| 接口 | 前端方法 | 参数 | 返回 |
+|---|---|---|---|
+| `GET /api/amap/config` | `api.amap.config()` | 无 | `{ configured: true/false, provider: 'amap' }` |
+| `GET /api/amap/search` | `api.amap.search(keyword, city, page)` | `keyword` 必填；`city`、`page`、`pageSize` 选填 | `{ list: [{id,name,address,city,adcode,category,location:{lng,lat},tel,cost}], count }` |
+| `GET /api/amap/detail` | `api.amap.detail(id)` | `id` 必填 | 同上单个对象，额外 `photos[]` |
+| `GET /api/amap/geocode` | `api.amap.geocode(address, city)` | `address` 必填 | `{ location:{lng,lat}, formatted_address, level }` |
+| `GET /api/amap/regeo` | `api.amap.regeo(lng, lat)` | `location` 格式 `经度,纬度` | `{ formatted_address, addressComponent }` |
+| `GET /api/amap/direction` | `api.amap.direction(origin, destination, mode)` | `origin`/`destination` 为 `经度,纬度`；`mode` = `driving`/`walking`/`riding` | `{ mode, paths: [{distance,duration,traffic_light,steps:[{instruction,distance,duration,path}]}] }` |
+| `GET /api/amap/distance` | `api.amap.distance(origins, destination, mode)` | `origins` 多个起点用 `\|` 分隔，`destination` 是**单个**终点；`mode` = `driving`/`walking` | `{ mode, results: [{distance,duration}] }` |
+
+配置 key：在 <https://console.amap.com> 创建应用并添加 Key，**服务平台必须选「Web服务」**，然后设置 `AMAP_KEY` 环境变量重启后端。**严禁**把真实 key 写进代码或提交仓库；`server/amap.js` 里只保留占位符。
+
+未配置 key 时：`/api/amap/config` 永远可用并返回 `configured: false`；其余地图接口返回 400 且 message 含「高德 API key 未配置」，页面据此走本地兜底（路线页用本地估算、地点库用 `/api/spots` 种子数据），**不能白屏或弹错误框**。
+
+---
+
+## 5. 数据模型（12 张表）
+
+| 表 | 关键字段 | 用途 |
+|---|---|---|
+| `users` | id, openid, nickname, avatar, created_at | 用户（微信 openid 登录） |
+| `trips` | id, user_id, title, city, start_date, end_date, transport, cover, budget, status, lat, lng | 行程 |
+| `trip_days` | id, trip_id, day_index, date, weather, temp, route | 每日安排，`UNIQUE(trip_id, day_index)` |
+| `day_items` | id, day_id, time, name, category, note, duration, lat, lng, sort_order | 时间轴条目 |
+| `spots` | id, name, city, category, address, hours, ticket, cover, rating | 地点库 |
+| `favorites` | id, user_id, spot_id, city, note, created_at | 收藏 |
+| `expenses` | id, trip_id, category, amount, note, spent_on, payer_id | 账目 |
+| `expense_splits` | id, expense_id, user_id, amount | 分摊明细 |
+| `checklists` | id, trip_id, text, done, sort_order | 出行清单 |
+| `notes` | id, user_id, trip_id, title, body, day, updated_at | 备忘录 |
+| `assistant_messages` | id, user_id, trip_id, role, content, created_at | 助手对话 |
+| `stays` | id, trip_id（唯一）, name, address, phone, note, lat, lng | 住宿 |
+
+表间通过 `user_id` / `trip_id` / `day_id` / `expense_id` 关联并级联删除（`ON DELETE CASCADE`，启动时执行 `PRAGMA foreign_keys = ON`）。建了 5 个索引（`idx_trips_user`、`idx_days_trip`、`idx_items_day`、`idx_expenses_trip`、`idx_fav_user`）优化按用户/行程/天数的查询。旧库兼容通过 `migrate()` 显式补列（`trips.lat/lng`、`notes.day`），不丢数据。
+
+## 6. 种子数据（联调时实际看到的内容）
+
+首次启动自动建表并写入，队友看到一致：
+
+- **用户**：林川（id=1，当前登录）、旅伴（id=2，分摊用）
 - **行程**：贵阳 · 山城慢游，2026-07-24 ~ 07-27，预算 3200 元
-- **每日安排**：3 天，第 1 天有时间轴 4 项（青岩古镇 → 卤猪脚 → 甲秀楼 → 二七路小吃街），带经纬度
-- **账目**：4 笔共 1945 元（交通 860 / 住宿 720 / 餐饮 320 / 门票 45），部分已分摊
-- **清单**：4 项；**备忘录**：2 条；**收藏**：2 个；**地点库**：4 个
-- **住宿**：1 条（甲秀楼附近酒店，贵阳市南明区翠微巷 12 号，带经纬度）
+- **每日安排**：3 天；第 1 天 4 项时间轴（青岩古镇 → 古镇卤猪脚 → 甲秀楼 → 二七路小吃街），带经纬度
+- **账目**：4 笔共 1945 元（交通 860 / 住宿 720 / 餐饮 320 / 门票 45），前 3 笔在两人间平摊
+- **清单** 4 项、**备忘录** 2 条、**收藏** 2 个、**地点库** 4 个、**住宿** 1 条（甲秀楼附近酒店）
 
-想重置数据：`cd server && npm run init-db`（或 `node db.js --reset`）。
-
----
-
-## 5. 高德地图代理（zxj 基建，全组共用）
-
-> 状态：**代理层已就绪，key 已配置并实测通过**（2026-11-24）。地点搜索、POI 详情、地理编码、逆地理编码、驾车/步行/骑行路线、距离矩阵均返回真实数据；`GET /api/amap/config` 返回 `configured: true`。
-> **注意**：key 目前通过 zxj 本机的 `AMAP_KEY` 环境变量注入（`node server.js` 启动时携带），**没有写进任何文件、没有提交到仓库**。换机器或重启后若未带该环境变量，会自动退回「未配置」状态并走本地兜底，不会白屏。
-> 高德属于中国合规地图服务商白名单；key 只放在 `server`，小程序前端不接触 key，也不需要把 `restapi.amap.com` 配进合法域名。
-
-### 5.1 前端调用（不要自己发高德请求）
-
-| 功能 | 前端调用 | 后端路由 | 参数 / 返回 |
-|---|---|---|---|
-| 可用性检查 | `api.amap.config()` | `GET /api/amap/config` | `{configured: false/true, provider:'amap'}`；页面据此决定是否启用地图功能 |
-| POI 搜索 | `api.amap.search(keyword, city, page)` | `GET /api/amap/search` | `keyword` 必填；返回 `{list:[{id,name,address,city,location:{lng,lat},category,tel,cost}], count}` |
-| POI 详情 | `api.amap.detail(id)` | `GET /api/amap/detail` | 同上单个对象，额外 `photos[]` |
-| 地址→坐标 | `api.amap.geocode(address, city)` | `GET /api/amap/geocode` | 返回 `{location:{lng,lat}, formatted_address, level}` |
-| 坐标→地址 | `api.amap.regeo(lng, lat)` | `GET /api/amap/regeo` | 返回 `{formatted_address, addressComponent}` |
-| 路线规划 | `api.amap.direction(origin, destination, mode)` | `GET /api/amap/direction` | `origin/destination` 格式 `经度,纬度`；`mode` = `driving`/`walking`/`riding`；返回 `{mode, paths:[{distance,duration,steps[]}]}` |
-| 距离矩阵 | `api.amap.distance(origins, destination, mode)` | `GET /api/amap/distance` | `origins` 多个起点用 `\|` 分隔、`destination` 是**单个**终点；`mode` = `driving`/`walking`；返回 `{mode, results:[{distance,duration}]}`；用于替换 ljy 的「步行按驾车估算」 |
-
-**坐标约定**：入参和返回都是 **GCJ-02 火星坐标**，顺序是 **经度在前、纬度在后**。高德和微信 `<map>` 组件坐标系一致，不需要做坐标转换。
-
-### 5.2 申请并配置 key（zxj 一人做，队友不用管）
-
-1. 打开高德开放平台控制台 <https://console.amap.com>，用个人账号完成实名认证。
-2. 「应用管理 → 创建新应用」，再点「添加 Key」，**服务平台必须选「Web服务」**（不要选「微信小程序」或「Web端 JS API」）。
-3. 复制生成的 key，在仓库的 `server/` 目录设置环境变量后重启后端：
-   - PowerShell：`$env:AMAP_KEY="你的key"; node server.js`
-   - Git Bash：`AMAP_KEY=你的key node server.js`
-   - 想长期生效，就在系统环境变量里新增 `AMAP_KEY`。
-4. 启动日志出现「高德代理: 已配置 AMAP_KEY」即成功；也可以请求 `GET /api/amap/config` 看 `configured: true`。
-
-> **严禁**把真实 key 写进代码或提交到仓库。`amap.js` 里保留的是占位符 `Please apply for your own key at the 高德开放平台 and replace this placeholder`；仅在本地临时替换时，提交前务必还原成占位符。
-> 服务端已做 5 分钟内存缓存和 8 秒超时，避免浪费个人开发者的调用额度。
-
-### 5.3 未配置时的降级约定
-
-- `/api/amap/config` 永远可用，key 已配时返回 `configured: true`，未配时为 `false`。
-- 未配置时其余地图接口返回 `code: 1`，message 为「高德 API key 未配置…」，`api.js` 会 reject。
-- 未配置或接口异常时：ljy 的路线页继续用现有 `route/model.js` 估算逻辑；csh 的地点库继续用后端 `/api/spots` 种子数据。**页面不能因此白屏或弹错误框**。
-- **当前状态**：zxj 本机的 key 已配好，地图接口返回真实数据；ljy/csh 可按各自阶段切换，切换前仍用 `config()` 做判断以兼容队友本机未配 key 的情况。
+重置：`cd server && node db.js --reset`。数据库文件 `server/data/voyage.db` 不入库。
 
 ---
 
-## 6. 新增接口流程
+## 7. 容错与降级约定
 
-1. 群里提需求 → zxj 在 `server/routes.js` 实现
-2. zxj 在 `utils/api.js` 加封装方法
-3. zxj 更新本文档 + 通知使用方
-
-> 任何人不要直接改 `utils/api.js`；有需求报给 zxj。
+- **后端未启动**：所有读操作「接口优先、失败回落本地」，页面显示兜底数据 + 友好提示，不白屏。
+- **大模型不可用**：助手自动降级规则回复（`source: rule`）。
+- **高德未配置/超时**：路线页用本地估算、地点库用种子数据。
+- **token 过期**：`api.js` 清本地态并提示重新登录，`app.js` 已处理静默重登。
 
 ---
 
-## 7. 排错
+## 8. 排错
 
 | 现象 | 原因 / 处理 |
 |---|---|
-| 高德接口报「key 未配置」 | 没设 `AMAP_KEY`；按 5.2 申请配置后重启后端（前端无需改） |
-| 高德接口报「请求超时」 | 本机网络到 `restapi.amap.com` 不通；页面走本地兜底即可 |
-| 请求失败 `errMsg: url not in domain list` | 开发者工具没勾「不校验合法域名」 |
-| 401 登录已过期 | 后端重启过或 token 过期，前端重新 `wx.login` 即可（app.js 已处理） |
-| 连不上 localhost:3000 | 后端没启动，或手机调 localhost（手机需改用电脑局域网 IP） |
-| `node:sqlite` 报错 | Node 版本 < 22.5，升级 Node |
-| 数据改乱了 | `node db.js --reset` 恢复种子数据 |
-| 启动报「JWT_SECRET 必须…」 | `NODE_ENV=production` 时未配安全密钥，按第 1 节环境变量配置 |
+| 启动报「JWT_SECRET 必须…」 | `NODE_ENV=production` 未配安全密钥，按 1.3 配置 ≥32 位随机串 |
 | 启动报「CORS_ORIGINS 禁止 *」 | 生产环境必须显式列出允许来源 |
-| 助手回复 `source: rule` | 未配 `LLM_API_KEY` 或大模型调用失败自动降级，功能不受影响；配 key 后变 `llm` |
+| 启动报 `node:sqlite` 报错 | Node < 22.5，升级 Node |
+| 启动报 `EADDRINUSE` | 端口被占用，换 `PORT=3001` 或杀掉旧进程 |
+| 高德报「key 未配置」 | 没设 `AMAP_KEY`，按 4.10 配置后重启 |
+| 高德报「请求超时」 | 本机到 `restapi.amap.com` 不通，页面走兜底即可 |
+| `url not in domain list` | 开发者工具没勾「不校验合法域名」 |
+| 401 登录已过期 | 重新 `wx.login`，`app.js` 已自动处理 |
+| 连不上 localhost:3000 | 后端没启动，或手机把 localhost 指向了自己（改用电脑局域网 IP） |
+| 助手 `source: rule` | 未配 `LLM_API_KEY` 或调用失败降级，功能不受影响 |
+| 数据改乱了 | `node db.js --reset` 恢复种子 |
 
 ---
 
-## 8. 真机与体验版上线准备（zxj）
+## 9. 真机与体验版上线准备
 
-1. **后端部署与环境变量**：
-   - 将仓库里的 `server/` 部署到具备公网 HTTPS 域名的服务器（Node >= 22.5）。
-   - 必配：`JWT_SECRET`（≥32 位随机串）、`NODE_ENV=production`、`CORS_ORIGINS=https://你的小程序后端域名`（生产禁止 `*`）。
-   - 选配：`WX_APPID`、`WX_APPSECRET`（真实微信登录）、`AMAP_KEY`（高德）、`LLM_API_KEY` + `LLM_BASE_URL` + `LLM_MODEL`（真实 AI 助手）。
-   - 生产启动前 `config.js` 会校验上述约束，不满足直接拒绝启动并打印原因。
-2. **微信小程序后台配置**：
-   - 登录微信公众平台 <https://mp.weixin.qq.com> →「开发管理 → 开发设置 → 服务器域名」。
-   - 将后端自己的 **HTTPS 域名** 添加到 `request 合法域名`（高德接口由后端代理，**不需要**配置 `restapi.amap.com`）。
-3. **前端切换线上地址**：
-   - 修改 `utils/api.js`：将 `USE_LOCAL` 改为 `false`，并将 `BASE_URL`（线上分支）改为你的公网 HTTPS 域名。
-4. **真机与体验版验收**：
-   - 关闭微信开发者工具「不校验合法域名」，真机预览确认登录态、行程、住宿、高德路线/搜索、预算记账均正常。
-   - 点击开发者工具「上传」生成体验版，在小程序后台设为体验版并测试。
+1. **后端部署**：把 `server/` 部署到具备公网 HTTPS 域名的服务器（Node ≥ 22.5）。
+2. **环境变量**：必配 `NODE_ENV=production`、`JWT_SECRET`（≥32 位）、`CORS_ORIGINS=https://你的域名`（禁止 `*`）；选配 `WX_APPID`/`WX_APPSECRET`、`AMAP_KEY`、`LLM_*`。`config.js` 会在启动时校验，不满足直接拒绝启动。
+3. **小程序后台**：<https://mp.weixin.qq.com> →「开发管理 → 开发设置 → 服务器域名」，把后端 HTTPS 域名加入 `request 合法域名`（高德由后端代理，**不需要**配 `restapi.amap.com`）。
+4. **前端切换**：`utils/api.js` 把 `USE_LOCAL` 改 `false`、`BASE_URL` 改成线上 HTTPS 域名。
+5. **验收**：关闭「不校验合法域名」，真机预览确认登录、行程、住宿、地图、记账、助手均正常，再上传体验版。
+
+> 当前阶段按团队约定**不做公网部署**，真机走查使用同 WLAN 局域网地址（`utils/dev-host.local.js`，不入库）+ 勾选「不校验合法域名」。
 
 ---
 
-## 9. AI 助手：真实大模型接入与降级（s12）
+## 10. 新增接口流程
 
-助手不是写死的 if/else。`server/llm.js` 调用 OpenAI 兼容的 Chat Completions 接口，并把**当前行程的真实数据**作为上下文喂给模型：行程标题/城市/日期、总预算、已花与剩余、分类支出、每日时间轴、最近 5 笔账目。所以问「预算还剩多少」答的是本账号本行程的真实数字，而不是写死的示例。
-
-**配置**（任选一种 OpenAI 兼容服务：OpenAI / DeepSeek / 通义 / 智谱 / 本地 Ollama）：
-```bash
-export LLM_API_KEY=你的key
-export LLM_BASE_URL=https://api.deepseek.com/v1   # 换成对应服务地址
-export LLM_MODEL=deepseek-chat                     # 换成对应模型名
-node server.js
-```
-启动日志出现「助手: 已配置大模型」即生效。
-
-**降级保证**（答辩演示不怕断网/没 key）：
-- 没配 `LLM_API_KEY`：直接走规则回复，`source: 'rule'`。
-- 配了但调用失败/超时（默认 12 秒）：服务端记录错误日志，自动回退规则回复，`source: 'rule'`，用户侧无感。
-- 调用成功：`source: 'llm'`。
-- 规则回复也从数据库读真实预算和目的地，不写死文案。
-
-**安全**：key 只在服务端环境变量，不下发小程序、不写日志、不入库；请求带超时与失败兜底。这正是作业要求的「合理使用 AI」落点——用 AI 完成真实功能，同时保证可用性。
+1. 群里提需求 → zxj 在 `server/routes.js` 加路由与 handler（含输入校验 + 归属校验）。
+2. zxj 在 `utils/api.js` 加封装方法（该文件其他人只读不改）。
+3. zxj 补 `server/smoke-test.js` 用例、更新本文档，跑通 39+ 项冒烟后通知使用方。
