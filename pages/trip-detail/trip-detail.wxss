@@ -750,3 +750,31 @@
 .ai-entry__title { font-family: var(--font-hand); font-size: 30rpx; font-weight: 700; color: var(--ink-green); }
 .ai-entry__sub { font-size: 22rpx; color: var(--sub); margin-top: 4rpx; }
 .ai-entry__go { font-size: 24rpx; color: var(--ink-green); flex: none; }
+
+/* 排序建议右侧：一键优化 + 手动调整 */
+.section__tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+}
+.section__tools .section__link {
+  margin-left: 0;
+}
+.opt-btn {
+  padding: 8rpx 22rpx;
+  border-radius: 999rpx;
+  background: var(--olive-soft);
+  border: 2rpx solid var(--olive-line);
+  font-family: var(--font-hand);
+  font-size: 24rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+  line-height: 1.4;
+}
+.opt-btn--hover {
+  opacity: 0.86;
+}
+.opt-btn.is-busy {
+  opacity: 0.6;
+}

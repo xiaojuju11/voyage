@@ -278,6 +278,19 @@ async function call(method, path, body, token) {
     r = await call('DELETE', `/api/items/${testItemId}`, null, token);
     t('安排删除', r.code === 0 && r.data.deleted);
   }
+  // 单日路线优化：种子第 1 天的安排都带坐标，重排后总里程不应变大
+  r = await call('POST', `/api/days/${dayId}/reorder`, {}, token);
+  t('一键优化返回里程', r.code === 0 && typeof r.data.before === 'number' && typeof r.data.after === 'number',
+    r.data ? (r.data.before + ' → ' + r.data.after + ' km') : r.msg);
+  t('优化后不劣于原始顺序', r.code === 0 && r.data.after <= r.data.before + 0.01);
+  t('重排不丢条目', r.code === 0 && r.data.items.length >= 4, 'items=' + (r.data && r.data.items.length));
+  const reorderedIds = ((r.data && r.data.items) || []).map(x => x.id).join(',');
+  r = await call('POST', `/api/days/${dayId}/reorder`, {}, token);
+  t('二次优化幂等', r.code === 0 && r.data.changed === false
+    && ((r.data && r.data.items) || []).map(x => x.id).join(',') === reorderedIds,
+    'changed=' + (r.data && r.data.changed));
+  r = await call('POST', '/api/days/999999/reorder', {}, token);
+  t('不存在的天返回 404', r.code === 404, 'status=' + r.code);
   // 账目编辑：新增 → 改金额 → 删除
   r = await call('POST', `/api/trips/${tripId}/expenses`, { category: '其他', amount: 30, note: '编辑测试' }, token);
   const testExp = r.data && r.data.id;

@@ -84,6 +84,8 @@ const trips = {
   days: id => get('/trips/' + id + '/days'),
   members: id => get('/trips/' + id + '/members'),
   addItem: (dayId, data) => post('/days/' + dayId + '/items', data),
+  // 一键优化当天路线：最近邻 + 2-opt 重排 sort_order，返回 before/after/saved（公里）
+  reorderDay: dayId => post('/days/' + dayId + '/reorder', {}),
   updateItem: (itemId, data) => put('/items/' + itemId, data),
   removeItem: itemId => del('/items/' + itemId)
 };

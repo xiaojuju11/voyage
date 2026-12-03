@@ -33,7 +33,8 @@ Page({
     staySynced: true,
     categories: model.ADD_CATEGORIES,
     addForm: { time: '', name: '', category: '景点', note: '', duration: '60' },
-    saving: false
+    saving: false,
+    optimizing: false
   },
 
   onLoad(options) {
@@ -167,6 +168,48 @@ Page({
     plans[index] = plans[target];
     plans[target] = current;
     this.setData({ 'currentDay.plans': plans });
+  },
+
+  // ---------- 一键优化当天路线 ----------
+  // 后端用最近邻 + 2-opt 重排 sort_order，只改顺序不改内容；
+  // 前端拿到新顺序后按 id 映射回现有 plans（保留缩略图/图标等展示字段），不整页重取。
+  async optimizeDay() {
+    if (this.data.optimizing) return;
+    const day = this.data.currentDay;
+    if (!day || !day.id || !(day.plans || []).length) {
+      wx.showToast({ title: '当天还没有安排', icon: 'none' });
+      return;
+    }
+
+    this.setData({ optimizing: true });
+    try {
+      const r = await api.trips.reorderDay(day.id);
+      const plans = this.data.currentDay.plans || [];
+      const byId = {};
+      plans.forEach(p => { byId[String(p.id)] = p; });
+      const next = (r.items || []).map(it => byId[String(it.id)]).filter(Boolean);
+
+      if (next.length !== plans.length) {
+        // 除了顺序还有增删（多端同时操作），整页重取更稳
+        await this.fetchDays(this.data.trip.id);
+      } else {
+        const days = this.data.trip.days.slice();
+        days[this.data.dayIndex] = Object.assign({}, day, { plans: next });
+        this.setData({ 'trip.days': days, currentDay: days[this.data.dayIndex] });
+      }
+      this.setData({ optimizing: false });
+
+      if (!r.changed) {
+        wx.showToast({ title: '现在的顺序已经很顺了', icon: 'none' });
+      } else if (r.saved >= 0.1) {
+        wx.showToast({ title: '顺路排完，少走 ' + r.saved + ' 公里', icon: 'none' });
+      } else {
+        wx.showToast({ title: '已按就近原则重排', icon: 'none' });
+      }
+    } catch (err) {
+      this.setData({ optimizing: false });
+      wx.showToast({ title: err.message || '优化失败，请稍后重试', icon: 'none' });
+    }
   },
 
   // ---------- 地点条目 ----------

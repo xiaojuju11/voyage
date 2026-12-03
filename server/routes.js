@@ -8,6 +8,7 @@ const { ok, fail, readBody } = require('./http-utils');
 const amap = require('./amap');
 const llm = require('./llm');
 const settlementCalc = require('./settlement-calc');
+const routeOrder = require('./route-order');
 const { AppError } = require('./errors');
 
 const n = v => Number(v);
@@ -291,6 +292,41 @@ function deleteItem(ctx) {
   assertDayItemOwner(id, ctx.userId);
   db.prepare('DELETE FROM day_items WHERE id=?').run(id);
   return { deleted: true };
+}
+
+// 单日路线优化：最近邻 + 2-opt 重排 sort_order。
+// 只改顺序，不改时间/名称/坐标；没有坐标的安排原样留在末尾，不会被丢掉。
+function reorderDay(ctx) {
+  const dayId = n(ctx.params[0]);
+  const day = db.prepare('SELECT d.id, t.user_id FROM trip_days d JOIN trips t ON t.id=d.trip_id WHERE d.id=?').get(dayId);
+  if (!day) throw AppError.notFound('当天不存在');
+  if (day.user_id !== ctx.userId) throw AppError.forbidden('无权操作该行程');
+
+  const items = db.prepare('SELECT * FROM day_items WHERE day_id=? ORDER BY sort_order, id').all(dayId);
+  const plan = routeOrder.optimizeOrder(items);
+
+  if (plan.changed) {
+    const upd = db.prepare('UPDATE day_items SET sort_order=? WHERE id=?');
+    db.exec('BEGIN');
+    try {
+      plan.order.forEach((it, i) => upd.run(i + 1, it.id));
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+  }
+
+  const round = v => Math.round(v * 100) / 100;
+  return {
+    items: db.prepare('SELECT * FROM day_items WHERE day_id=? ORDER BY sort_order, id').all(dayId),
+    before: round(plan.before),
+    after: round(plan.after),
+    saved: round(plan.saved),
+    changed: plan.changed,
+    positioned: plan.positioned,
+    skipped: plan.skipped
+  };
 }
 
 function listSpots(ctx) {
@@ -896,6 +932,7 @@ const routes = [
 
   ['GET',  /^\/api\/days\/(\d+)\/items$/, true, listItems],
   ['POST', /^\/api\/days\/(\d+)\/items$/, true, addItem],
+  ['POST', /^\/api\/days\/(\d+)\/reorder$/, true, reorderDay],
   ['PUT',    /^\/api\/items\/(\d+)$/, true, updateItem],
   ['DELETE', /^\/api\/items\/(\d+)$/, true, deleteItem],
 

@@ -85,13 +85,13 @@ $env:JWT_SECRET="..."; $env:AMAP_KEY="..."; node server.js
 
 | HTTP | code | message 示例 | 触发场景 |
 |---|---|---|---|
-| 200 | 0 | `ok` | 成功 |
-| 400 | 400 | `金额必须大于 0`、`缺少 question`、`无权操作该行程数据` | 参数校验失败、业务规则拒绝、越权 |
-| 401 | 401 | `未登录或 token 已过期` | 受保护接口缺 token / token 失效 |
-| 404 | 404 | `接口不存在: /api/xxx` | 路径或方法不匹配 |
-| 500 | 500 | `服务器内部错误，请稍后重试` | 未知异常（内部细节只写服务端日志，不回传客户端） |
-| 503 | 503 | `依赖未就绪` | `/api/ready` 数据库不可用 |
-| 204 | — | 无响应体 | `OPTIONS` 预检 |
+| 1 | 0 | `ok` | 成功 |
+| 2 | 400 | `金额必须大于 0`、`缺少 question`、`无权操作该行程数据` | 参数校验失败、业务规则拒绝、越权 |
+| 3 | 401 | `未登录或 token 已过期` | 受保护接口缺 token / token 失效 |
+| 4 | 404 | `接口不存在: /api/xxx` | 路径或方法不匹配 |
+| 5 | 500 | `服务器内部错误，请稍后重试` | 未知异常（内部细节只写服务端日志，不回传客户端） |
+| 6 | 503 | `依赖未就绪` | `/api/ready` 数据库不可用 |
+| 7 | — | 无响应体 | `OPTIONS` 预检 |
 
 业务错误会把具体中文提示原样返回；未知异常一律换成通用文案，避免把 SQL、路径等内部信息泄漏出去。
 
@@ -154,65 +154,66 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 
 ---
 
-## 3. 接口总览（55 个端点）
+## 3. 接口总览（63 个端点）
 
 | # | 方法 | 路径 | 需登录 | 用途 |
 |---|---|---|---|---|
-| 1 | GET | `/api/health` | 否 | 健康检查 |
-| 2 | GET | `/api/ready` | 否 | 就绪检查（含数据库） |
-| 3 | POST | `/api/auth/login` | 否 | 登录换 token |
-| 4 | GET | `/api/profile` | 是 | 我的资料 |
-| 5 | PUT | `/api/profile` | 是 | 修改资料 |
-| 6 | GET | `/api/trips` | 是 | 行程列表 |
-| 7 | POST | `/api/trips` | 是 | 新建行程 |
-| 8 | GET | `/api/trips/:id` | 是 | 行程详情 |
-| 9 | PUT | `/api/trips/:id` | 是 | 修改行程 |
-| 10 | DELETE | `/api/trips/:id` | 是 | 删除行程 |
-| 11 | GET | `/api/trips/:id/days` | 是 | 每日安排（含时间轴） |
-| 12 | GET | `/api/trips/:id/members` | 是 | 行程成员（分摊参与人） |
-| 13 | GET | `/api/trips/:id/stay` | 是 | 读取住宿 |
-| 14 | PUT | `/api/trips/:id/stay` | 是 | 保存住宿（UPSERT） |
-| 15 | DELETE | `/api/trips/:id/stay` | 是 | 删除住宿 |
-| 16 | GET | `/api/days/:id/items` | 是 | 某天时间轴条目 |
-| 17 | POST | `/api/days/:id/items` | 是 | 新增时间轴条目 |
-| 18 | PUT | `/api/items/:id` | 是 | 修改时间轴条目 |
-| 19 | DELETE | `/api/items/:id` | 是 | 删除时间轴条目 |
-| 20 | GET | `/api/spots` | 是 | 地点列表/搜索 |
-| 21 | GET | `/api/spots/:id` | 是 | 地点详情 |
-| 22 | POST | `/api/spots/import` | 是 | 从高德批量补充本城景点 |
-| 23 | GET | `/api/favorites` | 是 | 收藏列表 |
-| 24 | POST | `/api/favorites` | 是 | 加收藏 |
-| 25 | DELETE | `/api/favorites/:id` | 是 | 取消收藏 |
-| 26 | GET | `/api/trips/:id/budget` | 是 | 预算总览 |
-| 27 | GET | `/api/trips/:id/expenses` | 是 | 账目明细 |
-| 28 | POST | `/api/trips/:id/expenses` | 是 | 记一笔 |
-| 29 | PUT | `/api/expenses/:id` | 是 | 修改账目 |
-| 30 | DELETE | `/api/expenses/:id` | 是 | 删除账目 |
-| 31 | GET | `/api/trips/:id/settlement` | 是 | 费用分摊汇总 |
-| 32 | GET | `/api/trips/:id/settlement/plan` | 是 | 结算方案（谁转给谁） |
-| 33 | POST | `/api/expenses/:id/splits` | 是 | 新增分摊 |
-| 34 | POST | `/api/expenses/:id/splits/auto` | 是 | 按方式自动重分摊 |
-| 35 | GET | `/api/trips/:id/checklist` | 是 | 出行清单 |
-| 36 | POST | `/api/trips/:id/checklist` | 是 | 新增清单项 |
-| 37 | POST | `/api/trips/:id/checklist/template` | 是 | 套用出行清单模板 |
-| 38 | PUT | `/api/checklist/:id` | 是 | 勾选/改清单项 |
-| 39 | DELETE | `/api/checklist/:id` | 是 | 删除清单项 |
-| 40 | GET | `/api/notes` | 是 | 备忘录列表 |
-| 41 | POST | `/api/notes` | 是 | 新增备忘录 |
-| 42 | PUT | `/api/notes/:id` | 是 | 修改备忘录 |
-| 43 | DELETE | `/api/notes/:id` | 是 | 删除备忘录 |
-| 44 | POST | `/api/assistant/chat` | 是 | AI 助手问答 |
-| 45 | GET | `/api/assistant/messages` | 是 | 助手对话记录 |
-| 46 | POST | `/api/trips/:id/ai-plan` | 是 | AI 生成行程草稿（预览） |
-| 47 | POST | `/api/trips/:id/ai-plan/apply` | 是 | 把草稿导入时间轴 |
-| 48 | GET | `/api/amap/config` | 是 | 高德 key 可用性 |
-| 49 | GET | `/api/amap/search` | 是 | POI 关键词搜索 |
-| 50 | GET | `/api/amap/detail` | 是 | POI 详情 |
-| 51 | GET | `/api/amap/geocode` | 是 | 地址 → 坐标 |
-| 52 | GET | `/api/amap/regeo` | 是 | 坐标 → 地址 |
-| 53 | GET | `/api/amap/direction` | 是 | 路线规划 |
-| 54 | GET | `/api/amap/distance` | 是 | 距离矩阵 |
-| 55 | GET | `/api/amap/weather` | 是 | 城市天气（实况+4 天预报） |
+| 8 | GET | `/api/health` | 否 | 健康检查 |
+| 9 | GET | `/api/ready` | 否 | 就绪检查（含数据库） |
+| 10 | POST | `/api/auth/login` | 否 | 登录换 token |
+| 11 | GET | `/api/profile` | 是 | 我的资料 |
+| 12 | PUT | `/api/profile` | 是 | 修改资料 |
+| 13 | GET | `/api/trips` | 是 | 行程列表 |
+| 14 | POST | `/api/trips` | 是 | 新建行程 |
+| 15 | GET | `/api/trips/:id` | 是 | 行程详情 |
+| 16 | PUT | `/api/trips/:id` | 是 | 修改行程 |
+| 17 | DELETE | `/api/trips/:id` | 是 | 删除行程 |
+| 18 | GET | `/api/trips/:id/days` | 是 | 每日安排（含时间轴） |
+| 19 | GET | `/api/trips/:id/members` | 是 | 行程成员（分摊参与人） |
+| 20 | GET | `/api/trips/:id/stay` | 是 | 读取住宿 |
+| 21 | PUT | `/api/trips/:id/stay` | 是 | 保存住宿（UPSERT） |
+| 22 | DELETE | `/api/trips/:id/stay` | 是 | 删除住宿 |
+| 23 | GET | `/api/days/:id/items` | 是 | 某天时间轴条目 |
+| 24 | POST | `/api/days/:id/items` | 是 | 新增时间轴条目 |
+| 25 | POST | `/api/days/:id/reorder` | 是 | 一键优化当天路线顺序 |
+| 26 | PUT | `/api/items/:id` | 是 | 修改时间轴条目 |
+| 27 | DELETE | `/api/items/:id` | 是 | 删除时间轴条目 |
+| 28 | GET | `/api/spots` | 是 | 地点列表/搜索 |
+| 29 | GET | `/api/spots/:id` | 是 | 地点详情 |
+| 30 | POST | `/api/spots/import` | 是 | 从高德批量补充本城景点 |
+| 31 | GET | `/api/favorites` | 是 | 收藏列表 |
+| 32 | POST | `/api/favorites` | 是 | 加收藏 |
+| 33 | DELETE | `/api/favorites/:id` | 是 | 取消收藏 |
+| 34 | GET | `/api/trips/:id/budget` | 是 | 预算总览 |
+| 35 | GET | `/api/trips/:id/expenses` | 是 | 账目明细 |
+| 36 | POST | `/api/trips/:id/expenses` | 是 | 记一笔 |
+| 37 | PUT | `/api/expenses/:id` | 是 | 修改账目 |
+| 38 | DELETE | `/api/expenses/:id` | 是 | 删除账目 |
+| 39 | GET | `/api/trips/:id/settlement` | 是 | 费用分摊汇总 |
+| 40 | GET | `/api/trips/:id/settlement/plan` | 是 | 结算方案（谁转给谁） |
+| 41 | POST | `/api/expenses/:id/splits` | 是 | 新增分摊 |
+| 42 | POST | `/api/expenses/:id/splits/auto` | 是 | 按方式自动重分摊 |
+| 43 | GET | `/api/trips/:id/checklist` | 是 | 出行清单 |
+| 44 | POST | `/api/trips/:id/checklist` | 是 | 新增清单项 |
+| 45 | POST | `/api/trips/:id/checklist/template` | 是 | 套用出行清单模板 |
+| 46 | PUT | `/api/checklist/:id` | 是 | 勾选/改清单项 |
+| 47 | DELETE | `/api/checklist/:id` | 是 | 删除清单项 |
+| 48 | GET | `/api/notes` | 是 | 备忘录列表 |
+| 49 | POST | `/api/notes` | 是 | 新增备忘录 |
+| 50 | PUT | `/api/notes/:id` | 是 | 修改备忘录 |
+| 51 | DELETE | `/api/notes/:id` | 是 | 删除备忘录 |
+| 52 | POST | `/api/assistant/chat` | 是 | AI 助手问答 |
+| 53 | GET | `/api/assistant/messages` | 是 | 助手对话记录 |
+| 54 | POST | `/api/trips/:id/ai-plan` | 是 | AI 生成行程草稿（预览） |
+| 55 | POST | `/api/trips/:id/ai-plan/apply` | 是 | 把草稿导入时间轴 |
+| 56 | GET | `/api/amap/config` | 是 | 高德 key 可用性 |
+| 57 | GET | `/api/amap/search` | 是 | POI 关键词搜索 |
+| 58 | GET | `/api/amap/detail` | 是 | POI 详情 |
+| 59 | GET | `/api/amap/geocode` | 是 | 地址 → 坐标 |
+| 60 | GET | `/api/amap/regeo` | 是 | 坐标 → 地址 |
+| 61 | GET | `/api/amap/direction` | 是 | 路线规划 |
+| 62 | GET | `/api/amap/distance` | 是 | 距离矩阵 |
+| 63 | GET | `/api/amap/weather` | 是 | 城市天气（实况+4 天预报） |
 
 ---
 
@@ -319,7 +320,29 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 **PUT `/api/items/:id`** — 部分更新（同上字段），校验归属。
 **DELETE `/api/items/:id`** → `{ "deleted": true }`，校验归属。
 
-前端方法：`api.trips.addItem(dayId, data)` / `api.trips.updateItem(itemId, data)` / `api.trips.removeItem(itemId)`。
+**POST `/api/days/:id/reorder`** — 一键优化当天路线顺序，无请求体。
+
+用最近邻 + 2-opt 重排该天所有条目，**只改 `sort_order`，不改时间、名称、坐标**：
+- 第 1 个有坐标的条目固定为出发点（通常是酒店或车站），只优化它之后的顺序；
+- 没有坐标的条目原样沉到最后，保持彼此相对顺序，不会被丢掉；
+- 少于 3 个有坐标的条目时不做调整（两点之间只有一种走法）；
+- 排序是确定性的，同样的输入永远得到同样的顺序，重复调用不会来回跳（幂等）。
+
+响应：
+
+```json
+{
+  "items": [ ... 重排后的条目，按新 sort_order 升序 ... ],
+  "before": 68.22, "after": 42.85, "saved": 25.37,
+  "changed": true, "positioned": 5, "skipped": 0
+}
+```
+
+`before` / `after` 是该天路线的总里程（公里，相邻两点直线距离之和，不含回程）；
+`saved = max(0, before - after)`。当天不存在 → `当天不存在`（404）；非本人行程 → 403。
+算法实现见 `server/route-order.js`，单测 `node server/route-order.test.js`（30 项）。
+
+前端方法：`api.trips.addItem(dayId, data)` / `api.trips.updateItem(itemId, data)` / `api.trips.removeItem(itemId)` / `api.trips.reorderDay(dayId)`。
 
 ---
 

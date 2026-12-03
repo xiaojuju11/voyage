@@ -61,9 +61,17 @@
       <image class="section__ic" src="/pages/trips/assets/icons/sort.png" mode="aspectFit" />
       <text>排序建议</text>
     </view>
-    <view class="section__link" bindtap="toggleEdit">
-      <text>{{editing ? '完成调整' : '手动调整'}}</text>
-      <view class="chev chev--primary"></view>
+    <view class="section__tools">
+      <view
+        wx:if="{{!editing && currentDay.plans.length > 1}}"
+        class="opt-btn {{optimizing ? 'is-busy' : ''}}"
+        hover-class="opt-btn--hover"
+        bindtap="optimizeDay"
+      >{{optimizing ? '优化中…' : '一键优化'}}</view>
+      <view class="section__link" bindtap="toggleEdit">
+        <text>{{editing ? '完成调整' : '手动调整'}}</text>
+        <view class="chev chev--primary"></view>
+      </view>
     </view>
   </view>
   <view wx:if="{{editing}}" class="section__hint">当前为手动排序：用右侧 ↑ ↓ 调整当天安排顺序</view>
