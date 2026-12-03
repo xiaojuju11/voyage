@@ -99,6 +99,8 @@ const spots = {
   list: params => get('/spots', params),
   get: id => get('/spots/' + id),
   favorites: () => get('/favorites'),
+  // 从高德按城市批量补充地点库（同名同城自动跳过）
+  importCity: data => post('/spots/import', data),
   addFavorite: data => post('/favorites', data),
   removeFavorite: id => del('/favorites/' + id)
 };

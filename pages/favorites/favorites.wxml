@@ -17,6 +17,9 @@
     </view>
     <view class="discovery-actions">
       <text wx:if="{{!searchAvailable && !checkingSearch}}" class="small muted">地点搜索暂不可用</text>
+      <button wx:if="{{searchAvailable}}" class="inline-button" bindtap="importCitySpots" disabled="{{importing}}">
+        {{importing ? '补充中…' : '补充本城景点'}}
+      </button>
       <button class="inline-button" bindtap="browseSpots">浏览地点库</button>
     </view>
   </view>

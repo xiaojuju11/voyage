@@ -99,6 +99,13 @@ async function call(method, path, body, token) {
   r = await call('GET', '/api/spots?city=贵阳', null, token);
   t('地点筛选', r.code === 0 && r.data.length >= 4);
 
+  r = await call('POST', '/api/spots/import', { city: '贵阳', keyword: '景点' }, token);
+  if (r.code === 0) {
+    t('补充本城景点入库', r.data.scanned >= 0, '扫描 ' + r.data.scanned + ' 条，新增 ' + r.data.added + ' 条');
+  } else {
+    t('未配置地图 key 时导入明确报错', /未配置/.test(r.msg || ''), r.msg);
+  }
+
   console.log('\n[10] 助手（真实 LLM 优先，失败降级规则）');
   r = await call('POST', '/api/assistant/chat', { question: '预算还剩多少', trip_id: tripId }, token);
   t('助手回复', r.code === 0 && !!r.data.answer, r.data && r.data.answer.slice(0, 20) + '...');

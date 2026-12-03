@@ -2,7 +2,7 @@
 
 > Owner：zxj ｜ 状态：**已实现并跑通（39/39 冒烟测试通过）**
 > 更新时间：2026-12-03
-> 本文与 `server/routes.js`（52 条业务路由）+ `server/server.js`（2 个系统端点）严格对应，共 **54 个 HTTP 端点**。
+> 本文与 `server/routes.js`（53 条业务路由）+ `server/server.js`（2 个系统端点）严格对应，共 **55 个 HTTP 端点**。
 > 小程序端不需要自己发 `wx.request`，统一用 `utils/api.js` 封装好的方法；本文说明每个方法打到的接口、参数、返回与错误。
 
 ---
@@ -135,7 +135,7 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 
 ---
 
-## 3. 接口总览（54 个端点）
+## 3. 接口总览（55 个端点）
 
 | # | 方法 | 路径 | 需登录 | 用途 |
 |---|---|---|---|---|
@@ -160,39 +160,40 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 | 19 | DELETE | `/api/items/:id` | 是 | 删除时间轴条目 |
 | 20 | GET | `/api/spots` | 是 | 地点列表/搜索 |
 | 21 | GET | `/api/spots/:id` | 是 | 地点详情 |
-| 22 | GET | `/api/favorites` | 是 | 收藏列表 |
-| 23 | POST | `/api/favorites` | 是 | 加收藏 |
-| 24 | DELETE | `/api/favorites/:id` | 是 | 取消收藏 |
-| 25 | GET | `/api/trips/:id/budget` | 是 | 预算总览 |
-| 26 | GET | `/api/trips/:id/expenses` | 是 | 账目明细 |
-| 27 | POST | `/api/trips/:id/expenses` | 是 | 记一笔 |
-| 28 | PUT | `/api/expenses/:id` | 是 | 修改账目 |
-| 29 | DELETE | `/api/expenses/:id` | 是 | 删除账目 |
-| 30 | GET | `/api/trips/:id/settlement` | 是 | 费用分摊汇总 |
-| 31 | GET | `/api/trips/:id/settlement/plan` | 是 | 结算方案（谁转给谁） |
-| 32 | POST | `/api/expenses/:id/splits` | 是 | 新增分摊 |
-| 33 | POST | `/api/expenses/:id/splits/auto` | 是 | 按方式自动重分摊 |
-| 34 | GET | `/api/trips/:id/checklist` | 是 | 出行清单 |
-| 35 | POST | `/api/trips/:id/checklist` | 是 | 新增清单项 |
-| 36 | POST | `/api/trips/:id/checklist/template` | 是 | 套用出行清单模板 |
-| 37 | PUT | `/api/checklist/:id` | 是 | 勾选/改清单项 |
-| 38 | DELETE | `/api/checklist/:id` | 是 | 删除清单项 |
-| 39 | GET | `/api/notes` | 是 | 备忘录列表 |
-| 40 | POST | `/api/notes` | 是 | 新增备忘录 |
-| 41 | PUT | `/api/notes/:id` | 是 | 修改备忘录 |
-| 42 | DELETE | `/api/notes/:id` | 是 | 删除备忘录 |
-| 43 | POST | `/api/assistant/chat` | 是 | AI 助手问答 |
-| 44 | GET | `/api/assistant/messages` | 是 | 助手对话记录 |
-| 45 | POST | `/api/trips/:id/ai-plan` | 是 | AI 生成行程草稿（预览） |
-| 46 | POST | `/api/trips/:id/ai-plan/apply` | 是 | 把草稿导入时间轴 |
-| 47 | GET | `/api/amap/config` | 是 | 高德 key 可用性 |
-| 48 | GET | `/api/amap/search` | 是 | POI 关键词搜索 |
-| 49 | GET | `/api/amap/detail` | 是 | POI 详情 |
-| 50 | GET | `/api/amap/geocode` | 是 | 地址 → 坐标 |
-| 51 | GET | `/api/amap/regeo` | 是 | 坐标 → 地址 |
-| 52 | GET | `/api/amap/direction` | 是 | 路线规划 |
-| 53 | GET | `/api/amap/distance` | 是 | 距离矩阵 |
-| 54 | GET | `/api/amap/weather` | 是 | 城市天气（实况+4 天预报） |
+| 22 | POST | `/api/spots/import` | 是 | 从高德批量补充本城景点 |
+| 23 | GET | `/api/favorites` | 是 | 收藏列表 |
+| 24 | POST | `/api/favorites` | 是 | 加收藏 |
+| 25 | DELETE | `/api/favorites/:id` | 是 | 取消收藏 |
+| 26 | GET | `/api/trips/:id/budget` | 是 | 预算总览 |
+| 27 | GET | `/api/trips/:id/expenses` | 是 | 账目明细 |
+| 28 | POST | `/api/trips/:id/expenses` | 是 | 记一笔 |
+| 29 | PUT | `/api/expenses/:id` | 是 | 修改账目 |
+| 30 | DELETE | `/api/expenses/:id` | 是 | 删除账目 |
+| 31 | GET | `/api/trips/:id/settlement` | 是 | 费用分摊汇总 |
+| 32 | GET | `/api/trips/:id/settlement/plan` | 是 | 结算方案（谁转给谁） |
+| 33 | POST | `/api/expenses/:id/splits` | 是 | 新增分摊 |
+| 34 | POST | `/api/expenses/:id/splits/auto` | 是 | 按方式自动重分摊 |
+| 35 | GET | `/api/trips/:id/checklist` | 是 | 出行清单 |
+| 36 | POST | `/api/trips/:id/checklist` | 是 | 新增清单项 |
+| 37 | POST | `/api/trips/:id/checklist/template` | 是 | 套用出行清单模板 |
+| 38 | PUT | `/api/checklist/:id` | 是 | 勾选/改清单项 |
+| 39 | DELETE | `/api/checklist/:id` | 是 | 删除清单项 |
+| 40 | GET | `/api/notes` | 是 | 备忘录列表 |
+| 41 | POST | `/api/notes` | 是 | 新增备忘录 |
+| 42 | PUT | `/api/notes/:id` | 是 | 修改备忘录 |
+| 43 | DELETE | `/api/notes/:id` | 是 | 删除备忘录 |
+| 44 | POST | `/api/assistant/chat` | 是 | AI 助手问答 |
+| 45 | GET | `/api/assistant/messages` | 是 | 助手对话记录 |
+| 46 | POST | `/api/trips/:id/ai-plan` | 是 | AI 生成行程草稿（预览） |
+| 47 | POST | `/api/trips/:id/ai-plan/apply` | 是 | 把草稿导入时间轴 |
+| 48 | GET | `/api/amap/config` | 是 | 高德 key 可用性 |
+| 49 | GET | `/api/amap/search` | 是 | POI 关键词搜索 |
+| 50 | GET | `/api/amap/detail` | 是 | POI 详情 |
+| 51 | GET | `/api/amap/geocode` | 是 | 地址 → 坐标 |
+| 52 | GET | `/api/amap/regeo` | 是 | 坐标 → 地址 |
+| 53 | GET | `/api/amap/direction` | 是 | 路线规划 |
+| 54 | GET | `/api/amap/distance` | 是 | 距离矩阵 |
+| 55 | GET | `/api/amap/weather` | 是 | 城市天气（实况+4 天预报） |
 
 ---
 
@@ -328,7 +329,12 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 
 **GET `/api/spots`** — query 可选 `city`（精确匹配）、`q`（名称/城市/分类模糊匹配）。按 `rating` 倒序。
 
-**GET `/api/spots/:id`** → 单个地点；不存在 → `地点不存在`（400）。
+**GET `/api/spots/:id`** → 单个地点；不存在 → `地点不存在`（404）。
+
+**POST `/api/spots/import`** 请求体 `{ "city": "贵阳", "keyword": "景点" }`
+
+调高德 POI 搜索并把结果写进本地 `spots`，同名同城自动跳过，返回 `{ city, scanned, added }`。
+用于把「地点库」从 4 条种子数据扩到几十条真实地点；收藏页点「补充本城景点」即可触发。
 
 **GET `/api/favorites`** → 收藏数组，联表补齐 `spot_name` / `spot_category` / `cover` / `rating`，按 `created_at` 倒序。
 

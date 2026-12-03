@@ -15,7 +15,8 @@ Page({
     discoveryTitle: '',
     discoveryLoading: false,
     discoveryError: '',
-    discoverySpots: []
+    discoverySpots: [],
+    importing: false
   },
 
   onShow() {
@@ -89,6 +90,33 @@ Page({
 
   browseSpots() {
     this.loadDiscovery('地点库', model.listSpots);
+  },
+
+  // 把当前城市的景点批量补进地点库，补完直接展示结果
+  importCitySpots() {
+    if (this.data.importing) return;
+    const city = (this.data.city || '').trim();
+    if (!city) {
+      wx.showToast({ title: '先在上方填写城市，例如 贵阳', icon: 'none' });
+      return;
+    }
+
+    this.setData({ importing: true });
+    api.spots.importCity({ city, keyword: (this.data.keyword || '景点').trim() || '景点' })
+      .then((res) => {
+        const added = (res && res.added) || 0;
+        const scanned = (res && res.scanned) || 0;
+        wx.showToast({
+          title: added ? '已补充 ' + added + ' 个地点' : '本城景点已在库中（扫描 ' + scanned + ' 条）',
+          icon: 'none'
+        });
+        this.setData({ importing: false });
+        if (added) this.browseSpots();
+      })
+      .catch((err) => {
+        this.setData({ importing: false });
+        wx.showToast({ title: (err && err.message) || '补充失败，请检查地图服务', icon: 'none' });
+      });
   },
 
   async loadDiscovery(title, load) {

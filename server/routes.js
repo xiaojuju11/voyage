@@ -278,6 +278,36 @@ function getSpot(ctx) {
   return s;
 }
 
+// 从高德把某个城市的景点批量补进本地地点库：已存在（同名同城）自动跳过。
+// 目的：种子数据只有 4 条，收藏/地点详情太单薄；补一次就有几十条真实 POI。
+async function importSpots(ctx) {
+  const city = requiredText(ctx.body.city, '城市', 50);
+  const keyword = String(ctx.body.keyword || '景点').slice(0, 30);
+
+  const result = await amap.search({ query: { keyword, city, page: 1 } });
+  const list = (result && result.list) || [];
+  const exists = db.prepare('SELECT 1 FROM spots WHERE name=? AND city=?');
+  const ins = db.prepare(`INSERT INTO spots (name,city,category,address,hours,ticket,cover,rating)
+    VALUES (?,?,?,?,?,?,?,?)`);
+
+  let added = 0;
+  db.exec('BEGIN');
+  try {
+    list.forEach(p => {
+      const name = String(p.name || '').trim().slice(0, 100);
+      if (!name || exists.get(name, city)) return;
+      ins.run(name, city, p.category || '景点', p.address || '', '', '', '', 4.5);
+      added += 1;
+    });
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+
+  return { city, scanned: list.length, added };
+}
+
 function listFavorites(ctx) {
   return db.prepare(`SELECT f.*, s.name spot_name, s.category spot_category, s.cover, s.rating
     FROM favorites f LEFT JOIN spots s ON s.id=f.spot_id
@@ -770,6 +800,7 @@ const routes = [
   ['DELETE', /^\/api\/items\/(\d+)$/, true, deleteItem],
 
   ['GET',  /^\/api\/spots$/,           true,  listSpots],
+  ['POST', /^\/api\/spots\/import$/,    true,  importSpots],
   ['GET',  /^\/api\/spots\/(\d+)$/,    true,  getSpot],
 
   ['GET',  /^\/api\/favorites$/,       true,  listFavorites],
