@@ -1,0 +1,41 @@
+/* 通用页头 —— 手账风（左插画 / 楷体标题 / 右插画） */
+.pgh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  padding: 16rpx 20rpx 12rpx;
+  box-sizing: border-box;
+}
+
+.pgh__side {
+  width: 92rpx;
+  height: 92rpx;
+  flex: none;
+}
+
+/* 缺图时占位，保证标题仍然居中 */
+.pgh__side--ghost {
+  opacity: 0;
+}
+
+.pgh__center {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.pgh__title {
+  font-family: var(--font-hand, serif);
+  font-size: 48rpx;
+  font-weight: 700;
+  color: var(--ink-green, #385737);
+  line-height: 1.2;
+}
+
+.pgh__sub {
+  margin-top: 4rpx;
+  font-size: 24rpx;
+  color: var(--sub, #655F4E);
+  line-height: 1.4;
+}

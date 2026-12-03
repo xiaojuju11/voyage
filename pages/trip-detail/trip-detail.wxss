@@ -297,31 +297,7 @@
   margin-bottom: 6rpx;
 }
 
-/* 空状态 */
-.empty {
-  background: #ffffff;
-  border-radius: 34rpx;
-  box-shadow: var(--shadow);
-  padding: 48rpx 30rpx;
-  text-align: center;
-  margin-top: 8rpx;
-}
-.empty__ic {
-  width: 76rpx;
-  height: 76rpx;
-  margin: 0 auto 14rpx;
-  display: block;
-}
-.empty__title {
-  font-size: 29rpx;
-  font-weight: 700;
-  color: var(--text);
-}
-.empty__desc {
-  margin-top: 8rpx;
-  font-size: 23rpx;
-  color: var(--sub);
-}
+/* 空态改用 components/empty 组件，样式见该组件 wxss */
 
 /* 当晚住宿 */
 /* 新增安排入口（时间轴写库） */

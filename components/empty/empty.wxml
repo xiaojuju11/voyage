@@ -1,0 +1,20 @@
+<view class="emp {{plain ? 'is-plain' : ''}} {{compact ? 'is-compact' : ''}} {{small ? 'is-small' : ''}}">
+  <image wx:if="{{image}}" class="emp__art" src="{{image}}" mode="{{imageMode}}" />
+  <view wx:elif="{{icon}}" class="emp__icon">
+    <view class="icon icon-{{icon}}"></view>
+  </view>
+
+  <view class="emp__body">
+    <view wx:if="{{title}}" class="emp__title">{{title}}</view>
+    <view wx:if="{{desc}}" class="emp__desc">{{desc}}</view>
+  </view>
+
+  <view
+    wx:if="{{actionText}}"
+    class="emp__btn {{actionPrimary ? 'is-primary' : ''}}"
+    hover-class="emp__btn--hover"
+    bindtap="onAction"
+  >{{actionText}}</view>
+
+  <slot name="actions"></slot>
+</view>

@@ -67,11 +67,12 @@
     </view>
   </block>
 
-  <view wx:if="{{!filtered.length}}" class="empty">
-    <image class="empty__ic" src="/images/story/hero-river.jpg" mode="aspectFit" />
-    <view class="empty__title">这个分类下还没有行程</view>
-    <view class="empty__desc">换个筛选条件，或者新建一段旅程</view>
-  </view>
+  <empty
+    wx:if="{{!filtered.length}}"
+    image="/images/story/hero-river.jpg"
+    title="这个分类下还没有行程"
+    desc="换个筛选条件，或者新建一段旅程"
+  />
 
   <view class="btn" bindtap="goCreate" hover-class="btn-hover">＋ 新建行程</view>
   <view class="tip">{{offline ? '当前为本地示例数据 · 修复后可点「重试」' : '共 ' + totalCount + ' 段旅程'}}</view>

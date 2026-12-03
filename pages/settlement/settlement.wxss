@@ -247,7 +247,7 @@
 .st-member__money { font-family: Georgia, serif; font-size: 36rpx; font-weight: 700; color: var(--ink-green); }
 .st-members::after { content: ''; display: block; width: 100%; border-top: 2rpx dashed var(--line-soft); margin-top: 16rpx; }
 
-.st-empty { text-align: center; color: var(--muted); font-size: 26rpx; padding: 40rpx 0; }
+/* 空态改用 components/empty 组件，样式见该组件 wxss */
 .st-detail {
   display: flex; align-items: center; justify-content: space-between; gap: 16rpx;
   padding: 22rpx 0; border-bottom: 2rpx dashed var(--line-soft);

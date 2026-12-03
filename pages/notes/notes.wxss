@@ -105,12 +105,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.empty {
-  padding: 80rpx 0;
-  text-align: center;
-  font-size: 26rpx;
-  color: var(--muted);
-}
+/* 空态改用 components/empty 组件，样式见该组件 wxss */
 
 /* 主按钮 */
 .btn {
@@ -397,11 +392,6 @@
 .hand-corner {
   position: fixed; right: 8rpx; bottom: 190rpx;
   width: 170rpx; height: 170rpx; opacity: .45; pointer-events: none;
-}
-.empty--hand { padding: 20rpx 0 10rpx; }
-.empty-illust {
-  display: block; width: 220rpx; height: 220rpx;
-  margin: 24rpx auto 6rpx; opacity: .9;
 }
 .mask { background: rgba(56, 87, 55, .38) !important; }
 .sheet {

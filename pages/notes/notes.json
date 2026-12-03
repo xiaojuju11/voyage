@@ -1,4 +1,6 @@
 {
   "navigationBarTitleText": "备忘录",
-  "usingComponents": {}
+  "usingComponents": {
+    "empty": "/components/empty/empty"
+  }
 }

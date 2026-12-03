@@ -1,4 +1,7 @@
 {
   "navigationBarTitleText": "预算",
-  "backgroundColor": "#EAF3FB"
+  "backgroundColor": "#EAF3FB",
+  "usingComponents": {
+    "empty": "/components/empty/empty"
+  }
 }

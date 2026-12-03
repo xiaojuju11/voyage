@@ -57,10 +57,14 @@
       </view>
       <text class="item__text {{item.done ? 'done' : ''}}">{{item.text}}</text>
     </view>
-    <view class="empty empty--hand" wx:if="{{!visibleItems.length}}">
-      <image class="empty-illust" src="/images/story/notebook.png" mode="aspectFit" />
-      <view>这里还没有事项</view>
-    </view>
+    <empty
+      wx:if="{{!visibleItems.length}}"
+      small
+      plain
+      image="/images/story/notebook.png"
+      title="这里还没有事项"
+      desc="点下方「添加事项」，或右上角套用出行模板"
+    />
   </view>
 
   <button class="btn" hover-class="btn--hover" bindtap="openAdd">

@@ -243,6 +243,8 @@ button.day-option[disabled] {
   box-shadow: 0 6rpx 0 rgba(99,115,73,.18) !important;
 }
 .text-button { color: var(--olive) !important; }
+/* 错误态空卡里的次级动作（返回收藏） */
+.empty-actions { margin-top: 12rpx; display: flex; justify-content: center; }
 
 /* 加入行程弹层 */
 .overlay { background: rgba(56,87,55,.42) !important; }

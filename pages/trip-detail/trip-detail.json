@@ -2,5 +2,7 @@
   "navigationBarTitleText": "当日计划",
   "navigationBarBackgroundColor": "#EAF3FB",
   "enablePullDownRefresh": false,
-  "usingComponents": {}
+  "usingComponents": {
+    "empty": "/components/empty/empty"
+  }
 }

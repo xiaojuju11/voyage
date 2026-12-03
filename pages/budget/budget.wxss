@@ -217,12 +217,7 @@
   color: #8A9AAA;
 }
 
-.empty-tip {
-  text-align: center;
-  padding: 40rpx 0;
-  color: #8A9AAA;
-  font-size: 26rpx;
-}
+/* 空态改用 components/empty 组件，样式见该组件 wxss */
 
 .bill-row {
   display: flex;
@@ -390,7 +385,6 @@
   position: fixed; right: 8rpx; bottom: 190rpx;
   width: 170rpx; height: 170rpx; opacity: .45; pointer-events: none;
 }
-.empty-tip, .empty-title { color: var(--muted) !important; }
 .section-title, .h1, .h2, .card-title {
   font-family: var(--font-hand) !important; color: var(--ink-green) !important; font-weight: 700 !important;
 }

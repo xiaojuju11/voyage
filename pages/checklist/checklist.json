@@ -1,4 +1,6 @@
 {
   "navigationBarTitleText": "出行清单",
-  "usingComponents": {}
+  "usingComponents": {
+    "empty": "/components/empty/empty"
+  }
 }

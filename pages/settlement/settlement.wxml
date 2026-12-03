@@ -46,7 +46,7 @@
       </view>
     </view>
 
-    <view wx:else class="st-empty">还没有账目，记一笔后自动生成结算方案</view>
+    <empty wx:else compact title="还没有账目，记一笔后自动生成结算方案" />
     <view class="st-plan__note">按「实付 − 应分摊」的差额计算，转账笔数已压到最少</view>
   </view>
 
@@ -73,7 +73,7 @@
       <text class="st-card__title">分摊明细</text>
       <text class="st-card__meta">{{details.length}} 笔记录</text>
     </view>
-    <view wx:if="{{!details.length}}" class="st-empty">暂无分摊明细</view>
+    <empty wx:if="{{!details.length}}" compact title="暂无分摊明细" />
     <view class="st-detail" wx:for="{{details}}" wx:key="id">
       <view class="st-detail__main">
         <view class="st-detail__name">{{item.note}}（{{item.nickname}}）</view>

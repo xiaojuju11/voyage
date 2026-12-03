@@ -7,14 +7,12 @@
     </view>
     <image class="hand-head__side" src="/images/story/flower-border.png" mode="aspectFit" />
   </view>
-  <view wx:if="{{loading}}" class="card empty">
-    <view class="empty-title">正在加载地点详情…</view>
-  </view>
-  <view wx:elif="{{loadError}}" class="card empty">
-    <view class="empty-title">{{loadError}}</view>
-    <button class="primary-button" bindtap="loadSpot">重试</button>
-    <button class="text-button" bindtap="goFavorites">返回收藏</button>
-  </view>
+  <loading wx:if="{{loading}}" text="正在加载地点详情…" rows="{{2}}" />
+  <empty wx:elif="{{loadError}}" title="{{loadError}}" action-text="重试" action-primary bind:action="loadSpot">
+    <view slot="actions" class="empty-actions">
+      <button class="text-button" bindtap="goFavorites">返回收藏</button>
+    </view>
+  </empty>
   <block wx:elif="{{spot}}">
     <image wx:if="{{spot.image}}" class="hero" src="{{spot.image}}" mode="aspectFill" />
     <view class="card spot-summary">

@@ -1,0 +1,72 @@
+/* 通用加载态 —— 手账风骨架屏 */
+.ldg {
+  padding: 34rpx 32rpx 30rpx;
+  background: var(--card-warm, #FFFCF1);
+  border: 2rpx solid var(--line-soft, #E2D9BC);
+  border-radius: 20rpx;
+  box-shadow: var(--shadow, 0 6rpx 18rpx rgba(85, 74, 48, 0.08));
+  box-sizing: border-box;
+}
+
+.ldg__sk {
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+}
+
+.ldg__bar {
+  height: 26rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(
+    90deg,
+    #F1EAD3 0%,
+    #F8F2DF 40%,
+    #F1EAD3 80%
+  );
+  background-size: 200% 100%;
+  animation: ldg-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes ldg-shimmer {
+  0% { background-position: 120% 0; }
+  100% { background-position: -40% 0; }
+}
+
+.ldg__foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  margin-top: 24rpx;
+}
+
+.ldg__dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: var(--olive-line, #A8B98A);
+  animation: ldg-breath 1.1s ease-in-out infinite;
+}
+
+@keyframes ldg-breath {
+  0%, 100% { opacity: 0.35; transform: scale(0.82); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+.ldg__text {
+  font-family: var(--font-hand, serif);
+  font-size: 26rpx;
+  color: var(--sub, #655F4E);
+}
+
+/* 行内版 */
+.ldg.is-inline {
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.ldg.is-inline .ldg__foot {
+  margin-top: 0;
+  justify-content: flex-start;
+}

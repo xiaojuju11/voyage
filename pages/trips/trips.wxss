@@ -114,10 +114,7 @@
 }
 
 /* 空态 */
-.empty { text-align: center; padding: 60rpx 20rpx; }
-.empty__ic { width: 200rpx; height: 200rpx; border-radius: 20rpx; opacity: 0.8; }
-.empty__title { margin-top: 20rpx; font-family: var(--font-hand); font-size: 32rpx; color: var(--ink-green); }
-.empty__desc { margin-top: 8rpx; font-size: 24rpx; color: var(--sub); }
+/* 空态改用 components/empty 组件，样式见该组件 wxss */
 
 /* 主按钮 */
 .btn {

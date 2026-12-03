@@ -2,5 +2,7 @@
   "navigationBarTitleText": "行程",
   "enablePullDownRefresh": true,
   "backgroundTextStyle": "dark",
-  "usingComponents": {}
+  "usingComponents": {
+    "empty": "/components/empty/empty"
+  }
 }

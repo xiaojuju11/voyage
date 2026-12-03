@@ -1,0 +1,15 @@
+<view class="ldg {{inline ? 'is-inline' : ''}}">
+  <view wx:if="{{skeleton && rows > 0}}" class="ldg__sk">
+    <view
+      wx:for="{{rows}}"
+      wx:key="*this"
+      class="ldg__bar"
+      style="width: {{index === rows - 1 ? '62%' : (index === 0 ? '86%' : '100%')}}"
+    ></view>
+  </view>
+
+  <view class="ldg__foot">
+    <view class="ldg__dot"></view>
+    <text class="ldg__text">{{text}}</text>
+  </view>
+</view>

@@ -37,10 +37,14 @@
     <view class="chev"></view>
   </view>
 
-  <view class="empty empty--hand" wx:if="{{!visibleNotes.length}}">
-    <image class="empty-illust" src="/images/story/stationery.png" mode="aspectFit" />
-    <view>这里还没有备忘</view>
-  </view>
+  <empty
+    wx:if="{{!visibleNotes.length}}"
+    small
+    plain
+    image="/images/story/stationery.png"
+    title="这里还没有备忘"
+    desc="点下方「新建备忘」记下这一天的提醒和想法"
+  />
 
   <button class="btn" hover-class="btn--hover" bindtap="openAdd">
     <view class="ic ic--plus-w"></view>

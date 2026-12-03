@@ -66,7 +66,7 @@
         <view class="view-switch__item {{viewMode === 'day' ? 'on' : ''}}" data-mode="day" bindtap="switchView">按天</view>
       </view>
     </view>
-    <view wx:if="{{!billList.length}}" class="empty-tip">暂无记账记录，点击下方记一笔</view>
+    <empty wx:if="{{!billList.length}}" compact title="暂无记账记录，点击下方记一笔" />
 
     <!-- 列表视图 -->
     <block wx:if="{{viewMode === 'list'}}">

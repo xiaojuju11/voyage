@@ -106,11 +106,13 @@
     <view wx:else class="chev"></view>
   </view>
 
-  <view wx:if="{{!currentDay.plans.length}}" class="empty">
-    <image class="empty__ic" src="/pages/trips/assets/icons/pin.png" mode="aspectFit" />
-    <view class="empty__title">当天还没有安排</view>
-    <view class="empty__desc">从收藏里挑地点，或让旅行助手给个建议</view>
-  </view>
+  <empty
+    wx:if="{{!currentDay.plans.length}}"
+    small
+    image="/pages/trips/assets/icons/pin.png"
+    title="当天还没有安排"
+    desc="从收藏里挑地点，或让旅行助手给个建议"
+  />
 
   <!-- 新增安排：写库到 day_items（POST /api/days/:dayId/items） -->
   <view class="add-row" bindtap="openAdd" hover-class="card-hover">

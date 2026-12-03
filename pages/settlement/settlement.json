@@ -1,4 +1,7 @@
 {
-  "navigationBarTitleText":"结算建议",
-  "backgroundColor":"#EAF3FB"
+  "navigationBarTitleText": "结算建议",
+  "backgroundColor": "#EAF3FB",
+  "usingComponents": {
+    "empty": "/components/empty/empty"
+  }
 }
