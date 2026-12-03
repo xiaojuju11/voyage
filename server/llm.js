@@ -14,6 +14,7 @@
 // 兼容任何 OpenAI Chat Completions 服务：OpenAI / DeepSeek / 通义 / 智谱 / 本地 Ollama 等。
 
 const config = require('./config');
+const { AppError } = require('./errors');
 
 const LLM_API_KEY = config.LLM_API_KEY;
 const LLM_BASE_URL = config.LLM_BASE_URL;
@@ -191,7 +192,7 @@ function fallbackPlan(trip, spots) {
 
 async function planTrip(trip, preferences, spots) {
   const dates = dateList(trip.start_date, trip.end_date);
-  if (!dates.length) throw new Error('行程日期无效');
+  if (!dates.length) throw AppError.badRequest('行程日期无效');
   if (!isConfigured()) return fallbackPlan(trip, spots);
 
   const candidates = (spots || []).map(s => `${s.name}（${s.category || '地点'}）`).join('、');

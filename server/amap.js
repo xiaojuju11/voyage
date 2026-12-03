@@ -1,3 +1,5 @@
+const { AppError } = require('./errors');
+
 // 高德地图 Web 服务代理 —— Owner: zxj
 //
 // 合规说明：高德（AMap）属于中国合规地图服务商白名单；本代理把 key 留在服务端，
@@ -28,7 +30,7 @@ function keyConfigured() {
 
 function requireKey() {
   if (!keyConfigured()) {
-    throw new Error('高德 API key 未配置：请在 server 目录设置环境变量 AMAP_KEY，或替换 amap.js 中的占位符');
+    throw new AppError('高德 API key 未配置：请在 server 目录设置环境变量 AMAP_KEY，或替换 amap.js 中的占位符', 503);
   }
   return cfg.AMAP_KEY;
 }
@@ -90,14 +92,14 @@ async function call(path, params) {
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
   try {
     const response = await fetch(url, { signal: controller.signal });
-    if (!response.ok) throw new Error('高德服务 HTTP ' + response.status);
+    if (!response.ok) throw new AppError('高德服务 HTTP ' + response.status, 502);
     const json = await response.json();
-    if (String(json.status) !== '1') throw new Error(json.info || '高德接口返回异常');
+    if (String(json.status) !== '1') throw new AppError(json.info || '高德接口返回异常', 502);
     if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
     cache.set(cacheKey, { time: Date.now(), value: json });
     return json;
   } catch (err) {
-    if (err && err.name === 'AbortError') throw new Error('高德服务请求超时（8 秒）');
+    if (err && err.name === 'AbortError') throw new AppError('高德服务请求超时（8 秒）', 502);
     throw err;
   } finally {
     clearTimeout(timer);
@@ -114,7 +116,7 @@ function config() {
 // POI 关键词搜索：/v3/place/text
 async function search(ctx) {
   const keyword = String(ctx.query.keyword || '').trim();
-  if (!keyword) throw new Error('缺少 keyword');
+  if (!keyword) throw AppError.badRequest('缺少 keyword');
   const json = await call('/v3/place/text', {
     keywords: keyword,
     city: ctx.query.city || '',
@@ -128,20 +130,20 @@ async function search(ctx) {
 // POI 详情：/v3/place/detail
 async function detail(ctx) {
   const id = ctx.query.id;
-  if (!id) throw new Error('缺少 id');
+  if (!id) throw AppError.badRequest('缺少 id');
   const json = await call('/v3/place/detail', { id, extensions: 'all' });
   const p = (json.pois || [])[0];
-  if (!p) throw new Error('地点不存在');
+  if (!p) throw AppError.badRequest('地点不存在');
   return normalizePoi(p, true);
 }
 
 // 地理编码：地址 → 经纬度
 async function geocode(ctx) {
   const address = String(ctx.query.address || '').trim();
-  if (!address) throw new Error('缺少 address');
+  if (!address) throw AppError.badRequest('缺少 address');
   const json = await call('/v3/geocode/geo', { address, city: ctx.query.city || '' });
   const g = (json.geocodes || [])[0];
-  if (!g) throw new Error('未找到该地址');
+  if (!g) throw AppError.badRequest('未找到该地址');
   return {
     location: parseLocation(g.location),
     formatted_address: g.formatted_address || '',
@@ -153,7 +155,7 @@ async function geocode(ctx) {
 async function regeo(ctx) {
   const location = ctx.query.location || '';
   if (!/^-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?$/.test(location)) {
-    throw new Error('location 格式应为「经度,纬度」，例如 106.7042,26.5729');
+    throw AppError.badRequest('location 格式应为「经度,纬度」，例如 106.7042,26.5729');
   }
   const json = await call('/v3/geocode/regeo', { location, extensions: 'base' });
   const r = json.regeocode || {};
@@ -167,11 +169,11 @@ async function regeo(ctx) {
 async function direction(ctx) {
   const mode = ctx.query.mode || 'driving';
   if (!['driving', 'walking', 'riding'].includes(mode)) {
-    throw new Error('mode 仅支持 driving / walking / riding');
+    throw AppError.badRequest('mode 仅支持 driving / walking / riding');
   }
   const origin = ctx.query.origin;
   const destination = ctx.query.destination;
-  if (!origin || !destination) throw new Error('缺少 origin / destination（格式：经度,纬度）');
+  if (!origin || !destination) throw AppError.badRequest('缺少 origin / destination（格式：经度,纬度）');
   const json = await call('/v3/direction/' + mode, { origin, destination });
   return { mode, paths: (((json.route || {}).paths) || []).map(normalizePath) };
 }
@@ -184,7 +186,7 @@ async function distance(ctx) {
   const type = mode === 'walking' ? 3 : 1;
   const origins = ctx.query.origins;
   const destination = ctx.query.destination || ctx.query.destinations; // 兼容旧调用方
-  if (!origins || !destination) throw new Error('缺少 origins / destination（格式：经度,纬度，多个起点用 | 分隔）');
+  if (!origins || !destination) throw AppError.badRequest('缺少 origins / destination（格式：经度,纬度，多个起点用 | 分隔）');
   const json = await call('/v3/distance', { origins, destination, type });
   return {
     mode,

@@ -8,6 +8,7 @@ const { ok, fail, readBody } = require('./http-utils');
 const amap = require('./amap');
 const llm = require('./llm');
 const settlementCalc = require('./settlement-calc');
+const { AppError } = require('./errors');
 
 const n = v => Number(v);
 const numOrNull = v => (v === undefined || v === null || v === '') ? null : Number(v);
@@ -53,19 +54,19 @@ function syncDays(tripId, startDate, endDate, prune) {
 // ---------- 输入校验工具（边界处绝不信任客户端数据） ----------
 function requiredText(v, label, maxLen = 200) {
   const s = String(v === undefined || v === null ? '' : v).trim();
-  if (!s) throw new Error('缺少' + label);
-  if (s.length > maxLen) throw new Error(label + '不能超过 ' + maxLen + ' 字');
+  if (!s) throw AppError.badRequest('缺少' + label);
+  if (s.length > maxLen) throw AppError.badRequest(label + '不能超过 ' + maxLen + ' 字');
   return s;
 }
 function positiveAmount(v) {
   const amount = Number(v);
-  if (!Number.isFinite(amount) || amount <= 0) throw new Error('金额必须大于 0');
+  if (!Number.isFinite(amount) || amount <= 0) throw AppError.badRequest('金额必须大于 0');
   return Math.round(amount * 100) / 100; // 保留两位小数，避免浮点误差
 }
 function validDate(v, label) {
   const s = String(v || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(Date.parse(s))) {
-    throw new Error(label + '格式应为 YYYY-MM-DD');
+    throw AppError.badRequest(label + '格式应为 YYYY-MM-DD');
   }
   return s;
 }
@@ -75,22 +76,26 @@ function validDate(v, label) {
 // 所有按 id 改删的子表资源都必须先过这一关，否则登录用户猜 id 就能操作别人的数据。
 function assertTripOwner(tripId, userId) {
   const row = db.prepare('SELECT user_id FROM trips WHERE id=?').get(n(tripId));
-  if (!row || row.user_id !== userId) throw new Error('无权操作该行程数据');
+  if (!row) throw AppError.notFound('行程不存在');
+  if (row.user_id !== userId) throw AppError.forbidden('无权操作该行程数据');
   return row;
 }
 function assertExpenseOwner(expenseId, userId) {
-  const row = db.prepare('SELECT t.user_id FROM expenses e JOIN trips t ON t.id=e.trip_id WHERE e.id=?').get(n(expenseId));
-  if (!row || row.user_id !== userId) throw new Error('无权操作该账目');
+  const row = db.prepare('SELECT e.*, t.user_id FROM expenses e JOIN trips t ON t.id=e.trip_id WHERE e.id=?').get(n(expenseId));
+  if (!row) throw AppError.notFound('账目不存在');
+  if (row.user_id !== userId) throw AppError.forbidden('无权操作该账目');
   return row;
 }
 function assertChecklistOwner(itemId, userId) {
-  const row = db.prepare('SELECT t.user_id FROM checklists c JOIN trips t ON t.id=c.trip_id WHERE c.id=?').get(n(itemId));
-  if (!row || row.user_id !== userId) throw new Error('无权操作该清单项');
+  const row = db.prepare('SELECT c.*, t.user_id FROM checklists c JOIN trips t ON t.id=c.trip_id WHERE c.id=?').get(n(itemId));
+  if (!row) throw AppError.notFound('清单项不存在');
+  if (row.user_id !== userId) throw AppError.forbidden('无权操作该清单项');
   return row;
 }
 function assertDayItemOwner(itemId, userId) {
-  const row = db.prepare('SELECT t.user_id FROM day_items i JOIN trip_days d ON d.id=i.day_id JOIN trips t ON t.id=d.trip_id WHERE i.id=?').get(n(itemId));
-  if (!row || row.user_id !== userId) throw new Error('无权操作该安排');
+  const row = db.prepare('SELECT i.*, t.user_id FROM day_items i JOIN trip_days d ON d.id=i.day_id JOIN trips t ON t.id=d.trip_id WHERE i.id=?').get(n(itemId));
+  if (!row) throw AppError.notFound('安排不存在');
+  if (row.user_id !== userId) throw AppError.forbidden('无权操作该安排');
   return row;
 }
 
@@ -103,7 +108,7 @@ async function authLogin(ctx) {
 
 function getProfile(ctx) {
   const u = db.prepare('SELECT id, nickname, avatar, created_at FROM users WHERE id = ?').get(ctx.userId);
-  if (!u) throw new Error('用户不存在');
+  if (!u) throw AppError.notFound('用户不存在');
   return u;
 }
 
@@ -128,7 +133,7 @@ function listTrips(ctx) {
 
 function getTrip(ctx) {
   const t = db.prepare('SELECT * FROM trips WHERE id = ? AND user_id = ?').get(n(ctx.params[0]), ctx.userId);
-  if (!t) throw new Error('行程不存在');
+  if (!t) throw AppError.notFound('行程不存在');
   return t;
 }
 
@@ -137,9 +142,9 @@ function checkTripInput(b) {
   const city = requiredText(b.city, '目的地', 100);
   const startDate = validDate(b.start_date, '开始日期');
   const endDate = validDate(b.end_date, '结束日期');
-  if (endDate < startDate) throw new Error('结束日期不能早于开始日期');
+  if (endDate < startDate) throw AppError.badRequest('结束日期不能早于开始日期');
   const budget = Number(b.budget || 0);
-  if (!Number.isFinite(budget) || budget < 0) throw new Error('预算不能为负数');
+  if (!Number.isFinite(budget) || budget < 0) throw AppError.badRequest('预算不能为负数');
   return { title, city, startDate, endDate, budget };
 }
 
@@ -172,7 +177,7 @@ function updateTrip(ctx) {
 
 function deleteTrip(ctx) {
   const r = db.prepare('DELETE FROM trips WHERE id = ? AND user_id = ?').run(n(ctx.params[0]), ctx.userId);
-  if (!r.changes) throw new Error('行程不存在');
+  if (!r.changes) throw AppError.notFound('行程不存在');
   return { deleted: true };
 }
 
@@ -180,16 +185,23 @@ function listDays(ctx) {
   const tripId = n(ctx.params[0]);
   getTrip(ctx); // 鉴权：确认是本人行程
   const days = db.prepare('SELECT * FROM trip_days WHERE trip_id = ? ORDER BY day_index').all(tripId);
-  return days.map(d => ({
-    ...d,
-    items: db.prepare('SELECT * FROM day_items WHERE day_id = ? ORDER BY sort_order').all(d.id)
-  }));
+  if (!days.length) return [];
+  // 一次取回全部安排再按 day_id 分组，避免「每天一条 SQL」的 N+1
+  const items = db.prepare(`SELECT i.* FROM day_items i
+    JOIN trip_days d ON d.id = i.day_id
+    WHERE d.trip_id = ? ORDER BY i.day_id, i.sort_order`).all(tripId);
+  const byDay = new Map();
+  items.forEach(it => {
+    if (!byDay.has(it.day_id)) byDay.set(it.day_id, []);
+    byDay.get(it.day_id).push(it);
+  });
+  return days.map(d => ({ ...d, items: byDay.get(d.id) || [] }));
 }
 
 function listItems(ctx) {
   // 校验 day_id 归属，防止越权读取他人行程的安排
   const day = db.prepare('SELECT d.id, t.user_id FROM trip_days d JOIN trips t ON t.id=d.trip_id WHERE d.id=?').get(n(ctx.params[0]));
-  if (!day || day.user_id !== ctx.userId) throw new Error('无权查看该安排');
+  if (!day || day.user_id !== ctx.userId) throw AppError.badRequest('无权查看该安排');
   return db.prepare('SELECT * FROM day_items WHERE day_id = ? ORDER BY sort_order').all(n(ctx.params[0]));
 }
 
@@ -197,7 +209,7 @@ function addItem(ctx) {
   const b = ctx.body;
   const name = requiredText(b.name, '安排名称', 100);
   const day = db.prepare('SELECT d.*, t.user_id FROM trip_days d JOIN trips t ON t.id=d.trip_id WHERE d.id=?').get(n(ctx.params[0]));
-  if (!day || day.user_id !== ctx.userId) throw new Error('无权操作');
+  if (!day || day.user_id !== ctx.userId) throw AppError.badRequest('无权操作');
   const max = db.prepare('SELECT MAX(sort_order) m FROM day_items WHERE day_id=?').get(day.id).m || 0;
   const r = db.prepare(`INSERT INTO day_items (day_id,time,name,category,note,duration,lat,lng,sort_order)
     VALUES (?,?,?,?,?,?,?,?,?)`).run(day.id, b.time || '', name, b.category || '', b.note || '',
@@ -207,8 +219,7 @@ function addItem(ctx) {
 
 function updateItem(ctx) {
   const id = n(ctx.params[0]);
-  assertDayItemOwner(id, ctx.userId);
-  const cur = db.prepare('SELECT * FROM day_items WHERE id=?').get(id);
+  const cur = assertDayItemOwner(id, ctx.userId); // 校验与取行合并成一次查询
   const b = ctx.body;
   const name = b.name === undefined ? cur.name : requiredText(b.name, '安排名称', 100);
   db.prepare(`UPDATE day_items SET time=?,name=?,category=?,note=?,duration=?,lat=?,lng=?,sort_order=? WHERE id=?`)
@@ -237,7 +248,7 @@ function listSpots(ctx) {
 
 function getSpot(ctx) {
   const s = db.prepare('SELECT * FROM spots WHERE id = ?').get(n(ctx.params[0]));
-  if (!s) throw new Error('地点不存在');
+  if (!s) throw AppError.notFound('地点不存在');
   return s;
 }
 
@@ -252,12 +263,12 @@ function addFavorite(ctx) {
   let spotId = numOrNull(b.spot_id);
   // spot_id 若提供必须是真实存在的地点，防止收藏悬挂 id
   if (spotId !== null && !db.prepare('SELECT 1 FROM spots WHERE id=?').get(spotId)) {
-    throw new Error('地点不存在');
+    throw AppError.notFound('地点不存在');
   }
   // 同一地点不重复收藏
   if (spotId !== null) {
     const dup = db.prepare('SELECT id FROM favorites WHERE user_id=? AND spot_id=?').get(ctx.userId, spotId);
-    if (dup) throw new Error('该地点已收藏');
+    if (dup) throw AppError.conflict('该地点已收藏');
   }
   const r = db.prepare('INSERT INTO favorites (user_id,spot_id,city,note) VALUES (?,?,?,?)')
     .run(ctx.userId, spotId, b.city || '', b.note || '');
@@ -266,7 +277,7 @@ function addFavorite(ctx) {
 
 function removeFavorite(ctx) {
   const r = db.prepare('DELETE FROM favorites WHERE id = ? AND user_id = ?').run(n(ctx.params[0]), ctx.userId);
-  if (!r.changes) throw new Error('收藏不存在');
+  if (!r.changes) throw AppError.notFound('收藏不存在');
   return { deleted: true };
 }
 
@@ -298,8 +309,7 @@ function addExpense(ctx) {
 
 function updateExpense(ctx) {
   const id = n(ctx.params[0]);
-  assertExpenseOwner(id, ctx.userId);
-  const cur = db.prepare('SELECT * FROM expenses WHERE id=?').get(id);
+  const cur = assertExpenseOwner(id, ctx.userId);
   const b = ctx.body;
   const category = b.category === undefined ? cur.category : requiredText(b.category, '分类', 50);
   const amount = b.amount === undefined ? cur.amount : positiveAmount(b.amount);
@@ -312,7 +322,7 @@ function updateExpense(ctx) {
 function deleteExpense(ctx) {
   assertExpenseOwner(ctx.params[0], ctx.userId);
   const r = db.prepare('DELETE FROM expenses WHERE id=?').run(n(ctx.params[0]));
-  if (!r.changes) throw new Error('账目不存在');
+  if (!r.changes) throw AppError.notFound('账目不存在');
   return { deleted: true };
 }
 
@@ -333,12 +343,11 @@ function getSettlement(ctx) {
 function addSplit(ctx) {
   const b = ctx.body;
   const expenseId = n(ctx.params[0]);
-  assertExpenseOwner(expenseId, ctx.userId);
+  const expense = assertExpenseOwner(expenseId, ctx.userId);
   const userId = n(b.user_id);
-  if (!Number.isInteger(userId) || userId <= 0) throw new Error('缺少有效的 user_id');
+  if (!Number.isInteger(userId) || userId <= 0) throw AppError.badRequest('缺少有效的 user_id');
   const amount = positiveAmount(b.amount);
-  // 从账目反查 trip_id，不信任客户端传来的 trip_id（防越权/串数据）
-  const expense = db.prepare('SELECT trip_id FROM expenses WHERE id=?').get(expenseId);
+  // trip_id 来自上面的归属校验结果，不信任客户端传值（防越权/串数据）
   db.prepare('INSERT INTO expense_splits (expense_id,user_id,amount) VALUES (?,?,?)')
     .run(expenseId, userId, amount);
   return getSettlement({ ...ctx, params: [String(expense.trip_id)] });
@@ -382,9 +391,7 @@ function addChecklist(ctx) {
 }
 
 function toggleChecklist(ctx) {
-  assertChecklistOwner(ctx.params[0], ctx.userId);
-  const item = db.prepare('SELECT * FROM checklists WHERE id=?').get(n(ctx.params[0]));
-  if (!item) throw new Error('清单项不存在');
+  const item = assertChecklistOwner(ctx.params[0], ctx.userId);
   const done = ctx.body.done !== undefined ? ctx.body.done : (item.done ? 0 : 1);
   db.prepare('UPDATE checklists SET done=? WHERE id=?').run(done ? 1 : 0, item.id);
   return db.prepare('SELECT * FROM checklists WHERE id=?').get(item.id);
@@ -445,7 +452,7 @@ function listNotes(ctx) {
 
 function addNote(ctx) {
   const b = ctx.body;
-  if (!b.title) throw new Error('缺少 title');
+  if (!b.title) throw AppError.badRequest('缺少 title');
   const r = db.prepare('INSERT INTO notes (user_id,trip_id,title,body,day) VALUES (?,?,?,?,?)')
     .run(ctx.userId, b.trip_id ?? null, b.title, b.body || '', Math.max(1, Number(b.day) || 1));
   return db.prepare('SELECT * FROM notes WHERE id=?').get(Number(r.lastInsertRowid));
@@ -454,7 +461,7 @@ function addNote(ctx) {
 function updateNote(ctx) {
   const b = ctx.body;
   const item = db.prepare('SELECT * FROM notes WHERE id=? AND user_id=?').get(n(ctx.params[0]), ctx.userId);
-  if (!item) throw new Error('备忘录不存在');
+  if (!item) throw AppError.notFound('备忘录不存在');
   db.prepare(`UPDATE notes SET title=?, body=?, day=?, updated_at=datetime('now') WHERE id=?`)
     .run(b.title ?? item.title, b.body ?? item.body,
       b.day === undefined ? item.day : Math.max(1, Number(b.day) || 1), item.id);
@@ -463,7 +470,7 @@ function updateNote(ctx) {
 
 function deleteNote(ctx) {
   const r = db.prepare('DELETE FROM notes WHERE id=? AND user_id=?').run(n(ctx.params[0]), ctx.userId);
-  if (!r.changes) throw new Error('备忘录不存在');
+  if (!r.changes) throw AppError.notFound('备忘录不存在');
   return { deleted: true };
 }
 
@@ -488,7 +495,7 @@ function saveStay(ctx) {
   getTrip(ctx);
   const b = ctx.body;
   const name = String(b.name || '').trim();
-  if (!name) throw new Error('缺少 name');
+  if (!name) throw AppError.badRequest('缺少 name');
   db.prepare(`INSERT INTO stays (trip_id, name, address, phone, note, lat, lng)
     VALUES (?,?,?,?,?,?,?)
     ON CONFLICT(trip_id) DO UPDATE SET
@@ -531,7 +538,7 @@ function ruleAnswer(q, ctx) {
 
 async function assistantChat(ctx) {
   const question = String(ctx.body.question || '').trim();
-  if (!question) throw new Error('缺少 question');
+  if (!question) throw AppError.badRequest('缺少 question');
   const tripId = ctx.body.trip_id ?? null;
 
   // 取真实行程上下文（限定本人，避免越权读取）
@@ -544,10 +551,17 @@ async function assistantChat(ctx) {
       const spent = db.prepare('SELECT COALESCE(SUM(amount),0) s, category, SUM(amount) total, COUNT(*) count FROM expenses WHERE trip_id=? GROUP BY category').all(tripIdNum);
       const spentTotal = spent.reduce((s, r) => s + r.s, 0);
       budget = { budget: tripBudget.budget, spent: spentTotal, remaining: tripBudget.budget - spentTotal, categories: spent };
-      days = db.prepare('SELECT * FROM trip_days WHERE trip_id=? ORDER BY day_index').all(tripIdNum).map(d => ({
-        ...d,
-        items: db.prepare('SELECT * FROM day_items WHERE day_id=? ORDER BY sort_order').all(d.id)
-      }));
+      const dayRows = db.prepare('SELECT * FROM trip_days WHERE trip_id=? ORDER BY day_index').all(tripIdNum);
+      const itemRows = dayRows.length
+        ? db.prepare(`SELECT i.* FROM day_items i JOIN trip_days d ON d.id=i.day_id
+            WHERE d.trip_id=? ORDER BY i.day_id, i.sort_order`).all(tripIdNum)
+        : [];
+      const itemsByDay = new Map();
+      itemRows.forEach(it => {
+        if (!itemsByDay.has(it.day_id)) itemsByDay.set(it.day_id, []);
+        itemsByDay.get(it.day_id).push(it);
+      });
+      days = dayRows.map(d => ({ ...d, items: itemsByDay.get(d.id) || [] }));
       expenses = db.prepare('SELECT category, amount, note FROM expenses WHERE trip_id=? ORDER BY id DESC LIMIT 5').all(tripIdNum);
     }
   }
@@ -596,7 +610,7 @@ async function aiPlan(ctx) {
 function applyAiPlan(ctx) {
   const trip = getTrip(ctx);
   const days = Array.isArray(ctx.body.days) ? ctx.body.days : [];
-  if (!days.length) throw new Error('没有可导入的行程');
+  if (!days.length) throw AppError.badRequest('没有可导入的行程');
 
   const rows = db.prepare('SELECT id, date FROM trip_days WHERE trip_id=?').all(trip.id);
   const byDate = {};
@@ -629,7 +643,7 @@ function applyAiPlan(ctx) {
     throw err;
   }
 
-  if (!created) throw new Error('没有可导入的有效安排');
+  if (!created) throw AppError.badRequest('没有可导入的有效安排');
   return { created };
 }
 
@@ -710,23 +724,23 @@ async function dispatch(req, res, pathname, query) {
     const match = pathname.match(re);
     if (!match) continue;
     try {
-      const body = (method === 'POST' || method === 'PUT') ? await readBody(req) : {};
+      // 先鉴权再读请求体：未登录请求不消耗 IO，也不会先暴露「JSON 格式错误」
       let userId = null;
       if (needAuth) {
         const { userFromRequest } = require('./auth');
         userId = userFromRequest({ headers: req.headers, query });
         if (!userId) { fail(res, '未登录或 token 已过期', 401, 401); return true; }
       }
+      const body = (method === 'POST' || method === 'PUT') ? await readBody(req) : {};
       const data = await handler({ params: match.slice(1), query, body, userId, req });
       ok(res, data);
     } catch (err) {
-      // 业务错误用 AppError 或已知中文提示 → 400 原样回传；未知异常一律 500 且只回通用文案，
-      // 避免把 SQL 语句、文件路径等内部细节泄漏给客户端。内部细节只写服务端日志。
-      const msg = err && err.message ? String(err.message) : '';
-      const isBusinessError = msg && !/ECONNREFUSED|SQLITE_|ENOENT|TypeError|ReferenceError|Cannot read/.test(msg);
-      if (isBusinessError) {
-        fail(res, msg, 400, 400);
+      // 业务错误只认类型：AppError 自带状态码（400/403/404/409/413/502/503），文案可安全展示；
+      // 其余一律 500，只回通用文案，内部细节仅写服务端日志，避免泄漏 SQL 与文件路径。
+      if (err instanceof AppError) {
+        fail(res, err.message, err.status, err.code);
       } else {
+        const msg = err && err.message ? String(err.message) : '';
         console.error('[voyage-server] 内部错误:', method, pathname, msg);
         fail(res, '服务器内部错误，请稍后重试', 500, 500);
       }

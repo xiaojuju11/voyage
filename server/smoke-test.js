@@ -118,6 +118,9 @@ async function call(method, path, body, token) {
   r = await call('DELETE', `/api/trips/${newId}`, null, token);
   t('删除成功', r.code === 0 && r.data.deleted);
 
+  r = await call('GET', '/api/trips/999999', null, token);
+  t('不存在的行程回 404', r.code === 404, 'status=' + r.code + ' ' + r.msg);
+
   console.log('\n[12] 高德代理（未配置 key 时应明确降级，不白屏）');
   r = await call('GET', '/api/amap/config', null, token);
   t('配置检查接口可用', r.code === 0 && typeof (r.data && r.data.configured) === 'boolean',
@@ -157,14 +160,14 @@ async function call(method, path, body, token) {
   console.log('\n[14] 输入校验与新增接口');
   // 非法金额/日期/空文本一律 400
   r = await call('POST', `/api/trips/${tripId}/expenses`, { category: '购物', amount: -50 }, token);
-  t('负数金额被拒', r.code !== 0 && /金额/.test(r.msg || ''), r.msg);
+  t('负数金额被拒', r.code === 400 && /金额/.test(r.msg || ''), 'status=' + r.code + ' ' + r.msg);
   r = await call('POST', `/api/trips/${tripId}/checklist`, { text: '   ' }, token);
   t('空清单项被拒', r.code !== 0 && /清单/.test(r.msg || ''), r.msg);
   r = await call('POST', `/api/trips`, { title: '日期倒置', city: '测试', start_date: '2026-09-10', end_date: '2026-09-01' }, token);
   t('结束早于开始被拒', r.code !== 0 && /结束日期/.test(r.msg || ''), r.msg);
   // 重复收藏拦截（种子里 user1 已收藏 spot 1）
   r = await call('POST', '/api/favorites', { spot_id: 1, city: '贵阳' }, token);
-  t('重复收藏被拒', r.code !== 0 && /已收藏/.test(r.msg || ''), r.msg);
+  t('重复收藏被拒（409 冲突）', r.code === 409 && /已收藏/.test(r.msg || ''), 'status=' + r.code + ' ' + r.msg);
   // day_items 改删：新增一条 → 改名 → 删除，全程不留痕
   r = await call('GET', `/api/trips/${tripId}/days`, null, token);
   const dayId = r.data[0].id;

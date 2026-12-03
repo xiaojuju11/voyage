@@ -1,4 +1,5 @@
 // HTTP 工具 —— 统一响应格式、请求体解析、query 解析
+const { AppError } = require('./errors');
 
 function send(res, status, body) {
   const payload = JSON.stringify(body);
@@ -27,12 +28,12 @@ function readBody(req) {
     let raw = '';
     req.on('data', chunk => {
       raw += chunk;
-      if (raw.length > 1e6) { reject(new Error('请求体过大')); req.destroy(); }
+      if (raw.length > 1e6) { reject(new AppError('请求体过大', 413)); req.destroy(); }
     });
     req.on('end', () => {
       if (!raw) return resolve({});
       try { resolve(JSON.parse(raw)); }
-      catch (_) { reject(new Error('请求体不是合法 JSON')); }
+      catch (_) { reject(AppError.badRequest('请求体不是合法 JSON')); }
     });
     req.on('error', reject);
   });

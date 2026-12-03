@@ -5,6 +5,7 @@
 const crypto = require('node:crypto');
 const { db } = require('./db');
 const config = require('./config');
+const { AppError } = require('./errors');
 
 const APPID = config.WX_APPID;
 const APPSECRET = config.WX_APPSECRET;
@@ -50,13 +51,13 @@ async function code2session(code) {
     `&secret=${encodeURIComponent(APPSECRET)}&js_code=${encodeURIComponent(code)}&grant_type=authorization_code`;
   const res = await fetch(url);
   const data = await res.json();
-  if (data.errcode) throw new Error('微信登录失败: ' + (data.errmsg || data.errcode));
+  if (data.errcode) throw AppError.badRequest('微信登录失败: ' + (data.errmsg || data.errcode));
   return { openid: data.openid, unionid: data.unionid, mock: false };
 }
 
 // 登录：查/建用户，签发 token
 async function login(code) {
-  if (!code) throw new Error('缺少 code');
+  if (!code) throw AppError.badRequest('缺少 code');
   const { openid, unionid, mock } = await code2session(code);
   let user = db.prepare('SELECT * FROM users WHERE openid = ?').get(openid);
   if (!user) {
