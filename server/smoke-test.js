@@ -53,6 +53,20 @@ async function call(method, path, body, token) {
   t('账目列表', r.code === 0 && r.data.length >= 5);
   // 删掉测试账目，避免每次跑测试都污染队友联调看到的预算数据
   if (testExpenseId) await call('DELETE', `/api/expenses/${testExpenseId}`, null, token);
+  r = await call('GET', `/api/trips/${tripId}/members`, null, token);
+  t('行程成员列表', r.code === 0 && r.data.length >= 1 && r.data.some(m => m.is_me),
+    (r.data || []).map(m => m.nickname).join('/'));
+
+  // 记一笔并当场 AA 均摊：净额应从 950 变为 1000（自己付 100、只摊 50）
+  r = await call('POST', `/api/trips/${tripId}/expenses`,
+    { category: '餐饮', amount: 100, note: '分摊测试', split_type: 'equal', participant_ids: [1, 2] }, token);
+  t('记一笔并均摊', r.code === 0, r.msg);
+  const splitExpenseId = r.data && r.data.id;
+  r = await call('GET', `/api/trips/${tripId}/settlement/plan`, null, token);
+  const me = (r.data && r.data.summary || []).find(x => x.user_id === 1);
+  t('均摊后净额随之变化', r.code === 0 && me && me.net === 1000, 'net=' + (me && me.net));
+  if (splitExpenseId) await call('DELETE', `/api/expenses/${splitExpenseId}`, null, token);
+
   r = await call('GET', `/api/trips/${tripId}/settlement`, null, token);
   t('分摊汇总', r.code === 0 && r.data.summary.length > 0);
   r = await call('GET', `/api/trips/${tripId}/settlement/plan`, null, token);

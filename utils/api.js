@@ -82,6 +82,7 @@ const trips = {
   update: (id, data) => put('/trips/' + id, data),
   remove: id => del('/trips/' + id),
   days: id => get('/trips/' + id + '/days'),
+  members: id => get('/trips/' + id + '/members'),
   addItem: (dayId, data) => post('/days/' + dayId + '/items', data),
   updateItem: (itemId, data) => put('/items/' + itemId, data),
   removeItem: itemId => del('/items/' + itemId)
@@ -111,7 +112,9 @@ const finance = {
   settlement: tripId => get('/trips/' + tripId + '/settlement'),
   // 结算方案：谁该转给谁、转多少（在有「分摊汇总」的基础上补净额结算）
   settlementPlan: tripId => get('/trips/' + tripId + '/settlement/plan'),
-  addSplit: (expenseId, data) => post('/expenses/' + expenseId + '/splits', data)
+  addSplit: (expenseId, data) => post('/expenses/' + expenseId + '/splits', data),
+  // 按方式自动重分摊（equal / by_head / by_share / by_custom），返回最新结算方案
+  autoSplit: (expenseId, data) => post('/expenses/' + expenseId + '/splits/auto', data)
 };
 
 const checklist = {

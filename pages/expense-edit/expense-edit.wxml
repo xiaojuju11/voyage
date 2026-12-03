@@ -37,15 +37,15 @@
     </view>
     <view class="eb-row">
       <view class="eb-row__ico">☺</view>
-      <text class="eb-row__label">垫付人（参考）</text>
-      <picker class="eb-row__picker" bindchange="onPayerChange" value="{{payerIndex}}" range="{{payerList}}">
-        <view class="eb-row__val">{{payerList[payerIndex]}} ›</view>
-      </picker>
+      <text class="eb-row__label">垫付人</text>
+      <view class="eb-row__val eb-row__val--static">我（当前登录账号）</view>
     </view>
     <view class="eb-row">
       <view class="eb-row__ico">▤</view>
       <text class="eb-row__label">分摊方式</text>
-      <view class="eb-row__val eb-row__val--static">AA 均摊</view>
+      <picker class="eb-row__picker" bindchange="onSplitChange" value="{{splitIndex}}" range="{{splitModes}}" range-key="label">
+        <view class="eb-row__val">{{splitModes[splitIndex].label}} ›</view>
+      </picker>
     </view>
     <view class="eb-row">
       <view class="eb-row__ico">▣</view>
@@ -61,21 +61,29 @@
     </view>
   </view>
 
-  <!-- 参与分摊人 -->
-  <view class="eb-part">
+  <!-- 参与分摊人：来自后端行程成员；「我自己承担」时整体置灰 -->
+  <view class="eb-part {{splitModes[splitIndex].type === 'none' ? 'is-off' : ''}}">
     <view class="eb-part__head">
       <text class="eb-part__title">参与分摊人</text>
-      <text class="eb-part__hint">本地记录参考</text>
+      <text class="eb-part__hint">{{splitModes[splitIndex].type === 'none' ? '由我独自承担' : '所选成员均摊'}}</text>
     </view>
     <view class="eb-part__body">
       <view class="eb-tags">
-        <view wx:for="{{participants}}" wx:key="id" class="eb-tag {{item.selected ? 'on' : ''}}" bindtap="toggleSelect" data-id="{{item.id}}">
-          <text wx:if="{{item.selected}}" class="eb-tag__check">✓</text>
-          <text>{{item.name}}</text>
+        <view
+          wx:for="{{members}}"
+          wx:key="id"
+          class="eb-tag {{item.selected && splitModes[splitIndex].type !== 'none' ? 'on' : ''}}"
+          bindtap="toggleSelect"
+          data-id="{{item.id}}"
+        >
+          <text wx:if="{{item.selected && splitModes[splitIndex].type !== 'none'}}" class="eb-tag__check">✓</text>
+          <text>{{item.name}}{{item.me ? '（我）' : ''}}</text>
         </view>
+        <view wx:if="{{!members.length}}" class="eb-tag eb-tag--empty">加载中…</view>
       </view>
       <image class="eb-part__leaf" src="/images/story/leaf.png" mode="aspectFit" />
     </view>
+    <view wx:if="{{!membersLoaded}}" class="eb-part__offline">后端未连接，当前为示例成员</view>
   </view>
 
   <button class="eb-save" disabled="{{saving}}" bindtap="saveBill">{{saving ? '保存中...' : '保存账单'}}</button>

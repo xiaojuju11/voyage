@@ -352,3 +352,8 @@
 }
 .eb-save[disabled] { opacity: .6; }
 .eb-footer { display: block; width: 260rpx; height: 70rpx; margin: 28rpx auto 0; opacity: .9; }
+
+/* ===== 分摊方式（接后端） ===== */
+.eb-part.is-off { opacity: .55; }
+.eb-tag--empty { border-style: dashed; color: var(--muted, #A79B74); }
+.eb-part__offline { margin-top: 12rpx; font-size: 20rpx; color: var(--muted, #A79B74); }

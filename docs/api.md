@@ -2,7 +2,7 @@
 
 > Owner：zxj ｜ 状态：**已实现并跑通（39/39 冒烟测试通过）**
 > 更新时间：2026-12-03
-> 本文与 `server/routes.js`（49 条业务路由）+ `server/server.js`（2 个系统端点）严格对应，共 **51 个 HTTP 端点**。
+> 本文与 `server/routes.js`（51 条业务路由）+ `server/server.js`（2 个系统端点）严格对应，共 **53 个 HTTP 端点**。
 > 小程序端不需要自己发 `wx.request`，统一用 `utils/api.js` 封装好的方法；本文说明每个方法打到的接口、参数、返回与错误。
 
 ---
@@ -135,7 +135,7 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 
 ---
 
-## 3. 接口总览（51 个端点）
+## 3. 接口总览（53 个端点）
 
 | # | 方法 | 路径 | 需登录 | 用途 |
 |---|---|---|---|---|
@@ -150,46 +150,48 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 | 9 | PUT | `/api/trips/:id` | 是 | 修改行程 |
 | 10 | DELETE | `/api/trips/:id` | 是 | 删除行程 |
 | 11 | GET | `/api/trips/:id/days` | 是 | 每日安排（含时间轴） |
-| 12 | GET | `/api/trips/:id/stay` | 是 | 读取住宿 |
-| 13 | PUT | `/api/trips/:id/stay` | 是 | 保存住宿（UPSERT） |
-| 14 | DELETE | `/api/trips/:id/stay` | 是 | 删除住宿 |
-| 15 | GET | `/api/days/:id/items` | 是 | 某天时间轴条目 |
-| 16 | POST | `/api/days/:id/items` | 是 | 新增时间轴条目 |
-| 17 | PUT | `/api/items/:id` | 是 | 修改时间轴条目 |
-| 18 | DELETE | `/api/items/:id` | 是 | 删除时间轴条目 |
-| 19 | GET | `/api/spots` | 是 | 地点列表/搜索 |
-| 20 | GET | `/api/spots/:id` | 是 | 地点详情 |
-| 21 | GET | `/api/favorites` | 是 | 收藏列表 |
-| 22 | POST | `/api/favorites` | 是 | 加收藏 |
-| 23 | DELETE | `/api/favorites/:id` | 是 | 取消收藏 |
-| 24 | GET | `/api/trips/:id/budget` | 是 | 预算总览 |
-| 25 | GET | `/api/trips/:id/expenses` | 是 | 账目明细 |
-| 26 | POST | `/api/trips/:id/expenses` | 是 | 记一笔 |
-| 27 | PUT | `/api/expenses/:id` | 是 | 修改账目 |
-| 28 | DELETE | `/api/expenses/:id` | 是 | 删除账目 |
-| 29 | GET | `/api/trips/:id/settlement` | 是 | 费用分摊汇总 |
-| 30 | GET | `/api/trips/:id/settlement/plan` | 是 | 结算方案（谁转给谁） |
-| 31 | POST | `/api/expenses/:id/splits` | 是 | 新增分摊 |
-| 32 | GET | `/api/trips/:id/checklist` | 是 | 出行清单 |
-| 33 | POST | `/api/trips/:id/checklist` | 是 | 新增清单项 |
-| 34 | POST | `/api/trips/:id/checklist/template` | 是 | 套用出行清单模板 |
-| 35 | PUT | `/api/checklist/:id` | 是 | 勾选/改清单项 |
-| 36 | DELETE | `/api/checklist/:id` | 是 | 删除清单项 |
-| 37 | GET | `/api/notes` | 是 | 备忘录列表 |
-| 38 | POST | `/api/notes` | 是 | 新增备忘录 |
-| 39 | PUT | `/api/notes/:id` | 是 | 修改备忘录 |
-| 40 | DELETE | `/api/notes/:id` | 是 | 删除备忘录 |
-| 41 | POST | `/api/assistant/chat` | 是 | AI 助手问答 |
-| 42 | GET | `/api/assistant/messages` | 是 | 助手对话记录 |
-| 43 | POST | `/api/trips/:id/ai-plan` | 是 | AI 生成行程草稿（预览） |
-| 44 | POST | `/api/trips/:id/ai-plan/apply` | 是 | 把草稿导入时间轴 |
-| 45 | GET | `/api/amap/config` | 是 | 高德 key 可用性 |
-| 46 | GET | `/api/amap/search` | 是 | POI 关键词搜索 |
-| 47 | GET | `/api/amap/detail` | 是 | POI 详情 |
-| 48 | GET | `/api/amap/geocode` | 是 | 地址 → 坐标 |
-| 49 | GET | `/api/amap/regeo` | 是 | 坐标 → 地址 |
-| 50 | GET | `/api/amap/direction` | 是 | 路线规划 |
-| 51 | GET | `/api/amap/distance` | 是 | 距离矩阵 |
+| 12 | GET | `/api/trips/:id/members` | 是 | 行程成员（分摊参与人） |
+| 13 | GET | `/api/trips/:id/stay` | 是 | 读取住宿 |
+| 14 | PUT | `/api/trips/:id/stay` | 是 | 保存住宿（UPSERT） |
+| 15 | DELETE | `/api/trips/:id/stay` | 是 | 删除住宿 |
+| 16 | GET | `/api/days/:id/items` | 是 | 某天时间轴条目 |
+| 17 | POST | `/api/days/:id/items` | 是 | 新增时间轴条目 |
+| 18 | PUT | `/api/items/:id` | 是 | 修改时间轴条目 |
+| 19 | DELETE | `/api/items/:id` | 是 | 删除时间轴条目 |
+| 20 | GET | `/api/spots` | 是 | 地点列表/搜索 |
+| 21 | GET | `/api/spots/:id` | 是 | 地点详情 |
+| 22 | GET | `/api/favorites` | 是 | 收藏列表 |
+| 23 | POST | `/api/favorites` | 是 | 加收藏 |
+| 24 | DELETE | `/api/favorites/:id` | 是 | 取消收藏 |
+| 25 | GET | `/api/trips/:id/budget` | 是 | 预算总览 |
+| 26 | GET | `/api/trips/:id/expenses` | 是 | 账目明细 |
+| 27 | POST | `/api/trips/:id/expenses` | 是 | 记一笔 |
+| 28 | PUT | `/api/expenses/:id` | 是 | 修改账目 |
+| 29 | DELETE | `/api/expenses/:id` | 是 | 删除账目 |
+| 30 | GET | `/api/trips/:id/settlement` | 是 | 费用分摊汇总 |
+| 31 | GET | `/api/trips/:id/settlement/plan` | 是 | 结算方案（谁转给谁） |
+| 32 | POST | `/api/expenses/:id/splits` | 是 | 新增分摊 |
+| 33 | POST | `/api/expenses/:id/splits/auto` | 是 | 按方式自动重分摊 |
+| 34 | GET | `/api/trips/:id/checklist` | 是 | 出行清单 |
+| 35 | POST | `/api/trips/:id/checklist` | 是 | 新增清单项 |
+| 36 | POST | `/api/trips/:id/checklist/template` | 是 | 套用出行清单模板 |
+| 37 | PUT | `/api/checklist/:id` | 是 | 勾选/改清单项 |
+| 38 | DELETE | `/api/checklist/:id` | 是 | 删除清单项 |
+| 39 | GET | `/api/notes` | 是 | 备忘录列表 |
+| 40 | POST | `/api/notes` | 是 | 新增备忘录 |
+| 41 | PUT | `/api/notes/:id` | 是 | 修改备忘录 |
+| 42 | DELETE | `/api/notes/:id` | 是 | 删除备忘录 |
+| 43 | POST | `/api/assistant/chat` | 是 | AI 助手问答 |
+| 44 | GET | `/api/assistant/messages` | 是 | 助手对话记录 |
+| 45 | POST | `/api/trips/:id/ai-plan` | 是 | AI 生成行程草稿（预览） |
+| 46 | POST | `/api/trips/:id/ai-plan/apply` | 是 | 把草稿导入时间轴 |
+| 47 | GET | `/api/amap/config` | 是 | 高德 key 可用性 |
+| 48 | GET | `/api/amap/search` | 是 | POI 关键词搜索 |
+| 49 | GET | `/api/amap/detail` | 是 | POI 详情 |
+| 50 | GET | `/api/amap/geocode` | 是 | 地址 → 坐标 |
+| 51 | GET | `/api/amap/regeo` | 是 | 坐标 → 地址 |
+| 52 | GET | `/api/amap/direction` | 是 | 路线规划 |
+| 53 | GET | `/api/amap/distance` | 是 | 距离矩阵 |
 
 ---
 
@@ -250,6 +252,15 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 **PUT `/api/trips/:id`** — 部分字段更新，合并现有数据后按同一套规则校验。响应为更新后的行程。
 
 **DELETE `/api/trips/:id`** → `{ "deleted": true }`；级联删除该行程下所有天数、账目、清单、住宿、分摊。
+
+**GET `/api/trips/:id/members`** → 本行程参与人：
+
+```json
+[{ "id": 1, "nickname": "林川", "is_owner": true, "is_me": true },
+ { "id": 2, "nickname": "旅伴", "is_owner": false, "is_me": false }]
+```
+
+范围是「本人 ∪ 付过款的人 ∪ 被分摊过的人」，不会暴露全站用户；记账页的分摊人选择器用的就是它。
 
 **GET `/api/trips/:id/days`** → 按 `day_index` 升序，每天对象含 `items[]`：
 
@@ -353,6 +364,11 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 | `amount` | 是 | **必须 > 0 且为有限数字**，保留 2 位小数 |
 | `note` | 否 | 备注 |
 | `spent_on` | 否 | `YYYY-MM-DD`，默认今天 |
+| `split_type` | 否 | `equal` 均摊 / `none` 付款人自付（默认 `none`） |
+| `participant_ids` | 否 | `split_type=equal` 时的分摊人 id 数组，必须是本行程成员 |
+
+账目与分摊在**同一事务**内写入：分摊失败则账目回滚，不会出现「账记了、分摊没写」的中间态。
+分摊精度由 `server/settlement-calc.js` 保证，100 元 3 人均摊为 33.34/33.33/33.33。
 
 错误：`金额必须大于 0`、`缺少分类`、`消费日期格式应为 YYYY-MM-DD`。
 
@@ -392,6 +408,14 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 
 - `net` 正数为应收、负数为应付；`settled=true` 表示已账平、无需转账。
 - 算法实现在 `server/settlement-calc.js`（纯函数、零依赖，含分摊方式与单元测试）。
+
+**POST `/api/expenses/:id/splits/auto`** 按方式重分摊（先清空旧分摊再写入，事务）
+
+请求体：`{ "split_type": "equal", "participants": [{ "user_id": 1 }, { "user_id": 2 }] }`
+
+- `split_type` 支持 `equal` / `by_head` / `by_share` / `by_custom`；
+- `by_share` 需带 `share` 权重，`by_custom` 需带每人 `amount` 且合计等于总额；
+- 参与人必须属于本行程，否则 400；返回最新结算方案（与 `/settlement/plan` 同结构）。
 
 **POST `/api/expenses/:id/splits`** 请求体：`{ "user_id": 2, "amount": 430 }`
 - `user_id` 必须是正整数；`amount` 必须 > 0。

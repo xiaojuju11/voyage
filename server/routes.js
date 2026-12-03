@@ -125,6 +125,32 @@ function updateProfile(ctx) {
   return getProfile(ctx);
 }
 
+// 本行程的参与人：本人 ∪ 付过款的人 ∪ 被分摊过的人。
+// 记账选分摊人、结算展示都靠它，避免把全站用户都暴露出来。
+function tripMemberIds(trip) {
+  const ids = new Set([trip.user_id]);
+  db.prepare('SELECT DISTINCT payer_id FROM expenses WHERE trip_id=? AND payer_id IS NOT NULL')
+    .all(trip.id).forEach(r => ids.add(r.payer_id));
+  db.prepare(`SELECT DISTINCT s.user_id FROM expense_splits s
+    JOIN expenses e ON e.id=s.expense_id WHERE e.trip_id=?`).all(trip.id)
+    .forEach(r => ids.add(r.user_id));
+  return ids;
+}
+
+function listMembers(ctx) {
+  const trip = getTrip(ctx);
+  const ids = [...tripMemberIds(trip)];
+  const rows = ids.length
+    ? db.prepare(`SELECT id, nickname FROM users WHERE id IN (${ids.map(() => '?').join(',')})`).all(...ids)
+    : [];
+  return rows.map(u => ({
+    id: u.id,
+    nickname: u.nickname || ('成员' + u.id),
+    is_owner: u.id === trip.user_id,
+    is_me: u.id === ctx.userId
+  }));
+}
+
 function listTrips(ctx) {
   let rows = db.prepare('SELECT * FROM trips WHERE user_id = ? ORDER BY start_date DESC').all(ctx.userId);
   if (ctx.query.status) rows = rows.filter(t => t.status === ctx.query.status);
@@ -302,9 +328,38 @@ function addExpense(ctx) {
   const category = requiredText(b.category, '分类', 50);
   const amount = positiveAmount(b.amount);
   const spentOn = b.spent_on ? validDate(b.spent_on, '消费日期') : new Date().toISOString().slice(0, 10);
-  const r = db.prepare(`INSERT INTO expenses (trip_id,category,amount,note,spent_on,payer_id)
-    VALUES (?,?,?,?,?,?)`).run(n(ctx.params[0]), category, amount, b.note || '', spentOn, ctx.userId);
-  return db.prepare('SELECT * FROM expenses WHERE id=?').get(Number(r.lastInsertRowid));
+
+  // 可选：顺手把分摊一起写掉。split_type=equal 时按参与人均摊，none 表示付款人自己承担。
+  const tripId = n(ctx.params[0]);
+  const splitType = String(b.split_type || 'none');
+  let shares = null;
+  if (splitType === 'equal') {
+    const ids = (Array.isArray(b.participant_ids) ? b.participant_ids : [])
+      .map(Number).filter(v => Number.isInteger(v) && v > 0);
+    if (!ids.length) throw AppError.badRequest('请至少选择一位分摊人');
+    const allowed = tripMemberIds(getTrip(ctx));
+    ids.forEach(id => {
+      if (!allowed.has(id)) throw AppError.badRequest('分摊人不在本次行程中');
+    });
+    shares = settlementCalc.calculateSplit(amount, settlementCalc.SPLIT_TYPES.EQUAL,
+      ids.map(id => ({ user_id: id })));
+  }
+
+  db.exec('BEGIN');
+  try {
+    const r = db.prepare(`INSERT INTO expenses (trip_id,category,amount,note,spent_on,payer_id)
+      VALUES (?,?,?,?,?,?)`).run(tripId, category, amount, b.note || '', spentOn, ctx.userId);
+    const expenseId = Number(r.lastInsertRowid);
+    if (shares) {
+      const ins = db.prepare('INSERT INTO expense_splits (expense_id,user_id,amount) VALUES (?,?,?)');
+      shares.forEach(x => ins.run(expenseId, x.user_id, x.amount));
+    }
+    db.exec('COMMIT');
+    return db.prepare('SELECT * FROM expenses WHERE id=?').get(expenseId);
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
 }
 
 function updateExpense(ctx) {
@@ -338,6 +393,47 @@ function getSettlement(ctx) {
     byUser[r.user_id].total += r.share;
   }
   return { details: rows, summary: Object.values(byUser) };
+}
+
+// 重新分摊某笔账目：先清空旧分摊再按新方式写入，整体一个事务。
+// split_type 支持 equal / by_head / by_share / by_custom（算法见 settlement-calc.js）。
+function autoSplit(ctx) {
+  const expenseId = n(ctx.params[0]);
+  const expense = assertExpenseOwner(expenseId, ctx.userId);
+  const b = ctx.body;
+  const splitType = String(b.split_type || 'equal');
+  const list = Array.isArray(b.participants) ? b.participants : [];
+  if (!list.length) throw AppError.badRequest('请至少选择一位分摊人');
+
+  const memberIds = [...tripMemberIds({ id: expense.trip_id })];
+  const allowed = new Set(memberIds);
+  list.forEach(p => {
+    const id = Number(p && p.user_id);
+    if (!allowed.has(id)) throw AppError.badRequest('分摊人不在本次行程中');
+  });
+
+  const shares = settlementCalc.calculateSplit(expense.amount, splitType,
+    list.map(p => ({ user_id: Number(p.user_id), share: p.share })));
+
+  db.exec('BEGIN');
+  try {
+    db.prepare('DELETE FROM expense_splits WHERE expense_id=?').run(expenseId);
+    const ins = db.prepare('INSERT INTO expense_splits (expense_id,user_id,amount) VALUES (?,?,?)');
+    shares.forEach(x => ins.run(expenseId, x.user_id, x.amount));
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+
+  const ids = memberIds;
+  const members = db.prepare(`SELECT id, nickname FROM users
+    WHERE id IN (${ids.map(() => '?').join(',')})`).all(...ids);
+  const allExpenses = db.prepare('SELECT id, amount, payer_id FROM expenses WHERE trip_id=?').all(expense.trip_id);
+  const allSplits = db.prepare(`SELECT s.expense_id, s.user_id, s.amount FROM expense_splits s
+    JOIN expenses e ON e.id=s.expense_id WHERE e.trip_id=?`).all(expense.trip_id);
+
+  return settlementCalc.buildPlan(allExpenses, allSplits, members);
 }
 
 function addSplit(ctx) {
@@ -661,6 +757,7 @@ const routes = [
   ['PUT',  /^\/api\/trips\/(\d+)$/,    true,  updateTrip],
   ['DELETE', /^\/api\/trips\/(\d+)$/,  true,  deleteTrip],
   ['GET',  /^\/api\/trips\/(\d+)\/days$/, true, listDays],
+  ['GET',  /^\/api\/trips\/(\d+)\/members$/, true, listMembers],
 
   // 住宿（Owner: zxj）—— ljy 的 s08 弹层由本地 storage 改为接口
   ['GET',    /^\/api\/trips\/(\d+)\/stay$/, true, getStay],
@@ -687,6 +784,7 @@ const routes = [
   ['GET',  /^\/api\/trips\/(\d+)\/settlement$/, true, getSettlement],
   ['GET',  /^\/api\/trips\/(\d+)\/settlement\/plan$/, true, getSettlementPlan],
   ['POST', /^\/api\/expenses\/(\d+)\/splits$/, true, addSplit],
+  ['POST', /^\/api\/expenses\/(\d+)\/splits\/auto$/, true, autoSplit],
 
   ['GET',  /^\/api\/trips\/(\d+)\/checklist$/, true, listChecklist],
   ['POST', /^\/api\/trips\/(\d+)\/checklist$/, true, addChecklist],
