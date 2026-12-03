@@ -11,7 +11,7 @@
 
   <!-- 插画横幅 + 叠层金额卡 -->
   <view class="eb-hero">
-    <image class="eb-hero__img" src="/images/story/elephant.png" mode="aspectFill" />
+    <image class="eb-hero__img" src="/images/story/budget-coin.jpg" mode="aspectFill" />
     <view class="eb-amount">
       <view class="eb-amount__label">消费金额</view>
       <view class="eb-amount__row">
