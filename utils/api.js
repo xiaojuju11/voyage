@@ -109,6 +109,8 @@ const finance = {
   updateExpense: (id, data) => put('/expenses/' + id, data),
   removeExpense: id => del('/expenses/' + id),
   settlement: tripId => get('/trips/' + tripId + '/settlement'),
+  // 结算方案：谁该转给谁、转多少（在有「分摊汇总」的基础上补净额结算）
+  settlementPlan: tripId => get('/trips/' + tripId + '/settlement/plan'),
   addSplit: (expenseId, data) => post('/expenses/' + expenseId + '/splits', data)
 };
 

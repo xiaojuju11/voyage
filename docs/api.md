@@ -2,7 +2,7 @@
 
 > Owner：zxj ｜ 状态：**已实现并跑通（39/39 冒烟测试通过）**
 > 更新时间：2026-12-03
-> 本文与 `server/routes.js`（45 条业务路由）+ `server/server.js`（2 个系统端点）严格对应，共 **47 个 HTTP 端点**。
+> 本文与 `server/routes.js`（46 条业务路由）+ `server/server.js`（2 个系统端点）严格对应，共 **48 个 HTTP 端点**。
 > 小程序端不需要自己发 `wx.request`，统一用 `utils/api.js` 封装好的方法；本文说明每个方法打到的接口、参数、返回与错误。
 
 ---
@@ -135,7 +135,7 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 
 ---
 
-## 3. 接口总览（47 个端点）
+## 3. 接口总览（48 个端点）
 
 | # | 方法 | 路径 | 需登录 | 用途 |
 |---|---|---|---|---|
@@ -168,24 +168,25 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 | 27 | PUT | `/api/expenses/:id` | 是 | 修改账目 |
 | 28 | DELETE | `/api/expenses/:id` | 是 | 删除账目 |
 | 29 | GET | `/api/trips/:id/settlement` | 是 | 费用分摊汇总 |
-| 30 | POST | `/api/expenses/:id/splits` | 是 | 新增分摊 |
-| 31 | GET | `/api/trips/:id/checklist` | 是 | 出行清单 |
-| 32 | POST | `/api/trips/:id/checklist` | 是 | 新增清单项 |
-| 33 | PUT | `/api/checklist/:id` | 是 | 勾选/改清单项 |
-| 34 | DELETE | `/api/checklist/:id` | 是 | 删除清单项 |
-| 35 | GET | `/api/notes` | 是 | 备忘录列表 |
-| 36 | POST | `/api/notes` | 是 | 新增备忘录 |
-| 37 | PUT | `/api/notes/:id` | 是 | 修改备忘录 |
-| 38 | DELETE | `/api/notes/:id` | 是 | 删除备忘录 |
-| 39 | POST | `/api/assistant/chat` | 是 | AI 助手问答 |
-| 40 | GET | `/api/assistant/messages` | 是 | 助手对话记录 |
-| 41 | GET | `/api/amap/config` | 是 | 高德 key 可用性 |
-| 42 | GET | `/api/amap/search` | 是 | POI 关键词搜索 |
-| 43 | GET | `/api/amap/detail` | 是 | POI 详情 |
-| 44 | GET | `/api/amap/geocode` | 是 | 地址 → 坐标 |
-| 45 | GET | `/api/amap/regeo` | 是 | 坐标 → 地址 |
-| 46 | GET | `/api/amap/direction` | 是 | 路线规划 |
-| 47 | GET | `/api/amap/distance` | 是 | 距离矩阵 |
+| 30 | GET | `/api/trips/:id/settlement/plan` | 是 | 结算方案（谁转给谁） |
+| 31 | POST | `/api/expenses/:id/splits` | 是 | 新增分摊 |
+| 32 | GET | `/api/trips/:id/checklist` | 是 | 出行清单 |
+| 33 | POST | `/api/trips/:id/checklist` | 是 | 新增清单项 |
+| 34 | PUT | `/api/checklist/:id` | 是 | 勾选/改清单项 |
+| 35 | DELETE | `/api/checklist/:id` | 是 | 删除清单项 |
+| 36 | GET | `/api/notes` | 是 | 备忘录列表 |
+| 37 | POST | `/api/notes` | 是 | 新增备忘录 |
+| 38 | PUT | `/api/notes/:id` | 是 | 修改备忘录 |
+| 39 | DELETE | `/api/notes/:id` | 是 | 删除备忘录 |
+| 40 | POST | `/api/assistant/chat` | 是 | AI 助手问答 |
+| 41 | GET | `/api/assistant/messages` | 是 | 助手对话记录 |
+| 42 | GET | `/api/amap/config` | 是 | 高德 key 可用性 |
+| 43 | GET | `/api/amap/search` | 是 | POI 关键词搜索 |
+| 44 | GET | `/api/amap/detail` | 是 | POI 详情 |
+| 45 | GET | `/api/amap/geocode` | 是 | 地址 → 坐标 |
+| 46 | GET | `/api/amap/regeo` | 是 | 坐标 → 地址 |
+| 47 | GET | `/api/amap/direction` | 是 | 路线规划 |
+| 48 | GET | `/api/amap/distance` | 是 | 距离矩阵 |
 
 ---
 
@@ -367,12 +368,34 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 }
 ```
 
+**GET `/api/trips/:id/settlement/plan`** — 结算方案（谁该转给谁）
+
+在上面的「分摊汇总」之外，结合每笔账的付款人 `payer_id` 计算净额（实付 − 应分摊），
+再用贪心法给出最少转账笔数。未分摊完的余额默认归付款人，保证账目总额守恒。
+
+```json
+{
+  "total_amount": 1945,
+  "summary": [
+    { "user_id": 1, "nickname": "林川", "paid": 1945, "share": 995, "net": 950 }
+  ],
+  "transfers": [
+    { "from": 2, "from_nickname": "旅伴", "to": 1, "to_nickname": "林川", "amount": 950 }
+  ],
+  "transfer_count": 1,
+  "settled": false
+}
+```
+
+- `net` 正数为应收、负数为应付；`settled=true` 表示已账平、无需转账。
+- 算法实现在 `server/settlement-calc.js`（纯函数、零依赖，含分摊方式与单元测试）。
+
 **POST `/api/expenses/:id/splits`** 请求体：`{ "user_id": 2, "amount": 430 }`
 - `user_id` 必须是正整数；`amount` 必须 > 0。
 - `trip_id` 由账目反查，不接受客户端传入。
 - 响应为更新后的完整 `settlement`。
 
-前端方法：`api.finance.addExpense` / `updateExpense` / `removeExpense` / `budget` / `expenses` / `settlement` / `addSplit`。
+前端方法：`api.finance.addExpense` / `updateExpense` / `removeExpense` / `budget` / `expenses` / `settlement` / `settlementPlan` / `addSplit`。
 
 ---
 

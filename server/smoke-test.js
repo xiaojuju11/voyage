@@ -55,6 +55,9 @@ async function call(method, path, body, token) {
   if (testExpenseId) await call('DELETE', `/api/expenses/${testExpenseId}`, null, token);
   r = await call('GET', `/api/trips/${tripId}/settlement`, null, token);
   t('分摊汇总', r.code === 0 && r.data.summary.length > 0);
+  r = await call('GET', `/api/trips/${tripId}/settlement/plan`, null, token);
+  t('结算方案（谁转给谁）', r.code === 0 && Array.isArray(r.data.transfers) && r.data.total_amount >= 0,
+    r.data && r.data.transfer_count + ' 笔');
 
   console.log('\n[8] 清单/备忘录');
   r = await call('GET', `/api/trips/${tripId}/checklist`, null, token);
@@ -95,6 +98,8 @@ async function call(method, path, body, token) {
   t('行程经纬度落库', r.code === 0 && r.data.lat === 39.9042 && r.data.lng === 116.4074,
     'lat=' + (r.data && r.data.lat) + ' lng=' + (r.data && r.data.lng));
   const newId = r.data.id;
+  r = await call('GET', `/api/trips/${newId}/days`, null, token);
+  t('新建行程自动生成每日记录', r.code === 0 && r.data.length === 3, (r.data && r.data.length) + ' 天');
   r = await call('DELETE', `/api/trips/${newId}`, null, token);
   t('删除成功', r.code === 0 && r.data.deleted);
 

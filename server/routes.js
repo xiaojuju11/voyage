@@ -7,9 +7,48 @@ const { login, isMockMode } = require('./auth');
 const { ok, fail, readBody } = require('./http-utils');
 const amap = require('./amap');
 const llm = require('./llm');
+const settlementCalc = require('./settlement-calc');
 
 const n = v => Number(v);
 const numOrNull = v => (v === undefined || v === null || v === '') ? null : Number(v);
+
+// ---------- 行程天数同步 ----------
+// 新建行程时必须按日期范围生成 trip_days，否则「当日计划」页会空白；
+// 改日期时同样要补新天、改已有天的日期；只有确定没有安排的空天才允许删掉，绝不误删用户数据。
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_DAYS = 60;
+
+function isoDate(d) {
+  const p = x => (x < 10 ? '0' + x : '' + x);
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+function dayCount(startDate, endDate) {
+  const start = new Date(startDate + 'T00:00:00');
+  const end = new Date(endDate + 'T00:00:00');
+  return Math.floor((end - start) / DAY_MS) + 1;
+}
+
+function syncDays(tripId, startDate, endDate, prune) {
+  const total = Math.min(Math.max(dayCount(startDate, endDate), 1), MAX_DAYS);
+  const start = new Date(startDate + 'T00:00:00');
+  const existing = db.prepare('SELECT id, day_index FROM trip_days WHERE trip_id=?').all(tripId);
+
+  const upsert = db.prepare(`INSERT INTO trip_days (trip_id, day_index, date) VALUES (?,?,?)
+    ON CONFLICT(trip_id, day_index) DO UPDATE SET date=excluded.date`);
+  for (let i = 1; i <= total; i += 1) {
+    upsert.run(tripId, i, isoDate(new Date(start.getTime() + (i - 1) * DAY_MS)));
+  }
+
+  // 日期范围缩短：只删「超出范围且没有任何安排」的天，有安排的天保留（避免级联丢数据）
+  if (prune) {
+    existing.filter(d => d.day_index > total).forEach(d => {
+      const used = db.prepare('SELECT COUNT(*) AS c FROM day_items WHERE day_id=?').get(d.id).c;
+      if (!used) db.prepare('DELETE FROM trip_days WHERE id=?').run(d.id);
+    });
+  }
+  return total;
+}
 
 // ---------- 输入校验工具（边界处绝不信任客户端数据） ----------
 function requiredText(v, label, maxLen = 200) {
@@ -111,6 +150,8 @@ function createTrip(ctx) {
     VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(ctx.userId, v.title, v.city, v.startDate, v.endDate,
       b.transport || '', b.cover || '', v.budget, b.status || 'upcoming',
       numOrNull(b.lat), numOrNull(b.lng));
+  // 按日期范围生成每天的记录，保证「当日计划」页开箱即有 D1/D2/D3
+  syncDays(Number(r.lastInsertRowid), v.startDate, v.endDate, false);
   return getTrip({ ...ctx, params: [String(r.lastInsertRowid)] });
 }
 
@@ -124,6 +165,8 @@ function updateTrip(ctx) {
     WHERE id=? AND user_id=?`).run(v.title, v.city, v.startDate, v.endDate,
       b.transport ?? cur.transport, b.cover ?? cur.cover, v.budget, b.status ?? cur.status,
       numOrNull(b.lat ?? cur.lat), numOrNull(b.lng ?? cur.lng), id, ctx.userId);
+  // 日期改了：补齐新天、同步已有天的日期，并清理超出范围的空天
+  syncDays(id, v.startDate, v.endDate, true);
   return getTrip(ctx);
 }
 
@@ -300,6 +343,29 @@ function addSplit(ctx) {
     .run(expenseId, userId, amount);
   return getSettlement({ ...ctx, params: [String(expense.trip_id)] });
 }
+
+// 结算方案（谁该转给谁、转多少）—— 在原有「分摊汇总」之上补一步净额结算。
+// 原接口只回答「每个人分摊了多少」，无法回答「谁欠谁钱」，这里用付款人 payer_id
+// 计算净额（实付 - 应分摊），再用贪心法给出最少转账笔数。算法见 settlement-calc.js。
+function getSettlementPlan(ctx) {
+  const tripId = n(ctx.params[0]);
+  assertTripOwner(tripId, ctx.userId);
+
+  const expenses = db.prepare('SELECT id, amount, payer_id FROM expenses WHERE trip_id=?').all(tripId);
+  const splits = db.prepare(`SELECT s.expense_id, s.user_id, s.amount
+    FROM expense_splits s JOIN expenses e ON e.id=s.expense_id WHERE e.trip_id=?`).all(tripId);
+
+  // 参与人 = 付过钱的人 ∪ 被分摊的人，只查这些人，避免把全站用户都拉出来
+  const ids = new Set();
+  expenses.forEach(e => { if (e.payer_id != null) ids.add(e.payer_id); });
+  splits.forEach(s => ids.add(s.user_id));
+  const members = ids.size
+    ? db.prepare(`SELECT id, nickname FROM users WHERE id IN (${[...ids].map(() => '?').join(',')})`).all(...ids)
+    : [];
+
+  return settlementCalc.buildPlan(expenses, splits, members);
+}
+
 
 function listChecklist(ctx) {
   assertTripOwner(ctx.params[0], ctx.userId);
@@ -512,6 +578,7 @@ const routes = [
   ['PUT', /^\/api\/expenses\/(\d+)$/, true, updateExpense],
   ['DELETE', /^\/api\/expenses\/(\d+)$/, true, deleteExpense],
   ['GET',  /^\/api\/trips\/(\d+)\/settlement$/, true, getSettlement],
+  ['GET',  /^\/api\/trips\/(\d+)\/settlement\/plan$/, true, getSettlementPlan],
   ['POST', /^\/api\/expenses\/(\d+)\/splits$/, true, addSplit],
 
   ['GET',  /^\/api\/trips\/(\d+)\/checklist$/, true, listChecklist],
