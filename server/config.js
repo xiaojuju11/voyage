@@ -26,6 +26,23 @@ function bool(name, fallback) {
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const isProd = NODE_ENV === 'production';
 
+// ---------- .env 文件加载（零依赖）----------
+// server/.env 是每台机器的私有配置（真实密钥），已被 .gitignore 排除；
+// 这里只补未设置的系统环境变量，已设置的（系统级）优先，避免 .env 悄悄覆盖系统配置。
+// 文件不存在直接跳过——不配任何 key 也能跑，只是功能走降级路径。
+const fs = require('node:fs');
+const ENV_PATH = path.join(__dirname, '.env');
+if (fs.existsSync(ENV_PATH)) {
+  fs.readFileSync(ENV_PATH, 'utf8').split(/\r?\n/).forEach(line => {
+    const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/.exec(line);
+    if (!m || line.trim().startsWith('#')) return;
+    const value = m[2].replace(/^["']|["']$/g, '');
+    if (value !== '' && process.env[m[1]] === undefined) {
+      process.env[m[1]] = value;
+    }
+  });
+}
+
 // JWT 密钥：生产环境必须显式提供足够长度的值，防止沿用开发默认值签发可伪造 token
 const DEV_JWT_SECRET = 'voyage-dev-secret-change-me';
 const JWT_SECRET = process.env.JWT_SECRET || DEV_JWT_SECRET;

@@ -249,7 +249,8 @@ async function quickPlan(input) {
 // 大模型 JSON 排程调用：planTrip 与 quickPlan 共用，含超时控制
 async function llmJsonPlan(user, dates, fallbackTitle) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), Math.max(LLM_TIMEOUT, 20000));
+  // 排程输出体量大（10 天 × 5 项 ≈ 4000+ token），超时给足，别让 JSON 写到一半被掐断
+  const timer = setTimeout(() => controller.abort(), Math.max(LLM_TIMEOUT, 35000));
   try {
     const res = await fetch(LLM_BASE_URL + '/chat/completions', {
       method: 'POST',
@@ -260,7 +261,7 @@ async function llmJsonPlan(user, dates, fallbackTitle) {
       body: JSON.stringify({
         model: LLM_MODEL,
         temperature: 0.4,
-        max_tokens: 1500,
+        max_tokens: 4000,
         messages: [
           { role: 'system', content: PLAN_SYSTEM },
           { role: 'user', content: user }
