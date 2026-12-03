@@ -2,7 +2,7 @@
 
 > Owner：zxj ｜ 状态：**已实现并跑通（39/39 冒烟测试通过）**
 > 更新时间：2026-12-03
-> 本文与 `server/routes.js`（46 条业务路由）+ `server/server.js`（2 个系统端点）严格对应，共 **48 个 HTTP 端点**。
+> 本文与 `server/routes.js`（47 条业务路由）+ `server/server.js`（2 个系统端点）严格对应，共 **49 个 HTTP 端点**。
 > 小程序端不需要自己发 `wx.request`，统一用 `utils/api.js` 封装好的方法；本文说明每个方法打到的接口、参数、返回与错误。
 
 ---
@@ -135,7 +135,7 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 
 ---
 
-## 3. 接口总览（48 个端点）
+## 3. 接口总览（49 个端点）
 
 | # | 方法 | 路径 | 需登录 | 用途 |
 |---|---|---|---|---|
@@ -172,21 +172,22 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 | 31 | POST | `/api/expenses/:id/splits` | 是 | 新增分摊 |
 | 32 | GET | `/api/trips/:id/checklist` | 是 | 出行清单 |
 | 33 | POST | `/api/trips/:id/checklist` | 是 | 新增清单项 |
-| 34 | PUT | `/api/checklist/:id` | 是 | 勾选/改清单项 |
-| 35 | DELETE | `/api/checklist/:id` | 是 | 删除清单项 |
-| 36 | GET | `/api/notes` | 是 | 备忘录列表 |
-| 37 | POST | `/api/notes` | 是 | 新增备忘录 |
-| 38 | PUT | `/api/notes/:id` | 是 | 修改备忘录 |
-| 39 | DELETE | `/api/notes/:id` | 是 | 删除备忘录 |
-| 40 | POST | `/api/assistant/chat` | 是 | AI 助手问答 |
-| 41 | GET | `/api/assistant/messages` | 是 | 助手对话记录 |
-| 42 | GET | `/api/amap/config` | 是 | 高德 key 可用性 |
-| 43 | GET | `/api/amap/search` | 是 | POI 关键词搜索 |
-| 44 | GET | `/api/amap/detail` | 是 | POI 详情 |
-| 45 | GET | `/api/amap/geocode` | 是 | 地址 → 坐标 |
-| 46 | GET | `/api/amap/regeo` | 是 | 坐标 → 地址 |
-| 47 | GET | `/api/amap/direction` | 是 | 路线规划 |
-| 48 | GET | `/api/amap/distance` | 是 | 距离矩阵 |
+| 34 | POST | `/api/trips/:id/checklist/template` | 是 | 套用出行清单模板 |
+| 35 | PUT | `/api/checklist/:id` | 是 | 勾选/改清单项 |
+| 36 | DELETE | `/api/checklist/:id` | 是 | 删除清单项 |
+| 37 | GET | `/api/notes` | 是 | 备忘录列表 |
+| 38 | POST | `/api/notes` | 是 | 新增备忘录 |
+| 39 | PUT | `/api/notes/:id` | 是 | 修改备忘录 |
+| 40 | DELETE | `/api/notes/:id` | 是 | 删除备忘录 |
+| 41 | POST | `/api/assistant/chat` | 是 | AI 助手问答 |
+| 42 | GET | `/api/assistant/messages` | 是 | 助手对话记录 |
+| 43 | GET | `/api/amap/config` | 是 | 高德 key 可用性 |
+| 44 | GET | `/api/amap/search` | 是 | POI 关键词搜索 |
+| 45 | GET | `/api/amap/detail` | 是 | POI 详情 |
+| 46 | GET | `/api/amap/geocode` | 是 | 地址 → 坐标 |
+| 47 | GET | `/api/amap/regeo` | 是 | 坐标 → 地址 |
+| 48 | GET | `/api/amap/direction` | 是 | 路线规划 |
+| 49 | GET | `/api/amap/distance` | 是 | 距离矩阵 |
 
 ---
 
@@ -405,10 +406,19 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 |---|---|
 | `GET /api/trips/:id/checklist` | 按 `sort_order` 升序 |
 | `POST /api/trips/:id/checklist` | 请求体 `{ "text": "充电宝" }`，去空格后非空、≤200 字；自动排到末尾 |
+| `POST /api/trips/:id/checklist/template` | 一键套用 24 项通用模板；已存在的同名项自动跳过，可重复调用；事务写入 |
 | `PUT /api/checklist/:id` | 请求体 `{ "done": 1 }`；**不传 done 时自动取反**；返回更新后的行 |
 | `DELETE /api/checklist/:id` | `{ "deleted": true }` |
 
 改删都校验归属。错误：`缺少清单内容`。
+
+模板接口返回：
+
+```json
+{ "added": 24, "skipped": 0, "total": 24 }
+```
+
+再次调用时 `added` 为 0、`skipped` 为 24，不会产生重复项。模板内容：证件 4 项、电子 4 项、衣物 4 项、洗漱 4 项、药品 4 项、杂项 4 项。
 
 ---
 

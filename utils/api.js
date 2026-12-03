@@ -117,6 +117,8 @@ const finance = {
 const checklist = {
   list: tripId => get('/trips/' + tripId + '/checklist'),
   add: (tripId, data) => post('/trips/' + tripId + '/checklist', data),
+  // 一键套用通用出行模板（已存在的同名项自动跳过）
+  applyTemplate: tripId => post('/trips/' + tripId + '/checklist/template'),
   toggle: (id, done) => put('/checklist/' + id, { done }),
   remove: id => del('/checklist/' + id)
 };

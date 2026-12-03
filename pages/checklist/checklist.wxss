@@ -446,3 +446,14 @@
   background: var(--tape); opacity: .75;
   border-radius: 4rpx; box-shadow: 0 2rpx 6rpx rgba(56,87,55,.12);
 }
+
+/* ===== 套用模板入口（借鉴开源 youzhijianmain 的预设清单） ===== */
+.tagbar { align-items: center; }
+.tpl-link {
+  margin-left: auto;
+  padding: 8rpx 0 6rpx;
+  font-size: 24rpx;
+  color: var(--ink-green, #385737);
+  border-bottom: 2rpx dashed var(--line-hand, #C9BE9A);
+}
+.tpl-link.is-busy { opacity: .45; }

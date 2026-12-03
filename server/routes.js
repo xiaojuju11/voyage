@@ -396,6 +396,49 @@ function deleteChecklist(ctx) {
   return { deleted: true };
 }
 
+// 出行清单模板 —— 借鉴开源项目 youzhijianmain 的「标签选择器 + 预设清单」：
+// 新手不知道要带什么，一键套用通用模板，已存在的同名项自动跳过，可重复点击不会产生重复。
+const CHECKLIST_TEMPLATE = [
+  '身份证', '学生证', '银行卡 / 现金', '车票 / 机票行程单',
+  '手机充电器', '充电宝', '耳机', '相机',
+  '换洗衣物', '外套', '舒适的鞋', '睡衣',
+  '牙刷 / 毛巾', '护肤品', '防晒霜', '洗漱包',
+  '常用药', '创可贴', '晕车药', '驱蚊液',
+  '雨伞', '水杯', '纸巾', '行李锁'
+];
+
+function applyChecklistTemplate(ctx) {
+  const tripId = n(ctx.params[0]);
+  assertTripOwner(tripId, ctx.userId);
+
+  const existing = new Set(
+    db.prepare('SELECT text FROM checklists WHERE trip_id=?').all(tripId).map(r => r.text)
+  );
+  let order = db.prepare('SELECT MAX(sort_order) m FROM checklists WHERE trip_id=?').get(tripId).m || 0;
+  const ins = db.prepare('INSERT INTO checklists (trip_id,text,sort_order) VALUES (?,?,?)');
+
+  let added = 0;
+  db.exec('BEGIN');
+  try {
+    CHECKLIST_TEMPLATE.forEach(text => {
+      if (existing.has(text)) return;
+      order += 1;
+      ins.run(tripId, text, order);
+      added += 1;
+    });
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+
+  return {
+    added,
+    skipped: CHECKLIST_TEMPLATE.length - added,
+    total: CHECKLIST_TEMPLATE.length
+  };
+}
+
 function listNotes(ctx) {
   return db.prepare(`SELECT * FROM notes WHERE user_id=? ORDER BY updated_at DESC`).all(ctx.userId);
 }
@@ -583,6 +626,7 @@ const routes = [
 
   ['GET',  /^\/api\/trips\/(\d+)\/checklist$/, true, listChecklist],
   ['POST', /^\/api\/trips\/(\d+)\/checklist$/, true, addChecklist],
+  ['POST', /^\/api\/trips\/(\d+)\/checklist\/template$/, true, applyChecklistTemplate],
   ['PUT',  /^\/api\/checklist\/(\d+)$/,   true, toggleChecklist],
   ['DELETE', /^\/api\/checklist\/(\d+)$/, true, deleteChecklist],
 

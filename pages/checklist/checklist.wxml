@@ -35,6 +35,9 @@
   <view class="tagbar">
     <view class="chip {{filter === 'all' ? 'on' : ''}}" data-f="all" bindtap="onFilter">全部</view>
     <view class="chip {{filter === 'todo' ? 'on' : ''}}" data-f="todo" bindtap="onFilter">待完成</view>
+    <view class="tpl-link {{templating ? 'is-busy' : ''}}" wx:if="{{hasTrip}}" hover-class="press" bindtap="applyTemplate">
+      {{templating ? '套用中…' : '套用模板'}}
+    </view>
   </view>
 
   <view class="hintlink" wx:if="{{!hasTrip && !loading}}" hover-class="press" bindtap="goCreate">

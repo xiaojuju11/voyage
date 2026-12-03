@@ -111,7 +111,8 @@ Page({
     offline: false,
     errorMsg: '',
     loading: true,
-    saving: false
+    saving: false,
+    templating: false
   },
 
   onLoad() {
@@ -199,6 +200,35 @@ Page({
     const filter = e.currentTarget.dataset.f;
     this.setData({ filter: filter });
     this.refresh();
+  },
+
+  // 一键套用通用出行模板（证件/电子/衣物/洗漱/药品/杂项 共 24 项）
+  applyTemplate() {
+    if (this.data.templating) return;
+    if (!this.online || !this.tripId) {
+      wx.showToast({ title: '接口未连接，暂不能套用模板', icon: 'none' });
+      return;
+    }
+
+    this.setData({ templating: true });
+    api.checklist.applyTemplate(this.tripId)
+      .then((res) => {
+        const added = (res && res.added) || 0;
+        wx.showToast({
+          title: added ? '已添加 ' + added + ' 项' : '模板项都已存在',
+          icon: added ? 'success' : 'none'
+        });
+        return api.checklist.list(this.tripId);
+      })
+      .then((list) => {
+        this.items = (list || []).map(normalizeItem);
+        this.setData({ templating: false, filter: 'all' });
+        this.refresh();
+      })
+      .catch((err) => {
+        this.setData({ templating: false });
+        wx.showToast({ title: (err && err.message) || '套用失败，请重试', icon: 'none' });
+      });
   },
 
   toggle(e) {
