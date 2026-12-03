@@ -300,6 +300,33 @@ async function call(method, path, body, token) {
     await call('DELETE', `/api/expenses/${testExp}`, null, token);
   }
 
+  // 只读分享：生成 → 复用 → 免登录读取 → 脱敏 → 关闭后失效
+  console.log('\n[15] 只读分享');
+  r = await call('POST', `/api/trips/${tripId}/share`, {}, token);
+  const shareCode = r.data && r.data.share_code;
+  t('生成分享码', r.code === 0 && /^[23456789a-z]{8}$/.test(shareCode || ''), shareCode);
+  r = await call('POST', `/api/trips/${tripId}/share`, {}, token);
+  t('重复开启复用同一个码', r.code === 0 && r.data.share_code === shareCode && r.data.reused === true);
+
+  // 关键：不带 token 访问，模拟朋友第一次打开分享卡片
+  r = await call('GET', `/api/share/${shareCode}`, null, null);
+  t('免登录可读分享', r.code === 0 && r.data.title && r.data.days.length > 0,
+    r.data ? (r.data.title + ' · ' + r.data.day_count + ' 天 / ' + r.data.item_count + ' 项') : r.msg);
+  const shared = r.data || {};
+  t('脱敏：不含行程/用户 id', shared.id === undefined && shared.user_id === undefined);
+  t('脱敏：不含预算与账目', shared.budget === undefined && shared.expenses === undefined && shared.splits === undefined);
+  t('脱敏：条目不含 id 与坐标',
+    (shared.days || []).every(d => (d.items || []).every(it => it.id === undefined && it.lat === undefined)));
+  t('保留可展示字段', typeof shared.owner === 'string' && !!shared.start_date && !!shared.city);
+
+  r = await call('GET', '/api/share/00000000', null, null);
+  t('非法分享码 404', r.code === 404, 'status=' + r.code);
+
+  r = await call('DELETE', `/api/trips/${tripId}/share`, null, token);
+  t('关闭分享', r.code === 0 && r.data.shared === false);
+  r = await call('GET', `/api/share/${shareCode}`, null, null);
+  t('关闭后旧链接失效', r.code === 404, 'status=' + r.code);
+
   console.log('\n===== 结果: ' + pass + ' 通过 / ' + failn + ' 失败 =====');
   process.exit(failn ? 1 : 0);
 })().catch(e => { console.error('测试异常', e); process.exit(2); });

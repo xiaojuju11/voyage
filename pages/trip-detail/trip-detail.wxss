@@ -778,3 +778,36 @@
 .opt-btn.is-busy {
   opacity: 0.6;
 }
+
+/* 只读分享入口 */
+.share-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 20rpx;
+  padding: 22rpx 24rpx;
+  background: var(--card-warm);
+  border: 2rpx dashed var(--line-hand);
+  border-radius: 28rpx;
+}
+.share-row__ic {
+  width: 56rpx;
+  height: 56rpx;
+  flex: none;
+  opacity: 0.92;
+}
+.share-row__main {
+  flex: 1;
+  min-width: 0;
+}
+.share-row__title {
+  font-family: var(--font-hand);
+  font-size: 28rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+}
+.share-row__meta {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: var(--sub);
+}

@@ -3,6 +3,7 @@
 // 处理函数签名：(ctx) => { data } 或直接抛错；ctx = { params, query, body, userId, req }
 
 const { db } = require('./db');
+const crypto = require('crypto');
 const { login, isMockMode } = require('./auth');
 const { ok, fail, readBody } = require('./http-utils');
 const amap = require('./amap');
@@ -237,6 +238,93 @@ function deleteTrip(ctx) {
   const r = db.prepare('DELETE FROM trips WHERE id = ? AND user_id = ?').run(n(ctx.params[0]), ctx.userId);
   if (!r.changes) throw AppError.notFound('行程不存在');
   return { deleted: true };
+}
+
+// ---------- 只读分享 ----------
+// 分享码字母表去掉了 0/1/o/i/l：手抄、念给朋友时不会出错。8 位约 8^8≈1.6e7 种组合。
+const SHARE_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';
+const SHARE_LEN = 8;
+
+function newShareCode() {
+  let code = '';
+  for (let i = 0; i < SHARE_LEN; i += 1) code += SHARE_ALPHABET[crypto.randomInt(SHARE_ALPHABET.length)];
+  return code;
+}
+
+// 开启分享。已有码直接复用 —— 已经转发出去的卡片不能因为再点一次就失效。
+function createShare(ctx) {
+  const trip = getTrip(ctx);
+  if (trip.share_code) return { share_code: trip.share_code, reused: true };
+
+  // 撞码概率极低，但仍按唯一索引兜底重试
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const code = newShareCode();
+    if (db.prepare('SELECT 1 FROM trips WHERE share_code=?').get(code)) continue;
+    const r = db.prepare('UPDATE trips SET share_code=? WHERE id=? AND user_id=?')
+      .run(code, trip.id, ctx.userId);
+    if (r.changes) return { share_code: code, reused: false };
+  }
+  throw AppError.conflict('生成分享码失败，请重试');
+}
+
+// 关闭分享：置空后旧链接立即失效
+function revokeShare(ctx) {
+  const trip = getTrip(ctx);
+  db.prepare('UPDATE trips SET share_code=NULL WHERE id=?').run(trip.id);
+  return { shared: false };
+}
+
+// 只读快照（免登录）。这是唯一对外开口的接口，必须显式挑字段：
+// 不给 trip.id / user_id / budget / status，不给账目、分摊、备忘、清单 —— 那些是私人的。
+// 连 items 的 id、经纬度都不给，前端渲染用不着，少一个字段就少一分被爬的风险。
+function getSharedTrip(ctx) {
+  const code = String(ctx.params[0] || '');
+  if (!new RegExp('^[' + SHARE_ALPHABET + ']{' + SHARE_LEN + '}$').test(code)) {
+    throw AppError.notFound('分享不存在或已关闭');
+  }
+
+  const trip = db.prepare(`SELECT t.id, t.title, t.city, t.start_date, t.end_date, t.transport, t.cover,
+      u.nickname AS owner
+    FROM trips t LEFT JOIN users u ON u.id = t.user_id
+    WHERE t.share_code = ?`).get(code);
+  if (!trip) throw AppError.notFound('分享不存在或已关闭');
+
+  const days = db.prepare(`SELECT id, day_index, date, weather, temp, route
+    FROM trip_days WHERE trip_id = ? ORDER BY day_index`).all(trip.id);
+  const items = db.prepare(`SELECT i.day_id, i.time, i.name, i.category, i.note, i.duration
+    FROM day_items i JOIN trip_days d ON d.id = i.day_id
+    WHERE d.trip_id = ? ORDER BY i.day_id, i.sort_order`).all(trip.id);
+
+  const byDay = new Map();
+  items.forEach(it => {
+    if (!byDay.has(it.day_id)) byDay.set(it.day_id, []);
+    byDay.get(it.day_id).push({
+      time: it.time || '',
+      name: it.name,
+      category: it.category || '',
+      note: it.note || '',
+      duration: it.duration || ''
+    });
+  });
+
+  return {
+    title: trip.title,
+    city: trip.city,
+    start_date: trip.start_date,
+    end_date: trip.end_date,
+    transport: trip.transport || '',
+    cover: trip.cover || '',
+    owner: trip.owner || '一位旅行者',
+    day_count: days.length,
+    item_count: items.length,
+    days: days.map(d => ({
+      date: d.date,
+      weather: d.weather || '',
+      temp: d.temp || '',
+      route: d.route || '',
+      items: byDay.get(d.id) || []
+    }))
+  };
 }
 
 function listDays(ctx) {
@@ -913,6 +1001,8 @@ function applyAiPlan(ctx) {
 // 每项：[方法, 正则, 需登录, handler]
 const routes = [
   ['POST', /^\/api\/auth\/login$/, false, authLogin],
+  // 只读分享：唯一免登录的业务读接口，只回脱敏快照（无 id / 金额 / 备忘）
+  ['GET',  /^\/api\/share\/([A-Za-z0-9]+)$/, false, getSharedTrip],
 
   ['GET',  /^\/api\/profile$/,         true,  getProfile],
   ['PUT',  /^\/api\/profile$/,         true,  updateProfile],
@@ -924,6 +1014,8 @@ const routes = [
   ['DELETE', /^\/api\/trips\/(\d+)$/,  true,  deleteTrip],
   ['GET',  /^\/api\/trips\/(\d+)\/days$/, true, listDays],
   ['GET',  /^\/api\/trips\/(\d+)\/members$/, true, listMembers],
+  ['POST', /^\/api\/trips\/(\d+)\/share$/, true, createShare],
+  ['DELETE', /^\/api\/trips\/(\d+)\/share$/, true, revokeShare],
 
   // 住宿（Owner: zxj）—— ljy 的 s08 弹层由本地 storage 改为接口
   ['GET',    /^\/api\/trips\/(\d+)\/stay$/, true, getStay],

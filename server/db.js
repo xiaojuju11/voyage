@@ -39,6 +39,7 @@ function init() {
       status      TEXT DEFAULT 'upcoming',   -- upcoming | ongoing | past
       lat         REAL,                      -- 目的地坐标（高德地理编码，可为空）
       lng         REAL,
+      share_code  TEXT UNIQUE,               -- 只读分享码，非空表示已开启分享
       created_at  TEXT DEFAULT (datetime('now'))
     );
 
@@ -168,6 +169,9 @@ function migrate() {
   const trips = db.prepare('PRAGMA table_info(trips)').all().map(c => c.name);
   if (!trips.includes('lat')) db.exec('ALTER TABLE trips ADD COLUMN lat REAL');
   if (!trips.includes('lng')) db.exec('ALTER TABLE trips ADD COLUMN lng REAL');
+  if (!trips.includes('share_code')) db.exec('ALTER TABLE trips ADD COLUMN share_code TEXT');
+  // 分享码要能按码反查行程，且必须唯一（SQLite 的 ALTER TABLE 加不了 UNIQUE，用唯一索引补）
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_trips_share ON trips(share_code) WHERE share_code IS NOT NULL');
   const notes = db.prepare('PRAGMA table_info(notes)').all().map(c => c.name);
   if (!notes.includes('day')) db.exec('ALTER TABLE notes ADD COLUMN day INTEGER DEFAULT 1');
 }

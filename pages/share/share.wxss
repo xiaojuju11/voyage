@@ -1,0 +1,168 @@
+/* 只读分享页 —— 手账纸卡风，与其余页面共用 app.wxss 的变量 */
+.sh-page {
+  min-height: 100vh;
+  padding: 0 24rpx 60rpx;
+  background: var(--paper);
+  box-sizing: border-box;
+}
+
+/* 来源条 */
+.sh-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin: 8rpx 8rpx 26rpx;
+  padding: 22rpx 24rpx;
+  background: var(--card-green);
+  border: 2rpx solid var(--olive-line);
+  border-radius: 22rpx;
+  box-shadow: var(--shadow);
+}
+.sh-banner__ic {
+  width: 68rpx;
+  height: 68rpx;
+  flex: none;
+}
+.sh-banner__main {
+  flex: 1;
+  min-width: 0;
+}
+.sh-banner__owner {
+  font-family: var(--font-hand);
+  font-size: 28rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+}
+.sh-banner__meta {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: var(--sub);
+}
+.sh-badge {
+  flex: none;
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  border: 2rpx dashed var(--olive-line);
+  background: var(--card-warm);
+  font-size: 20rpx;
+  color: var(--olive);
+  letter-spacing: 1rpx;
+}
+
+/* 每天一张纸卡 */
+.sh-day {
+  margin: 0 8rpx 22rpx;
+  padding: 22rpx 24rpx 18rpx;
+  background: var(--card-warm);
+  border: 2rpx dashed var(--line-hand);
+  border-radius: 22rpx;
+}
+.sh-day__head {
+  display: flex;
+  align-items: baseline;
+  gap: 12rpx;
+}
+.sh-day__label {
+  font-family: var(--font-hand);
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+}
+.sh-day__date {
+  font-size: 24rpx;
+  color: var(--text);
+}
+.sh-day__weather {
+  margin-left: auto;
+  font-size: 22rpx;
+  color: var(--sub);
+}
+.sh-day__route {
+  margin-top: 8rpx;
+  padding-left: 2rpx;
+  font-size: 22rpx;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.sh-day__empty {
+  margin-top: 16rpx;
+  font-size: 23rpx;
+  color: var(--muted);
+}
+
+/* 单条安排 */
+.sh-plan {
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+  margin-top: 16rpx;
+  padding-top: 16rpx;
+  border-top: 2rpx dashed var(--line-soft);
+}
+.sh-plan__time {
+  flex: none;
+  width: 96rpx;
+  font-size: 23rpx;
+  font-weight: 700;
+  color: var(--olive);
+  padding-top: 2rpx;
+}
+.sh-plan__main {
+  flex: 1;
+  min-width: 0;
+}
+.sh-plan__name {
+  font-size: 27rpx;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.4;
+}
+.sh-plan__note {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: var(--sub);
+  line-height: 1.5;
+}
+.sh-plan__cat {
+  flex: none;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  background: var(--olive-soft);
+  font-size: 20rpx;
+  color: var(--ink-green);
+}
+
+/* 底部号召 */
+.sh-cta {
+  margin: 34rpx 8rpx 0;
+  padding: 26rpx 0;
+  text-align: center;
+  border-radius: 999rpx;
+  background: var(--olive-soft);
+  border: 2rpx solid var(--olive-line);
+  font-family: var(--font-hand);
+  font-size: 29rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+  box-shadow: 0 6rpx 0 rgba(99, 115, 73, 0.16);
+}
+.sh-cta--hover {
+  opacity: 0.9;
+  transform: translateY(2rpx);
+}
+.sh-foot {
+  margin-top: 20rpx;
+  text-align: center;
+  font-size: 21rpx;
+  color: var(--muted);
+  letter-spacing: 2rpx;
+}
+
+/* 错误态的次要按钮 */
+.sh-link {
+  margin-top: 20rpx;
+  font-size: 24rpx;
+  color: var(--olive);
+  text-decoration: underline;
+}

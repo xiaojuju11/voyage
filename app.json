@@ -16,6 +16,7 @@
     "pages/settlement/settlement",
     "pages/assistant/assistant",
     "pages/spot-detail/spot-detail",
+    "pages/share/share",
     "pages/about/about"
   ],
   "window": {

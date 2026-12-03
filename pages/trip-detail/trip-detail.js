@@ -34,7 +34,8 @@ Page({
     categories: model.ADD_CATEGORIES,
     addForm: { time: '', name: '', category: '景点', note: '', duration: '60' },
     saving: false,
-    optimizing: false
+    optimizing: false,
+    shareCode: ''
   },
 
   onLoad(options) {
@@ -125,6 +126,7 @@ Page({
       weatherPick: index,
       editing: false,
       sheet: '',
+      shareCode: trip.shareCode || '',
       stay: cached
     });
     wx.setNavigationBarTitle({ title: trip.name });
@@ -379,5 +381,43 @@ Page({
   goAssistant() {
     this.setData({ sheet: '' });
     wx.navigateTo({ url: '/pages/assistant/assistant' });
+  },
+
+  // ---------- 只读分享 ----------
+  // 开启后由「右上角 ···」转发，好友打开的是 /pages/share/share?code=xxx（免登录、脱敏）
+  async openShare() {
+    if (this.sharingLoading) return;
+    const trip = this.data.trip;
+    if (!trip || !trip.id) {
+      wx.showToast({ title: '行程还在加载中', icon: 'none' });
+      return;
+    }
+
+    this.sharingLoading = true;
+    try {
+      const r = await api.trips.share(trip.id);
+      this.setData({ shareCode: r.share_code });
+      wx.showShareMenu({ menus: ['shareAppMessage'] });
+      wx.showModal({
+        title: r.reused ? '分享链接已就绪' : '分享已开启',
+        content: '点右上角「···」转发给朋友。对方看到的是只读版本：只有日程，没有账本、备忘和清单。',
+        showCancel: false,
+        confirmText: '知道了'
+      });
+    } catch (err) {
+      wx.showToast({ title: err.message || '分享开启失败', icon: 'none' });
+    } finally {
+      this.sharingLoading = false;
+    }
+  },
+
+  // 转发卡片：带上分享码，好友点开直接进只读页；没开启分享就退回首页
+  onShareAppMessage() {
+    const trip = this.data.trip || {};
+    const code = this.data.shareCode;
+    return {
+      title: trip.name ? trip.name + ' · 旅行计划' : '我的旅行计划',
+      path: code ? '/pages/share/share?code=' + code : '/pages/index/index'
+    };
   }
 });

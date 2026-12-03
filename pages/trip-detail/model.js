@@ -209,6 +209,8 @@ function buildTrip(tripId, rawTrip, rawDays) {
     city,
     cover: cover || COVER_BY_CITY[city] || DEFAULT_COVER,
     rangeText: formatRange(start, end),
+    // 非空表示这个行程已开启只读分享，页面据此把入口文案改成「分享已开启」
+    shareCode: raw.share_code || '',
     route,
     days
   };

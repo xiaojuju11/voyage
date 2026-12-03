@@ -86,6 +86,9 @@ const trips = {
   addItem: (dayId, data) => post('/days/' + dayId + '/items', data),
   // 一键优化当天路线：最近邻 + 2-opt 重排 sort_order，返回 before/after/saved（公里）
   reorderDay: dayId => post('/days/' + dayId + '/reorder', {}),
+  // 只读分享：create 返回 { share_code, reused }；revoke 关闭后旧链接立即失效
+  share: tripId => post('/trips/' + tripId + '/share', {}),
+  revokeShare: tripId => del('/trips/' + tripId + '/share'),
   updateItem: (itemId, data) => put('/items/' + itemId, data),
   removeItem: itemId => del('/items/' + itemId)
 };
@@ -120,6 +123,11 @@ const finance = {
   addSplit: (expenseId, data) => post('/expenses/' + expenseId + '/splits', data),
   // 按方式自动重分摊（equal / by_head / by_share / by_custom），返回最新结算方案
   autoSplit: (expenseId, data) => post('/expenses/' + expenseId + '/splits/auto', data)
+};
+
+// 只读分享快照（免登录）
+const share = {
+  get: code => get('/share/' + code)
 };
 
 const checklist = {
@@ -167,5 +175,5 @@ const amap = {
 module.exports = {
   BASE_URL, HOST, USE_LOCAL,
   get, post, put, del, request,
-  auth, trips, stays, spots, finance, checklist, notes, assistant, planner, amap
+  auth, trips, stays, spots, finance, share, checklist, notes, assistant, planner, amap
 };
