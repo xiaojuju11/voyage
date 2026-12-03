@@ -155,7 +155,7 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 
 ---
 
-## 3. 接口总览（60 个端点）
+## 3. 接口总览（62 个端点）
 
 | # | 方法 | 路径 | 需登录 | 用途 |
 |---|---|---|---|---|
@@ -211,14 +211,16 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 | 50 | GET | `/api/assistant/messages` | 是 | 助手对话记录 |
 | 51 | POST | `/api/trips/:id/ai-plan` | 是 | AI 生成行程草稿（预览） |
 | 52 | POST | `/api/trips/:id/ai-plan/apply` | 是 | 把草稿导入时间轴 |
-| 53 | GET | `/api/amap/config` | 是 | 高德 key 可用性 |
-| 54 | GET | `/api/amap/search` | 是 | POI 关键词搜索 |
-| 55 | GET | `/api/amap/detail` | 是 | POI 详情 |
-| 56 | GET | `/api/amap/geocode` | 是 | 地址 → 坐标 |
-| 57 | GET | `/api/amap/regeo` | 是 | 坐标 → 地址 |
-| 58 | GET | `/api/amap/direction` | 是 | 路线规划 |
-| 59 | GET | `/api/amap/distance` | 是 | 距离矩阵 |
-| 60 | GET | `/api/amap/weather` | 是 | 城市天气（实况+4 天预报） |
+| 53 | POST | `/api/planner/quick` | 是 | 快速规划：城市+天数直接出路线（免建行程） |
+| 54 | GET | `/api/planner/cities` | 是 | 内置攻略城市列表 |
+| 55 | GET | `/api/amap/config` | 是 | 高德 key 可用性 |
+| 56 | GET | `/api/amap/search` | 是 | POI 关键词搜索 |
+| 57 | GET | `/api/amap/detail` | 是 | POI 详情 |
+| 58 | GET | `/api/amap/geocode` | 是 | 地址 → 坐标 |
+| 59 | GET | `/api/amap/regeo` | 是 | 坐标 → 地址 |
+| 60 | GET | `/api/amap/direction` | 是 | 路线规划 |
+| 61 | GET | `/api/amap/distance` | 是 | 距离矩阵 |
+| 62 | GET | `/api/amap/weather` | 是 | 城市天气（实况+4 天预报） |
 
 ---
 
@@ -697,6 +699,39 @@ node server.js
 - 没配 → 内容只有 8 位分享码，海报上同时印大号分享码，文案自动改成「打开 Voyage 输入分享码」。
 
 二维码编码是后端 `server/qrcode.js` 自己实现的（字节模式、纠错级别 M、版本 1~10 自适应），不引任何依赖。正确性不是「看着像」就算：把矩阵渲染成像素后交给 `jsQR` 解码，8 组文本 × 8 种掩码共 64 例全部还原原文，另有一次「从成品海报图里裁出二维码区域再扫」的端到端验证。
+
+### 4.14 快速规划（免建行程，城市 + 天数直接出路线）
+
+对标小红书式攻略：用户只给「目的地 + 待几天」，直接拿到按天分好的时间轴（真实地点、推荐理由、建议时长），确认后一键保存为新行程。**不需要先建行程**，与 4.10 的行程模式互补。
+
+**POST `/api/planner/quick`**
+
+请求体：`{ "city": "成都", "days": 3, "start_date": "2026-08-01", "preferences": "美食优先" }`
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| `city` | 是 | 目的地，带「市」后缀也能命中（内部去后缀归一化），≤50 字 |
+| `days` | 否 | 天数 1~10，缺省 3；越界收敛到边界 |
+| `start_date` | 否 | 出发日期，缺省为明天 |
+| `preferences` | 否 | 偏好，≤200 字 |
+
+响应：`{ "title": "成都 · 经典路线", "source": "guide", "days": [{ "date": "...", "area": "老城休闲线", "items": [{ "time": "09:00", "name": "宽窄巷子", "category": "景点", "note": "早去人少，掏耳朵体验可试", "duration": "2h" }] }] }`
+
+结构与 4.10 的草稿一致（可直接走 `/ai-plan/apply` 落库），多一个 `area` 字段标注当天走的片区线，前端展示为标签。
+
+**生成链路三档**：
+
+1. 配了 `LLM_API_KEY` → 大模型生成，内置攻略库地点作为候选喂给模型压幻觉（`source: "llm"`）；
+2. 没配 key 但城市在内置攻略库 → 直接按天数取片区拼路线（`source: "guide"`）；
+3. 都不行 → 通用占位模板（`source: "rule"`），与行程模式降级一致，保证任何城市都有响应。
+
+**内置攻略库**（`server/city-guides.js`，零依赖、离线可用）：北京、上海、成都、重庆、西安、杭州、长沙、广州、厦门、昆明 10 城，每城 3 条片区线（如成都「老城休闲线 / 熊猫市井线 / 都江堰山水线」），每线 4~5 个条目，内容约定（时间升序、分类白名单、每天必有餐饮或交通）由 `city-guides.test.js` 结构校验锁死。超过 3 天的行程循环复用片区，`area` 加「深度游」标记。
+
+**GET `/api/planner/cities`** — 返回 `{ "cities": ["北京", "上海", ...] }`，前端做快捷选择 chips。
+
+**前端**：`pages/ai-plan` 双模式——带 `tripId` 进入行程模式（生成后「导入到行程」）；不带参数进入快速模式（「保存为新行程」：按出发日期 + 天数建行程 → 复用 apply 写入时间轴 → 跳转行程详情）。入口两处：行程列表页「AI 帮我排行程」（快速模式）、行程详情页「AI 排行程」行（行程模式）。前端方法：`api.planner.quick(data)` / `api.planner.cities()`。
+
+---
 
 **前端**：`pages/share-poster/share-poster`，入口两处——行程详情分享行的「海报」按钮、只读分享页的「生成分享海报」（访客也能存，数据全走免登录接口）。海报按 750×1180 设计稿绘制、导出 1500×2360 PNG；保存用 `wx.saveImageToPhotosAlbum`，用户拒绝授权时引导去 `wx.openSetting` 打开。
 
