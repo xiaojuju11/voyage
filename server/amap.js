@@ -197,6 +197,36 @@ async function distance(ctx) {
   };
 }
 
+// 天气：高德天气接口的 city 参数要 adcode（行政区划编码），直接传「贵阳」会报错，
+// 所以先用 geocode 把城市名换成 adcode，再取实况 + 未来 4 天预报。
+async function weather(ctx) {
+  const city = String(ctx.query.city || '').trim();
+  if (!city) throw AppError.badRequest('缺少 city');
+
+  const geo = await call('/v3/geocode/geo', { address: city });
+  const g = (geo.geocodes || [])[0];
+  if (!g || !g.adcode) throw AppError.notFound('未找到该城市的天气信息');
+
+  const json = await call('/v3/weather/weatherInfo', { city: g.adcode, extensions: 'all' });
+  const fc = (json.forecasts || [])[0];
+  if (!fc) throw AppError.notFound('该城市暂无天气数据');
+
+  return {
+    city: fc.city || city,
+    adcode: g.adcode,
+    updated: fc.reporttime || '',
+    casts: (fc.casts || []).map(c => ({
+      date: c.date,
+      week: c.week || '',
+      dayWeather: c.dayweather || '',
+      nightWeather: c.nightweather || '',
+      dayTemp: Number(c.daytemp),
+      nightTemp: Number(c.nighttemp),
+      wind: (c.daywind || '') + (c.daypower ? c.daypower + '级' : '')
+    }))
+  };
+}
+
 module.exports = {
-  config, search, detail, geocode, regeo, direction, distance, keyConfigured
+  config, search, detail, geocode, regeo, direction, distance, weather, keyConfigured
 };

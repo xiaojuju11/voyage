@@ -162,6 +162,7 @@ function normalizeDay(day, index, fallbackTrip) {
   return {
     key: String(day.id || day.key || 'd' + (index + 1)),
     id: day.id || '',
+    iso: String(day.date || ''),   // 原始 YYYY-MM-DD，留给天气按日期对齐
     label: 'D' + (index + 1),
     date: date ? pad2(date.month) + '.' + pad2(date.day) : '第' + (index + 1) + '天',
     dateText: date ? date.month + '月' + date.day + '日' : '第' + (index + 1) + '天',

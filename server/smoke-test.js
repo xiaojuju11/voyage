@@ -148,6 +148,14 @@ async function call(method, path, body, token) {
       '首个=' + (r.data && r.data.list && r.data.list[0] && r.data.list[0].name));
   }
 
+  r = await call('GET', '/api/amap/weather?city=' + encodeURIComponent('贵阳'), null, token);
+  if (r.code === 0) {
+    t('城市天气预报', r.data.casts.length > 0,
+      r.data.casts[0].date + ' ' + r.data.casts[0].dayWeather + ' ' + r.data.casts[0].dayTemp + '℃');
+  } else {
+    t('未配置 key 时天气接口明确报错', /未配置/.test(r.msg || ''), r.msg);
+  }
+
   console.log('\n[13] 住宿接口（s08，新增）');
   r = await call('GET', `/api/trips/${tripId}/stay`, null, token);
   t('读取住宿', r.code === 0 && !!r.data && !!r.data.name, r.data && r.data.name);

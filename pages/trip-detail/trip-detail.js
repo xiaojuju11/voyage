@@ -58,6 +58,7 @@ Page({
         this.setData({ offline: false });
         this.applyTrip(trip, this.data.dayIndex);
         this.loadStay(trip);
+        this.loadWeather(trip);
       })
       .catch((err) => {
         this.setData({ offline: true });
@@ -71,6 +72,42 @@ Page({
   retry() {
     this.setData({ offline: false });
     this.fetchDays(this.tripId);
+  },
+
+  // 用高德天气覆盖种子里的静态天气：只有接口返回的日期才覆盖，拿不到就保留原状。
+  // 未配置 AMAP_KEY、城市无预报（如 4 天以外）都不会打扰用户。
+  loadWeather(trip) {
+    if (!trip || !trip.city) return;
+    api.amap.weather(trip.city)
+      .then((res) => {
+        const casts = (res && res.casts) || [];
+        if (!casts.length) return;
+        const byDate = {};
+        casts.forEach(c => { byDate[c.date] = c; });
+
+        let hit = 0;
+        const days = (trip.days || []).map(d => {
+          const c = byDate[d.iso];
+          if (!c) return d;
+          hit += 1;
+          const rain = c.nightWeather && c.nightWeather !== c.dayWeather ? '夜间' + c.nightWeather : '';
+          return Object.assign({}, d, {
+            weather: {
+              text: c.dayWeather,
+              temp: c.dayTemp + '~' + c.nightTemp + '℃',
+              rain: rain
+            }
+          });
+        });
+        if (!hit) return;
+
+        const idx = this.data.dayIndex;
+        this.setData({
+          trip: Object.assign({}, this.data.trip, { days }),
+          currentDay: days[idx] || this.data.currentDay
+        });
+      })
+      .catch(() => { /* 天气是增强项，失败静默，保留原有天气文案 */ });
   },
 
   applyTrip(trip, keepIndex) {

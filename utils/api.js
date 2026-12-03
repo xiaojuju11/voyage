@@ -154,7 +154,9 @@ const amap = {
   geocode: (address, city) => get('/amap/geocode', { address, city }),
   regeo: (lng, lat) => get('/amap/regeo', { location: lng + ',' + lat }),
   direction: (origin, destination, mode) => get('/amap/direction', { origin, destination, mode }),
-  distance: (origins, destination, mode) => get('/amap/distance', { origins, destination, mode })
+  distance: (origins, destination, mode) => get('/amap/distance', { origins, destination, mode }),
+  // 城市天气：返回未来 4 天预报（含日期、白天/夜间天气、气温、风力）
+  weather: city => get('/amap/weather', { city })
 };
 
 module.exports = {

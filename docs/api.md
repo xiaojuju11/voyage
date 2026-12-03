@@ -2,7 +2,7 @@
 
 > Owner：zxj ｜ 状态：**已实现并跑通（39/39 冒烟测试通过）**
 > 更新时间：2026-12-03
-> 本文与 `server/routes.js`（51 条业务路由）+ `server/server.js`（2 个系统端点）严格对应，共 **53 个 HTTP 端点**。
+> 本文与 `server/routes.js`（52 条业务路由）+ `server/server.js`（2 个系统端点）严格对应，共 **54 个 HTTP 端点**。
 > 小程序端不需要自己发 `wx.request`，统一用 `utils/api.js` 封装好的方法；本文说明每个方法打到的接口、参数、返回与错误。
 
 ---
@@ -135,7 +135,7 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 
 ---
 
-## 3. 接口总览（53 个端点）
+## 3. 接口总览（54 个端点）
 
 | # | 方法 | 路径 | 需登录 | 用途 |
 |---|---|---|---|---|
@@ -192,6 +192,7 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 | 51 | GET | `/api/amap/regeo` | 是 | 坐标 → 地址 |
 | 52 | GET | `/api/amap/direction` | 是 | 路线规划 |
 | 53 | GET | `/api/amap/distance` | 是 | 距离矩阵 |
+| 54 | GET | `/api/amap/weather` | 是 | 城市天气（实况+4 天预报） |
 
 ---
 
@@ -547,11 +548,12 @@ node server.js
 | `GET /api/amap/geocode` | `api.amap.geocode(address, city)` | `address` 必填 | `{ location:{lng,lat}, formatted_address, level }` |
 | `GET /api/amap/regeo` | `api.amap.regeo(lng, lat)` | `location` 格式 `经度,纬度` | `{ formatted_address, addressComponent }` |
 | `GET /api/amap/direction` | `api.amap.direction(origin, destination, mode)` | `origin`/`destination` 为 `经度,纬度`；`mode` = `driving`/`walking`/`riding` | `{ mode, paths: [{distance,duration,traffic_light,steps:[{instruction,distance,duration,path}]}] }` |
+| `GET /api/amap/weather` | `api.amap.weather(city)` | `city` 必填（城市名，如「贵阳」；服务端自行换 adcode） | `{ city, adcode, updated, casts: [{ date, week, dayWeather, nightWeather, dayTemp, nightTemp, wind }] }` |
 | `GET /api/amap/distance` | `api.amap.distance(origins, destination, mode)` | `origins` 多个起点用 `\|` 分隔，`destination` 是**单个**终点；`mode` = `driving`/`walking` | `{ mode, results: [{distance,duration}] }` |
 
 配置 key：在 <https://console.amap.com> 创建应用并添加 Key，**服务平台必须选「Web服务」**，然后设置 `AMAP_KEY` 环境变量重启后端。**严禁**把真实 key 写进代码或提交仓库；`server/amap.js` 里只保留占位符。
 
-未配置 key 时：`/api/amap/config` 永远可用并返回 `configured: false`；其余地图接口返回 400 且 message 含「高德 API key 未配置」，页面据此走本地兜底（路线页用本地估算、地点库用 `/api/spots` 种子数据），**不能白屏或弹错误框**。
+未配置 key 时：`/api/amap/config` 永远可用并返回 `configured: false`；其余地图接口返回 **503** 且 message 含「高德 API key 未配置」，页面据此走本地兜底（路线页用本地估算、地点库用 `/api/spots` 种子数据），**不能白屏或弹错误框**。
 
 ---
 

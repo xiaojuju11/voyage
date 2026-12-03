@@ -812,6 +812,7 @@ const routes = [
   ['GET',  /^\/api\/amap\/regeo$/,      true,  amap.regeo],
   ['GET',  /^\/api\/amap\/direction$/,  true,  amap.direction],
   ['GET',  /^\/api\/amap\/distance$/,   true,  amap.distance],
+  ['GET',  /^\/api\/amap\/weather$/,    true,  amap.weather],
 ];
 
 // 分发请求。返回 true 表示已处理
