@@ -87,7 +87,7 @@ const MOCK_TRIPS = {
 };
 
 const DEFAULT_TRIP_ID = 'guiyang';
-const STAY_PREFIX = 'voyagr.ljy.stay.';
+const STAY_PREFIX = 'voyage.ljy.stay.';
 
 function pad2(num) {
   return num < 10 ? '0' + num : '' + num;

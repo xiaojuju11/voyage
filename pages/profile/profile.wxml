@@ -1,5 +1,5 @@
 <view class="csh-page csh-tab-page profile-page" style="padding-top: {{topInset}}px;">
-  <view class="brand-head"><view class="brand-word">Voyagr</view></view>
+  <view class="brand-head"><view class="brand-word">Voyage</view></view>
   <view class="hand-title">我的旅行手账</view>
   <view class="card profile-card">
     <image class="profile-cover" src="/images/story/profile-frog.jpg" mode="aspectFill" />
@@ -15,7 +15,7 @@
   </view>
   <view class="list-card settings-card">
     <button class="menu-row" bindtap="openClear"><view class="icon icon-trash"></view><text>清除缓存</text><view class="arrow"></view></button>
-    <button class="menu-row" bindtap="goAbout"><view class="icon icon-info"></view><text>关于 Voyagr</text><view class="arrow"></view></button>
+    <button class="menu-row" bindtap="goAbout"><view class="icon icon-info"></view><text>关于 Voyage</text><view class="arrow"></view></button>
   </view>
   <image class="footer-deco" src="/images/story/water-corner.png" mode="widthFix" />
 </view>

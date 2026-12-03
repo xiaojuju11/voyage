@@ -4,8 +4,8 @@
 
 const api = require('./api');
 
-const TOKEN_KEY = 'voyagr_token';
-const USER_KEY = 'voyagr_user';
+const TOKEN_KEY = 'voyage_token';
+const USER_KEY = 'voyage_user';
 
 function getToken() {
   return wx.getStorageSync(TOKEN_KEY) || '';

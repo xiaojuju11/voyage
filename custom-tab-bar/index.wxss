@@ -1,4 +1,4 @@
-/* Voyagr 底部导航 —— 手账纸底 + 淡绿圆角选中态 */
+/* Voyage 底部导航 —— 手账纸底 + 淡绿圆角选中态 */
 .tabbar {
   position: fixed;
   left: 0;

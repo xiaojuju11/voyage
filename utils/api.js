@@ -18,7 +18,7 @@ const USE_LOCAL = true;
 
 // 防呆：关闭本地模式却没换掉占位域名时，明确告警，避免请求打到不存在的地址却难以排查。
 if (typeof console !== 'undefined' && !USE_LOCAL && /example\.com/.test(BASE_URL)) {
-  console.error('[voyagr] BASE_URL 仍是占位地址，请把 utils/api.js 的 BASE_URL 改成真实 HTTPS 域名');
+  console.error('[voyage] BASE_URL 仍是占位地址，请把 utils/api.js 的 BASE_URL 改成真实 HTTPS 域名');
 }
 // 真机调试时，手机上的 localhost 指向手机自己，连不到电脑后端。
 // 在本机新建 utils/dev-host.local.js，导出电脑的局域网地址（该文件不入库，每人按自己 IP 填写）：
@@ -29,7 +29,7 @@ try { DEV_HOST = require('./dev-host.local') || ''; } catch (e) { DEV_HOST = '';
 const HOST = USE_LOCAL ? (DEV_HOST || 'http://localhost:3000') : BASE_URL;
 
 function getToken() {
-  try { return wx.getStorageSync('voyagr_token') || ''; } catch (e) { return ''; }
+  try { return wx.getStorageSync('voyage_token') || ''; } catch (e) { return ''; }
 }
 
 function request(path, method = 'GET', data = {}) {
@@ -47,7 +47,7 @@ function request(path, method = 'GET', data = {}) {
         const body = res.data || {};
         if (res.statusCode === 401) {
           // token 失效：清掉本地态，交给调用方处理
-          try { wx.removeStorageSync('voyagr_token'); } catch (e) {}
+          try { wx.removeStorageSync('voyage_token'); } catch (e) {}
           return reject(new Error('登录已过期，请重新登录'));
         }
         if (res.statusCode >= 200 && res.statusCode < 300 && body.code === 0) {

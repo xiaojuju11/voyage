@@ -1,4 +1,4 @@
-// 登录态模块 —— Voyagr 后端
+// 登录态模块 —— Voyage 后端
 // 真实流程：小程序 wx.login() 拿 code → 后端 code2session 换 openid → 签发 token
 // 开发兜底：未配置 WX_APPSECRET 时用 code 作为 mock openid，无需微信凭证也能联调
 
@@ -8,7 +8,7 @@ const { db } = require('./db');
 const APPID = process.env.WX_APPID || '';
 const APPSECRET = process.env.WX_APPSECRET || '';
 // 生产务必改成环境变量注入的随机密钥；开发默认固定值便于队友联调
-const JWT_SECRET = process.env.JWT_SECRET || 'voyagr-dev-secret-change-me';
+const JWT_SECRET = process.env.JWT_SECRET || 'voyage-dev-secret-change-me';
 const TOKEN_TTL = 7 * 24 * 60 * 60; // 7 天
 
 function b64url(buf) {

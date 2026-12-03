@@ -1,4 +1,4 @@
-# Voyagr 后端接口文档
+# Voyage 后端接口文档
 
 > Owner：zxj ｜ 状态：**已实现并跑通（18/18 冒烟测试通过）**
 > 更新时间：2026-11-24
@@ -14,7 +14,7 @@
 ```bash
 cd server
 node server.js
-# 看到 [voyagr-server] 已启动: http://localhost:3000 即可
+# 看到 [voyage-server] 已启动: http://localhost:3000 即可
 ```
 
 - **Node 版本要求**：≥ 22.5（用了内置 `node:sqlite`）

@@ -1,4 +1,4 @@
-# Voyagr 旅行规划小程序 · 高德地图接入 TRD（专项）
+# Voyage 旅行规划小程序 · 高德地图接入 TRD（专项）
 
 > TRD = Team & Technical Requirement Document（分工与技术协作约定）
 > 编写日期：2026-11-24　｜　编写人：zxj（郑小君）

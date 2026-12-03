@@ -1,4 +1,4 @@
-# Voyagr 旅行规划小程序 · 5 人分工 TRD（已归档）
+# Voyage 旅行规划小程序 · 5 人分工 TRD（已归档）
 
 > **⚠️ 本文档已于 2026-12-02 归档**：团队缩编为 csh + zxj 两人，当前唯一权威分工文档见 [`两人分工TRD.md`](./两人分工TRD.md)。本文仅作历史参考，所有权与任务以新文档为准。
 
@@ -25,7 +25,7 @@
 - 当前仓库只有 4 个空白 Tab 页（首页 / 行程 / 收藏 / 我的）+ 一套品牌蓝底部导航栏。
 - 视觉基准：`D:/xwechat_files/wxid_ktr3sex71ozw22_cccc/msg/file/2026-11/Voyagr二级页面与弹层17张高清UI图/Voyagr优化原型/index.html`（优化原型 v2）及同目录 17 张高清 UI 图。
 - 配色 token（已写在 `app.wxss`）：背景 `#EAF3FB`、卡片 `#FFFFFF`、主色 `#2E5FA3`、主色深 `#254D86`、浅蓝 `#D9E8F8`、极浅蓝 `#F0F6FD`、正文 `#1B2735`、次级 `#5C6B7A`、分割线 `#E4ECF4`、灰色 `#8A9AAA`。
-- 旧的手账风说明书、`docs/design/voyagr-optimized.html`、旧的 guide/plan 页面**已废弃**，不要参考、不要恢复。
+- 旧的手账风说明书、`docs/design/voyage-optimized.html`、旧的 guide/plan 页面**已废弃**，不要参考、不要恢复。
 
 ---
 
@@ -150,7 +150,7 @@
 | s14 | 加入行程（弹层，无独立页） | 内含于 s13 | csh |
 | s15 | 我的 | `pages/profile/profile` | zxj（2026-12-01 从 csh 接手） |
 | s16 | 清除缓存（弹层，无独立页） | 内含于 s15 | zxj |
-| s17 | 关于 Voyagr | `pages/about/about` | zxj（2026-12-01 从 csh 接手） |
+| s17 | 关于 Voyage | `pages/about/about` | zxj（2026-12-01 从 csh 接手） |
 
 4 个 Tab 页已存在：`pages/index/index`（yzh）、`pages/trips/trips`（ljy）、`pages/favorites/favorites`（csh）、`pages/profile/profile`（csh）。
 

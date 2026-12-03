@@ -1,4 +1,4 @@
-// Voyagr 后端入口 —— 零依赖，node server.js 直接启动
+// Voyage 后端入口 —— 零依赖，node server.js 直接启动
 // 默认 http://localhost:3000；可用 PORT 环境变量覆盖
 
 const http = require('node:http');
@@ -34,8 +34,8 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`[voyagr-server] 已启动: http://localhost:${PORT}`);
-  console.log(`[voyagr-server] 登录模式: ${isMockMode ? '开发 mock（无需微信凭证）' : '微信 code2session 真实流程'}`);
-  console.log(`[voyagr-server] 高德代理: ${keyConfigured() ? '已配置 AMAP_KEY' : '未配置 AMAP_KEY（/api/amap/* 会返回明确错误，前端走兜底）'}`);
-  console.log(`[voyagr-server] 健康检查: http://localhost:${PORT}/api/health`);
+  console.log(`[voyage-server] 已启动: http://localhost:${PORT}`);
+  console.log(`[voyage-server] 登录模式: ${isMockMode ? '开发 mock（无需微信凭证）' : '微信 code2session 真实流程'}`);
+  console.log(`[voyage-server] 高德代理: ${keyConfigured() ? '已配置 AMAP_KEY' : '未配置 AMAP_KEY（/api/amap/* 会返回明确错误，前端走兜底）'}`);
+  console.log(`[voyage-server] 健康检查: http://localhost:${PORT}/api/health`);
 });

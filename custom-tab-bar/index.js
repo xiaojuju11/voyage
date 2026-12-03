@@ -1,4 +1,4 @@
-// Voyagr 自定义底部导航：首页 / 行程 / 收藏 / 我的
+// Voyage 自定义底部导航：首页 / 行程 / 收藏 / 我的
 // 页面在 onShow 里通过 this.getTabBar().setData({ selected: N }) 同步高亮。
 Component({
   data: {

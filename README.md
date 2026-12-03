@@ -1,4 +1,4 @@
-# Voyagr 旅行手账 · 旅游规划小程序
+# Voyage 旅行手账 · 旅游规划小程序
 
 原生微信小程序 + Node 后端 + SQLite 数据库，前后端分离、HTTP 通信。AppID 由管理员（郑小君）注册并维护。
 
@@ -42,4 +42,4 @@
 - [`docs/高德地图接入TRD.md`](docs/高德地图接入TRD.md) —— 地图代理方案
 - [`SECURITY.md`](SECURITY.md) —— 安全说明
 
-> 历史文档（`docs/分工TRD.md`、`docs/下一阶段任务.md`、`docs/design/voyagr-optimized.html`）已归档，仅作参考，不作实现依据。
+> 历史文档（`docs/分工TRD.md`、`docs/下一阶段任务.md`、`docs/design/voyage-optimized.html`）已归档，仅作参考，不作实现依据。

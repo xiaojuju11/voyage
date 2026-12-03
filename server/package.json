@@ -1,8 +1,8 @@
 {
-  "name": "voyagr-server",
+  "name": "voyage-server",
   "version": "1.0.0",
   "private": true,
-  "description": "Voyagr 旅行规划小程序后端 —— 零依赖（Node 内置 http + node:sqlite）",
+  "description": "Voyage 旅行规划小程序后端 —— 零依赖（Node 内置 http + node:sqlite）",
   "main": "server.js",
   "scripts": {
     "start": "node --no-warnings server.js",

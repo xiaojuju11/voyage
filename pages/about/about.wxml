@@ -1,7 +1,7 @@
 <view class="csh-page">
   <view class="hand-head">
     <image class="hand-head__side" src="/images/story/notebook.png" mode="aspectFit" />
-    <view class="hand-head__title">关于 Voyagr</view>
+    <view class="hand-head__title">关于 Voyage</view>
     <image class="hand-head__side" src="/images/story/sun.png" mode="aspectFit" />
   </view>
 
@@ -11,7 +11,7 @@
   </view>
 
   <view class="card about-intro">
-    <view class="about-brand">Voyagr</view>
+    <view class="about-brand">Voyage</view>
     <view class="about-sub">旅行手账 · 旅行规划微信小程序</view>
     <view class="about-desc">集中整理目的地、行程、天气和预算，方便出发前规划和旅途中查看。</view>
   </view>

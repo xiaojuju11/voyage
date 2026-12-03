@@ -1,4 +1,4 @@
-// 全局入口 —— Voyagr 旅行规划
+// 全局入口 —— Voyage 旅行规划
 // globalData 放跨页面共享的用户与行程上下文；业务逻辑放 utils/。
 // 登录态由 utils/auth.js 统一管理，其他页面不要自己写 wx.login。
 
@@ -21,7 +21,7 @@ App({
         if (this.userInfoReadyCallback) this.userInfoReadyCallback(user);
       })
       .catch(err => {
-        console.warn('[voyagr] 静默登录失败:', err.message);
+        console.warn('[voyage] 静默登录失败:', err.message);
       });
   }
 });

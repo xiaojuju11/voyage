@@ -1,4 +1,4 @@
-// 路由层 —— Voyagr 全部业务接口
+// 路由层 —— Voyage 全部业务接口
 // 路由表：[方法, 路径正则, 是否需要登录, 处理函数]
 // 处理函数签名：(ctx) => { data } 或直接抛错；ctx = { params, query, body, userId, req }
 
@@ -417,7 +417,7 @@ async function dispatch(req, res, pathname, query) {
       if (isBusinessError) {
         fail(res, msg, 400, 400);
       } else {
-        console.error('[voyagr-server] 内部错误:', method, pathname, msg);
+        console.error('[voyage-server] 内部错误:', method, pathname, msg);
         fail(res, '服务器内部错误，请稍后重试', 500, 500);
       }
     }

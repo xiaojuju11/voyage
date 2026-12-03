@@ -1,6 +1,6 @@
 // 离线示例保留原有存储格式，与服务端数据分开读写。
-const STORAGE_KEY = 'voyagr.csh.v1';
-const CACHE_PREFIX = 'voyagr.csh.cache.';
+const STORAGE_KEY = 'voyage.csh.v1';
+const CACHE_PREFIX = 'voyage.csh.cache.';
 const spots = [{
   id: 'jiaxiu',
   name: '甲秀楼',

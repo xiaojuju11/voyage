@@ -24,7 +24,7 @@ function onLoginReady(callback) {
 
 // 只清临时缓存前缀，不动 token / user 与各模块业务数据。
 function isTransientKey(key) {
-  return /^voyagr\..*\.cache\./.test(key);
+  return /^voyage\..*\.cache\./.test(key);
 }
 
 Page({

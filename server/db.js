@@ -1,4 +1,4 @@
-// 数据库层 —— Voyagr 后端
+// 数据库层 —— Voyage 后端
 // 使用 Node 22 内置 node:sqlite（零外部依赖，无需 npm install）
 // 运行 `node db.js --reset` 可清空并重建种子数据
 
@@ -8,7 +8,7 @@ const fs = require('fs');
 
 const DATA_DIR = path.join(__dirname, 'data');
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-const DB_PATH = path.join(DATA_DIR, 'voyagr.db');
+const DB_PATH = path.join(DATA_DIR, 'voyage.db');
 
 const db = new DatabaseSync(DB_PATH);
 db.exec('PRAGMA foreign_keys = ON');

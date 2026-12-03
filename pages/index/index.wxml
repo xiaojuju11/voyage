@@ -4,7 +4,7 @@
 
   <!-- 品牌头 -->
   <view class="brand">
-    <view class="brand__word">Voyagr</view>
+    <view class="brand__word">Voyage</view>
   </view>
 
   <!-- 接口没连上时的轻提示，点一下重试 -->
