@@ -11,6 +11,7 @@ const llm = require('./llm');
 const settlementCalc = require('./settlement-calc');
 const routeOrder = require('./route-order');
 const qrcode = require('./qrcode');
+const cityGuides = require('./city-guides');
 const config = require('./config');
 const { AppError } = require('./errors');
 
@@ -990,8 +991,28 @@ function listAssistant(ctx) {
 async function aiPlan(ctx) {
   const trip = getTrip(ctx);
   const preferences = String(ctx.body.preferences || '').slice(0, 200);
-  const spots = db.prepare('SELECT name, category FROM spots WHERE city=? ORDER BY rating DESC LIMIT 12').all(trip.city);
+  let spots = db.prepare('SELECT name, category FROM spots WHERE city=? ORDER BY rating DESC LIMIT 12').all(trip.city);
+  // 地点库没有该城市时借用内置攻略库的地点当候选，模型输出更有依据
+  if (!spots.length) {
+    const guide = cityGuides.findGuide(trip.city);
+    if (guide) spots = cityGuides.guideSpots(guide).map(name => ({ name, category: '景点' }));
+  }
   return llm.planTrip(trip, preferences, spots);
+}
+
+// ---------- 快速规划（无需先建行程）----------
+// 城市库命中走攻略库，配了大模型 key 则优先模型并拿攻略库压幻觉；
+// 都不行退通用模板。days 限 1~10，出发日期缺省为明天。
+async function quickPlan(ctx) {
+  const city = requiredText(ctx.body.city, '目的地', 50);
+  const days = ctx.body.days === undefined ? 3 : Math.trunc(Number(ctx.body.days));
+  const startDate = ctx.body.start_date ? validDate(ctx.body.start_date, '出发日期') : '';
+  const preferences = String(ctx.body.preferences || '').slice(0, 200);
+  return llm.quickPlan({ city, days, startDate, preferences });
+}
+
+function plannerCities() {
+  return { cities: cityGuides.cityNames() };
 }
 
 function applyAiPlan(ctx) {
@@ -1102,6 +1123,9 @@ const routes = [
   // AI 排程：先预览（不落库），确认后再 apply
   ['POST', /^\/api\/trips\/(\d+)\/ai-plan$/, true, aiPlan],
   ['POST', /^\/api\/trips\/(\d+)\/ai-plan\/apply$/, true, applyAiPlan],
+  // 快速规划：不依赖已有行程，城市 + 天数直接出路线
+  ['POST', /^\/api\/planner\/quick$/,   true, quickPlan],
+  ['GET',  /^\/api\/planner\/cities$/,  true, plannerCities],
 
   // 高德代理（Owner: zxj）—— key 只在后端，队友统一调这些接口
   ['GET',  /^\/api\/amap\/config$/,     true,  amap.config],

@@ -211,6 +211,33 @@ async function call(method, path, body, token) {
   r = await call('GET', '/api/trips/999999', null, token);
   t('不存在的行程回 404', r.code === 404, 'status=' + r.code + ' ' + r.msg);
 
+  console.log('\n[11.5] 快速规划（免建行程，城市 + 天数直接出路线）');
+  r = await call('POST', '/api/planner/quick', { city: '成都', days: 3, start_date: '2027-05-01' }, token);
+  t('收录城市给出可用路线', r.code === 0 && ['guide', 'llm'].indexOf(r.data.source) >= 0
+    && r.data.days.length === 3 && r.data.days[0].date === '2027-05-01',
+    'source=' + (r.data && r.data.source));
+  t('每天 4 个以上安排且带推荐理由',
+    r.data.days.every(d => d.items.length >= 4 && d.items.every(it => it.name && it.note)),
+    r.data.days.map(d => d.items.length).join('/'));
+  r = await call('POST', '/api/planner/quick', { city: '成都市', days: 2 }, token);
+  t('带「市」后缀同样命中', r.code === 0 && ['guide', 'llm'].indexOf(r.data.source) >= 0
+    && r.data.days.length === 2, 'source=' + (r.data && r.data.source));
+  r = await call('POST', '/api/planner/quick', { city: '亚特兰蒂斯', days: 2 }, token);
+  t('未收录城市也能出兜底路线', r.code === 0 && r.data.days.length === 2
+    && r.data.days.every(d => d.items.length > 0), 'source=' + (r.data && r.data.source));
+  r = await call('POST', '/api/planner/quick', { city: '成都', days: 99 }, token);
+  t('天数上限收敛到 10', r.code === 0 && r.data.days.length === 10,
+    (r.data && r.data.days.length) + ' 天');
+  r = await call('POST', '/api/planner/quick', { city: '成都', days: 0 }, token);
+  t('天数下限收敛到 1', r.code === 0 && r.data.days.length === 1);
+  r = await call('POST', '/api/planner/quick', { city: '' }, token);
+  t('空城市被拒绝', r.code !== 0, r.msg);
+  r = await call('GET', '/api/planner/cities', null, token);
+  t('可查内置城市列表', r.code === 0 && r.data.cities.length === 10 && r.data.cities.indexOf('成都') >= 0,
+    (r.data && r.data.cities && r.data.cities.length) + ' 城');
+  r = await call('POST', '/api/planner/quick', { city: '成都' }, null);
+  t('快速规划需要登录', r.code === 401, 'status=' + r.code);
+
   console.log('\n[12] 高德代理（未配置 key 时应明确降级，不白屏）');
   r = await call('GET', '/api/amap/config', null, token);
   t('配置检查接口可用', r.code === 0 && typeof (r.data && r.data.configured) === 'boolean',
