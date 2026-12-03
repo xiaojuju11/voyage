@@ -811,3 +811,25 @@
   border: 2rpx solid var(--olive-line) !important; border-radius: 999rpx !important;
   font-family: var(--font-hand) !important; font-weight: 700 !important;
 }
+
+/* ===== AI 排行程入口 ===== */
+.ai-entry {
+  display: flex; align-items: center; gap: 18rpx;
+  margin-top: 20rpx; padding: 22rpx 24rpx;
+  background: var(--card);
+  border: 2rpx solid var(--olive-line, #C9D3AB);
+  border-radius: 16rpx;
+  box-shadow: var(--shadow);
+}
+.ai-entry__icon {
+  width: 56rpx; height: 56rpx; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: var(--olive-soft);
+  color: var(--ink-green);
+  font-size: 28rpx;
+}
+.ai-entry__main { flex: 1; min-width: 0; }
+.ai-entry__title { font-family: var(--font-hand); font-size: 30rpx; font-weight: 700; color: var(--ink-green); }
+.ai-entry__sub { font-size: 22rpx; color: var(--sub); margin-top: 4rpx; }
+.ai-entry__go { font-size: 24rpx; color: var(--ink-green); flex: none; }

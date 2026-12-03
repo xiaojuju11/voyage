@@ -1,0 +1,142 @@
+/* AI 排行程 —— 手账绘本风 */
+.ai-page {
+  min-height: 100vh;
+  padding: 20rpx 28rpx 180rpx;
+  box-sizing: border-box;
+  background: var(--paper);
+}
+
+.hand-head { display: flex; align-items: center; justify-content: space-between; padding: 12rpx 8rpx 20rpx; gap: 12rpx; }
+.hand-head__side { width: 92rpx; height: 92rpx; flex: none; }
+.hand-head__center { flex: 1; text-align: center; }
+.hand-head__title { font-family: var(--font-hand); font-size: 48rpx; font-weight: 700; color: var(--ink-green); line-height: 1.2; }
+.hand-head__sub { font-size: 24rpx; color: var(--sub); margin-top: 4rpx; }
+
+.intro {
+  margin-top: 12rpx;
+  padding: 28rpx;
+  background: var(--card);
+  border: 2rpx solid var(--line);
+  border-radius: 18rpx;
+  box-shadow: var(--shadow);
+}
+.intro__tip { font-size: 26rpx; color: var(--sub); line-height: 1.7; }
+
+.pref {
+  width: 100%;
+  box-sizing: border-box;
+  height: 150rpx;
+  margin-top: 18rpx;
+  padding: 20rpx;
+  font-size: 27rpx;
+  color: var(--text);
+  background: var(--paper-2);
+  border: 2rpx dashed var(--line-hand);
+  border-radius: 12rpx;
+  line-height: 1.6;
+}
+.pref-ph { color: var(--muted); font-size: 25rpx; }
+
+.tags { display: flex; flex-wrap: wrap; gap: 14rpx; margin-top: 20rpx; }
+.tag {
+  padding: 10rpx 26rpx;
+  font-size: 24rpx;
+  color: var(--sub);
+  background: var(--paper-2);
+  border: 2rpx solid var(--line-hand);
+  border-radius: 999rpx;
+}
+.tag.on {
+  color: var(--ink-green);
+  background: var(--olive-soft);
+  border-color: var(--olive-line);
+  font-weight: 700;
+}
+
+.main-btn {
+  margin-top: 24rpx;
+  width: 100%;
+  background: var(--olive-soft);
+  color: var(--ink-green);
+  border: 2rpx solid var(--olive-line);
+  border-radius: 999rpx;
+  font-family: var(--font-hand);
+  font-size: 30rpx;
+  font-weight: 700;
+  box-shadow: 0 6rpx 0 rgba(99, 115, 73, 0.18);
+}
+.main-btn.is-disabled { opacity: .6; }
+
+.ghost-btn {
+  background: transparent;
+  color: var(--sub);
+  border: 2rpx dashed var(--line-hand);
+  border-radius: 999rpx;
+  font-size: 26rpx;
+  padding: 0 28rpx;
+  line-height: 2.4;
+}
+.ghost-btn::after { border: none; }
+.main-btn::after { border: none; }
+
+.src-hint { margin-top: 14rpx; font-size: 22rpx; color: var(--muted); text-align: center; }
+
+.err {
+  margin-top: 20rpx;
+  padding: 20rpx 24rpx;
+  font-size: 24rpx;
+  color: #9A3B2E;
+  background: #FBEDE3;
+  border: 2rpx dashed #E3BFA8;
+  border-radius: 12rpx;
+  line-height: 1.6;
+}
+
+.plan-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin: 34rpx 8rpx 12rpx;
+}
+.plan-head__title { font-family: var(--font-hand); font-size: 36rpx; font-weight: 700; color: var(--ink-green); }
+.plan-head__meta { font-size: 22rpx; color: var(--muted); }
+
+.day {
+  margin-top: 18rpx;
+  padding: 22rpx 24rpx 12rpx;
+  background: var(--card);
+  border: 2rpx solid var(--line);
+  border-radius: 18rpx;
+  box-shadow: var(--shadow);
+}
+.day__head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  padding-bottom: 14rpx;
+  border-bottom: 2rpx dashed var(--line-soft);
+}
+.day__date { font-family: var(--font-hand); font-size: 30rpx; font-weight: 700; color: var(--ink-green); }
+.day__count { font-size: 22rpx; color: var(--muted); }
+
+.item {
+  display: flex; gap: 18rpx;
+  padding: 18rpx 0;
+  border-bottom: 2rpx dashed var(--line-soft);
+}
+.item:last-child { border-bottom: none; }
+.item__time {
+  flex: none; width: 92rpx;
+  font-family: Georgia, serif; font-size: 26rpx; font-weight: 700; color: var(--ink-green);
+  padding-top: 2rpx;
+}
+.item__main { flex: 1; min-width: 0; }
+.item__name { font-size: 28rpx; font-weight: 600; color: var(--text); }
+.item__meta { font-size: 22rpx; color: var(--muted); margin-top: 6rpx; line-height: 1.5; }
+
+.day__empty { padding: 22rpx 0; font-size: 24rpx; color: var(--muted); text-align: center; }
+
+.actions {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  display: flex; gap: 18rpx; align-items: center;
+  padding: 18rpx 28rpx calc(18rpx + env(safe-area-inset-bottom));
+  background: var(--paper);
+  border-top: 2rpx dashed var(--line-hand);
+}
+.actions .main-btn { margin-top: 0; flex: 1; }

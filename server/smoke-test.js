@@ -104,6 +104,17 @@ async function call(method, path, body, token) {
   t('套用清单模板', r.code === 0 && r.data.added > 0, '新增 ' + (r.data && r.data.added) + ' 项');
   r = await call('POST', `/api/trips/${newId}/checklist/template`, null, token);
   t('重复套用不产生重复项', r.code === 0 && r.data.added === 0, '新增 ' + (r.data && r.data.added) + ' 项');
+
+  r = await call('POST', `/api/trips/${newId}/ai-plan`, { preferences: '美食优先' }, token);
+  t('AI 排程草稿', r.code === 0 && r.data.days.length === 3 && r.data.days[0].items.length > 0,
+    'source=' + (r.data && r.data.source));
+  const plan = r.data;
+  r = await call('POST', `/api/trips/${newId}/ai-plan/apply`, { days: plan.days }, token);
+  t('导入 AI 排程', r.code === 0 && r.data.created > 0, '写入 ' + (r.data && r.data.created) + ' 条');
+  r = await call('GET', `/api/trips/${newId}/days`, null, token);
+  t('导入后时间轴有内容', r.code === 0 && r.data[0].items.length > 0,
+    '第1天 ' + (r.data && r.data[0] && r.data[0].items.length) + ' 项');
+
   r = await call('DELETE', `/api/trips/${newId}`, null, token);
   t('删除成功', r.code === 0 && r.data.deleted);
 

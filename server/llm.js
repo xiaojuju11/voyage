@@ -90,4 +90,153 @@ async function ask(question, context) {
   }
 }
 
-module.exports = { isConfigured, buildContext, ask, LLM_MODEL };
+// ---------- 结构化行程生成（借鉴开源 travel-road-sage 的「AI 生成攻略」） ----------
+// 与聊天不同：这里要求模型只输出 JSON，服务端校验后返回「日期 + 时间轴」结构，
+// 用户在小程序里预览确认后再写入数据库，避免模型幻觉直接污染行程。
+
+const PLAN_SYSTEM = [
+  '你是旅行规划师。只输出一个 JSON 对象，不要解释、不要 Markdown 代码块。',
+  'JSON 结构：{"title":"行程标题","days":[{"date":"YYYY-MM-DD","items":[{"time":"HH:MM","name":"地点名","category":"景点","note":"一句话理由","duration":"2h"}]}]}',
+  '规则：日期必须来自给定列表；每天 3-5 个安排，按时间先后排序；category 只能是 景点/餐饮/交通/住宿/购物 之一；',
+  'name 不超过 20 字，note 不超过 40 字；优先使用用户提供的候选地点，不要编造门票价格和营业时间。'
+].join('\n');
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_PLAN_DAYS = 10;
+
+function dateList(startDate, endDate) {
+  const start = new Date(String(startDate) + 'T00:00:00');
+  const end = new Date(String(endDate) + 'T00:00:00');
+  if (isNaN(start.getTime()) || isNaN(end.getTime())) return [];
+  const out = [];
+  const p = x => (x < 10 ? '0' + x : '' + x);
+  for (let i = 0; i < MAX_PLAN_DAYS; i += 1) {
+    const d = new Date(start.getTime() + i * DAY_MS);
+    if (d > end) break;
+    out.push(d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()));
+  }
+  return out;
+}
+
+const clip = (v, n) => String(v === undefined || v === null ? '' : v).trim().slice(0, n);
+
+// 解析模型输出：兼容 ```json 包裹、前后多余文字
+function parseJson(text) {
+  let s = String(text || '').trim();
+  s = s.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+  const start = s.indexOf('{');
+  const end = s.lastIndexOf('}');
+  if (start < 0 || end <= start) throw new Error('模型未返回 JSON');
+  return JSON.parse(s.slice(start, end + 1));
+}
+
+function normalizePlan(raw, dates, trip) {
+  const map = {};
+  (raw && Array.isArray(raw.days) ? raw.days : []).forEach(d => {
+    if (d && dates.indexOf(d.date) >= 0) map[d.date] = d;
+  });
+
+  const days = dates.map(date => {
+    const d = map[date] || {};
+    const items = (Array.isArray(d.items) ? d.items : [])
+      .slice(0, 6)
+      .map(it => ({
+        time: clip(it && it.time, 10),
+        name: clip(it && it.name, 30),
+        category: clip(it && it.category, 10),
+        note: clip(it && it.note, 60),
+        duration: clip(it && it.duration, 10)
+      }))
+      .filter(it => it.name);
+    return { date, items };
+  });
+
+  return {
+    title: clip((raw && raw.title) || (trip.city + '行程'), 30),
+    days
+  };
+}
+
+// 未配置 key / 调用失败时的兜底：用候选地点拼一份可用的时间轴，保证功能不白屏
+function fallbackPlan(trip, spots) {
+  const dates = dateList(trip.start_date, trip.end_date);
+  const names = (spots || []).map(s => s.name).filter(Boolean);
+  const pool = names.length
+    ? names
+    : [trip.city + '老城区', trip.city + '博物馆', trip.city + '夜市', trip.city + '公园'];
+  const slots = [
+    { time: '09:00', category: '景点', duration: '2h' },
+    { time: '12:30', category: '餐饮', duration: '1.5h' },
+    { time: '15:00', category: '景点', duration: '2h' },
+    { time: '18:30', category: '餐饮', duration: '1.5h' }
+  ];
+
+  let cursor = 0;
+  const days = dates.map(date => {
+    const items = slots.map(slot => {
+      const name = pool[cursor % pool.length];
+      cursor += 1;
+      return {
+        time: slot.time,
+        name,
+        category: slot.category,
+        note: slot.category === '餐饮' ? '就近找一家本地口味' : '按体力情况灵活调整',
+        duration: slot.duration
+      };
+    });
+    return { date, items };
+  });
+  return { title: trip.city + ' · 轻松排程', days, source: 'rule' };
+}
+
+async function planTrip(trip, preferences, spots) {
+  const dates = dateList(trip.start_date, trip.end_date);
+  if (!dates.length) throw new Error('行程日期无效');
+  if (!isConfigured()) return fallbackPlan(trip, spots);
+
+  const candidates = (spots || []).map(s => `${s.name}（${s.category || '地点'}）`).join('、');
+  const user = [
+    `目的地：${trip.city}`,
+    `日期：${dates.join('、')}`,
+    `交通：${trip.transport || '未定'}`,
+    trip.budget ? `预算：${trip.budget} 元` : '',
+    preferences ? `偏好：${preferences}` : '偏好：无特别要求',
+    candidates ? `候选地点：${candidates}` : ''
+  ].filter(Boolean).join('\n');
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), Math.max(LLM_TIMEOUT, 20000));
+  try {
+    const res = await fetch(LLM_BASE_URL + '/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + LLM_API_KEY
+      },
+      body: JSON.stringify({
+        model: LLM_MODEL,
+        temperature: 0.4,
+        max_tokens: 1500,
+        messages: [
+          { role: 'system', content: PLAN_SYSTEM },
+          { role: 'user', content: user }
+        ]
+      }),
+      signal: controller.signal
+    });
+    if (!res.ok) throw new Error('大模型 HTTP ' + res.status);
+    const json = await res.json();
+    const content = json && json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content;
+    const plan = normalizePlan(parseJson(content), dates, trip);
+    // 模型没给出任何安排时不要假装成功，直接走兜底
+    if (!plan.days.some(d => d.items.length)) throw new Error('模型未生成有效安排');
+    return Object.assign(plan, { source: 'llm' });
+  } catch (err) {
+    console.error('[voyage-server] AI 排程失败，已降级本地模板:', err && err.message);
+    return fallbackPlan(trip, spots);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+module.exports = { isConfigured, buildContext, ask, planTrip, LLM_MODEL };

@@ -2,7 +2,7 @@
 
 > Owner：zxj ｜ 状态：**已实现并跑通（39/39 冒烟测试通过）**
 > 更新时间：2026-12-03
-> 本文与 `server/routes.js`（47 条业务路由）+ `server/server.js`（2 个系统端点）严格对应，共 **49 个 HTTP 端点**。
+> 本文与 `server/routes.js`（49 条业务路由）+ `server/server.js`（2 个系统端点）严格对应，共 **51 个 HTTP 端点**。
 > 小程序端不需要自己发 `wx.request`，统一用 `utils/api.js` 封装好的方法；本文说明每个方法打到的接口、参数、返回与错误。
 
 ---
@@ -135,7 +135,7 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 
 ---
 
-## 3. 接口总览（49 个端点）
+## 3. 接口总览（51 个端点）
 
 | # | 方法 | 路径 | 需登录 | 用途 |
 |---|---|---|---|---|
@@ -181,13 +181,15 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 | 40 | DELETE | `/api/notes/:id` | 是 | 删除备忘录 |
 | 41 | POST | `/api/assistant/chat` | 是 | AI 助手问答 |
 | 42 | GET | `/api/assistant/messages` | 是 | 助手对话记录 |
-| 43 | GET | `/api/amap/config` | 是 | 高德 key 可用性 |
-| 44 | GET | `/api/amap/search` | 是 | POI 关键词搜索 |
-| 45 | GET | `/api/amap/detail` | 是 | POI 详情 |
-| 46 | GET | `/api/amap/geocode` | 是 | 地址 → 坐标 |
-| 47 | GET | `/api/amap/regeo` | 是 | 坐标 → 地址 |
-| 48 | GET | `/api/amap/direction` | 是 | 路线规划 |
-| 49 | GET | `/api/amap/distance` | 是 | 距离矩阵 |
+| 43 | POST | `/api/trips/:id/ai-plan` | 是 | AI 生成行程草稿（预览） |
+| 44 | POST | `/api/trips/:id/ai-plan/apply` | 是 | 把草稿导入时间轴 |
+| 45 | GET | `/api/amap/config` | 是 | 高德 key 可用性 |
+| 46 | GET | `/api/amap/search` | 是 | POI 关键词搜索 |
+| 47 | GET | `/api/amap/detail` | 是 | POI 详情 |
+| 48 | GET | `/api/amap/geocode` | 是 | 地址 → 坐标 |
+| 49 | GET | `/api/amap/regeo` | 是 | 坐标 → 地址 |
+| 50 | GET | `/api/amap/direction` | 是 | 路线规划 |
+| 51 | GET | `/api/amap/distance` | 是 | 距离矩阵 |
 
 ---
 
@@ -471,7 +473,43 @@ node server.js
 
 ---
 
-### 4.10 高德地图代理（key 只在后端）
+### 4.10 AI 排行程（草稿预览 + 导入）
+
+借鉴开源项目 travel-road-sage 的「生成攻略」流程，把大模型输出约束成结构化 JSON，**先预览、后落库**，模型出错也不会污染已有行程。
+
+**POST `/api/trips/:id/ai-plan`**
+
+请求体：`{ "preferences": "带爸妈，少走路，喜欢美食" }`（≤200 字，可空）
+
+响应：
+```json
+{
+  "title": "贵阳 · 轻松排程",
+  "source": "llm",
+  "days": [
+    { "date": "2026-07-24", "items": [
+      { "time": "09:00", "name": "青岩古镇", "category": "景点", "note": "上午人少", "duration": "2h" }
+    ] }
+  ]
+}
+```
+
+- 日期只取当前行程 `start_date ~ end_date`，最多 10 天；每天最多 6 个安排。
+- `source` 为 `llm`（大模型生成）或 `rule`（本地模板兜底）。
+- **不写数据库**，纯预览；未配置 `LLM_API_KEY` 或模型返回非法 JSON 时自动走本地模板，接口照常可用。
+
+**POST `/api/trips/:id/ai-plan/apply`**
+
+请求体：`{ "days": [ ... ] }`（即上一步的 `days` 原样回传）
+
+响应：`{ "created": 12 }`
+
+- 只接受落在本次行程日期内的 day，超出范围的直接跳过；每条 name 非空才写入。
+- 事务写入，失败整体回滚；重复导入会追加，不会覆盖已有安排。
+
+---
+
+### 4.11 高德地图代理（key 只在后端）
 
 > 高德属于中国合规地图服务商白名单。前端只调自己的后端，不接触 key，也不需要在小程序后台配置 `restapi.amap.com` 合法域名。
 > 坐标统一 **GCJ-02** 火星坐标，顺序 **经度在前、纬度在后**，与微信 `<map>` 组件一致，无需转换。

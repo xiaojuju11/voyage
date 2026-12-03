@@ -583,6 +583,56 @@ function listAssistant(ctx) {
     WHERE user_id=? ORDER BY id`).all(ctx.userId);
 }
 
+// ---------- AI 排程（预览 + 导入）----------
+// 借鉴开源 travel-road-sage 的「AI 生成攻略」：先生成结构化草稿给用户看，确认后才落库。
+// 这样模型出错也不会污染已有行程，用户可以只导入满意的部分。
+async function aiPlan(ctx) {
+  const trip = getTrip(ctx);
+  const preferences = String(ctx.body.preferences || '').slice(0, 200);
+  const spots = db.prepare('SELECT name, category FROM spots WHERE city=? ORDER BY rating DESC LIMIT 12').all(trip.city);
+  return llm.planTrip(trip, preferences, spots);
+}
+
+function applyAiPlan(ctx) {
+  const trip = getTrip(ctx);
+  const days = Array.isArray(ctx.body.days) ? ctx.body.days : [];
+  if (!days.length) throw new Error('没有可导入的行程');
+
+  const rows = db.prepare('SELECT id, date FROM trip_days WHERE trip_id=?').all(trip.id);
+  const byDate = {};
+  rows.forEach(r => { byDate[r.date] = r.id; });
+
+  const maxOrder = db.prepare('SELECT MAX(sort_order) m FROM day_items WHERE day_id=?');
+  const ins = db.prepare(`INSERT INTO day_items (day_id,time,name,category,note,duration,sort_order)
+    VALUES (?,?,?,?,?,?,?)`);
+
+  let created = 0;
+  db.exec('BEGIN');
+  try {
+    days.slice(0, 10).forEach(d => {
+      const dayId = byDate[String((d && d.date) || '')];
+      if (!dayId) return; // 日期不在本次行程内，跳过而不是报错
+      const items = (Array.isArray(d.items) ? d.items : []).slice(0, 8);
+      items.forEach(it => {
+        const name = String((it && it.name) || '').trim().slice(0, 100);
+        if (!name) return;
+        const order = (maxOrder.get(dayId).m || 0) + 1;
+        ins.run(dayId, String(it.time || '').slice(0, 20), name,
+          String(it.category || '').slice(0, 20), String(it.note || '').slice(0, 200),
+          String(it.duration || '').slice(0, 20), order);
+        created += 1;
+      });
+    });
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+
+  if (!created) throw new Error('没有可导入的有效安排');
+  return { created };
+}
+
 // ---------- 路由表 ----------
 // 每项：[方法, 正则, 需登录, handler]
 const routes = [
@@ -637,6 +687,10 @@ const routes = [
 
   ['POST', /^\/api\/assistant\/chat$/, true,  assistantChat],
   ['GET',  /^\/api\/assistant\/messages$/, true, listAssistant],
+
+  // AI 排程：先预览（不落库），确认后再 apply
+  ['POST', /^\/api\/trips\/(\d+)\/ai-plan$/, true, aiPlan],
+  ['POST', /^\/api\/trips\/(\d+)\/ai-plan\/apply$/, true, applyAiPlan],
 
   // 高德代理（Owner: zxj）—— key 只在后端，队友统一调这些接口
   ['GET',  /^\/api\/amap\/config$/,     true,  amap.config],

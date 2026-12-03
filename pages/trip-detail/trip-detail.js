@@ -263,6 +263,14 @@ Page({
   },
 
   // ---------- 跨页跳转 ----------
+  // AI 排行程：生成草稿后预览，确认再导入（不直接改当前数据）
+  openAiPlan() {
+    const id = this.tripId || '';
+    wx.navigateTo({
+      url: '/pages/ai-plan/ai-plan' + (id ? '?tripId=' + id : '')
+    });
+  },
+
   openRoute() {
     const trip = this.data.trip;
     const route = trip.route || {};

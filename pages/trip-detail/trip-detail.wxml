@@ -10,6 +10,16 @@
   </view>
   <image class="hero" src="{{trip.cover}}" mode="aspectFill" />
 
+  <!-- AI 排行程入口：生成草稿 → 预览 → 导入时间轴 -->
+  <view class="ai-entry" hover-class="card-hover" bindtap="openAiPlan">
+    <text class="ai-entry__icon">✦</text>
+    <view class="ai-entry__main">
+      <view class="ai-entry__title">AI 帮我排行程</view>
+      <view class="ai-entry__sub">按偏好生成每天的时间轴，可预览后再导入</view>
+    </view>
+    <text class="ai-entry__go">去生成 ›</text>
+  </view>
+
   <view wx:if="{{offline}}" class="offline">
     <text class="offline__text">接口未连接，当前展示示例行程</text>
     <text class="offline__btn" catchtap="retry">重试</text>

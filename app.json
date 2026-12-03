@@ -9,6 +9,7 @@
     "pages/checklist/checklist",
     "pages/notes/notes",
     "pages/trip-detail/trip-detail",
+    "pages/ai-plan/ai-plan",
     "pages/route/route",
     "pages/budget/budget",
     "pages/expense-edit/expense-edit",
