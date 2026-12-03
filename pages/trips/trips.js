@@ -103,5 +103,10 @@ Page({
 
   goCreate() {
     wx.navigateTo({ url: '/pages/trip-edit/trip-edit' });
+  },
+
+  // AI 快速生成攻略：不传 tripId，进「目的地 + 天数」快速模式
+  goAiPlan() {
+    wx.navigateTo({ url: '/pages/ai-plan/ai-plan' });
   }
 });

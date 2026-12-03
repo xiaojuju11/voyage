@@ -147,6 +147,16 @@
     </view>
   </view>
 
+  <!-- AI 排行程：按偏好生成每日时间轴草稿，确认后导入 -->
+  <view class="share-row" bindtap="goAiPlan" hover-class="card-hover">
+    <image class="share-row__ic" src="/images/story/signpost.png" mode="aspectFit" />
+    <view class="share-row__main">
+      <view class="share-row__title">AI 排行程</view>
+      <view class="share-row__meta">说说想怎么玩，按天生成时间轴草稿</view>
+    </view>
+    <view class="chev"></view>
+  </view>
+
   <!-- 只读分享入口：开启后由右上角「···」转发，对方只能看不能改 -->
   <view class="share-row" bindtap="openShare" hover-class="card-hover">
     <image class="share-row__ic" src="/images/story/camera.png" mode="aspectFit" />

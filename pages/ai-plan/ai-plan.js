@@ -1,13 +1,19 @@
 // AI 排行程 —— 借鉴开源 travel-road-sage 的「生成攻略」流程：
 // 填偏好 → 生成结构化草稿 → 预览确认 → 一键导入时间轴。
 // 与聊天助手的区别：这里输出可直接落库的 { 日期, 时间, 地点 } 结构，而不是一段文字。
+//
+// 两种模式：
+//   trip  模式（?tripId=x）：为已有行程排日程，生成后「导入到行程」；
+//   quick 模式（无参数）：只有目的地和天数也能用，「保存为新行程」一步建行程 + 导入。
 const api = require('../../utils/api.js');
 const { resolveCurrentTrip } = require('../../utils/trip.js');
+const { isoOf, offsetDay } = require('../../utils/date.js');
 
 const PRESET_TEXTS = ['少走路', '亲子', '美食优先', '文艺打卡', '想看夜景'];
 
 Page({
   data: {
+    mode: 'trip',
     tripId: null,
     city: '',
     range: '',
@@ -15,21 +21,32 @@ Page({
     presets: [],
     loading: false,
     applying: false,
+    saving: false,
     generated: false,
     plan: [],
+    planTitle: '',
     dayCount: 0,
     itemCount: 0,
     source: '',
-    error: ''
+    error: '',
+    // quick 模式专属
+    cities: [],
+    cityInput: '',
+    days: 3,
+    startDate: '',
+    minDate: ''
   },
 
   onLoad(options) {
     const tripId = (options && options.tripId) || '';
-    this.setData({
-      tripId,
-      presets: PRESET_TEXTS.map(text => ({ text, on: false }))
-    });
-    this.loadTrip(tripId);
+    this.setData({ presets: PRESET_TEXTS.map(text => ({ text, on: false })) });
+    if (tripId) {
+      this.setData({ mode: 'trip' });
+      this.loadTrip(tripId);
+    } else {
+      this.setData({ mode: 'quick', startDate: isoOf(offsetDay(1)), minDate: isoOf(offsetDay(0)) });
+      this.loadCities();
+    }
   },
 
   async loadTrip(tripId) {
@@ -47,6 +64,13 @@ Page({
     }
   },
 
+  // 内置城市 chips 拉不到就纯手输，不阻塞页面
+  loadCities() {
+    api.planner.cities()
+      .then(r => this.setData({ cities: (r && r.cities) || [] }))
+      .catch(() => {});
+  },
+
   onPref(e) {
     this.setData({ preferences: e.detail.value });
   },
@@ -54,43 +78,87 @@ Page({
   // 点标签把偏好拼进输入框，再点一次取消
   pickPreset(e) {
     const text = e.currentTarget.dataset.text;
-    const presets = this.data.presets.map(p => (p.text === text ? { text: p.text, on: !p.on } : p));
+    const presets = this.data.presets.map(p => (p.text === text ? { text, on: !p.on } : p));
     const picked = presets.filter(p => p.on).map(p => p.text);
     this.setData({ presets, preferences: picked.join('；') });
   },
 
+  // ---------- quick 模式表单 ----------
+  onCity(e) {
+    this.setData({ cityInput: e.detail.value });
+  },
+
+  pickCity(e) {
+    this.setData({ cityInput: e.currentTarget.dataset.city });
+  },
+
+  onDaysDec() {
+    this.setData({ days: Math.max(1, this.data.days - 1) });
+  },
+
+  onDaysInc() {
+    this.setData({ days: Math.min(10, this.data.days + 1) });
+  },
+
+  onDate(e) {
+    this.setData({ startDate: e.detail.value });
+  },
+
+  // 行程结束日期 = 出发日期 + 天数 - 1（含头含尾）
+  endDate() {
+    return isoOf(offsetDay(this.data.days - 1, this.data.startDate));
+  },
+
+  acceptPlan(res) {
+    const plan = (res && res.days) || [];
+    const itemCount = plan.reduce((s, d) => s + ((d.items || []).length), 0);
+    this.setData({
+      plan,
+      planTitle: (res && res.title) || '',
+      dayCount: plan.length,
+      itemCount,
+      source: (res && res.source) || '',
+      generated: true,
+      loading: false
+    });
+    if (!itemCount) {
+      wx.showToast({ title: '没生成出安排，换个偏好再试', icon: 'none' });
+    }
+  },
+
+  failPlan(err) {
+    this.setData({ loading: false, error: (err && err.message) || '生成失败，请稍后重试' });
+  },
+
   generate() {
     if (this.data.loading) return;
+
+    if (this.data.mode === 'quick') {
+      const city = (this.data.cityInput || '').trim();
+      if (!city) {
+        wx.showToast({ title: '先填目的地', icon: 'none' });
+        return;
+      }
+      this.setData({ loading: true, error: '', generated: false });
+      api.planner.quick({
+        city,
+        days: this.data.days,
+        start_date: this.data.startDate,
+        preferences: (this.data.preferences || '').trim()
+      }).then(this.acceptPlan.bind(this)).catch(this.failPlan.bind(this));
+      return;
+    }
+
     if (!this.data.tripId) {
       wx.showToast({ title: '没有可用行程', icon: 'none' });
       return;
     }
-
     this.setData({ loading: true, error: '', generated: false });
     api.planner.generate(this.data.tripId, (this.data.preferences || '').trim())
-      .then((res) => {
-        const plan = (res && res.days) || [];
-        const itemCount = plan.reduce((s, d) => s + ((d.items || []).length), 0);
-        this.setData({
-          plan,
-          dayCount: plan.length,
-          itemCount,
-          source: (res && res.source) || '',
-          generated: true,
-          loading: false
-        });
-        if (!itemCount) {
-          wx.showToast({ title: '没生成出安排，换个偏好再试', icon: 'none' });
-        }
-      })
-      .catch((err) => {
-        this.setData({
-          loading: false,
-          error: (err && err.message) || '生成失败，请稍后重试'
-        });
-      });
+      .then(this.acceptPlan.bind(this)).catch(this.failPlan.bind(this));
   },
 
+  // trip 模式：导入到现有行程
   apply() {
     if (this.data.applying) return;
     if (!this.data.itemCount) {
@@ -126,7 +194,44 @@ Page({
     });
   },
 
+  // quick 模式：一步「建行程 + 导入」，失败不会留半截（导入失败时行程已建，提示里说明）
+  save() {
+    if (this.data.saving) return;
+    if (!this.data.itemCount) {
+      wx.showToast({ title: '还没有可保存的安排', icon: 'none' });
+      return;
+    }
+    const city = (this.data.cityInput || '').trim();
+    wx.showModal({
+      title: '保存为新行程',
+      content: '将创建「' + city + '」' + this.data.days + ' 天行程，并写入 ' + this.data.itemCount + ' 个安排。',
+      confirmText: '创建',
+      confirmColor: '#385737',
+      success: (res) => {
+        if (!res.confirm) return;
+        this.setData({ saving: true });
+        api.trips.create({
+          title: this.data.planTitle || (city + '行程'),
+          city,
+          start_date: this.data.startDate,
+          end_date: this.endDate()
+        })
+          .then(trip => api.planner.apply(trip.id, this.data.plan).then(() => trip))
+          .then((trip) => {
+            wx.showToast({ title: '行程已创建', icon: 'success' });
+            setTimeout(() => {
+              wx.redirectTo({ url: '/pages/trip-detail/trip-detail?tripId=' + trip.id });
+            }, 900);
+          })
+          .catch((err) => {
+            this.setData({ saving: false });
+            wx.showToast({ title: (err && err.message) || '保存失败，请重试', icon: 'none' });
+          });
+      }
+    });
+  },
+
   reset() {
-    this.setData({ plan: [], generated: false, dayCount: 0, itemCount: 0, source: '' });
+    this.setData({ plan: [], planTitle: '', generated: false, dayCount: 0, itemCount: 0, source: '' });
   }
 });

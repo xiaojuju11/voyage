@@ -154,9 +154,12 @@ const assistant = {
 };
 
 // AI 排程（借鉴 travel-road-sage）：先拿草稿预览，确认后 apply 写入时间轴
+// quick：免建行程，城市 + 天数直接出小红书式路线（城市库保底，LLM 优先）
 const planner = {
   generate: (tripId, preferences) => post('/trips/' + tripId + '/ai-plan', { preferences }),
-  apply: (tripId, days) => post('/trips/' + tripId + '/ai-plan/apply', { days })
+  apply: (tripId, days) => post('/trips/' + tripId + '/ai-plan/apply', { days }),
+  quick: data => post('/planner/quick', data),
+  cities: () => get('/planner/cities')
 };
 
 // 高德地图代理（Owner: zxj）—— 只调我们自己的后端，key 永远不出现在小程序里。

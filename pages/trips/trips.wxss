@@ -132,6 +132,14 @@
   color: var(--ink-green);
 }
 .btn-hover { opacity: 0.9; transform: scale(0.985); }
+/* AI 入口：虚线描边的手账贴纸感，与实心的「新建行程」区分层级 */
+.btn--ai {
+  margin-top: 24rpx;
+  background: transparent;
+  border: 2rpx dashed var(--line-hand);
+  box-shadow: none;
+  font-size: 28rpx;
+}
 .tip { text-align: center; margin-top: 20rpx; font-size: 22rpx; color: var(--faint); }
 
 /* 离线提示 */

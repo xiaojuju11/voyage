@@ -383,6 +383,16 @@ Page({
     wx.navigateTo({ url: '/pages/assistant/assistant' });
   },
 
+  // AI 排行程：带上行程 id，进「为这个行程排日程」模式
+  goAiPlan() {
+    const trip = this.data.trip;
+    if (!trip || !trip.id) {
+      wx.showToast({ title: '行程还在加载中', icon: 'none' });
+      return;
+    }
+    wx.navigateTo({ url: '/pages/ai-plan/ai-plan?tripId=' + trip.id });
+  },
+
   // ---------- 只读分享 ----------
   // 开启后由「右上角 ···」转发，好友打开的是 /pages/share/share?code=xxx（免登录、脱敏）
   async openShare() {

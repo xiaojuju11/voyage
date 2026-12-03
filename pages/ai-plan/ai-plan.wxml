@@ -1,14 +1,44 @@
 <!-- AI 排行程 —— 参考开源 travel-road-sage 的生成流程，视觉沿用旅行手账 -->
 <view class="ai-page">
   <page-head variant="tight"
-    title="AI 排行程"
-    sub="{{city}}{{range ? ' · ' + range : ''}}"
+    title="{{mode === 'quick' ? 'AI 生成攻略' : 'AI 排行程'}}"
+    sub="{{mode === 'quick' ? '目的地 + 天数，直接出路线' : city + (range ? ' · ' + range : '')}}"
     left="/images/story/leaf.png"
     right="/images/story/flower-border.png"
   />
 
   <view class="intro">
-    <view class="intro__tip">说说这趟想怎么玩，AI 会按天排出时间轴，确认后再导入。</view>
+    <block wx:if="{{mode === 'quick'}}">
+      <view class="intro__tip">想去哪、待几天？AI 按天排出时间轴，确认后保存为新行程。</view>
+      <view class="qrow">
+        <input
+          class="qinput"
+          value="{{cityInput}}"
+          maxlength="20"
+          placeholder="目的地，如：成都"
+          placeholder-class="pref-ph"
+          bindinput="onCity"
+        />
+        <view class="qdays">
+          <view class="qdays__btn" bindtap="onDaysDec">−</view>
+          <text class="qdays__num">{{days}} 天</text>
+          <view class="qdays__btn" bindtap="onDaysInc">＋</view>
+        </view>
+      </view>
+      <picker class="qdate" mode="date" value="{{startDate}}" start="{{minDate}}" bindchange="onDate">
+        <view class="qdate__val">出发日期：{{startDate}}</view>
+      </picker>
+      <view class="tags" wx:if="{{cities.length}}">
+        <view
+          class="tag {{cityInput === item ? 'on' : ''}}"
+          wx:for="{{cities}}"
+          wx:key="*this"
+          data-city="{{item}}"
+          bindtap="pickCity"
+        >{{item}}</view>
+      </view>
+    </block>
+    <view class="intro__tip" wx:else>说说这趟想怎么玩，AI 会按天排出时间轴，确认后再导入。</view>
     <textarea
       class="pref"
       value="{{preferences}}"
@@ -27,8 +57,9 @@
       >{{item.text}}</view>
     </view>
     <button class="main-btn {{loading ? 'is-disabled' : ''}}" bindtap="generate" disabled="{{loading}}">
-      {{loading ? '正在生成…' : (generated ? '换一批' : '生成行程草稿')}}
+      {{loading ? '正在生成…' : (generated ? '换一批' : (mode === 'quick' ? '生成路线' : '生成行程草稿'))}}
     </button>
+    <view class="src-hint" wx:if="{{source === 'guide' && generated}}">已按内置城市攻略生成，地点真实可去</view>
     <view class="src-hint" wx:if="{{source === 'rule' && generated}}">
       当前用本地模板生成（未配置大模型 key），导入效果一致
     </view>
@@ -39,13 +70,16 @@
 
   <block wx:if="{{generated && plan.length}}">
     <view class="plan-head">
-      <text class="plan-head__title">行程草稿</text>
+      <text class="plan-head__title">{{planTitle || '行程草稿'}}</text>
       <text class="plan-head__meta">{{dayCount}} 天 · {{itemCount}} 个安排</text>
     </view>
 
     <view class="day" wx:for="{{plan}}" wx:key="date" wx:for-item="day">
       <view class="day__head">
-        <text class="day__date">{{day.date}}</text>
+        <view class="day__left">
+          <text class="day__date">{{day.date}}</text>
+          <text class="day__area" wx:if="{{day.area}}">{{day.area}}</text>
+        </view>
         <text class="day__count">{{day.items.length}} 个安排</text>
       </view>
       <view class="item" wx:for="{{day.items}}" wx:key="index" wx:for-item="it">
@@ -60,9 +94,18 @@
 
     <view class="actions">
       <button class="ghost-btn" bindtap="reset">重新填偏好</button>
-      <button class="main-btn {{applying ? 'is-disabled' : ''}}" bindtap="apply" disabled="{{applying}}">
-        {{applying ? '正在导入…' : '导入到行程'}}
-      </button>
+      <button
+        wx:if="{{mode === 'quick'}}"
+        class="main-btn {{saving ? 'is-disabled' : ''}}"
+        bindtap="save"
+        disabled="{{saving}}"
+      >{{saving ? '正在保存…' : '保存为新行程'}}</button>
+      <button
+        wx:else
+        class="main-btn {{applying ? 'is-disabled' : ''}}"
+        bindtap="apply"
+        disabled="{{applying}}"
+      >{{applying ? '正在导入…' : '导入到行程'}}</button>
     </view>
   </block>
 </view>
