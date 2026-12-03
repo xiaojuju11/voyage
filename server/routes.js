@@ -6,6 +6,7 @@ const { db } = require('./db');
 const { login, isMockMode } = require('./auth');
 const { ok, fail, readBody } = require('./http-utils');
 const amap = require('./amap');
+const llm = require('./llm');
 
 const n = v => Number(v);
 const numOrNull = v => (v === undefined || v === null || v === '') ? null : Number(v);
@@ -311,20 +312,76 @@ function deleteStay(ctx) {
   return { deleted: r.changes > 0 };
 }
 
-// 助手：基于当前行程的简单规则回复；后续可替换为真实 LLM
-function assistantChat(ctx) {
-  const q = (ctx.body.question || '').trim();
-  const tripId = ctx.body.trip_id;
+// 助手：优先调用真实大模型（基于当前行程数据）；未配置 key 或调用失败时降级到规则回复。
+// 这样既满足「合理使用 AI」，又保证任何环境下演示都能得到回复，不会白屏。
+function ruleAnswer(q, ctx) {
+  // 从库里读真实预算，避免写死数字（换行程/换账号也准确）
+  const tripId = q.tripId;
+  let budgetText = '';
+  let city = '你的目的地';
+  if (tripId) {
+    const t = db.prepare('SELECT city FROM trips WHERE id=? AND user_id=?').get(n(tripId), ctx.userId);
+    if (t) city = t.city;
+    const b = db.prepare('SELECT budget FROM trips WHERE id=? AND user_id=?').get(n(tripId), ctx.userId);
+    if (b && b.budget) {
+      const spent = db.prepare('SELECT COALESCE(SUM(amount),0) s FROM expenses WHERE trip_id=?').get(n(tripId)).s || 0;
+      budgetText = `本次行程预算 ${b.budget} 元，已记账 ${spent} 元，剩余 ${b.budget - spent} 元。`;
+    }
+  }
+  if (/天气/.test(q.text)) return `${city}出行前记得看实时天气，建议带伞和防晒。`;
+  if (/吃什么|美食|餐厅/.test(q.text)) return `到了${city}可以试试当地特色小吃和夜市，建议提前收藏想去的店。`;
+  if (/路线|怎么走|交通/.test(q.text)) return '打开「路线与地图」页可以看到当日安排和导航入口，出发前记得确认实时路况。';
+  if (/预算|花多少|多少钱/.test(q.text)) return budgetText || '在「旅行账本」页记几笔账，我就能帮你算预算余额啦。';
+  return '我可以帮你规划行程、查天气、推荐附近玩法。先把你想去的地方告诉我吧～';
+}
+
+async function assistantChat(ctx) {
+  const question = String(ctx.body.question || '').trim();
+  if (!question) throw new Error('缺少 question');
+  const tripId = ctx.body.trip_id ?? null;
+
+  // 取真实行程上下文（限定本人，避免越权读取）
+  let trip = null, budget = null, days = [], expenses = [];
+  if (tripId) {
+    trip = db.prepare('SELECT * FROM trips WHERE id=? AND user_id=?').get(n(tripId), ctx.userId) || null;
+    if (trip) {
+      const tripIdNum = n(tripId);
+      const tripBudget = db.prepare('SELECT budget FROM trips WHERE id=?').get(tripIdNum);
+      const spent = db.prepare('SELECT COALESCE(SUM(amount),0) s, category, SUM(amount) total, COUNT(*) count FROM expenses WHERE trip_id=? GROUP BY category').all(tripIdNum);
+      const spentTotal = spent.reduce((s, r) => s + r.s, 0);
+      budget = { budget: tripBudget.budget, spent: spentTotal, remaining: tripBudget.budget - spentTotal, categories: spent };
+      days = db.prepare('SELECT * FROM trip_days WHERE trip_id=? ORDER BY day_index').all(tripIdNum).map(d => ({
+        ...d,
+        items: db.prepare('SELECT * FROM day_items WHERE day_id=? ORDER BY sort_order').all(d.id)
+      }));
+      expenses = db.prepare('SELECT category, amount, note FROM expenses WHERE trip_id=? ORDER BY id DESC LIMIT 5').all(tripIdNum);
+    }
+  }
+
   db.prepare('INSERT INTO assistant_messages (user_id,trip_id,role,content) VALUES (?,?,?,?)')
-    .run(ctx.userId, tripId ?? null, 'user', q);
-  let answer = '我可以帮你规划行程、查天气、推荐附近玩法。先把你想去的地方告诉我吧～';
-  if (/天气/.test(q)) answer = '贵阳未来三天多云到晴，22~30℃，建议带伞和防晒。';
-  else if (/吃什么|美食|餐厅/.test(q)) answer = '推荐青岩古镇卤猪脚、二七路小吃街丝娃娃，人均 30 元左右。';
-  else if (/路线|怎么走|交通/.test(q)) answer = '当天路线：青岩古镇 → 甲秀楼，地铁 3 号线转公交可直达。';
-  else if (/预算|花多少|多少钱/.test(q)) answer = '本次行程预算 3200 元，已记账 1945 元，剩余 1255 元。';
+    .run(ctx.userId, tripId, 'user', question);
+
+  let answer, source;
+  if (llm.isConfigured()) {
+    try {
+      const context = llm.buildContext(trip, budget, days, expenses);
+      const r = await llm.ask(question, context);
+      answer = r.answer;
+      source = r.source;
+    } catch (err) {
+      // 大模型不可用不影响用户体验：记服务端日志，回退规则回复
+      console.error('[voyage-server] 大模型调用失败，已降级规则回复:', err && err.message);
+      answer = ruleAnswer({ text: question, tripId }, ctx);
+      source = 'rule';
+    }
+  } else {
+    answer = ruleAnswer({ text: question, tripId }, ctx);
+    source = 'rule';
+  }
+
   db.prepare('INSERT INTO assistant_messages (user_id,trip_id,role,content) VALUES (?,?,?,?)')
-    .run(ctx.userId, tripId ?? null, 'assistant', answer);
-  return { answer };
+    .run(ctx.userId, tripId, 'assistant', answer);
+  return { answer, source };
 }
 
 function listAssistant(ctx) {

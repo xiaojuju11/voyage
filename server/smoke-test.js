@@ -82,9 +82,12 @@ async function call(method, path, body, token) {
   r = await call('GET', '/api/spots?city=贵阳', null, token);
   t('地点筛选', r.code === 0 && r.data.length >= 4);
 
-  console.log('\n[10] 助手');
+  console.log('\n[10] 助手（真实 LLM 优先，失败降级规则）');
   r = await call('POST', '/api/assistant/chat', { question: '预算还剩多少', trip_id: tripId }, token);
   t('助手回复', r.code === 0 && !!r.data.answer, r.data && r.data.answer.slice(0, 20) + '...');
+  t('回复来源可追溯', r.code === 0 && ['llm', 'rule'].indexOf(r.data.source) >= 0, 'source=' + (r.data && r.data.source));
+  r = await call('POST', '/api/assistant/chat', { question: '' }, token);
+  t('空问题被拒绝', r.code !== 0, r.msg);
 
   console.log('\n[11] 新建行程（写操作）');
   r = await call('POST', '/api/trips', { title: '测试行程', city: '北京', start_date: '2026-08-01', end_date: '2026-08-03', lat: 39.9042, lng: 116.4074 }, token);
