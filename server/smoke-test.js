@@ -50,7 +50,18 @@ async function call(method, path, body, token) {
   t('记一笔', r.code === 0 && r.data.amount === 120);
   const testExpenseId = r.data && r.data.id;
   r = await call('GET', `/api/trips/${tripId}/expenses`, null, token);
-  t('账目列表', r.code === 0 && r.data.length >= 5);
+  t('账目列表', r.code === 0 && (r.data.list || []).length >= 5, 'total=' + (r.data && r.data.total));
+
+  // 分页：limit=2 取前两条，total 为全量，hasMore 为真；offset=2 不能和第一页重复
+  r = await call('GET', `/api/trips/${tripId}/expenses?limit=2&offset=0`, null, token);
+  const page1 = (r.data && r.data.list) || [];
+  const pageTotal = (r.data && r.data.total) || 0;
+  t('账目分页 limit=2', r.code === 0 && page1.length === 2 && pageTotal >= 5 && r.data.hasMore === true,
+    'total=' + pageTotal + ' hasMore=' + (r.data && r.data.hasMore));
+  r = await call('GET', `/api/trips/${tripId}/expenses?limit=2&offset=2`, null, token);
+  const page2 = (r.data && r.data.list) || [];
+  t('分页 offset 不重复', page2.length === 2 && !page1.some(a => page2.some(b => b.id === a.id)),
+    page1.map(x => x.id).join(',') + ' / ' + page2.map(x => x.id).join(','));
   // 删掉测试账目，避免每次跑测试都污染队友联调看到的预算数据
   if (testExpenseId) await call('DELETE', `/api/expenses/${testExpenseId}`, null, token);
   r = await call('GET', `/api/trips/${tripId}/members`, null, token);
@@ -147,9 +158,15 @@ async function call(method, path, body, token) {
 
   console.log('\n[9] 收藏/地点');
   r = await call('GET', '/api/favorites', null, token);
-  t('收藏列表', r.code === 0 && r.data.length >= 2);
+  t('收藏列表', r.code === 0 && (r.data.list || []).length >= 2);
+  r = await call('GET', '/api/favorites?limit=1', null, token);
+  t('收藏分页 limit=1', r.code === 0 && (r.data.list || []).length === 1 && r.data.total >= 2,
+    'total=' + (r.data && r.data.total));
   r = await call('GET', '/api/spots?city=贵阳', null, token);
-  t('地点筛选', r.code === 0 && r.data.length >= 4);
+  t('地点筛选', r.code === 0 && (r.data.list || []).length >= 4);
+  r = await call('GET', '/api/spots?limit=2', null, token);
+  t('地点库分页', r.code === 0 && (r.data.list || []).length === 2 && r.data.hasMore === true,
+    'total=' + (r.data && r.data.total));
 
   r = await call('POST', '/api/spots/import', { city: '贵阳', keyword: '景点' }, token);
   if (r.code === 0) {

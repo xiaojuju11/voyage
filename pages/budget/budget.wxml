@@ -103,6 +103,13 @@
         </view>
       </view>
     </block>
+
+    <!-- 分页：还有账目时给「加载更多」，避免首屏把几百笔一次拉完 -->
+    <view
+      wx:if="{{hasMore}}"
+      class="bill-more {{loadingMore ? 'is-loading' : ''}}"
+      bindtap="loadMoreBills"
+    >{{loadingMore ? '加载中…' : '加载更多（还有 ' + (billTotal - billList.length) + ' 笔）'}}</view>
   </view>
 
   <button class="main-btn" bindtap="goExpenseEdit">+ 记一笔</button>

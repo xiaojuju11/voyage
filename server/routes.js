@@ -71,6 +71,37 @@ function validDate(v, label) {
   return s;
 }
 
+// ---------- 分页 ----------
+// 约定：列表接口统一返回 { list, total, limit, offset, hasMore }。
+// 不传 limit 时不截断（limit 回填成 total），老调用方只看 total 也能拿到全量，行为可预期；
+// 传了才真正分页，避免「默认只返回 20 条」把已有页面的数据静默截断。
+const PAGE_DEFAULT = 20;
+const PAGE_MAX = 100;
+
+function pageParams(query) {
+  const q = query || {};
+  const hasLimit = q.limit !== undefined && q.limit !== '';
+  const rawLimit = Number(q.limit);
+  const limit = hasLimit && Number.isFinite(rawLimit)
+    ? Math.min(Math.max(Math.floor(rawLimit), 1), PAGE_MAX)
+    : null;
+  const rawOffset = Number(q.offset);
+  const offset = Number.isFinite(rawOffset) && rawOffset > 0 ? Math.floor(rawOffset) : 0;
+  return { limit, offset, paged: limit !== null };
+}
+
+// 把「查好的行 / 总数」组装成统一的分页结构
+function pageResult(rows, total, params, defaultLimit) {
+  const limit = params.paged ? params.limit : (defaultLimit || total);
+  return {
+    list: rows,
+    total,
+    limit,
+    offset: params.offset,
+    hasMore: params.offset + rows.length < total
+  };
+}
+
 // ---------- 归属校验（防止越权操作他人数据）----------
 // 这些子表没有 user_id，但都能沿 trip_id / day_id 回溯到 trips.user_id。
 // 所有按 id 改删的子表资源都必须先过这一关，否则登录用户猜 id 就能操作别人的数据。
@@ -263,13 +294,27 @@ function deleteItem(ctx) {
 }
 
 function listSpots(ctx) {
-  let rows = db.prepare('SELECT * FROM spots ORDER BY rating DESC').all();
-  if (ctx.query.city) rows = rows.filter(s => s.city === ctx.query.city);
-  if (ctx.query.q) {
-    const q = ctx.query.q.toLowerCase();
-    rows = rows.filter(s => (s.name + s.city + s.category).toLowerCase().includes(q));
+  const q = ctx.query || {};
+  // 过滤条件下推到 SQL：原来是把整表读进内存再 filter，地点库补到上百条后既慢又浪费内存
+  const where = [];
+  const args = [];
+  if (q.city) { where.push('city = ?'); args.push(String(q.city)); }
+  if (q.q) {
+    where.push('(name LIKE ? OR city LIKE ? OR category LIKE ?)');
+    const like = '%' + String(q.q) + '%';
+    args.push(like, like, like);
   }
-  return rows;
+  const cond = where.length ? ' WHERE ' + where.join(' AND ') : '';
+  const total = db.prepare('SELECT COUNT(*) AS c FROM spots' + cond).get(...args).c;
+
+  const params = pageParams(q);
+  // 次级排序键必须有：rating 相同的行顺序不稳定，翻页时会重复或漏行
+  const sql = 'SELECT * FROM spots' + cond + ' ORDER BY rating DESC, id ASC'
+    + (params.paged ? ' LIMIT ? OFFSET ?' : '');
+  const rows = params.paged
+    ? db.prepare(sql).all(...args, params.limit, params.offset)
+    : db.prepare(sql).all(...args);
+  return pageResult(rows, total, params);
 }
 
 function getSpot(ctx) {
@@ -309,9 +354,16 @@ async function importSpots(ctx) {
 }
 
 function listFavorites(ctx) {
-  return db.prepare(`SELECT f.*, s.name spot_name, s.category spot_category, s.cover, s.rating
+  const params = pageParams(ctx.query);
+  const total = db.prepare('SELECT COUNT(*) AS c FROM favorites WHERE user_id=?').get(ctx.userId).c;
+  const sql = `SELECT f.*, s.name spot_name, s.category spot_category, s.cover, s.rating
     FROM favorites f LEFT JOIN spots s ON s.id=f.spot_id
-    WHERE f.user_id=? ORDER BY f.created_at DESC`).all(ctx.userId);
+    WHERE f.user_id=? ORDER BY f.created_at DESC, f.id DESC`
+    + (params.paged ? ' LIMIT ? OFFSET ?' : '');
+  const rows = params.paged
+    ? db.prepare(sql).all(ctx.userId, params.limit, params.offset)
+    : db.prepare(sql).all(ctx.userId);
+  return pageResult(rows, total, params);
 }
 
 function addFavorite(ctx) {
@@ -347,9 +399,17 @@ function getBudget(ctx) {
 }
 
 function listExpenses(ctx) {
+  const tripId = n(ctx.params[0]);
   getTrip(ctx);
-  return db.prepare(`SELECT e.*, u.nickname payer FROM expenses e LEFT JOIN users u ON u.id=e.payer_id
-    WHERE e.trip_id=? ORDER BY e.spent_on DESC, e.id DESC`).all(n(ctx.params[0]));
+  const params = pageParams(ctx.query);
+  const total = db.prepare('SELECT COUNT(*) AS c FROM expenses WHERE trip_id=?').get(tripId).c;
+  const sql = `SELECT e.*, u.nickname payer FROM expenses e LEFT JOIN users u ON u.id=e.payer_id
+    WHERE e.trip_id=? ORDER BY e.spent_on DESC, e.id DESC`
+    + (params.paged ? ' LIMIT ? OFFSET ?' : '');
+  const rows = params.paged
+    ? db.prepare(sql).all(tripId, params.limit, params.offset)
+    : db.prepare(sql).all(tripId);
+  return pageResult(rows, total, params);
 }
 
 // 兼容两种入参：participants 数组优先（[{user_id, share, amount}]），

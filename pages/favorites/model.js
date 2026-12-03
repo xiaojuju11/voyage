@@ -2,6 +2,10 @@ const api = require('../../utils/api');
 const auth = require('../../utils/auth');
 const local = require('./local');
 
+// 列表接口统一返回 { list, total, limit, offset, hasMore }；
+// 这里顺手兼容旧版直接返回数组的形态，避免后端没更新时页面白屏。
+const pickList = res => (Array.isArray(res) ? res : (res && res.list) || []);
+
 // 首屏可能早于 App 的静默登录。登录完成后让当前页面重新读取。
 function onLoginReady(callback) {
   if (auth.getToken()) return () => {};
@@ -60,7 +64,7 @@ function localFavorites() {
 async function getFavorites(offlineOnly = false) {
   if (offlineOnly || !auth.getToken()) return localFavorites();
   try {
-    const rows = await api.spots.favorites();
+    const rows = pickList(await api.spots.favorites({ limit: 100 }));
     return {
       spots: rows.map(row => ({
         ...normalizeSpot({ ...row, id: row.spot_id }, 'spots'),
@@ -88,7 +92,7 @@ async function setFavorite(spot, favorite, favoriteId) {
 
 async function listSpots() {
   try {
-    const rows = await api.spots.list();
+    const rows = pickList(await api.spots.list({ limit: 40 }));
     return { spots: rows.map(row => normalizeSpot(row, 'spots')), offline: false };
   } catch (error) {
     return { spots: local.spots, offline: true };
@@ -105,7 +109,7 @@ async function getSpot({ id, name, source }) {
     let spotId = id;
     if (!spotId || source === 'local' || (!source && sample && sample.id === spotId)) {
       const query = name || (sample && sample.name);
-      const matches = await api.spots.list({ q: query });
+      const matches = pickList(await api.spots.list({ q: query, limit: 5 }));
       const match = matches.find(row => row.name === query);
       if (!match) return null;
       spotId = match.id;

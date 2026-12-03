@@ -118,6 +118,25 @@ $env:JWT_SECRET="..."; $env:AMAP_KEY="..."; node server.js
 | 归属校验 | `assertTripOwner` / `assertExpenseOwner` / `assertChecklistOwner` / `assertDayItemOwner`，沿 `trip_id`/`day_id` 回溯到 `trips.user_id`，防止猜 id 操作他人数据 |
 | 分摊去重 | `addSplit` 的 `trip_id` 由账目反查，不信任客户端传值 |
 
+#### 列表分页
+
+`GET /api/spots`、`GET /api/favorites`、`GET /api/trips/:id/expenses` 支持 `limit` + `offset`：
+
+| 参数 | 默认 | 说明 |
+|---|---|---|
+| `limit` | 不限 | 每页条数，1~100，超出上限按 100 处理；**不传则不截断**，返回全部 |
+| `offset` | 0 | 跳过条数 |
+
+响应统一为：
+
+```json
+{ "code": 0, "data": { "list": [], "total": 42, "limit": 20, "offset": 0, "hasMore": true } }
+```
+
+- `total` 是过滤条件下的总条数（不是当前页条数）。
+- `hasMore = offset + list.length < total`，前端据此决定是否显示「加载更多」。
+- 排序都带稳定的次级键（`id`），避免 `rating` / `created_at` 相同的行在翻页时重复或漏掉。
+
 ### 2.5 调用示例
 
 ```js
@@ -327,7 +346,7 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 
 ### 4.5 地点与收藏
 
-**GET `/api/spots`** — query 可选 `city`（精确匹配）、`q`（名称/城市/分类模糊匹配）。按 `rating` 倒序。
+**GET `/api/spots`** — query 可选 `city`（精确匹配）、`q`（名称/城市/分类模糊匹配，下推到 SQL）、`limit`/`offset`（分页）。按 `rating` 倒序、`id` 升序兜底。返回分页结构，见 2.4「列表分页」。
 
 **GET `/api/spots/:id`** → 单个地点；不存在 → `地点不存在`（404）。
 
@@ -336,7 +355,7 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 调高德 POI 搜索并把结果写进本地 `spots`，同名同城自动跳过，返回 `{ city, scanned, added }`。
 用于把「地点库」从 4 条种子数据扩到几十条真实地点；收藏页点「补充本城景点」即可触发。
 
-**GET `/api/favorites`** → 收藏数组，联表补齐 `spot_name` / `spot_category` / `cover` / `rating`，按 `created_at` 倒序。
+**GET `/api/favorites`** → 分页结构，`list` 每项联表补齐 `spot_name` / `spot_category` / `cover` / `rating`，按 `created_at` 倒序、`id` 倒序兜底。
 
 **POST `/api/favorites`** 请求体：`{ "spot_id": 1, "city": "贵阳", "note": "古镇背街很出片" }`
 - `spot_id` 若提供必须是库里真实存在的地点，否则 `地点不存在`（400）。
@@ -361,7 +380,7 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 }
 ```
 
-**GET `/api/trips/:id/expenses`** → 账目数组，每项含 `payer`（付款人昵称），按 `spent_on` 与 id 倒序。
+**GET `/api/trips/:id/expenses`** → 分页结构，`list` 每项含 `payer`（付款人昵称），按 `spent_on` 与 `id` 倒序。预算页首屏取 20 条，点「加载更多」按 `offset` 续拉。
 
 **POST `/api/trips/:id/expenses`** 请求体：
 

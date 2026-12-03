@@ -98,7 +98,8 @@ const stays = {
 const spots = {
   list: params => get('/spots', params),
   get: id => get('/spots/' + id),
-  favorites: () => get('/favorites'),
+  // 列表接口统一返回 { list, total, limit, offset, hasMore }，传 limit/offset 才真正分页
+  favorites: params => get('/favorites', params),
   // 从高德按城市批量补充地点库（同名同城自动跳过）
   importCity: data => post('/spots/import', data),
   addFavorite: data => post('/favorites', data),
@@ -107,7 +108,7 @@ const spots = {
 
 const finance = {
   budget: tripId => get('/trips/' + tripId + '/budget'),
-  expenses: tripId => get('/trips/' + tripId + '/expenses'),
+  expenses: (tripId, params) => get('/trips/' + tripId + '/expenses', params),
   addExpense: (tripId, data) => post('/trips/' + tripId + '/expenses', data),
   updateExpense: (id, data) => put('/expenses/' + id, data),
   removeExpense: id => del('/expenses/' + id),

@@ -438,3 +438,17 @@
 }
 
 .bill-row--nested { padding-left: 8rpx; }
+
+/* 分页「加载更多」——手账风：虚线分隔，点击态轻微下沉 */
+.bill-more {
+  margin-top: 8rpx;
+  padding: 22rpx 0;
+  text-align: center;
+  font-family: var(--font-hand);
+  font-size: 26rpx;
+  color: var(--ink-green);
+  border-top: 2rpx dashed var(--line-soft);
+}
+.bill-more.is-loading {
+  color: var(--muted);
+}

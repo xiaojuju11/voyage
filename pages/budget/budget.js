@@ -11,6 +11,28 @@ const CAT_ICONS = {
   '其他': '🧾'
 };
 
+// 记账明细分页：首屏 20 条，点「加载更多」再取下一页
+const PAGE_SIZE = 20;
+
+// 后端接口统一返回 { list, total, hasMore }，这里兼容旧版直接给数组
+function toPage(res) {
+  if (Array.isArray(res)) return { list: res, total: res.length, hasMore: false };
+  const r = res || {};
+  return { list: Array.isArray(r.list) ? r.list : [], total: Number(r.total || 0), hasMore: !!r.hasMore };
+}
+
+function toBill(e) {
+  return {
+    id: e.id,
+    name: e.note || e.category || '消费',
+    category: e.category || '其他',
+    icon: CAT_ICONS[e.category] || '🧾',
+    payer: e.payer || '我',
+    spent_on: e.spent_on || '',
+    money: Number(e.amount || 0)
+  };
+}
+
 
 Page({
   data: {
@@ -24,6 +46,9 @@ Page({
     categories: [],
     billList: [],
     billCount: 0,
+    billTotal: 0,
+    hasMore: false,
+    loadingMore: false,
     viewMode: 'list',   // list 平铺 / day 按天分组
     dayGroups: [],
     loading: true,
@@ -54,15 +79,40 @@ Page({
     this.loadBudgetData();
   },
 
+  // 追加下一页账目：offset 用「已加载条数」，追加后按天视图要重新分组
+  async loadMoreBills() {
+    if (this.data.loadingMore || !this.data.hasMore || !this.data.tripId) return;
+    this.setData({ loadingMore: true });
+    try {
+      const res = await api.finance.expenses(this.data.tripId, {
+        limit: PAGE_SIZE,
+        offset: this.data.billList.length
+      });
+      const page = toPage(res);
+      const billList = this.data.billList.concat(page.list.map(toBill));
+      this.setData({
+        billList,
+        billCount: page.total || billList.length,
+        billTotal: page.total || billList.length,
+        hasMore: page.hasMore,
+        loadingMore: false,
+        dayGroups: groupByDay(billList)
+      });
+    } catch (err) {
+      this.setData({ loadingMore: false });
+      wx.showToast({ title: '加载失败，请稍后重试', icon: 'none' });
+    }
+  },
+
   async loadBudgetData() {
     this.setData({ loading: true });
     try {
       const { tid, title } = await resolveCurrentTrip();
       if (!tid) throw new Error('暂无行程');
 
-      const [budgetData, expenses] = await Promise.all([
+      const [budgetData, expenseRes] = await Promise.all([
         api.finance.budget(tid),
-        api.finance.expenses(tid)
+        api.finance.expenses(tid, { limit: PAGE_SIZE, offset: 0 })
       ]);
 
       const budget = Number(budgetData.budget || 0);
@@ -77,15 +127,8 @@ Page({
         icon: CAT_ICONS[c.category] || '🧾'
       }));
 
-      const billList = (Array.isArray(expenses) ? expenses : []).map(e => ({
-        id: e.id,
-        name: e.note || e.category || '消费',
-        category: e.category || '其他',
-        icon: CAT_ICONS[e.category] || '🧾',
-        payer: e.payer || '我',
-        spent_on: e.spent_on || '',
-        money: Number(e.amount || 0)
-      }));
+      const page = toPage(expenseRes);
+      const billList = page.list.map(toBill);
 
       this.setData({
         tripId: tid,
@@ -97,7 +140,10 @@ Page({
         overBudget: remaining < 0,
         categories,
         billList,
-        billCount: billList.length,
+        billCount: page.total,
+        billTotal: page.total,
+        hasMore: page.hasMore,
+        loadingMore: false,
         dayGroups: groupByDay(billList),
         loading: false,
         offline: false
@@ -133,6 +179,9 @@ Page({
       ],
       billList,
       billCount: billList.length,
+      billTotal: billList.length,
+      hasMore: false,
+      loadingMore: false,
       dayGroups: groupByDay(billList),
       loading: false,
       offline: true
