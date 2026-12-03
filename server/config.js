@@ -54,6 +54,11 @@ const config = {
   // 高德（key 只在服务端）
   AMAP_KEY: process.env.AMAP_KEY || '',
 
+  // 分享海报二维码里编码的地址前缀（可选）。
+  // 配了 `https://your-domain.com`，码内容就是 `https://your-domain.com/s/<分享码>`，扫码可直接打开；
+  // 没配则退化为纯分享码文本，海报上同时印大号分享码供手动输入。
+  SHARE_BASE_URL: (process.env.SHARE_BASE_URL || '').replace(/\/+$/, ''),
+
   // 大模型（可选）
   LLM_API_KEY: process.env.LLM_API_KEY || '',
   LLM_BASE_URL: (process.env.LLM_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, ''),
@@ -76,6 +81,7 @@ function summary() {
     mockLogin: !config.WX_APPSECRET,
     amap: !!config.AMAP_KEY,
     llm: !!config.LLM_API_KEY,
+    shareBase: config.SHARE_BASE_URL || '（未配，二维码内容为分享码）',
     cors: config.CORS_ORIGINS.includes('*') ? '*' : config.CORS_ORIGINS.length + ' 个来源'
   };
 }

@@ -319,13 +319,35 @@ async function call(method, path, body, token) {
     (shared.days || []).every(d => (d.items || []).every(it => it.id === undefined && it.lat === undefined)));
   t('保留可展示字段', typeof shared.owner === 'string' && !!shared.start_date && !!shared.city);
 
+  // 海报二维码点阵：只回 0/1 矩阵，前端用 canvas 逐格绘制，不拉网络图片
+  r = await call('GET', `/api/share/${shareCode}/qr`, null, null);
+  const qr = r.data || {};
+  const qrRows = qr.rows || [];
+  t('二维码点阵可读取', r.code === 0 && qrRows.length === qr.size && qr.size >= 21,
+    `v${qr.version} ${qr.size}×${qr.size} ${qrRows.length} 行`);
+  t('点阵每行等长且只含 0/1',
+    qrRows.length > 0 && qrRows.every(line => line.length === qr.size && /^[01]+$/.test(line)));
+  t('未配分享域名时二维码内容为分享码', qr.text === shareCode && qr.clickable === false, qr.text);
+  t('二维码接口不夹带行程内容',
+    qr.title === undefined && qr.id === undefined && qr.days === undefined && qr.owner === undefined);
+  t('二维码深色模块占比合理', (() => {
+    const dark = qrRows.join('').split('').filter(c => c === '1').length;
+    const ratio = dark / (qr.size * qr.size);
+    return ratio > 0.35 && ratio < 0.65;
+  })());
+
   r = await call('GET', '/api/share/00000000', null, null);
   t('非法分享码 404', r.code === 404, 'status=' + r.code);
+
+  r = await call('GET', '/api/share/00000000/qr', null, null);
+  t('非法分享码取二维码也 404', r.code === 404, 'status=' + r.code);
 
   r = await call('DELETE', `/api/trips/${tripId}/share`, null, token);
   t('关闭分享', r.code === 0 && r.data.shared === false);
   r = await call('GET', `/api/share/${shareCode}`, null, null);
   t('关闭后旧链接失效', r.code === 404, 'status=' + r.code);
+  r = await call('GET', `/api/share/${shareCode}/qr`, null, null);
+  t('关闭后二维码也失效', r.code === 404, 'status=' + r.code);
 
   console.log('\n===== 结果: ' + pass + ' 通过 / ' + failn + ' 失败 =====');
   process.exit(failn ? 1 : 0);

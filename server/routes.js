@@ -10,6 +10,8 @@ const amap = require('./amap');
 const llm = require('./llm');
 const settlementCalc = require('./settlement-calc');
 const routeOrder = require('./route-order');
+const qrcode = require('./qrcode');
+const config = require('./config');
 const { AppError } = require('./errors');
 
 const n = v => Number(v);
@@ -274,20 +276,27 @@ function revokeShare(ctx) {
   return { shared: false };
 }
 
-// 只读快照（免登录）。这是唯一对外开口的接口，必须显式挑字段：
-// 不给 trip.id / user_id / budget / status，不给账目、分摊、备忘、清单 —— 那些是私人的。
-// 连 items 的 id、经纬度都不给，前端渲染用不着，少一个字段就少一分被爬的风险。
-function getSharedTrip(ctx) {
-  const code = String(ctx.params[0] || '');
+// 分享码校验 + 取行程。码格式不对、码不存在、码已关闭，一律同一句话，
+// 避免被拿来探测「哪些分享码是有效的」。
+function findSharedTrip(rawCode) {
+  const code = String(rawCode || '');
   if (!new RegExp('^[' + SHARE_ALPHABET + ']{' + SHARE_LEN + '}$').test(code)) {
     throw AppError.notFound('分享不存在或已关闭');
   }
 
   const trip = db.prepare(`SELECT t.id, t.title, t.city, t.start_date, t.end_date, t.transport, t.cover,
-      u.nickname AS owner
+      t.share_code, u.nickname AS owner
     FROM trips t LEFT JOIN users u ON u.id = t.user_id
     WHERE t.share_code = ?`).get(code);
   if (!trip) throw AppError.notFound('分享不存在或已关闭');
+  return trip;
+}
+
+// 只读快照（免登录）。这是唯一对外开口的接口，必须显式挑字段：
+// 不给 trip.id / user_id / budget / status，不给账目、分摊、备忘、清单 —— 那些是私人的。
+// 连 items 的 id、经纬度都不给，前端渲染用不着，少一个字段就少一分被爬的风险。
+function getSharedTrip(ctx) {
+  const trip = findSharedTrip(ctx.params[0]);
 
   const days = db.prepare(`SELECT id, day_index, date, weather, temp, route
     FROM trip_days WHERE trip_id = ? ORDER BY day_index`).all(trip.id);
@@ -324,6 +333,34 @@ function getSharedTrip(ctx) {
       route: d.route || '',
       items: byDay.get(d.id) || []
     }))
+  };
+}
+
+// 海报用的二维码点阵（免登录）。
+// 只给 0/1 点阵而不给 PNG：海报整张都在本地 canvas 里合成，点阵能直接 fillRect，
+// 既不用等网络图片加载，也不受 downloadFile 域名白名单限制（真机上这步最容易失败）。
+// rows 行优先，每行 size 个字符，'1' 表示深色模块。
+function shareQr(ctx) {
+  const trip = findSharedTrip(ctx.params[0]);
+  const code = trip.share_code;
+  const link = config.SHARE_BASE_URL ? config.SHARE_BASE_URL + '/s/' + code : code;
+  const qr = qrcode.encode(link);
+
+  const rows = [];
+  for (let r = 0; r < qr.size; r += 1) {
+    let line = '';
+    for (let c = 0; c < qr.size; c += 1) line += qr.modules[r * qr.size + c] ? '1' : '0';
+    rows.push(line);
+  }
+
+  return {
+    code,
+    text: link,
+    // 没配 SHARE_BASE_URL 时内容是纯分享码，扫出来只是文本，海报文案要相应改成「手动输入」
+    clickable: !!config.SHARE_BASE_URL,
+    version: qr.version,
+    size: qr.size,
+    rows
   };
 }
 
@@ -1003,6 +1040,8 @@ const routes = [
   ['POST', /^\/api\/auth\/login$/, false, authLogin],
   // 只读分享：唯一免登录的业务读接口，只回脱敏快照（无 id / 金额 / 备忘）
   ['GET',  /^\/api\/share\/([A-Za-z0-9]+)$/, false, getSharedTrip],
+  // 海报二维码点阵：同样免登录，只回 0/1 矩阵，不回任何行程内容
+  ['GET',  /^\/api\/share\/([A-Za-z0-9]+)\/qr$/, false, shareQr],
 
   ['GET',  /^\/api\/profile$/,         true,  getProfile],
   ['PUT',  /^\/api\/profile$/,         true,  updateProfile],
