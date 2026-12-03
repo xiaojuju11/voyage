@@ -312,3 +312,43 @@
 
 .st-foot { text-align: center; font-size: 24rpx; color: var(--sub); margin-top: 28rpx; }
 .st-footer { display: block; width: 260rpx; height: 70rpx; margin: 24rpx auto 0; opacity: .9; }
+
+/* ===== 结算方案卡片（借鉴开源 travel-expense-split 的债务看板） ===== */
+.st-plan { margin-top: 60rpx; }
+.st-plan__row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 22rpx 0; border-bottom: 2rpx dashed var(--line-soft);
+}
+.st-plan__row:last-child { border-bottom: none; }
+.st-plan__people { display: flex; align-items: center; gap: 10rpx; min-width: 0; }
+.st-plan__avatar {
+  width: 56rpx; height: 56rpx; flex: none; border-radius: 50%;
+  background: var(--olive-soft); color: var(--ink-green);
+  font-size: 26rpx; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  border: 2rpx solid #fff;
+}
+.st-plan__avatar.is-to { background: #FFF1C9; color: #8A6A1F; }
+.st-plan__name { font-size: 26rpx; color: var(--text); max-width: 150rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-plan__arrow { font-size: 26rpx; color: var(--muted); margin: 0 4rpx; }
+.st-plan__money {
+  font-family: Georgia, serif; font-size: 34rpx; font-weight: 700;
+  color: var(--ink-green); flex: none; margin-left: 12rpx;
+}
+.st-plan__note { margin-top: 18rpx; font-size: 22rpx; color: var(--muted); line-height: 1.6; }
+.st-plan__done {
+  display: flex; align-items: center; justify-content: center; gap: 12rpx;
+  padding: 36rpx 0; font-size: 28rpx; color: var(--ink-green);
+}
+.st-plan__done-icon {
+  width: 48rpx; height: 48rpx; border-radius: 50%;
+  background: var(--olive-soft); border: 2rpx solid var(--olive-line);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26rpx; font-weight: 700;
+}
+
+/* 成员净额 */
+.st-member__net { font-family: Georgia, serif; font-size: 28rpx; font-weight: 700; }
+.st-member__net.is-in { color: #B23A2E; }
+.st-member__net.is-out { color: var(--ink-green); }
+.st-member__net.is-even { color: var(--muted); font-family: inherit; font-size: 24rpx; font-weight: 400; }

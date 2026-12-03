@@ -21,6 +21,35 @@
     </view>
   </view>
 
+  <!-- 结算方案：谁该转给谁（借鉴开源项目 travel-expense-split 的债务看板） -->
+  <view class="st-card st-plan">
+    <view class="st-card__head">
+      <text class="st-card__title">结算方案</text>
+      <text class="st-card__meta" wx:if="{{transferCount}}">{{transferCount}} 笔转账即可账平</text>
+    </view>
+
+    <view wx:if="{{settled}}" class="st-plan__done">
+      <text class="st-plan__done-icon">✓</text>
+      <text>已账平，无需转账</text>
+    </view>
+
+    <view wx:elif="{{transfers.length}}">
+      <view class="st-plan__row" wx:for="{{transfers}}" wx:key="index">
+        <view class="st-plan__people">
+          <view class="st-plan__avatar">{{item.from_initial}}</view>
+          <text class="st-plan__name">{{item.from_nickname}}</text>
+          <text class="st-plan__arrow">→</text>
+          <view class="st-plan__avatar is-to">{{item.to_initial}}</view>
+          <text class="st-plan__name">{{item.to_nickname}}</text>
+        </view>
+        <text class="st-plan__money">¥{{item.amount}}</text>
+      </view>
+    </view>
+
+    <view wx:else class="st-empty">还没有账目，记一笔后自动生成结算方案</view>
+    <view class="st-plan__note">按「实付 − 应分摊」的差额计算，转账笔数已压到最少</view>
+  </view>
+
   <!-- 按成员汇总 -->
   <view class="st-card" wx:if="{{summary.length}}">
     <view class="st-card__head">
@@ -31,8 +60,8 @@
       <view class="st-member" wx:for="{{summary}}" wx:key="user_id">
         <view class="st-member__avatar">{{item.initial}}</view>
         <view class="st-member__info">
-          <text class="st-member__name">{{item.nickname}}</text>
-          <text class="st-member__money">¥{{item.total}}</text>
+          <text class="st-member__name">{{item.nickname}} · 应分摊 ¥{{item.total}}</text>
+          <text class="st-member__net is-{{item.netClass}}">{{item.netText}}</text>
         </view>
       </view>
     </view>
