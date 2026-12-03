@@ -1,7 +1,9 @@
 <view class="emp {{plain ? 'is-plain' : ''}} {{compact ? 'is-compact' : ''}} {{small ? 'is-small' : ''}}">
   <image wx:if="{{image}}" class="emp__art" src="{{image}}" mode="{{imageMode}}" />
   <view wx:elif="{{icon}}" class="emp__icon">
-    <view class="icon icon-{{icon}}"></view>
+    <!-- 内置图标优先，保证组件不依赖宿主页面的 icons.wxss -->
+    <view wx:if="{{builtinIcon}}" class="emp__ic emp__ic--{{icon}}"></view>
+    <view wx:else class="icon icon-{{icon}}"></view>
   </view>
 
   <view class="emp__body">

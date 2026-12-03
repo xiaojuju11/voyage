@@ -1,5 +1,5 @@
 <view class="csh-page csh-tab-page">
-  <page-head title="地点收藏簿" left="/images/story/leaf.png" right="/images/story/camera.png" />
+  <page-head variant="tab" title="地点收藏簿" left="/images/story/leaf.png" right="/images/story/camera.png" />
   <image class="hand-corner" src="/images/story/elephant.png" mode="aspectFit" />
   <view class="favorites-heading">
     <view class="title">收藏的地点</view>

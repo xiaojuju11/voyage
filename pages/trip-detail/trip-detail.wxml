@@ -1,6 +1,6 @@
 <!-- 当日计划 s05 + 目的地天气弹层 s06 + 添加住宿弹层 s08（Owner: ljy） -->
 <view class="page detail">
-  <page-head title="当日计划" sub="{{trip.city}}" left="/images/story/boots.png" right="/images/story/sun.png" />
+  <page-head variant="wide" title="当日计划" sub="{{trip.city}}" left="/images/story/boots.png" right="/images/story/sun.png" />
   <image class="hero" src="{{trip.cover}}" mode="aspectFill" />
 
   <!-- AI 排行程入口：生成草稿 → 预览 → 导入时间轴 -->

@@ -1,6 +1,6 @@
 <!-- 路线与地图 s07（Owner: ljy）—— 驾车/步行与 D1/D2 共用同一套分段控件规范 -->
 <view class="page route-page">
-  <page-head
+  <page-head variant="wide"
     title="路线与地图"
     sub="{{from}} → {{to}}"
     left="/images/story/signpost.png"

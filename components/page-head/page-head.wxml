@@ -1,4 +1,4 @@
-<view class="pgh">
+<view class="pgh pgh--{{variant}}" style="{{rootStyle}}">
   <image wx:if="{{left}}" class="pgh__side" src="{{left}}" mode="aspectFit" />
   <view wx:else class="pgh__side pgh__side--ghost"></view>
 

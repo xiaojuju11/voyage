@@ -1,6 +1,6 @@
 <view class="eb-page">
   <!-- 手账风页头 -->
-  <page-head
+  <page-head variant="tight"
     title="记一笔"
     sub="记录旅途中的每一笔开销"
     left="/images/story/flower-border.png"

@@ -1,6 +1,6 @@
 <!-- AI 排行程 —— 参考开源 travel-road-sage 的生成流程，视觉沿用旅行手账 -->
 <view class="ai-page">
-  <page-head
+  <page-head variant="tight"
     title="AI 排行程"
     sub="{{city}}{{range ? ' · ' + range : ''}}"
     left="/images/story/leaf.png"

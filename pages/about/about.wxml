@@ -1,5 +1,5 @@
 <view class="csh-page">
-  <page-head title="关于 Voyage" left="/images/story/notebook.png" right="/images/story/sun.png" />
+  <page-head variant="hand" pad="20rpx 8rpx 12rpx" title="关于 Voyage" left="/images/story/notebook.png" right="/images/story/sun.png" />
 
   <view class="about-hero-card">
     <image class="about-hero" src="/images/story/camera-album.jpg" mode="aspectFill" />

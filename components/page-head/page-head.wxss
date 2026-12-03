@@ -1,4 +1,5 @@
-/* 通用页头 —— 手账风（左插画 / 楷体标题 / 右插画） */
+/* 通用页头 —— 手账风（左插画 / 楷体标题 / 右插画）
+   默认值即 wide 皮肤；variant 切换的是各组页面原本的尺寸，保证替换后像素级一致 */
 .pgh {
   display: flex;
   align-items: center;
@@ -39,3 +40,36 @@
   color: var(--sub, #655F4E);
   line-height: 1.4;
 }
+
+/* ===== wide：与默认值相同（route / spot-detail / trip-detail） ===== */
+.pgh--wide {
+  gap: 12rpx;
+  padding: 16rpx 20rpx 12rpx;
+}
+.pgh--wide .pgh__side { width: 92rpx; height: 92rpx; }
+.pgh--wide .pgh__title { font-size: 48rpx; }
+
+/* ===== tight：ai-plan / expense-edit / settlement ===== */
+.pgh--tight {
+  gap: 12rpx;
+  padding: 12rpx 8rpx 20rpx;
+}
+.pgh--tight .pgh__side { width: 92rpx; height: 92rpx; }
+.pgh--tight .pgh__title { font-size: 48rpx; }
+
+/* ===== hand：assistant / budget / calendar / checklist / notes / trip-edit ===== */
+.pgh--hand {
+  gap: 16rpx;
+  padding: 20rpx 28rpx 12rpx;
+}
+.pgh--hand .pgh__side { width: 88rpx; height: 88rpx; }
+.pgh--hand .pgh__title { font-size: 44rpx; }
+
+/* ===== tab：favorites / trips，给 Tab 页留出更宽的边距 ===== */
+.pgh--tab {
+  gap: 0;
+  padding: 24rpx 32rpx 8rpx;
+  min-height: 120rpx;
+}
+.pgh--tab .pgh__side { width: 96rpx; height: 96rpx; }
+.pgh--tab .pgh__title { font-size: 46rpx; }

@@ -1,5 +1,5 @@
 <view class="st-page">
-  <page-head
+  <page-head variant="tight"
     title="费用分摊"
     sub="{{tripTitle}}"
     left="/images/story/leaf.png"

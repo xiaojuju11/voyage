@@ -1,6 +1,6 @@
 <!-- 备忘录（s04 · Owner: yzh）—— 只改本目录 -->
 <view class="page">
-  <page-head title="旅行备忘录" left="/images/story/notebook.png" right="/images/story/rabbit.png" />
+  <page-head variant="hand" title="旅行备忘录" left="/images/story/notebook.png" right="/images/story/rabbit.png" />
   <image class="hand-corner" src="/images/story/water-corner.png" mode="aspectFit" />
 
   <view class="tripbar" hover-class="press" bindtap="goTrip">

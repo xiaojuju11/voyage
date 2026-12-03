@@ -1,5 +1,5 @@
 <view class="csh-page">
-  <page-head
+  <page-head variant="wide"
     title="地点详情"
     sub="收藏夹里的小记号"
     left="/images/story/leaf.png"

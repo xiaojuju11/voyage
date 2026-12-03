@@ -1,6 +1,6 @@
 <!-- 新建行程（s01 · Owner: yzh）—— 只改本目录 -->
 <view class="page">
-  <page-head title="新建行程" left="/images/story/ticket.png" right="/images/story/leaf.png" />
+  <page-head variant="hand" title="新建行程" left="/images/story/ticket.png" right="/images/story/leaf.png" />
   <image class="hand-corner" src="/images/story/water-corner.png" mode="aspectFit" />
 
   <view class="head">

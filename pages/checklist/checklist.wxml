@@ -1,6 +1,6 @@
 <!-- 出行清单（s03 · Owner: yzh）—— 只改本目录 -->
 <view class="page">
-  <page-head title="出行清单" left="/images/story/backpack.png" right="/images/story/leaf.png" />
+  <page-head variant="hand" title="出行清单" left="/images/story/backpack.png" right="/images/story/leaf.png" />
   <image class="hand-corner" src="/images/story/flower-corner.png" mode="aspectFit" />
 
   <view class="tripbar" hover-class="press" bindtap="goTrip">

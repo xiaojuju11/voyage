@@ -1,6 +1,6 @@
 <!-- 旅行日历（s02 · Owner: yzh）—— 只改本目录 -->
 <view class="page">
-  <page-head title="{{monthText}}" left="/images/story/leaf.png" right="/images/story/sun.png" />
+  <page-head variant="hand" title="{{monthText}}" left="/images/story/leaf.png" right="/images/story/sun.png" />
   <image class="hand-corner" src="/images/story/flower-corner.png" mode="aspectFit" />
 
   <view class="head">

@@ -1,5 +1,5 @@
 <view class="page-wrap">
-  <page-head title="旅行账本" left="/images/story/budget-coin.jpg" right="/images/story/leaf.png" />
+  <page-head variant="hand" title="旅行账本" left="/images/story/budget-coin.jpg" right="/images/story/leaf.png" />
   <image class="hand-corner" src="/images/story/budget-coin.jpg" mode="aspectFit" />
   <view class="trip-bar">
     <text class="trip-bar__title">{{tripTitle}}</text>

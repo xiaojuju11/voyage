@@ -1,5 +1,5 @@
 <view class="page-wrap">
-  <page-head title="旅行助手" left="/images/story/frog.png" right="/images/story/sun.png" />
+  <page-head variant="hand" title="旅行助手" left="/images/story/frog.png" right="/images/story/sun.png" />
   <image class="hand-corner" src="/images/story/frog.png" mode="aspectFit" />
   <view class="top-hero">
     <view class="hero-badge">AI 旅行助手</view>
