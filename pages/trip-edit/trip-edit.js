@@ -3,39 +3,9 @@
 // 创建走 POST /api/trips，成功后清掉本地兜底缓存 yzh.trips；
 // 目的地支持高德地理编码（api.amap.geocode），key 未配置时自动跳过，不影响保存。
 const api = require('../../utils/api.js');
+const { isoOf, parseISO, offsetDay, dateText, dayCount } = require('../../utils/date.js');
 const TRIPS_KEY = 'yzh.trips';
 const TRANSPORTS = ['高铁', '飞机', '自驾', '大巴', '火车', '待定'];
-
-function pad2(n) {
-  return n < 10 ? '0' + n : '' + n;
-}
-
-function isoOf(date) {
-  return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
-}
-
-function parseISO(str) {
-  const p = str.split('-');
-  return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
-}
-
-function dateText(str) {
-  const d = parseISO(str);
-  return (d.getMonth() + 1) + '月' + d.getDate() + '日';
-}
-
-function daysBetween(startStr, endStr) {
-  const s = parseISO(startStr);
-  const e = parseISO(endStr);
-  return Math.round((e - s) / 86400000) + 1;
-}
-
-function offsetDay(n) {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() + n);
-  return d;
-}
 
 Page({
   data: {
@@ -134,7 +104,7 @@ Page({
     this.setData({
       'form.startDate': start,
       'form.endDate': end,
-      'form.days': daysBetween(start, end),
+      'form.days': dayCount(start, end),
       startText: dateText(start),
       endText: dateText(end)
     });
@@ -144,7 +114,7 @@ Page({
     const end = e.detail.value;
     this.setData({
       'form.endDate': end,
-      'form.days': daysBetween(this.data.form.startDate, end),
+      'form.days': dayCount(this.data.form.startDate, end),
       endText: dateText(end)
     });
   },

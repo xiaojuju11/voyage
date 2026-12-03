@@ -1,14 +1,7 @@
 const mock = require('./mock.js');
 const api = require('../../utils/api.js');
 const { resolveCurrentTrip } = require('../../utils/trip.js');
-
-function todayStr() {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
+const { todayStr } = require('../../utils/date.js');
 
 // 金额按「分」比较，避免 0.1 + 0.2 的浮点误差
 function toCents(v) {

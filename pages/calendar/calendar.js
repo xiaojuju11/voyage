@@ -2,31 +2,9 @@
 // 只改 pages/calendar/**。
 // 行程来源：GET /api/trips（接口优先），失败回落本地缓存 yzh.trips；色带按接口的日期字段渲染。
 const api = require('../../utils/api.js');
+const { isoOf, parseISO, midnight, daysBetween } = require('../../utils/date.js');
 const TRIPS_KEY = 'yzh.trips';
 const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
-
-function pad2(n) {
-  return n < 10 ? '0' + n : '' + n;
-}
-
-function isoOf(date) {
-  return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
-}
-
-function parseISO(str) {
-  if (!str) return null;
-  const p = String(str).split('-');
-  if (p.length < 3) return null;
-  return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
-}
-
-function midnight(date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
-function daysBetween(a, b) {
-  return Math.round((midnight(b) - midnight(a)) / 86400000);
-}
 
 // 后端是 start_date / end_date，本地兜底是 startDate / endDate
 function datesOf(raw) {

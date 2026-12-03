@@ -2,6 +2,7 @@
 // 只改 pages/index/**；app.json / app.wxss / utils 一律不动。
 // 数据来源：GET /api/trips（接口优先）；后端没启动或请求失败时回落本地缓存 yzh.trips，保证不白屏。
 const api = require('../../utils/api.js');
+const { isoOf, parseISO, midnight, daysBetween } = require('../../utils/date.js');
 const TRIPS_KEY = 'yzh.trips';
 
 const ENTRIES = [
@@ -18,30 +19,6 @@ const TIPS = [
   '行程别排太满，留半天空档给意外惊喜。',
   '酒店地址截图存进相册，深夜打车不用现翻。'
 ];
-
-function pad2(n) {
-  return n < 10 ? '0' + n : '' + n;
-}
-
-function isoOf(date) {
-  return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
-}
-
-// iOS 对 'YYYY-MM-DD' 解析不稳定，这里统一手动拆
-function parseISO(str) {
-  if (!str) return null;
-  const p = String(str).split('-');
-  if (p.length < 3) return null;
-  return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
-}
-
-function midnight(date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
-function daysBetween(a, b) {
-  return Math.round((midnight(b) - midnight(a)) / 86400000);
-}
 
 // 后端字段是 start_date / end_date，第一阶段本地缓存是 startDate / endDate，两种都认
 function datesOf(raw) {

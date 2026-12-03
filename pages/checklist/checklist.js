@@ -3,6 +3,7 @@
 // 清单读写全走接口：GET /api/trips/:id/checklist，POST 新增，PUT 勾选，DELETE 删除。
 // 接口优先，失败回落本地 yzh.checklist；写成功后清掉本地 key。
 const api = require('../../utils/api.js');
+const { isoOf, parseISO, midnight, daysBetween } = require('../../utils/date.js');
 const TRIPS_KEY = 'yzh.trips';
 const LIST_KEY = 'yzh.checklist';
 
@@ -13,29 +14,6 @@ const DEFAULT_ITEMS = [
   { id: 'c3', text: '雨伞', done: false },
   { id: 'c4', text: '舒适的鞋', done: false }
 ];
-
-function pad2(n) {
-  return n < 10 ? '0' + n : '' + n;
-}
-
-function parseISO(str) {
-  if (!str) return null;
-  const p = String(str).split('-');
-  if (p.length < 3) return null;
-  return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
-}
-
-function midnight(date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
-function isoOf(date) {
-  return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
-}
-
-function daysBetween(a, b) {
-  return Math.round((midnight(b) - midnight(a)) / 86400000);
-}
 
 // 后端是 start_date / end_date，本地兜底是 startDate / endDate
 function datesOf(raw) {
