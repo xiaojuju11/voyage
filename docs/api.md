@@ -44,6 +44,7 @@ node --no-warnings server.js
 | `JWT_SECRET` | token 签名密钥 | 开发固定值 | **必须 ≥ 32 位随机串**，否则拒绝启动 |
 | `TOKEN_TTL` | token 有效期（秒） | `604800`（7 天） | 60 ~ 2592000 |
 | `AMAP_KEY` | 高德 Web 服务 key | 空 = 地图走兜底 | 建议配置 |
+| `SHARE_BASE_URL` | 海报二维码里编码的地址前缀 | 空 = 二维码内容为分享码 | 配了扫码可直达只读页 |
 | `LLM_API_KEY` | 大模型 key | 空 = 助手走规则回复 | 可选 |
 | `LLM_BASE_URL` | OpenAI 兼容地址 | `https://api.openai.com/v1` | 可选 |
 | `LLM_MODEL` | 模型名 | `gpt-4o-mini` | 可选 |
@@ -154,7 +155,7 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 
 ---
 
-## 3. 接口总览（59 个端点）
+## 3. 接口总览（60 个端点）
 
 | # | 方法 | 路径 | 需登录 | 用途 |
 |---|---|---|---|---|
@@ -162,61 +163,62 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 | 2 | GET | `/api/ready` | 否 | 就绪检查（含数据库） |
 | 3 | POST | `/api/auth/login` | 否 | 登录换 token |
 | 4 | GET | `/api/share/:code` | 否 | 只读分享快照（免登录、脱敏） |
-| 5 | GET | `/api/profile` | 是 | 我的资料 |
-| 6 | PUT | `/api/profile` | 是 | 修改资料 |
-| 7 | GET | `/api/trips` | 是 | 行程列表 |
-| 8 | POST | `/api/trips` | 是 | 新建行程 |
-| 9 | GET | `/api/trips/:id` | 是 | 行程详情 |
-| 10 | PUT | `/api/trips/:id` | 是 | 修改行程 |
-| 11 | DELETE | `/api/trips/:id` | 是 | 删除行程 |
-| 12 | GET | `/api/trips/:id/days` | 是 | 每日安排（含时间轴） |
-| 13 | GET | `/api/trips/:id/members` | 是 | 行程成员（分摊参与人） |
-| 14 | POST | `/api/trips/:id/share` | 是 | 开启只读分享 |
-| 15 | DELETE | `/api/trips/:id/share` | 是 | 关闭分享（旧链接立即失效） |
-| 16 | GET | `/api/trips/:id/stay` | 是 | 读取住宿 |
-| 17 | PUT | `/api/trips/:id/stay` | 是 | 保存住宿（UPSERT） |
-| 18 | DELETE | `/api/trips/:id/stay` | 是 | 删除住宿 |
-| 19 | GET | `/api/days/:id/items` | 是 | 某天时间轴条目 |
-| 20 | POST | `/api/days/:id/items` | 是 | 新增时间轴条目 |
-| 21 | POST | `/api/days/:id/reorder` | 是 | 一键优化当天路线顺序 |
-| 22 | PUT | `/api/items/:id` | 是 | 修改时间轴条目 |
-| 23 | DELETE | `/api/items/:id` | 是 | 删除时间轴条目 |
-| 24 | GET | `/api/spots` | 是 | 地点列表/搜索 |
-| 25 | GET | `/api/spots/:id` | 是 | 地点详情 |
-| 26 | POST | `/api/spots/import` | 是 | 从高德批量补充本城景点 |
-| 27 | GET | `/api/favorites` | 是 | 收藏列表 |
-| 28 | POST | `/api/favorites` | 是 | 加收藏 |
-| 29 | DELETE | `/api/favorites/:id` | 是 | 取消收藏 |
-| 30 | GET | `/api/trips/:id/budget` | 是 | 预算总览 |
-| 31 | GET | `/api/trips/:id/expenses` | 是 | 账目明细 |
-| 32 | POST | `/api/trips/:id/expenses` | 是 | 记一笔 |
-| 33 | PUT | `/api/expenses/:id` | 是 | 修改账目 |
-| 34 | DELETE | `/api/expenses/:id` | 是 | 删除账目 |
-| 35 | GET | `/api/trips/:id/settlement` | 是 | 费用分摊汇总 |
-| 36 | GET | `/api/trips/:id/settlement/plan` | 是 | 结算方案（谁转给谁） |
-| 37 | POST | `/api/expenses/:id/splits` | 是 | 新增分摊 |
-| 38 | POST | `/api/expenses/:id/splits/auto` | 是 | 按方式自动重分摊 |
-| 39 | GET | `/api/trips/:id/checklist` | 是 | 出行清单 |
-| 40 | POST | `/api/trips/:id/checklist` | 是 | 新增清单项 |
-| 41 | POST | `/api/trips/:id/checklist/template` | 是 | 套用出行清单模板 |
-| 42 | PUT | `/api/checklist/:id` | 是 | 勾选/改清单项 |
-| 43 | DELETE | `/api/checklist/:id` | 是 | 删除清单项 |
-| 44 | GET | `/api/notes` | 是 | 备忘录列表 |
-| 45 | POST | `/api/notes` | 是 | 新增备忘录 |
-| 46 | PUT | `/api/notes/:id` | 是 | 修改备忘录 |
-| 47 | DELETE | `/api/notes/:id` | 是 | 删除备忘录 |
-| 48 | POST | `/api/assistant/chat` | 是 | AI 助手问答 |
-| 49 | GET | `/api/assistant/messages` | 是 | 助手对话记录 |
-| 50 | POST | `/api/trips/:id/ai-plan` | 是 | AI 生成行程草稿（预览） |
-| 51 | POST | `/api/trips/:id/ai-plan/apply` | 是 | 把草稿导入时间轴 |
-| 52 | GET | `/api/amap/config` | 是 | 高德 key 可用性 |
-| 53 | GET | `/api/amap/search` | 是 | POI 关键词搜索 |
-| 54 | GET | `/api/amap/detail` | 是 | POI 详情 |
-| 55 | GET | `/api/amap/geocode` | 是 | 地址 → 坐标 |
-| 56 | GET | `/api/amap/regeo` | 是 | 坐标 → 地址 |
-| 57 | GET | `/api/amap/direction` | 是 | 路线规划 |
-| 58 | GET | `/api/amap/distance` | 是 | 距离矩阵 |
-| 59 | GET | `/api/amap/weather` | 是 | 城市天气（实况+4 天预报） |
+| 5 | GET | `/api/share/:code/qr` | 否 | 海报二维码点阵（免登录） |
+| 6 | GET | `/api/profile` | 是 | 我的资料 |
+| 7 | PUT | `/api/profile` | 是 | 修改资料 |
+| 8 | GET | `/api/trips` | 是 | 行程列表 |
+| 9 | POST | `/api/trips` | 是 | 新建行程 |
+| 10 | GET | `/api/trips/:id` | 是 | 行程详情 |
+| 11 | PUT | `/api/trips/:id` | 是 | 修改行程 |
+| 12 | DELETE | `/api/trips/:id` | 是 | 删除行程 |
+| 13 | GET | `/api/trips/:id/days` | 是 | 每日安排（含时间轴） |
+| 14 | GET | `/api/trips/:id/members` | 是 | 行程成员（分摊参与人） |
+| 15 | POST | `/api/trips/:id/share` | 是 | 开启只读分享 |
+| 16 | DELETE | `/api/trips/:id/share` | 是 | 关闭分享（旧链接立即失效） |
+| 17 | GET | `/api/trips/:id/stay` | 是 | 读取住宿 |
+| 18 | PUT | `/api/trips/:id/stay` | 是 | 保存住宿（UPSERT） |
+| 19 | DELETE | `/api/trips/:id/stay` | 是 | 删除住宿 |
+| 20 | GET | `/api/days/:id/items` | 是 | 某天时间轴条目 |
+| 21 | POST | `/api/days/:id/items` | 是 | 新增时间轴条目 |
+| 22 | POST | `/api/days/:id/reorder` | 是 | 一键优化当天路线顺序 |
+| 23 | PUT | `/api/items/:id` | 是 | 修改时间轴条目 |
+| 24 | DELETE | `/api/items/:id` | 是 | 删除时间轴条目 |
+| 25 | GET | `/api/spots` | 是 | 地点列表/搜索 |
+| 26 | GET | `/api/spots/:id` | 是 | 地点详情 |
+| 27 | POST | `/api/spots/import` | 是 | 从高德批量补充本城景点 |
+| 28 | GET | `/api/favorites` | 是 | 收藏列表 |
+| 29 | POST | `/api/favorites` | 是 | 加收藏 |
+| 30 | DELETE | `/api/favorites/:id` | 是 | 取消收藏 |
+| 31 | GET | `/api/trips/:id/budget` | 是 | 预算总览 |
+| 32 | GET | `/api/trips/:id/expenses` | 是 | 账目明细 |
+| 33 | POST | `/api/trips/:id/expenses` | 是 | 记一笔 |
+| 34 | PUT | `/api/expenses/:id` | 是 | 修改账目 |
+| 35 | DELETE | `/api/expenses/:id` | 是 | 删除账目 |
+| 36 | GET | `/api/trips/:id/settlement` | 是 | 费用分摊汇总 |
+| 37 | GET | `/api/trips/:id/settlement/plan` | 是 | 结算方案（谁转给谁） |
+| 38 | POST | `/api/expenses/:id/splits` | 是 | 新增分摊 |
+| 39 | POST | `/api/expenses/:id/splits/auto` | 是 | 按方式自动重分摊 |
+| 40 | GET | `/api/trips/:id/checklist` | 是 | 出行清单 |
+| 41 | POST | `/api/trips/:id/checklist` | 是 | 新增清单项 |
+| 42 | POST | `/api/trips/:id/checklist/template` | 是 | 套用出行清单模板 |
+| 43 | PUT | `/api/checklist/:id` | 是 | 勾选/改清单项 |
+| 44 | DELETE | `/api/checklist/:id` | 是 | 删除清单项 |
+| 45 | GET | `/api/notes` | 是 | 备忘录列表 |
+| 46 | POST | `/api/notes` | 是 | 新增备忘录 |
+| 47 | PUT | `/api/notes/:id` | 是 | 修改备忘录 |
+| 48 | DELETE | `/api/notes/:id` | 是 | 删除备忘录 |
+| 49 | POST | `/api/assistant/chat` | 是 | AI 助手问答 |
+| 50 | GET | `/api/assistant/messages` | 是 | 助手对话记录 |
+| 51 | POST | `/api/trips/:id/ai-plan` | 是 | AI 生成行程草稿（预览） |
+| 52 | POST | `/api/trips/:id/ai-plan/apply` | 是 | 把草稿导入时间轴 |
+| 53 | GET | `/api/amap/config` | 是 | 高德 key 可用性 |
+| 54 | GET | `/api/amap/search` | 是 | POI 关键词搜索 |
+| 55 | GET | `/api/amap/detail` | 是 | POI 详情 |
+| 56 | GET | `/api/amap/geocode` | 是 | 地址 → 坐标 |
+| 57 | GET | `/api/amap/regeo` | 是 | 坐标 → 地址 |
+| 58 | GET | `/api/amap/direction` | 是 | 路线规划 |
+| 59 | GET | `/api/amap/distance` | 是 | 距离矩阵 |
+| 60 | GET | `/api/amap/weather` | 是 | 城市天气（实况+4 天预报） |
 
 ---
 
@@ -664,6 +666,39 @@ node server.js
 分享码格式非法（比如含 `0`）与「已关闭」返回同一句 `分享不存在或已关闭`（404），不区分——避免被用来探测哪些码曾经存在。
 
 前端：行程详情「分享这份计划」→ 生成码 → 提示点右上角「···」转发（`onShareAppMessage` 的 `path` 带 `code`）；好友打开 `pages/share/share?code=xxx`，页面只读、无任何写操作。前端方法：`api.trips.share(tripId)` / `api.trips.revokeShare(tripId)` / `api.share.get(code)`。
+
+### 4.13 分享海报与二维码点阵（免登录）
+
+**GET `/api/share/:code/qr`** — **免登录**，返回二维码的 0/1 点阵，供海报在 canvas 上逐格绘制：
+
+```json
+{
+  "code": "r4q288xw",
+  "text": "https://voyage.example.com/s/r4q288xw",
+  "clickable": true,
+  "version": 4,
+  "size": 33,
+  "rows": ["111111100101010111111110001010101", "..."]
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `text` | 二维码实际编码的内容 |
+| `clickable` | `text` 是否为可点开的网址；`false` 表示内容只是分享码文本 |
+| `version` / `size` | QR 版本与边长（模块数），`size = version × 4 + 17` |
+| `rows` | 行优先，每行 `size` 个字符，`'1'` 为深色模块 |
+
+**为什么返回点阵而不是 PNG**：海报整张在本地 canvas 合成，点阵可以直接 `fillRect`，不必用 `wx.getImageInfo` 拉网络图片。真机上「域名白名单 / 临时文件路径 / iOS 图片缓存」这三步都容易翻车，少一次网络图片就少三个坑。
+
+**二维码内容由 `SHARE_BASE_URL` 决定**：
+
+- 配了（例如 `https://voyage.example.com`）→ 内容为 `https://voyage.example.com/s/<分享码>`，扫码可直达只读页；
+- 没配 → 内容只有 8 位分享码，海报上同时印大号分享码，文案自动改成「打开 Voyage 输入分享码」。
+
+二维码编码是后端 `server/qrcode.js` 自己实现的（字节模式、纠错级别 M、版本 1~10 自适应），不引任何依赖。正确性不是「看着像」就算：把矩阵渲染成像素后交给 `jsQR` 解码，8 组文本 × 8 种掩码共 64 例全部还原原文，另有一次「从成品海报图里裁出二维码区域再扫」的端到端验证。
+
+**前端**：`pages/share-poster/share-poster`，入口两处——行程详情分享行的「海报」按钮、只读分享页的「生成分享海报」（访客也能存，数据全走免登录接口）。海报按 750×1180 设计稿绘制、导出 1500×2360 PNG；保存用 `wx.saveImageToPhotosAlbum`，用户拒绝授权时引导去 `wx.openSetting` 打开。
 
 ---
 
