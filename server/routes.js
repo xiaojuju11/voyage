@@ -4,7 +4,7 @@
 
 const { db } = require('./db');
 const crypto = require('crypto');
-const { login, isMockMode } = require('./auth');
+const { login, isMockMode, userFromRequest } = require('./auth');
 const { ok, fail, readBody } = require('./http-utils');
 const amap = require('./amap');
 const llm = require('./llm');
@@ -14,9 +14,26 @@ const qrcode = require('./qrcode');
 const cityGuides = require('./city-guides');
 const config = require('./config');
 const { AppError } = require('./errors');
+// 日期函数直接复用前后端共享的 utils/date（有单测），不再各写一份
+const { isoOf, parseISO, dayCount: dayCountBetween } = require('../utils/date');
 
 const n = v => Number(v);
 const numOrNull = v => (v === undefined || v === null || v === '') ? null : Number(v);
+
+// ---------- 事务 ----------
+// 把「BEGIN → 执行 → COMMIT，出错 ROLLBACK」的样板收进一个函数，
+// 7 处多步写入不再各写一遍 try/catch，也避免有人漏写 ROLLBACK。
+function withTransaction(fn) {
+  db.exec('BEGIN');
+  try {
+    const result = fn();
+    db.exec('COMMIT');
+    return result;
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
 
 // ---------- 行程天数同步 ----------
 // 新建行程时必须按日期范围生成 trip_days，否则「当日计划」页会空白；
@@ -24,26 +41,19 @@ const numOrNull = v => (v === undefined || v === null || v === '') ? null : Numb
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_DAYS = 60;
 
-function isoDate(d) {
-  const p = x => (x < 10 ? '0' + x : '' + x);
-  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
-}
-
 function dayCount(startDate, endDate) {
-  const start = new Date(startDate + 'T00:00:00');
-  const end = new Date(endDate + 'T00:00:00');
-  return Math.floor((end - start) / DAY_MS) + 1;
+  return Math.min(Math.max(dayCountBetween(startDate, endDate), 1), MAX_DAYS);
 }
 
 function syncDays(tripId, startDate, endDate, prune) {
-  const total = Math.min(Math.max(dayCount(startDate, endDate), 1), MAX_DAYS);
-  const start = new Date(startDate + 'T00:00:00');
+  const total = dayCount(startDate, endDate);
+  const start = parseISO(startDate);
   const existing = db.prepare('SELECT id, day_index FROM trip_days WHERE trip_id=?').all(tripId);
 
   const upsert = db.prepare(`INSERT INTO trip_days (trip_id, day_index, date) VALUES (?,?,?)
     ON CONFLICT(trip_id, day_index) DO UPDATE SET date=excluded.date`);
   for (let i = 1; i <= total; i += 1) {
-    upsert.run(tripId, i, isoDate(new Date(start.getTime() + (i - 1) * DAY_MS)));
+    upsert.run(tripId, i, isoOf(new Date(start.getTime() + (i - 1) * DAY_MS)));
   }
 
   // 日期范围缩短：只删「超出范围且没有任何安排」的天，有安排的天保留（避免级联丢数据）
@@ -188,9 +198,11 @@ function listMembers(ctx) {
 }
 
 function listTrips(ctx) {
-  let rows = db.prepare('SELECT * FROM trips WHERE user_id = ? ORDER BY start_date DESC').all(ctx.userId);
-  if (ctx.query.status) rows = rows.filter(t => t.status === ctx.query.status);
-  return rows;
+  // 状态过滤下推到 SQL（与 listSpots 同做法），行程多起来后不再整表捞回内存
+  const status = ctx.query.status;
+  const where = status ? ' WHERE user_id = ? AND status = ?' : ' WHERE user_id = ?';
+  const args = status ? [ctx.userId, String(status)] : [ctx.userId];
+  return db.prepare('SELECT * FROM trips' + where + ' ORDER BY start_date DESC').all(...args);
 }
 
 function getTrip(ctx) {
@@ -433,14 +445,9 @@ function reorderDay(ctx) {
 
   if (plan.changed) {
     const upd = db.prepare('UPDATE day_items SET sort_order=? WHERE id=?');
-    db.exec('BEGIN');
-    try {
+    withTransaction(() => {
       plan.order.forEach((it, i) => upd.run(i + 1, it.id));
-      db.exec('COMMIT');
-    } catch (err) {
-      db.exec('ROLLBACK');
-      throw err;
-    }
+    });
   }
 
   const round = v => Math.round(v * 100) / 100;
@@ -498,19 +505,14 @@ async function importSpots(ctx) {
     VALUES (?,?,?,?,?,?,?,?)`);
 
   let added = 0;
-  db.exec('BEGIN');
-  try {
+  withTransaction(() => {
     list.forEach(p => {
       const name = String(p.name || '').trim().slice(0, 100);
       if (!name || exists.get(name, city)) return;
       ins.run(name, city, p.category || '景点', p.address || '', '', '', '', 4.5);
       added += 1;
     });
-    db.exec('COMMIT');
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  }
+  });
 
   return { city, scanned: list.length, added };
 }
@@ -551,13 +553,17 @@ function removeFavorite(ctx) {
   return { deleted: true };
 }
 
-function getBudget(ctx) {
-  const tripId = n(ctx.params[0]);
-  getTrip(ctx);
-  const trip = db.prepare('SELECT budget FROM trips WHERE id=?').get(tripId);
-  const rows = db.prepare('SELECT category, SUM(amount) total, COUNT(*) count FROM expenses WHERE trip_id=? GROUP BY category').all(tripId);
+// 预算汇总：按分类聚合支出，算出已花/剩余。getBudget 与 assistant 的行程上下文共用，
+// 避免两处各写一遍同样的聚合 SQL。
+function budgetSummary(trip) {
+  const rows = db.prepare('SELECT category, SUM(amount) total, COUNT(*) count FROM expenses WHERE trip_id=? GROUP BY category').all(trip.id);
   const spent = rows.reduce((s, r) => s + r.total, 0);
   return { budget: trip.budget, spent, remaining: trip.budget - spent, categories: rows };
+}
+
+function getBudget(ctx) {
+  const trip = getTrip(ctx); // 一次查询拿到鉴权 + budget，不再重复 SELECT
+  return budgetSummary(trip);
 }
 
 function listExpenses(ctx) {
@@ -639,21 +645,17 @@ function addExpense(ctx) {
   });
   const shares = splitExpense(amount, splitType, participants);
 
-  db.exec('BEGIN');
-  try {
+  const expenseId = withTransaction(() => {
     const r = db.prepare(`INSERT INTO expenses (trip_id,category,amount,note,spent_on,payer_id)
       VALUES (?,?,?,?,?,?)`).run(tripId, category, amount, b.note || '', spentOn, ctx.userId);
-    const expenseId = Number(r.lastInsertRowid);
+    const newId = Number(r.lastInsertRowid);
     if (shares) {
       const ins = db.prepare('INSERT INTO expense_splits (expense_id,user_id,amount) VALUES (?,?,?)');
-      shares.forEach(x => ins.run(expenseId, x.user_id, x.amount));
+      shares.forEach(x => ins.run(newId, x.user_id, x.amount));
     }
-    db.exec('COMMIT');
-    return db.prepare('SELECT * FROM expenses WHERE id=?').get(expenseId);
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  }
+    return newId;
+  });
+  return db.prepare('SELECT * FROM expenses WHERE id=?').get(expenseId);
 }
 
 // 单笔账目详情：编辑页回填用，带出分摊明细（user_id / share / amount）和付款人。
@@ -710,8 +712,7 @@ function updateExpense(ctx) {
     }
   }
 
-  db.exec('BEGIN');
-  try {
+  withTransaction(() => {
     db.prepare('UPDATE expenses SET category=?,amount=?,note=?,spent_on=? WHERE id=?')
       .run(category, amount, b.note ?? cur.note, spentOn, id);
     if (recalcSplits) {
@@ -719,11 +720,7 @@ function updateExpense(ctx) {
       const ins = db.prepare('INSERT INTO expense_splits (expense_id,user_id,amount) VALUES (?,?,?)');
       shares.forEach(x => ins.run(id, x.user_id, x.amount));
     }
-    db.exec('COMMIT');
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  }
+  });
   return db.prepare('SELECT * FROM expenses WHERE id=?').get(id);
 }
 
@@ -769,16 +766,11 @@ function autoSplit(ctx) {
 
   const shares = splitExpense(expense.amount, splitType, list);
 
-  db.exec('BEGIN');
-  try {
+  withTransaction(() => {
     db.prepare('DELETE FROM expense_splits WHERE expense_id=?').run(expenseId);
     const ins = db.prepare('INSERT INTO expense_splits (expense_id,user_id,amount) VALUES (?,?,?)');
     shares.forEach(x => ins.run(expenseId, x.user_id, x.amount));
-    db.exec('COMMIT');
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  }
+  });
 
   const ids = memberIds;
   const members = db.prepare(`SELECT id, nickname FROM users
@@ -875,19 +867,14 @@ function applyChecklistTemplate(ctx) {
   const ins = db.prepare('INSERT INTO checklists (trip_id,text,sort_order) VALUES (?,?,?)');
 
   let added = 0;
-  db.exec('BEGIN');
-  try {
+  withTransaction(() => {
     CHECKLIST_TEMPLATE.forEach(text => {
       if (existing.has(text)) return;
       order += 1;
       ins.run(tripId, text, order);
       added += 1;
     });
-    db.exec('COMMIT');
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  }
+  });
 
   return {
     added,
@@ -1002,12 +989,9 @@ async function assistantChat(ctx) {
   let trip = null, budget = null, days = [], expenses = [];
   if (tripId) {
     trip = db.prepare('SELECT * FROM trips WHERE id=? AND user_id=?').get(tripId, ctx.userId) || null;
-    if (trip) {
-      // budget 直接从 trip 行取（上面 SELECT * 已经带出），不再单独查一次
-      const spent = db.prepare('SELECT COALESCE(SUM(amount),0) s, category, SUM(amount) total, COUNT(*) count FROM expenses WHERE trip_id=? GROUP BY category').all(tripId);
-      const spentTotal = spent.reduce((s, r) => s + r.s, 0);
-      budget = { budget: trip.budget, spent: spentTotal, remaining: trip.budget - spentTotal, categories: spent };
-      const dayRows = db.prepare('SELECT * FROM trip_days WHERE trip_id=? ORDER BY day_index').all(tripId);
+  if (trip) {
+    budget = budgetSummary(trip); // budget 已在 SELECT * 行里，分类聚合复用 budgetSummary
+    const dayRows = db.prepare('SELECT * FROM trip_days WHERE trip_id=? ORDER BY day_index').all(tripId);
       const itemRows = dayRows.length
         ? db.prepare(`SELECT i.* FROM day_items i JOIN trip_days d ON d.id=i.day_id
             WHERE d.trip_id=? ORDER BY i.day_id, i.sort_order`).all(tripId)
@@ -1103,8 +1087,7 @@ function applyAiPlan(ctx) {
     VALUES (?,?,?,?,?,?,?)`);
 
   let created = 0;
-  db.exec('BEGIN');
-  try {
+  withTransaction(() => {
     days.slice(0, 10).forEach(d => {
       const dayId = byDate[String((d && d.date) || '')];
       if (!dayId) return; // 日期不在本次行程内，跳过而不是报错
@@ -1120,11 +1103,7 @@ function applyAiPlan(ctx) {
         created += 1;
       });
     });
-    db.exec('COMMIT');
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  }
+  });
 
   if (!created) throw AppError.badRequest('没有可导入的有效安排');
   return { created };
@@ -1225,7 +1204,6 @@ async function dispatch(req, res, pathname, query) {
       // 先鉴权再读请求体：未登录请求不消耗 IO，也不会先暴露「JSON 格式错误」
       let userId = null;
       if (needAuth) {
-        const { userFromRequest } = require('./auth');
         userId = userFromRequest({ headers: req.headers, query });
         if (!userId) { fail(res, '未登录或 token 已过期', 401, 401); return true; }
       }

@@ -16,6 +16,7 @@
 const config = require('./config');
 const { AppError } = require('./errors');
 const cityGuides = require('./city-guides');
+const { isoOf, parseISO, dayCount, todayStr } = require('../utils/date');
 
 const LLM_API_KEY = config.LLM_API_KEY;
 const LLM_BASE_URL = config.LLM_BASE_URL;
@@ -57,10 +58,11 @@ function buildContext(trip, budget, days, expenses) {
   return lines.join('\n');
 }
 
-// 返回 { answer, source }；失败时抛错，由调用方决定降级
-async function ask(question, context) {
+// Chat Completions 统一调用：ask（助手问答）与 llmJsonPlan（排程）共用一段样板，
+// 超时用 AbortController 控制，timeoutMs 可按场景放宽（排程输出体量大）。
+async function chatCall({ system, user, temperature, maxTokens, timeoutMs }) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), LLM_TIMEOUT);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(LLM_BASE_URL + '/chat/completions', {
       method: 'POST',
@@ -70,26 +72,39 @@ async function ask(question, context) {
       },
       body: JSON.stringify({
         model: LLM_MODEL,
-        temperature: 0.7,
-        max_tokens: 400,
+        temperature,
+        max_tokens: maxTokens,
         messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          { role: 'user', content: `【行程数据】\n${context}\n\n【用户问题】\n${question}` }
+          { role: 'system', content: system },
+          { role: 'user', content: user }
         ]
       }),
       signal: controller.signal
     });
     if (!res.ok) throw new Error('大模型 HTTP ' + res.status);
     const json = await res.json();
-    const answer = json && json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content;
-    if (!answer || !String(answer).trim()) throw new Error('大模型返回空内容');
-    return { answer: String(answer).trim(), source: 'llm' };
+    const content = json && json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content;
+    if (!content || !String(content).trim()) throw new Error('大模型返回空内容');
+    return String(content).trim();
   } catch (err) {
-    if (err && err.name === 'AbortError') throw new Error('大模型响应超时（' + LLM_TIMEOUT + 'ms）');
+    // 文案带上真实超时值：以前排程报错写的是 12s，实际却等了 35s，排查时会误导
+    if (err && err.name === 'AbortError') throw new Error('大模型响应超时（' + timeoutMs + 'ms）');
     throw err;
   } finally {
     clearTimeout(timer);
   }
+}
+
+// 返回 { answer, source }；失败时抛错，由调用方决定降级
+async function ask(question, context) {
+  const answer = await chatCall({
+    system: SYSTEM_PROMPT,
+    user: `【行程数据】\n${context}\n\n【用户问题】\n${question}`,
+    temperature: 0.7,
+    maxTokens: 400,
+    timeoutMs: LLM_TIMEOUT
+  });
+  return { answer, source: 'llm' };
 }
 
 // ---------- 结构化行程生成（借鉴开源 travel-road-sage 的「AI 生成攻略」） ----------
@@ -107,15 +122,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_PLAN_DAYS = 10;
 
 function dateList(startDate, endDate) {
-  const start = new Date(String(startDate) + 'T00:00:00');
-  const end = new Date(String(endDate) + 'T00:00:00');
-  if (isNaN(start.getTime()) || isNaN(end.getTime())) return [];
+  const start = parseISO(startDate);
+  const end = parseISO(endDate);
+  if (!start || !end) return [];
+  // 含头含尾、封顶 10 天；开始晚于结束时 dayCount ≤ 0，循环 0 次返回空
+  const total = Math.min(dayCount(start, end), MAX_PLAN_DAYS);
   const out = [];
-  const p = x => (x < 10 ? '0' + x : '' + x);
-  for (let i = 0; i < MAX_PLAN_DAYS; i += 1) {
-    const d = new Date(start.getTime() + i * DAY_MS);
-    if (d > end) break;
-    out.push(d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()));
+  for (let i = 0; i < total; i += 1) {
+    out.push(isoOf(new Date(start.getTime() + i * DAY_MS)));
   }
   return out;
 }
@@ -199,10 +213,10 @@ function fallbackPlan(trip, spots) {
 //   2. 没配 key 但城市在攻略库里 → 直接拼攻略库片区（source='guide'）；
 //   3. 都不行 → 通用占位模板（source='rule'），和行程模式降级一致。
 function addDaysIso(iso, n) {
-  const d = new Date(String(iso) + 'T00:00:00');
+  const d = parseISO(iso);
+  if (!d) return '';
   d.setDate(d.getDate() + n);
-  const p = x => (x < 10 ? '0' + x : '' + x);
-  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  return isoOf(d);
 }
 
 async function quickPlan(input) {
@@ -213,8 +227,8 @@ async function quickPlan(input) {
   if (!Number.isFinite(dayNum)) dayNum = 3;
   dayNum = Math.min(Math.max(dayNum, 1), 10);
   const preferences = String(input && input.preferences || '').trim().slice(0, 200);
-  const startDate = String(input && input.startDate || '').trim() || addDaysIso(todayIso(), 1);
-  if (isNaN(new Date(startDate + 'T00:00:00').getTime())) {
+  const startDate = String(input && input.startDate || '').trim() || addDaysIso(todayStr(), 1);
+  if (!parseISO(startDate)) {
     throw AppError.badRequest('出发日期无效');
   }
 
@@ -246,47 +260,19 @@ async function quickPlan(input) {
   return genericPlan(dates, [city + '老城区', city + '博物馆', city + '夜市', city + '公园'], city + ' · 轻松排程');
 }
 
-// 大模型 JSON 排程调用：planTrip 与 quickPlan 共用，含超时控制
+// 大模型 JSON 排程调用：planTrip 与 quickPlan 共用；降级与日志由调用方负责
 async function llmJsonPlan(user, dates, fallbackTitle) {
-  const controller = new AbortController();
   // 排程输出体量大（10 天 × 5 项 ≈ 4000+ token），超时给足，别让 JSON 写到一半被掐断
-  const timer = setTimeout(() => controller.abort(), Math.max(LLM_TIMEOUT, 35000));
-  try {
-    const res = await fetch(LLM_BASE_URL + '/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + LLM_API_KEY
-      },
-      body: JSON.stringify({
-        model: LLM_MODEL,
-        temperature: 0.4,
-        max_tokens: 4000,
-        messages: [
-          { role: 'system', content: PLAN_SYSTEM },
-          { role: 'user', content: user }
-        ]
-      }),
-      signal: controller.signal
-    });
-    if (!res.ok) throw new Error('大模型 HTTP ' + res.status);
-    const json = await res.json();
-    const content = json && json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content;
-    const plan = normalizePlan(parseJson(content), dates, fallbackTitle);
-    if (!plan.days.some(d => d.items.length)) throw new Error('模型未生成有效安排');
-    return Object.assign(plan, { source: 'llm' });
-  } catch (err) {
-    if (err && err.name === 'AbortError') throw new Error('大模型响应超时（' + LLM_TIMEOUT + 'ms）');
-    throw err;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-function todayIso() {
-  const d = new Date();
-  const p = x => (x < 10 ? '0' + x : '' + x);
-  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  const content = await chatCall({
+    system: PLAN_SYSTEM,
+    user,
+    temperature: 0.4,
+    maxTokens: 4000,
+    timeoutMs: Math.max(LLM_TIMEOUT, 35000)
+  });
+  const plan = normalizePlan(parseJson(content), dates, fallbackTitle);
+  if (!plan.days.some(d => d.items.length)) throw new Error('模型未生成有效安排');
+  return Object.assign(plan, { source: 'llm' });
 }
 
 async function planTrip(trip, preferences, spots) {
