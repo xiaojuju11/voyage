@@ -115,6 +115,7 @@ const finance = {
   budget: tripId => get('/trips/' + tripId + '/budget'),
   expenses: (tripId, params) => get('/trips/' + tripId + '/expenses', params),
   addExpense: (tripId, data) => post('/trips/' + tripId + '/expenses', data),
+  getExpense: id => get('/expenses/' + id),
   updateExpense: (id, data) => put('/expenses/' + id, data),
   removeExpense: id => del('/expenses/' + id),
   settlement: tripId => get('/trips/' + tripId + '/settlement'),

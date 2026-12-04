@@ -345,6 +345,13 @@
   font-family: var(--font-hand) !important; font-size: 34rpx; font-weight: 700 !important;
 }
 .eb-save[disabled] { opacity: .6; }
+.eb-delete {
+  margin-top: 22rpx; height: 84rpx; line-height: 84rpx; text-align: center;
+  font-size: 28rpx; color: #b04a3a;
+  border: 2rpx dashed rgba(176,74,58,.5); border-radius: 999rpx;
+  background: rgba(176,74,58,.05);
+}
+.eb-delete--hover { opacity: .75; }
 .eb-footer { display: block; width: 260rpx; height: 70rpx; margin: 28rpx auto 0; opacity: .9; }
 
 /* ===== 分摊方式（接后端） ===== */

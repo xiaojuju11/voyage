@@ -275,6 +275,12 @@
   height: 14rpx;
   margin: 0;
 }
+.plan__arrow--del {
+  background: rgba(176,74,58,.10);
+  color: #b04a3a;
+  font-size: 34rpx;
+  line-height: 40rpx;
+}
 
 /* 箭头方向 */
 .chev {
@@ -812,6 +818,16 @@
   font-size: 24rpx;
   font-weight: 700;
 }
+.share-row__revoke {
+  flex: none;
+  height: 52rpx;
+  line-height: 48rpx;
+  padding: 0 18rpx;
+  border-radius: 26rpx;
+  border: 2rpx solid rgba(176,74,58,.4);
+  color: #b04a3a;
+  font-size: 24rpx;
+}
 .share-row__title {
   font-family: var(--font-hand);
   font-size: 28rpx;
@@ -823,3 +839,11 @@
   font-size: 22rpx;
   color: var(--sub);
 }
+
+/* 删除行程：低调的红色文字入口，放在卡片区末尾 */
+.delete-trip {
+  margin: 28rpx 0 8rpx; text-align: center;
+  font-size: 24rpx; color: rgba(176,74,58,.8);
+  padding: 16rpx;
+}
+.delete-trip--hover { opacity: .6; }

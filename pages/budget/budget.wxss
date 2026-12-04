@@ -212,6 +212,15 @@
   font-weight: 700;
 }
 
+.bill-tip {
+  font-size: 22rpx;
+  color: var(--muted);
+  margin-left: auto;
+  margin-right: 16rpx;
+}
+
+.bill-row--hover { background: rgba(99,115,73,.06); }
+
 .bill-count {
   font-size: 24rpx;
   color: #8A9AAA;

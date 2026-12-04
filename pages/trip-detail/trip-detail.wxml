@@ -74,7 +74,7 @@
       </view>
     </view>
   </view>
-  <view wx:if="{{editing}}" class="section__hint">当前为手动排序：用右侧 ↑ ↓ 调整当天安排顺序</view>
+  <view wx:if="{{editing}}" class="section__hint">手动排序：↑ ↓ 调整顺序，× 删除安排</view>
 
   <!-- 当日安排 -->
   <view
@@ -103,6 +103,7 @@
       <view class="plan__arrow" data-index="{{index}}" data-dir="1" catchtap="movePlan">
         <view class="chev chev--down"></view>
       </view>
+      <view class="plan__arrow plan__arrow--del" data-index="{{index}}" catchtap="removePlan">×</view>
     </view>
     <view wx:else class="chev"></view>
   </view>
@@ -164,9 +165,13 @@
       <view class="share-row__title">{{shareCode ? '分享已开启' : '分享这份计划'}}</view>
       <view class="share-row__meta">{{shareCode ? '点右上角「···」转发，对方只读' : '生成只读链接，朋友只能看不能改'}}</view>
     </view>
+    <view wx:if="{{shareCode}}" class="share-row__revoke" catchtap="revokeShare">关闭</view>
     <view class="share-row__poster" catchtap="openPoster">海报</view>
     <view class="chev"></view>
   </view>
+
+  <!-- 删除行程：从主页进入时才有 actual trip.id；离线示例不可用 -->
+  <view class="delete-trip" hover-class="delete-trip--hover" bindtap="deleteTrip">删除这个行程</view>
 </view>
 
 <!-- ===== 遮罩（42% 黑） ===== -->

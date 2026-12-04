@@ -132,6 +132,7 @@ function normalizePlan(item, index) {
   const category = item.category || item.type || '';
   return {
     key: String(item.id || name + '-' + index),
+    id: item.id || '', // 后端 day_items.id，删除安排时用
     time: item.time || item.start_time || '',
     name,
     desc: item.note || item.desc || category || '待补充说明',

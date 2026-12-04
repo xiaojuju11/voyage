@@ -1,8 +1,8 @@
 <view class="eb-page">
   <!-- 手账风页头 -->
   <page-head variant="tight"
-    title="记一笔"
-    sub="记录旅途中的每一笔开销"
+    title="{{isEdit ? '编辑账目' : '记一笔'}}"
+    sub="{{isEdit ? '修改金额、分摊或日期' : '记录旅途中的每一笔开销'}}"
     left="/images/story/flower-border.png"
     right="/images/story/ticket.png"
     right-width="108rpx"
@@ -129,6 +129,7 @@
     <view wx:if="{{!membersLoaded}}" class="eb-part__offline">后端未连接，当前为示例成员</view>
   </view>
 
-  <button class="eb-save" disabled="{{saving}}" bindtap="saveBill">{{saving ? '保存中...' : '保存账单'}}</button>
+  <button class="eb-save" disabled="{{saving}}" bindtap="saveBill">{{saving ? '保存中...' : (isEdit ? '保存修改' : '保存账单')}}</button>
+  <view wx:if="{{isEdit}}" class="eb-delete" hover-class="eb-delete--hover" bindtap="deleteBill">{{deleting ? '删除中…' : '删除这笔账目'}}</view>
   <image class="eb-footer" src="/images/story/stationery.png" mode="aspectFit" />
 </view>

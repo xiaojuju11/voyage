@@ -57,6 +57,7 @@
   <view class="card bill-card">
     <view class="bill-head">
       <text class="bill-title">记账明细</text>
+      <text wx:if="{{!offline && billList.length}}" class="bill-tip">点账目可编辑</text>
       <view class="view-switch">
         <view class="view-switch__item {{viewMode === 'list' ? 'on' : ''}}" data-mode="list" bindtap="switchView">列表</view>
         <view class="view-switch__item {{viewMode === 'day' ? 'on' : ''}}" data-mode="day" bindtap="switchView">按天</view>
@@ -66,7 +67,7 @@
 
     <!-- 列表视图 -->
     <block wx:if="{{viewMode === 'list'}}">
-      <view wx:for="{{billList}}" wx:key="id" class="bill-row">
+      <view wx:for="{{billList}}" wx:key="id" class="bill-row" data-id="{{item.id}}" bindtap="editBill" hover-class="bill-row--hover">
         <view class="bill-left">
           <view class="bill-icon">{{item.icon}}</view>
           <view>
@@ -91,7 +92,7 @@
         <view class="day-bar">
           <view class="day-bar__fill" style="width: {{group.pct}}%;"></view>
         </view>
-        <view wx:for="{{group.items}}" wx:key="id" class="bill-row bill-row--nested">
+        <view wx:for="{{group.items}}" wx:key="id" class="bill-row bill-row--nested" data-id="{{item.id}}" bindtap="editBill" hover-class="bill-row--hover">
           <view class="bill-left">
             <view class="bill-icon">{{item.icon}}</view>
             <view>

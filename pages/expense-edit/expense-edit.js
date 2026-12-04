@@ -38,6 +38,8 @@ Page({
     customOk: false,
     membersLoaded: false,
     saving: false,
+    expenseId: null,     // 编辑模式：正在修改的账目 id
+    isEdit: false,
     form: {
       money: '',
       name: '',
@@ -50,7 +52,53 @@ Page({
     if (options && options.tripId) {
       this.setData({ tripId: options.tripId });
     }
+    if (options && options.expenseId) {
+      this.setData({ expenseId: options.expenseId, isEdit: true });
+    }
     this.loadMembers();
+  },
+
+  // 编辑模式：成员加载完后再回填账目详情（分摊人必须先在 members 里）
+  async loadExpenseForEdit(expenseId) {
+    try {
+      const e = await api.finance.getExpense(expenseId);
+      const parts = e.participants || [];
+      // 名称/备注回填：note 存的是「名称（备注）」格式
+      const note = e.note || '';
+      const m = /^(.*?)（(.*)）$/.exec(note);
+      const name = m ? m[1] : note;
+      const remark = m ? m[2] : '';
+      // 匹配分摊方式（后端推断只给 equal / none；其它档靠 participants 细节还原）
+      let splitIndex = SPLIT_MODES.findIndex(x => x.type === e.split_type);
+      if (splitIndex < 0) splitIndex = 0;
+      const mode = SPLIT_MODES[splitIndex];
+      const partById = {};
+      parts.forEach(p => { partById[String(p.user_id)] = p; });
+      const members = this.data.members.map(item => {
+        const p = partById[String(item.id)];
+        return Object.assign({}, item, {
+          selected: !!p,
+          share: p && p.share ? p.share : 1,
+          amount: p && p.amount ? money(p.amount) : ''
+        });
+      });
+      const catIndex = Math.max(0, this.data.catList.indexOf(e.category));
+      this.setData({
+        form: {
+          money: money(e.amount),
+          name,
+          date: e.spent_on || todayStr(),
+          remark
+        },
+        catIndex,
+        splitIndex,
+        splitType: mode.type,
+        splitHint: mode.hint,
+        members
+      }, () => this.recalc());
+    } catch (err) {
+      wx.showToast({ title: '加载账目详情失败', icon: 'none' });
+    }
   },
 
   // 参与人来自后端（本人 ∪ 付过款的 ∪ 被分摊过的），离线才用示例数据
@@ -67,7 +115,10 @@ Page({
         share: 1,
         amount: ''
       }));
-      this.setData({ tripId: tid, members, membersLoaded: true }, () => this.recalc());
+      this.setData({ tripId: tid, members, membersLoaded: true }, () => {
+        if (this.data.expenseId) this.loadExpenseForEdit(this.data.expenseId);
+        else this.recalc();
+      });
     } catch (err) {
       const members = mock.participants.map(p => ({
         id: p.id,
@@ -232,23 +283,52 @@ Page({
     const remark = (this.data.form.remark || '').trim();
     const note = name && remark ? `${name}（${remark}）` : (name || remark || category);
 
+    const payload = {
+      category,
+      amount,
+      note,
+      spent_on: this.data.form.date || todayStr(),
+      split_type: splitType,
+      participants
+    };
+
     this.setData({ saving: true });
     try {
-      const tid = await this.resolveTripId();
-      if (!tid) throw new Error('未找到可用行程');
-      await api.finance.addExpense(tid, {
-        category,
-        amount,
-        note,
-        spent_on: this.data.form.date || todayStr(),
-        split_type: splitType,
-        participants
-      });
-      wx.showToast({ title: '保存成功', icon: 'success', duration: 1000 });
+      if (this.data.isEdit) {
+        // 编辑模式：走 PUT，金额变化时后端会联动重算分摊
+        await api.finance.updateExpense(this.data.expenseId, payload);
+      } else {
+        await api.finance.addExpense(this.data.tripId || (await this.resolveTripId()), payload);
+      }
+      wx.showToast({ title: this.data.isEdit ? '已保存修改' : '保存成功', icon: 'success', duration: 1000 });
       setTimeout(() => wx.navigateBack({ delta: 1 }), 1000);
     } catch (err) {
       wx.showToast({ title: (err && err.message) || '提交失败，请重试', icon: 'none' });
       this.setData({ saving: false });
     }
+  },
+
+  // 编辑模式删除账目：二次确认，成功后返回上一页
+  deleteBill() {
+    if (!this.data.isEdit || this.data.deleting) return;
+    const id = this.data.expenseId;
+    wx.showModal({
+      title: '删除这笔账目',
+      content: '删除后无法恢复，关联的分摊明细也会一并清除。确定删除？',
+      confirmColor: '#c0392b',
+      success: (res) => {
+        if (!res.confirm) return;
+        this.setData({ deleting: true });
+        api.finance.removeExpense(id)
+          .then(() => {
+            wx.showToast({ title: '已删除', icon: 'success' });
+            setTimeout(() => wx.navigateBack({ delta: 1 }), 800);
+          })
+          .catch(err => {
+            this.setData({ deleting: false });
+            wx.showToast({ title: (err && err.message) || '删除失败', icon: 'none' });
+          });
+      }
+    });
   }
 });

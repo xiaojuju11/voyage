@@ -172,6 +172,49 @@ Page({
     this.setData({ 'currentDay.plans': plans });
   },
 
+  // 删除当天安排：写库 DELETE /api/items/:id，成功后从本地 plans 移除
+  removePlan(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    const plan = this.data.currentDay.plans[index];
+    if (!plan) return;
+    wx.showModal({
+      title: '删除安排',
+      content: '确定删除「' + plan.name + '」吗？删除后无法恢复。',
+      confirmColor: '#c0392b',
+      success: (res) => {
+        if (!res.confirm) return;
+        // 离线示例数据没有真实后端 id，只能本地移除并提示
+        if (!plan.id || this.data.offline) {
+          const plans = this.data.currentDay.plans.slice();
+          plans.splice(index, 1);
+          this.setDayPlans(plans);
+          wx.showToast({ title: '已从示例移除（未连接后端）', icon: 'none' });
+          return;
+        }
+        wx.showLoading({ title: '删除中…', mask: true });
+        api.trips.removeItem(plan.id)
+          .then(() => {
+            const plans = this.data.currentDay.plans.slice();
+            plans.splice(index, 1);
+            this.setDayPlans(plans);
+            wx.hideLoading();
+            wx.showToast({ title: '已删除', icon: 'success' });
+          })
+          .catch(err => {
+            wx.hideLoading();
+            wx.showToast({ title: (err && err.message) || '删除失败', icon: 'none' });
+          });
+      }
+    });
+  },
+
+  // 更新当前天的 plans（同步 currentDay 与 trip.days 两处引用）
+  setDayPlans(plans) {
+    const days = this.data.trip.days.slice();
+    days[this.data.dayIndex] = Object.assign({}, days[this.data.dayIndex], { plans });
+    this.setData({ 'trip.days': days, currentDay: days[this.data.dayIndex] });
+  },
+
   // ---------- 一键优化当天路线 ----------
   // 后端用最近邻 + 2-opt 重排 sort_order，只改顺序不改内容；
   // 前端拿到新顺序后按 id 映射回现有 plans（保留缩略图/图标等展示字段），不整页重取。
@@ -421,6 +464,29 @@ Page({
     }
   },
 
+  // 关闭分享：旧链接立即失效。二次确认防误触
+  revokeShare() {
+    if (this.revokingShare) return;
+    const trip = this.data.trip;
+    if (!trip || !trip.id) return;
+    wx.showModal({
+      title: '关闭分享',
+      content: '关闭后，已经发出去的链接和海报二维码会立即失效，对方将无法再查看。确定关闭？',
+      confirmColor: '#c0392b',
+      success: (res) => {
+        if (!res.confirm) return;
+        this.revokingShare = true;
+        api.trips.revokeShare(trip.id)
+          .then(() => {
+            this.setData({ shareCode: '' });
+            wx.showToast({ title: '分享已关闭', icon: 'success' });
+          })
+          .catch(err => wx.showToast({ title: (err && err.message) || '关闭失败', icon: 'none' }))
+          .then(() => { this.revokingShare = false; });
+      }
+    });
+  },
+
   // 生成海报：还没开分享就顺手开掉，再进海报页（不打断用户去点弹窗）
   async openPoster() {
     const trip = this.data.trip;
@@ -446,6 +512,40 @@ Page({
     }
 
     wx.navigateTo({ url: '/pages/share-poster/share-poster?code=' + code });
+  },
+
+  // 删除行程：级联删掉 days/items/账目/清单等（后端 ON DELETE CASCADE），二次确认
+  deleteTrip() {
+    if (this.deletingTrip) return;
+    const trip = this.data.trip;
+    if (!trip || !trip.id || this.data.offline) {
+      wx.showToast({ title: '示例行程不可删除', icon: 'none' });
+      return;
+    }
+    wx.showModal({
+      title: '删除行程',
+      content: '「' + (trip.name || '这个行程') + '」及其中所有日程、账目、清单都会被删除，无法恢复。确定删除？',
+      confirmColor: '#c0392b',
+      success: (res) => {
+        if (!res.confirm) return;
+        this.deletingTrip = true;
+        wx.showLoading({ title: '删除中…', mask: true });
+        api.trips.remove(trip.id)
+          .then(() => {
+            // 清掉首页/日历等处的「当前行程」引用，避免指向已删行程
+            const app = getApp();
+            if (app && app.globalData) app.globalData.currentTripId = null;
+            wx.hideLoading();
+            wx.showToast({ title: '已删除', icon: 'success' });
+            setTimeout(() => wx.switchTab({ url: '/pages/trips/trips' }), 800);
+          })
+          .catch(err => {
+            this.deletingTrip = false;
+            wx.hideLoading();
+            wx.showToast({ title: (err && err.message) || '删除失败', icon: 'none' });
+          });
+      }
+    });
   },
 
   // 转发卡片：带上分享码，好友点开直接进只读页；没开启分享就退回首页

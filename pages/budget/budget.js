@@ -70,6 +70,19 @@ Page({
     wx.navigateTo({ url: '/pages/settlement/settlement' + q });
   },
 
+  // 点击账目进入编辑（金额/分摊/日期可改，也可删除）。离线示例数据没有真实 id，拦截并提示。
+  editBill(e) {
+    if (this.data.offline) {
+      wx.showToast({ title: '示例数据不可编辑，连接后端后可操作', icon: 'none' });
+      return;
+    }
+    const id = e.currentTarget.dataset.id;
+    if (!id) return;
+    const q = '?expenseId=' + encodeURIComponent(id)
+      + (this.data.tripId ? '&tripId=' + this.data.tripId : '');
+    wx.navigateTo({ url: '/pages/expense-edit/expense-edit' + q });
+  },
+
   onShow() {
     this.loadBudgetData();
   },
