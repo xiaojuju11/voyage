@@ -623,7 +623,7 @@ function splitExpense(amount, splitType, list) {
 }
 
 function addExpense(ctx) {
-  assertTripOwner(ctx.params[0], ctx.userId);
+  const owned = assertTripOwner(ctx.params[0], ctx.userId); // 一次查询：鉴权 + 拿 user_id
   const b = ctx.body;
   const category = requiredText(b.category, '分类', 50);
   const amount = positiveAmount(b.amount);
@@ -633,7 +633,7 @@ function addExpense(ctx) {
   const tripId = n(ctx.params[0]);
   const splitType = String(b.split_type || 'none');
   const participants = normalizeParticipants(b);
-  const allowed = tripMemberIds(getTrip(ctx));
+  const allowed = tripMemberIds({ id: tripId, user_id: owned.user_id });
   participants.forEach(p => {
     if (!allowed.has(p.user_id)) throw AppError.badRequest('分摊人不在本次行程中');
   });
@@ -656,6 +656,32 @@ function addExpense(ctx) {
   }
 }
 
+// 单笔账目详情：编辑页回填用，带出分摊明细（user_id / share / amount）和付款人。
+// 只回本人行程内的账目，避免越权读取。
+function getExpense(ctx) {
+  const e = assertExpenseOwner(ctx.params[0], ctx.userId);
+  const splits = db.prepare('SELECT user_id, amount FROM expense_splits WHERE expense_id=? ORDER BY user_id')
+    .all(e.id);
+  const total = splits.reduce((s, x) => s + x.amount, 0);
+  // 推断原分摊方式：无 splits=none；金额匹配=equal；否则带 share=1 的均匀份额供前端选择
+  const splitType = !splits.length ? 'none' : 'equal';
+  return {
+    id: e.id,
+    trip_id: e.trip_id,
+    category: e.category,
+    amount: e.amount,
+    note: e.note,
+    spent_on: e.spent_on,
+    payer_id: e.payer_id,
+    split_type: splitType,
+    participants: splits.map(s => ({
+      user_id: s.user_id,
+      share: total > 0 ? Math.round((s.amount / total) * 100) / 100 : 1,
+      amount: s.amount
+    }))
+  };
+}
+
 function updateExpense(ctx) {
   const id = n(ctx.params[0]);
   const cur = assertExpenseOwner(id, ctx.userId);
@@ -663,8 +689,41 @@ function updateExpense(ctx) {
   const category = b.category === undefined ? cur.category : requiredText(b.category, '分类', 50);
   const amount = b.amount === undefined ? cur.amount : positiveAmount(b.amount);
   const spentOn = b.spent_on === undefined ? cur.spent_on : validDate(b.spent_on, '消费日期');
-  db.prepare('UPDATE expenses SET category=?,amount=?,note=?,spent_on=? WHERE id=?')
-    .run(category, amount, b.note ?? cur.note, spentOn, id);
+
+  // 金额变了要联动重算分摊，否则结算页还是旧金额的比例，明细和账目对不上。
+  // 调用方（编辑页）会回传 participants + split_type；显式传了才重算，纯改备注/分类保持原分摊不动。
+  const splitType = b.split_type !== undefined ? String(b.split_type) : null;
+  const incoming = normalizeParticipants(b);
+  let shares = [];          // 新的分摊明细；空数组 = 清掉旧分摊
+  let recalcSplits = false; // 是否需要重写 splits；false = 保持原分摊不动
+  if (splitType !== null || incoming.length) {
+    recalcSplits = true;
+    if (!incoming.length && splitType !== 'none') throw AppError.badRequest('请至少选择一位分摊人');
+    shares = splitExpense(amount, splitType || 'equal', incoming) || []; // none → []（清掉）
+  } else if (amount !== cur.amount) {
+    // 金额变了但没带分摊参数：用库里的原分摊人按 equal 重算，避免金额对不上。
+    // 旧 splits 没存权重，by_share 无法还原，统一按 equal。
+    const list = db.prepare('SELECT user_id FROM expense_splits WHERE expense_id=? ORDER BY user_id').all(id);
+    if (list.length) {
+      recalcSplits = true;
+      shares = splitExpense(amount, 'equal', list) || [];
+    }
+  }
+
+  db.exec('BEGIN');
+  try {
+    db.prepare('UPDATE expenses SET category=?,amount=?,note=?,spent_on=? WHERE id=?')
+      .run(category, amount, b.note ?? cur.note, spentOn, id);
+    if (recalcSplits) {
+      db.prepare('DELETE FROM expense_splits WHERE expense_id=?').run(id);
+      const ins = db.prepare('INSERT INTO expense_splits (expense_id,user_id,amount) VALUES (?,?,?)');
+      shares.forEach(x => ins.run(id, x.user_id, x.amount));
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
   return db.prepare('SELECT * FROM expenses WHERE id=?').get(id);
 }
 
@@ -699,7 +758,10 @@ function autoSplit(ctx) {
   const list = normalizeParticipants(b);
   if (!list.length) throw AppError.badRequest('请至少选择一位分摊人');
 
-  const memberIds = [...tripMemberIds({ id: expense.trip_id })];
+  // 必须传完整 trip 行（尤其 user_id）：tripMemberIds 会把 trip.user_id 放进集合，
+  // 少传就塞进一个 undefined，既漏掉行程主人的校验又会在 IN (...) 里绑定 undefined 报 500。
+  const trip = db.prepare('SELECT id, user_id FROM trips WHERE id=?').get(expense.trip_id);
+  const memberIds = [...tripMemberIds(trip)];
   const allowed = new Set(memberIds);
   list.forEach(p => {
     if (!allowed.has(p.user_id)) throw AppError.badRequest('分摊人不在本次行程中');
@@ -909,12 +971,14 @@ function ruleAnswer(q, ctx) {
   let budgetText = '';
   let city = '你的目的地';
   if (tripId) {
-    const t = db.prepare('SELECT city FROM trips WHERE id=? AND user_id=?').get(n(tripId), ctx.userId);
-    if (t) city = t.city;
-    const b = db.prepare('SELECT budget FROM trips WHERE id=? AND user_id=?').get(n(tripId), ctx.userId);
-    if (b && b.budget) {
-      const spent = db.prepare('SELECT COALESCE(SUM(amount),0) s FROM expenses WHERE trip_id=?').get(n(tripId)).s || 0;
-      budgetText = `本次行程预算 ${b.budget} 元，已记账 ${spent} 元，剩余 ${b.budget - spent} 元。`;
+    // 一次查询同时拿 city + budget，不再分两条 SELECT
+    const t = db.prepare('SELECT city, budget FROM trips WHERE id=? AND user_id=?').get(n(tripId), ctx.userId);
+    if (t) {
+      city = t.city;
+      if (t.budget) {
+        const spent = db.prepare('SELECT COALESCE(SUM(amount),0) s FROM expenses WHERE trip_id=?').get(n(tripId)).s || 0;
+        budgetText = `本次行程预算 ${t.budget} 元，已记账 ${spent} 元，剩余 ${t.budget - spent} 元。`;
+      }
     }
   }
   if (/天气/.test(q.text)) return `${city}出行前记得看实时天气，建议带伞和防晒。`;
@@ -927,22 +991,26 @@ function ruleAnswer(q, ctx) {
 async function assistantChat(ctx) {
   const question = String(ctx.body.question || '').trim();
   if (!question) throw AppError.badRequest('缺少 question');
-  const tripId = ctx.body.trip_id ?? null;
+  // trip_id 可省略，但传了就必须是正整数；"abc" 会被 n() 变 NaN 直接进 SQL 报 500
+  const rawTripId = ctx.body.trip_id ?? null;
+  const tripId = rawTripId === null ? null : n(rawTripId);
+  if (tripId !== null && (!Number.isInteger(tripId) || tripId <= 0)) {
+    throw AppError.badRequest('trip_id 无效');
+  }
 
   // 取真实行程上下文（限定本人，避免越权读取）
   let trip = null, budget = null, days = [], expenses = [];
   if (tripId) {
-    trip = db.prepare('SELECT * FROM trips WHERE id=? AND user_id=?').get(n(tripId), ctx.userId) || null;
+    trip = db.prepare('SELECT * FROM trips WHERE id=? AND user_id=?').get(tripId, ctx.userId) || null;
     if (trip) {
-      const tripIdNum = n(tripId);
-      const tripBudget = db.prepare('SELECT budget FROM trips WHERE id=?').get(tripIdNum);
-      const spent = db.prepare('SELECT COALESCE(SUM(amount),0) s, category, SUM(amount) total, COUNT(*) count FROM expenses WHERE trip_id=? GROUP BY category').all(tripIdNum);
+      // budget 直接从 trip 行取（上面 SELECT * 已经带出），不再单独查一次
+      const spent = db.prepare('SELECT COALESCE(SUM(amount),0) s, category, SUM(amount) total, COUNT(*) count FROM expenses WHERE trip_id=? GROUP BY category').all(tripId);
       const spentTotal = spent.reduce((s, r) => s + r.s, 0);
-      budget = { budget: tripBudget.budget, spent: spentTotal, remaining: tripBudget.budget - spentTotal, categories: spent };
-      const dayRows = db.prepare('SELECT * FROM trip_days WHERE trip_id=? ORDER BY day_index').all(tripIdNum);
+      budget = { budget: trip.budget, spent: spentTotal, remaining: trip.budget - spentTotal, categories: spent };
+      const dayRows = db.prepare('SELECT * FROM trip_days WHERE trip_id=? ORDER BY day_index').all(tripId);
       const itemRows = dayRows.length
         ? db.prepare(`SELECT i.* FROM day_items i JOIN trip_days d ON d.id=i.day_id
-            WHERE d.trip_id=? ORDER BY i.day_id, i.sort_order`).all(tripIdNum)
+            WHERE d.trip_id=? ORDER BY i.day_id, i.sort_order`).all(tripId)
         : [];
       const itemsByDay = new Map();
       itemRows.forEach(it => {
@@ -950,7 +1018,7 @@ async function assistantChat(ctx) {
         itemsByDay.get(it.day_id).push(it);
       });
       days = dayRows.map(d => ({ ...d, items: itemsByDay.get(d.id) || [] }));
-      expenses = db.prepare('SELECT category, amount, note FROM expenses WHERE trip_id=? ORDER BY id DESC LIMIT 5').all(tripIdNum);
+      expenses = db.prepare('SELECT category, amount, note FROM expenses WHERE trip_id=? ORDER BY id DESC LIMIT 5').all(tripId);
     }
   }
 
@@ -1024,7 +1092,13 @@ function applyAiPlan(ctx) {
   const byDate = {};
   rows.forEach(r => { byDate[r.date] = r.id; });
 
-  const maxOrder = db.prepare('SELECT MAX(sort_order) m FROM day_items WHERE day_id=?');
+  // 一次性聚合各天当前最大 sort_order，避免循环里逐条往返查询
+  const maxByDay = {};
+  if (rows.length) {
+    db.prepare('SELECT day_id, MAX(sort_order) m FROM day_items WHERE day_id IN ('
+      + rows.map(() => '?').join(',') + ') GROUP BY day_id').all(...rows.map(r => r.id))
+      .forEach(r => { maxByDay[r.day_id] = r.m || 0; });
+  }
   const ins = db.prepare(`INSERT INTO day_items (day_id,time,name,category,note,duration,sort_order)
     VALUES (?,?,?,?,?,?,?)`);
 
@@ -1038,7 +1112,8 @@ function applyAiPlan(ctx) {
       items.forEach(it => {
         const name = String((it && it.name) || '').trim().slice(0, 100);
         if (!name) return;
-        const order = (maxOrder.get(dayId).m || 0) + 1;
+        const order = (maxByDay[dayId] || 0) + 1;
+        maxByDay[dayId] = order; // 同一天多条要递增，别都写成同一个 order
         ins.run(dayId, String(it.time || '').slice(0, 20), name,
           String(it.category || '').slice(0, 20), String(it.note || '').slice(0, 200),
           String(it.duration || '').slice(0, 20), order);
@@ -1099,6 +1174,7 @@ const routes = [
   ['GET',  /^\/api\/trips\/(\d+)\/budget$/, true, getBudget],
   ['GET',  /^\/api\/trips\/(\d+)\/expenses$/, true, listExpenses],
   ['POST', /^\/api\/trips\/(\d+)\/expenses$/, true, addExpense],
+  ['GET',  /^\/api\/expenses\/(\d+)$/, true, getExpense],
   ['PUT', /^\/api\/expenses\/(\d+)$/, true, updateExpense],
   ['DELETE', /^\/api\/expenses\/(\d+)$/, true, deleteExpense],
   ['GET',  /^\/api\/trips\/(\d+)\/settlement$/, true, getSettlement],

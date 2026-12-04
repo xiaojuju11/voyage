@@ -136,6 +136,31 @@ async function call(method, path, body, token) {
   t('结算方案（谁转给谁）', r.code === 0 && Array.isArray(r.data.transfers) && r.data.total_amount >= 0,
     r.data && r.data.transfer_count + ' 笔');
 
+  // 单笔账目详情（编辑回填）：带出付款人/分摊明细，且只回本人行程内的
+  r = await call('POST', `/api/trips/${tripId}/expenses`,
+    { category: '餐饮', amount: 80, note: '编辑回填测试', split_type: 'equal', participant_ids: [1, 2] }, token);
+  const editExpenseId = r.data && r.data.id;
+  r = await call('GET', `/api/expenses/${editExpenseId}`, null, token);
+  t('账目详情回填', r.code === 0 && r.data.amount === 80 && r.data.participants.length === 2,
+    'participants=' + (r.data && r.data.participants.length));
+  // 编辑：金额 80 → 200，牵头人的 should-share 应按新金额重算（equal 各 100）
+  r = await call('PUT', `/api/expenses/${editExpenseId}`, { amount: 200 }, token);
+  t('编辑账目成功', r.code === 0 && r.data.amount === 200);
+  r = await call('GET', `/api/expenses/${editExpenseId}`, null, token);
+  const parts = (r.data && r.data.participants) || [];
+  t('改金额联动重算分摊', parts.length === 2 && parts.every(p => p.amount === 100),
+    parts.map(p => p.amount).join('/'));
+  // autoSplit 重分摊：把这笔改成 by_share 3:1，不应因缺 user_id 报 500（曾有的 bug）
+  r = await call('POST', `/api/expenses/${editExpenseId}/splits/auto`,
+    { split_type: 'by_share', participants: [{ user_id: 1, share: 3 }, { user_id: 2, share: 1 }] }, token);
+  t('重新分摊 by_share', r.code === 0 && Array.isArray(r.data.transfers), 'code=' + r.code + ' ' + r.msg);
+  r = await call('GET', `/api/expenses/${editExpenseId}`, null, token);
+  const afterSplit = (r.data && r.data.participants) || [];
+  const otherAfter = afterSplit.find(p => p.user_id === 2);
+  t('重分摊后对方应摊 50', otherAfter && otherAfter.amount === 50,
+    afterSplit.map(p => p.user_id + ':' + p.amount).join('/'));
+  if (editExpenseId) await call('DELETE', `/api/expenses/${editExpenseId}`, null, token);
+
   console.log('\n[8] 清单/备忘录');
   r = await call('GET', `/api/trips/${tripId}/checklist`, null, token);
   t('清单列表', r.code === 0 && r.data.length >= 4);
@@ -181,6 +206,8 @@ async function call(method, path, body, token) {
   t('回复来源可追溯', r.code === 0 && ['llm', 'rule'].indexOf(r.data.source) >= 0, 'source=' + (r.data && r.data.source));
   r = await call('POST', '/api/assistant/chat', { question: '' }, token);
   t('空问题被拒绝', r.code !== 0, r.msg);
+  r = await call('POST', '/api/assistant/chat', { question: '预算', trip_id: 'abc' }, token);
+  t('非法 trip_id 返回 400', r.code === 400, 'code=' + r.code + ' ' + r.msg);
 
   console.log('\n[11] 新建行程（写操作）');
   r = await call('POST', '/api/trips', { title: '测试行程', city: '北京', start_date: '2026-08-01', end_date: '2026-08-03', lat: 39.9042, lng: 116.4074 }, token);
