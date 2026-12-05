@@ -19,13 +19,18 @@ Page({
     markers: [],
     polyline: [],
     mapCenter: { lat: model.DEFAULT_ROUTE.lat, lng: model.DEFAULT_ROUTE.lng },
-    mapScale: 14
+    mapScale: 14,
+    stops: [],
+    legs: [],
+    legIndex: 0
   },
 
   onLoad(options) {
     const parsed = model.parseQuery(options);
     this.city = parsed.city;
     this.target = parsed.target;
+    this.tripId = (options && options.tripId) || '';
+    this.dayId = (options && options.dayId) || '';
     this.realPaths = {}; // 各模式的真实结果缓存，避免重复请求（禁止轮询）
     this.amapReady = false;
 
@@ -38,7 +43,41 @@ Page({
     });
     wx.setNavigationBarTitle({ title: '路线查询' });
 
-    this.checkAmap();
+    this.loadDayStops().then(() => this.checkAmap());
+  },
+
+  // 若从行程详情带了 tripId/dayId，加载当天全部有坐标的站点（支持多点全景路线）
+  async loadDayStops() {
+    if (!this.tripId || !this.dayId) return;
+    try {
+      const days = await api.trips.days(this.tripId);
+      const day = (days || []).find(d => String(d.id) === String(this.dayId));
+      const stops = ((day && day.items) || [])
+        .map(it => ({
+          name: it.name,
+          time: it.time || '',
+          lat: Number(it.lat),
+          lng: Number(it.lng)
+        }))
+        .filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lng) && (s.lat !== 0 || s.lng !== 0));
+      if (stops.length < 2) return;
+
+      const legs = [{ key: 'all', label: '全程 (' + stops.length + '站)' }];
+      for (let i = 0; i < stops.length - 1; i += 1) {
+        legs.push({ key: String(i), label: (i + 1) + '→' + (i + 2) + ' ' + stops[i + 1].name, fromIdx: i, toIdx: i + 1 });
+      }
+      this.setData({
+        stops,
+        legs,
+        legIndex: 0,
+        from: stops[0].name,
+        to: stops[stops.length - 1].name,
+        markers: model.buildStopMarkers(stops),
+        mapCenter: { lat: stops[0].lat, lng: stops[0].lng },
+        mapScale: 12,
+        mapReady: true
+      });
+    } catch (e) { /* 保留单段降级展示 */ }
   },
 
   // ---------- 高德能力是否可用 ----------
@@ -63,11 +102,53 @@ Page({
 
   // ---------- 真实路线 ----------
   loadDirection(mode) {
-    if (this.realPaths[mode]) {
-      this.applyReal(mode, this.realPaths[mode]);
+    const leg = this.data.legs[this.data.legIndex];
+    const cacheKey = mode + ':' + (leg ? leg.key : 'single');
+    if (this.realPaths[cacheKey]) {
+      this.applyReal(mode, this.realPaths[cacheKey]);
       return;
     }
     if (!this.amapReady || this.loading) return;
+
+    const stops = this.data.stops || [];
+    if (stops.length >= 2) {
+      this.setData({ loading: true });
+      const pairs = leg && leg.key !== 'all'
+        ? [[stops[leg.fromIdx], stops[leg.toIdx]]]
+        : stops.slice(0, -1).map((s, i) => [s, stops[i + 1]]).slice(0, 7);
+
+      Promise.all(
+        pairs.map(([a, b]) =>
+          api.amap.direction(model.formatCoord(a), model.formatCoord(b), mode).then(data => model.parseDirection(data))
+        )
+      )
+        .then((segs) => {
+          let totalSec = 0;
+          let totalMeters = 0;
+          let points = [];
+          segs.forEach(sg => {
+            totalSec += sg.durationSec || 0;
+            totalMeters += sg.distanceMeters || 0;
+            if (sg.points && sg.points.length) points = points.concat(sg.points);
+          });
+          const parsed = {
+            mode,
+            duration: model.formatDuration(totalSec),
+            distance: model.formatDistance(totalMeters),
+            points
+          };
+          this.realPaths[cacheKey] = parsed;
+          const activeStops = leg && leg.key !== 'all'
+            ? [stops[leg.fromIdx], stops[leg.toIdx]]
+            : stops;
+          this.applyMultiReal(mode, parsed, activeStops);
+        })
+        .catch(() => {
+          this.setData({ loading: false, note: '网络慢，已用估算' });
+          wx.showToast({ title: '网络慢，已用估算', icon: 'none' });
+        });
+      return;
+    }
 
     this.setData({ loading: true });
     this.resolveEndpoints()
@@ -78,7 +159,7 @@ Page({
           .then((data) => model.parseDirection(data));
       })
       .then((parsed) => {
-        this.realPaths[mode] = parsed;
+        this.realPaths[cacheKey] = parsed;
         this.applyReal(mode, parsed);
       })
       .catch(() => {
@@ -86,6 +167,45 @@ Page({
         this.setData({ loading: false, note: '网络慢，已用估算' });
         wx.showToast({ title: '网络慢，已用估算', icon: 'none' });
       });
+  },
+
+  applyMultiReal(mode, parsed, activeStops) {
+    const paths = model.withDirection(this.data.paths, mode, parsed);
+    const avgLat = activeStops.reduce((s, p) => s + p.lat, 0) / activeStops.length;
+    const avgLng = activeStops.reduce((s, p) => s + p.lng, 0) / activeStops.length;
+    const polyline = parsed.points && parsed.points.length
+      ? [{ points: parsed.points, color: '#385737', width: 6, arrowLine: true }]
+      : [];
+    this.setData({
+      from: activeStops[0].name,
+      to: activeStops[activeStops.length - 1].name,
+      paths,
+      active: paths[this.data.mode] || paths[mode],
+      markers: model.buildStopMarkers(activeStops),
+      polyline,
+      mapCenter: { lat: avgLat, lng: avgLng },
+      mapScale: activeStops.length > 2 ? 12 : 13,
+      mapReady: true,
+      loading: false,
+      note: '高德实时路线'
+    });
+  },
+
+  onLeg(e) {
+    const idx = Number(e.currentTarget.dataset.index);
+    if (idx === this.data.legIndex) return;
+    this.setData({ legIndex: idx });
+    const stops = this.data.stops || [];
+    const leg = this.data.legs[idx];
+    if (stops.length >= 2 && leg) {
+      const sub = leg.key === 'all' ? stops : [stops[leg.fromIdx], stops[leg.toIdx]];
+      this.setData({
+        from: sub[0].name,
+        to: sub[sub.length - 1].name,
+        markers: model.buildStopMarkers(sub)
+      });
+    }
+    if (this.amapReady) this.loadDirection(this.data.mode);
   },
 
   // 起终点坐标：终点优先用行程带过来的 lat/lng，起点用地理编码
@@ -149,16 +269,38 @@ Page({
     if (this.amapReady) this.loadDirection(key);
   },
 
-  // 唤起微信内置地图；优先用解析出的终点坐标
+  // 唤起微信内置地图；多点模式下支持选择导航到哪一站
   openNavigation() {
+    const stops = this.data.stops || [];
+    const leg = this.data.legs[this.data.legIndex];
+    if (stops.length >= 2 && (!leg || leg.key === 'all')) {
+      wx.showActionSheet({
+        itemList: stops.slice(0, 6).map((s, i) => (i + 1) + '. ' + s.name),
+        success: (res) => {
+          const picked = stops[res.tapIndex];
+          if (!picked) return;
+          wx.openLocation({
+            latitude: picked.lat,
+            longitude: picked.lng,
+            name: picked.name,
+            address: this.city || picked.name,
+            scale: 18,
+            fail: () => wx.showToast({ title: '未获取到地图权限，请在真机预览', icon: 'none' })
+          });
+        }
+      });
+      return;
+    }
+
+    const pickedEnd = leg && stops[leg.toIdx];
     const ends = this.endpoints;
-    const latitude = (ends && ends.to && ends.to.lat) || Number(this.target.lat) || model.DEFAULT_ROUTE.lat;
-    const longitude = (ends && ends.to && ends.to.lng) || Number(this.target.lng) || model.DEFAULT_ROUTE.lng;
+    const latitude = (pickedEnd && pickedEnd.lat) || (ends && ends.to && ends.to.lat) || Number(this.target.lat) || model.DEFAULT_ROUTE.lat;
+    const longitude = (pickedEnd && pickedEnd.lng) || (ends && ends.to && ends.to.lng) || Number(this.target.lng) || model.DEFAULT_ROUTE.lng;
 
     wx.openLocation({
       latitude,
       longitude,
-      name: this.target.name || this.data.to,
+      name: (pickedEnd && pickedEnd.name) || this.target.name || this.data.to,
       address: this.target.address || model.DEFAULT_ROUTE.address,
       scale: 18,
       fail: () => {

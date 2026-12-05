@@ -1244,8 +1244,26 @@ async function assistantChat(ctx) {
 }
 
 function listAssistant(ctx) {
+  const raw = ctx.query && ctx.query.trip_id;
+  const tid = raw ? n(raw) : null;
+  if (tid && Number.isInteger(tid) && tid > 0) {
+    return db.prepare(`SELECT role, content, created_at FROM assistant_messages
+      WHERE user_id=? AND (trip_id=? OR trip_id IS NULL) ORDER BY id`).all(ctx.userId, tid);
+  }
   return db.prepare(`SELECT role, content, created_at FROM assistant_messages
     WHERE user_id=? ORDER BY id`).all(ctx.userId);
+}
+
+function clearAssistant(ctx) {
+  const raw = ctx.query && ctx.query.trip_id;
+  const tid = raw ? n(raw) : null;
+  let r;
+  if (tid && Number.isInteger(tid) && tid > 0) {
+    r = db.prepare('DELETE FROM assistant_messages WHERE user_id=? AND trip_id=?').run(ctx.userId, tid);
+  } else {
+    r = db.prepare('DELETE FROM assistant_messages WHERE user_id=?').run(ctx.userId);
+  }
+  return { deleted: r.changes };
 }
 
 // ---------- AI 排程（预览 + 导入）----------
@@ -1278,7 +1296,7 @@ function plannerCities() {
   return { cities: cityGuides.cityNames() };
 }
 
-function applyAiPlan(ctx) {
+async function applyAiPlan(ctx) {
   const trip = getTrip(ctx);
   const days = Array.isArray(ctx.body.days) ? ctx.body.days : [];
   if (!days.length) throw AppError.badRequest('没有可导入的行程');
@@ -1287,6 +1305,27 @@ function applyAiPlan(ctx) {
   const byDate = {};
   rows.forEach(r => { byDate[r.date] = r.id; });
 
+  // 若已配置高德 key，并发为缺坐标的 AI 景点补一次地理编码（整体限 1500ms，不拖慢导入）
+  const coordMap = {};
+  if (amap.keyConfigured() && trip.city) {
+    const names = [];
+    days.slice(0, 10).forEach(d => {
+      if (!byDate[String((d && d.date) || '')]) return;
+      (Array.isArray(d.items) ? d.items : []).slice(0, 8).forEach(it => {
+        const nm = String((it && it.name) || '').trim().slice(0, 100);
+        if (nm && it.lat == null && it.lng == null && !names.includes(nm)) names.push(nm);
+      });
+    });
+    const jobs = names.slice(0, 15).map(async nm => {
+      const geo = await tryGeocodeCoords(nm, trip.city);
+      if (geo) coordMap[nm] = geo;
+    });
+    await Promise.race([
+      Promise.all(jobs),
+      new Promise(resolve => setTimeout(resolve, 1500))
+    ]);
+  }
+
   // 一次性聚合各天当前最大 sort_order，避免循环里逐条往返查询
   const maxByDay = {};
   if (rows.length) {
@@ -1294,8 +1333,8 @@ function applyAiPlan(ctx) {
       + rows.map(() => '?').join(',') + ') GROUP BY day_id').all(...rows.map(r => r.id))
       .forEach(r => { maxByDay[r.day_id] = r.m || 0; });
   }
-  const ins = db.prepare(`INSERT INTO day_items (day_id,time,name,category,note,duration,sort_order)
-    VALUES (?,?,?,?,?,?,?)`);
+  const ins = db.prepare(`INSERT INTO day_items (day_id,time,name,category,note,duration,lat,lng,sort_order)
+    VALUES (?,?,?,?,?,?,?,?,?)`);
 
   let created = 0;
   withTransaction(() => {
@@ -1308,9 +1347,12 @@ function applyAiPlan(ctx) {
         if (!name) return;
         const order = (maxByDay[dayId] || 0) + 1;
         maxByDay[dayId] = order; // 同一天多条要递增，别都写成同一个 order
+        const geo = coordMap[name] || {};
+        const lat = numOrNull(it.lat) ?? geo.lat ?? null;
+        const lng = numOrNull(it.lng) ?? geo.lng ?? null;
         ins.run(dayId, String(it.time || '').slice(0, 20), name,
           String(it.category || '').slice(0, 20), String(it.note || '').slice(0, 200),
-          String(it.duration || '').slice(0, 20), order);
+          String(it.duration || '').slice(0, 20), lat, lng, order);
         created += 1;
       });
     });
@@ -1390,6 +1432,7 @@ const routes = [
 
   ['POST', /^\/api\/assistant\/chat$/, true,  assistantChat],
   ['GET',  /^\/api\/assistant\/messages$/, true, listAssistant],
+  ['DELETE', /^\/api\/assistant\/messages$/, true, clearAssistant],
 
   // AI 排程：先预览（不落库），确认后再 apply
   ['POST', /^\/api\/trips\/(\d+)\/ai-plan$/, true, aiPlan],

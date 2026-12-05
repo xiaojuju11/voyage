@@ -34,6 +34,11 @@ Page({
     avatarUrl: '',
     avatarText: '旅',
     userStatus: '暂未登录',
+    tripCount: null,
+    favCount: null,
+    editVisible: false,
+    nickInput: '',
+    savingNick: false,
     clearVisible: false,
     clearing: false
   },
@@ -61,8 +66,16 @@ Page({
       return;
     }
     try {
-      const user = await api.auth.profile();
+      const [user, trips, favs] = await Promise.all([
+        api.auth.profile(),
+        api.trips.list().catch(() => null),
+        api.spots.favorites({ limit: 1 }).catch(() => null)
+      ]);
       this.applyUser(user);
+      const patch = {};
+      if (Array.isArray(trips)) patch.tripCount = trips.length;
+      if (favs && typeof favs.total === 'number') patch.favCount = favs.total;
+      if (Object.keys(patch).length) this.setData(patch);
     } catch (e) {
       this.applyUser(auth.getUser());
     }
@@ -82,10 +95,52 @@ Page({
   onHide() {
     if (this.stopLoginListener) this.stopLoginListener();
     this.closeClear();
+    this.closeEditProfile();
   },
 
   onUnload() {
     if (this.stopLoginListener) this.stopLoginListener();
+  },
+
+  openEditProfile() {
+    if (!auth.getToken()) {
+      wx.showToast({ title: '请先登录后再修改资料', icon: 'none' });
+      return;
+    }
+    this.setTabBarCovered(true);
+    this.setData({ editVisible: true, nickInput: this.data.nickname || '' });
+  },
+
+  closeEditProfile() {
+    if (this.data.savingNick || !this.data.editVisible) return;
+    this.setData({ editVisible: false });
+    this.setTabBarCovered(false);
+  },
+
+  onNickInput(e) {
+    this.setData({ nickInput: e.detail.value });
+  },
+
+  async saveProfile() {
+    if (this.data.savingNick) return;
+    const nickname = (this.data.nickInput || '').trim();
+    if (!nickname) {
+      wx.showToast({ title: '昵称不能为空', icon: 'none' });
+      return;
+    }
+    this.setData({ savingNick: true });
+    try {
+      const updated = await api.auth.updateProfile({ nickname });
+      const prev = auth.getUser() || {};
+      try { wx.setStorageSync(auth.USER_KEY, Object.assign({}, prev, updated)); } catch (e) {}
+      this.applyUser(updated);
+      this.setData({ editVisible: false, savingNick: false });
+      this.setTabBarCovered(false);
+      wx.showToast({ title: '昵称已更新', icon: 'success' });
+    } catch (err) {
+      this.setData({ savingNick: false });
+      wx.showToast({ title: (err && err.message) || '保存失败，请重试', icon: 'none' });
+    }
   },
 
   avatarFailed() {

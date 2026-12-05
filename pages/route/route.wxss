@@ -313,3 +313,13 @@
   font-family: var(--font-hand) !important; font-weight: 700 !important;
 }
 .note { color: var(--muted) !important; }
+.legs { white-space: nowrap; display: flex; margin-top: 16rpx; padding: 4rpx 0; }
+.leg {
+  display: inline-block; flex: none; margin-right: 12rpx;
+  padding: 10rpx 22rpx; border-radius: 999rpx;
+  background: var(--card); border: 2rpx solid var(--line-hand);
+  color: var(--sub); font-size: 22rpx; font-weight: 700;
+}
+.leg.on {
+  background: var(--olive-soft); border-color: var(--olive-line); color: var(--ink-green);
+}

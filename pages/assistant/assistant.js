@@ -8,6 +8,8 @@ Page({
   data: {
     tripId: null,
     tripTitle: '贵阳 · 山城慢游',
+    trips: [],
+    tripIndex: 0,
     suggestList: mock.suggestList.map((item, idx) => ({
       ...item,
       icon: SUGGEST_ICONS[idx % SUGGEST_ICONS.length]
@@ -18,25 +20,64 @@ Page({
     offline: false
   },
 
+  onLoad(options) {
+    if (options && options.tripId) {
+      this.setData({ tripId: options.tripId });
+    }
+  },
+
   onShow() {
     this.initAssistant();
   },
 
   async initAssistant() {
     try {
-      const { tid, title } = await resolveCurrentTrip(null, this.data.tripTitle);
+      const [{ tid, title }, tripList] = await Promise.all([
+        resolveCurrentTrip(this.data.tripId, this.data.tripTitle),
+        api.trips.list().catch(() => [])
+      ]);
 
-      const history = await api.assistant.messages();
+      const trips = Array.isArray(tripList) ? tripList : [];
+      const tripIndex = Math.max(0, trips.findIndex(t => String(t.id) === String(tid)));
+      const history = await api.assistant.messages(tid);
       const messages = (Array.isArray(history) ? history : []).map((m, i) => ({
         id: i + 1,
         role: m.role,
         content: m.content
       }));
 
-      this.setData({ tripId: tid, tripTitle: title, messages, offline: false });
+      this.setData({ tripId: tid, tripTitle: title, trips, tripIndex, messages, offline: false });
     } catch (err) {
       this.setData({ offline: true });
     }
+  },
+
+  onTripChange(e) {
+    const idx = Number(e.detail.value);
+    const t = this.data.trips[idx];
+    if (!t) return;
+    const app = getApp();
+    if (app && app.globalData) app.globalData.currentTripId = t.id;
+    this.setData({ tripId: t.id, tripTitle: t.title || t.city || '当前行程', tripIndex: idx });
+    this.initAssistant();
+  },
+
+  clearChat() {
+    if (this.data.offline || !this.data.messages.length) return;
+    wx.showModal({
+      title: '清空对话记录',
+      content: '确定清空当前行程的助手对话记录吗？',
+      confirmColor: '#c0392b',
+      success: (res) => {
+        if (!res.confirm) return;
+        api.assistant.clear(this.data.tripId)
+          .then(() => {
+            this.setData({ messages: [] });
+            wx.showToast({ title: '已清空', icon: 'success' });
+          })
+          .catch(err => wx.showToast({ title: (err && err.message) || '清空失败', icon: 'none' }));
+      }
+    });
   },
 
   retry() {

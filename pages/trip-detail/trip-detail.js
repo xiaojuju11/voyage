@@ -509,12 +509,15 @@ Page({
   openRoute() {
     const trip = this.data.trip;
     const route = trip.route || {};
-    const plans = this.data.currentDay.plans || [];
+    const day = this.data.currentDay || {};
+    const plans = day.plans || [];
     const last = plans[plans.length - 1];
     const lat = route.lat || (last && last.lat) || 0;
     const lng = route.lng || (last && last.lng) || 0;
 
     const query = [
+      'tripId=' + encodeURIComponent(this.tripId || ''),
+      'dayId=' + encodeURIComponent(day.id || ''),
       'from=' + encodeURIComponent(route.from || ''),
       'to=' + encodeURIComponent(route.to || ''),
       'city=' + encodeURIComponent(trip.city || ''),

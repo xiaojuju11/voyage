@@ -113,12 +113,14 @@ Page({
     this.fetchAll();
   },
 
-  // 接口优先：先拿行程 id（后端没有"当前行程"接口，用列表里最相关的一条），再拉清单
+  // 接口优先：优先使用全局选中行程，其次自动挑选最相关的一条，再拉清单
   fetchAll() {
     this.setData({ loading: true });
+    const app = getApp();
+    const globalId = app && app.globalData && app.globalData.currentTripId;
     api.trips.list()
       .then((list) => {
-        const raw = pickTrip(list);
+        const raw = (globalId && Array.isArray(list) && list.find(t => String(t.id) === String(globalId))) || pickTrip(list);
         if (!raw || raw.id === undefined) {
           // 接口通了但一条行程都没有：提示去新建，不当成"接口未连接"
           this.tripId = '';
@@ -321,6 +323,7 @@ Page({
   },
 
   goTrip() {
-    wx.navigateTo({ url: '/pages/trip-detail/trip-detail' });
+    const url = this.tripId ? '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(this.tripId) : '/pages/trip-detail/trip-detail';
+    wx.navigateTo({ url });
   }
 });

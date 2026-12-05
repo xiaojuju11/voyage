@@ -20,8 +20,13 @@
 
   <view class="tagbar">
     <view class="chip {{filter === 0 ? 'on' : ''}}" data-d="0" bindtap="onFilter">全部</view>
-    <view class="chip {{filter === 1 ? 'on' : ''}}" data-d="1" bindtap="onFilter">第1天</view>
-    <view class="chip {{filter === 2 ? 'on' : ''}}" data-d="2" bindtap="onFilter">第2天</view>
+    <view
+      wx:for="{{dayOptions}}"
+      wx:key="*this"
+      class="chip {{filter === item ? 'on' : ''}}"
+      data-d="{{item}}"
+      bindtap="onFilter"
+    >第{{item}}天</view>
   </view>
 
   <view class="note" wx:for="{{visibleNotes}}" wx:key="id" data-id="{{item.id}}" hover-class="press" bindtap="openNote">
@@ -71,8 +76,13 @@
     />
 
     <view class="days">
-      <view class="chip {{draft.day === 1 ? 'on' : ''}}" data-d="1" bindtap="onDayPick">第1天</view>
-      <view class="chip {{draft.day === 2 ? 'on' : ''}}" data-d="2" bindtap="onDayPick">第2天</view>
+      <view
+        wx:for="{{dayOptions}}"
+        wx:key="*this"
+        class="chip {{draft.day === item ? 'on' : ''}}"
+        data-d="{{item}}"
+        bindtap="onDayPick"
+      >第{{item}}天</view>
     </view>
 
     <button class="btn" hover-class="btn--hover" bindtap="saveNote">保存</button>

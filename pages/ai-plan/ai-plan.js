@@ -233,5 +233,18 @@ Page({
 
   reset() {
     this.setData({ plan: [], planTitle: '', generated: false, dayCount: 0, itemCount: 0, source: '' });
+  },
+
+  removePlanItem(e) {
+    const dayIdx = Number(e.currentTarget.dataset.day);
+    const itemIdx = Number(e.currentTarget.dataset.item);
+    const plan = this.data.plan.map((d, i) => {
+      if (i !== dayIdx) return d;
+      const items = (d.items || []).slice();
+      items.splice(itemIdx, 1);
+      return Object.assign({}, d, { items });
+    });
+    const itemCount = plan.reduce((s, d) => s + ((d.items || []).length), 0);
+    this.setData({ plan, itemCount });
   }
 });

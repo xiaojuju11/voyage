@@ -154,5 +154,16 @@ Page({
 
   goTrips() {
     wx.switchTab({ url: '/pages/trips/trips' });
+  },
+
+  goDetail() {
+    const trip = this.data.trip;
+    if (trip && trip.id !== undefined && trip.id !== null) {
+      const app = getApp();
+      if (app && app.globalData) app.globalData.currentTripId = trip.id;
+      wx.navigateTo({ url: '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(trip.id) });
+      return;
+    }
+    this.goTrips();
   }
 });

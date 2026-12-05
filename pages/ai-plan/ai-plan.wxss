@@ -216,3 +216,8 @@
   border-top: 2rpx dashed var(--line-hand);
 }
 .actions .main-btn { margin-top: 0; flex: 1; }
+.item__del {
+  flex: none; width: 44rpx; height: 44rpx; line-height: 40rpx; text-align: center;
+  border-radius: 50%; background: rgba(176,74,58,.08); color: #b04a3a;
+  font-size: 30rpx; align-self: center;
+}

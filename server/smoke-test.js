@@ -268,6 +268,17 @@ async function call(method, path, body, token) {
   t('导入后时间轴有内容', r.code === 0 && r.data[0].items.length > 0,
     '第1天 ' + (r.data && r.data[0] && r.data[0].items.length) + ' 项');
 
+  r = await call('POST', '/api/assistant/chat', { question: '第一天去哪玩', trip_id: newId }, token);
+  t('绑定行程提问成功', r.code === 0 && !!r.data.answer);
+  r = await call('GET', `/api/assistant/messages?trip_id=${newId}`, null, token);
+  t('按行程过滤助手历史', r.code === 0 && r.data.some(m => m.content === '第一天去哪玩')
+    && !r.data.some(m => m.content === '预算还剩多少'),
+    'count=' + (r.data && r.data.length));
+  r = await call('DELETE', `/api/assistant/messages?trip_id=${newId}`, null, token);
+  t('清空当前行程助手记录', r.code === 0 && r.data.deleted >= 2, 'deleted=' + (r.data && r.data.deleted));
+  r = await call('GET', `/api/assistant/messages?trip_id=${newId}`, null, token);
+  t('清空后新提问已消失', r.code === 0 && !r.data.some(m => m.content === '第一天去哪玩'));
+
   r = await call('DELETE', `/api/trips/${newId}`, null, token);
   t('删除成功', r.code === 0 && r.data.deleted);
 

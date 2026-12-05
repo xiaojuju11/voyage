@@ -367,3 +367,7 @@
   border: 2rpx solid var(--olive-line) !important; border-radius: 999rpx !important;
   font-family: var(--font-hand) !important; font-weight: 700 !important;
 }
+.head-picker { flex: 1; }
+.chat-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16rpx; padding: 0 8rpx; }
+.chat-head .chat-title { margin-bottom: 0; padding-left: 0; }
+.chat-clear { font-size: 22rpx; color: #b04a3a; }

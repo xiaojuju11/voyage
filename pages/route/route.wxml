@@ -19,6 +19,16 @@
     </view>
   </view>
 
+  <scroll-view wx:if="{{legs.length}}" class="legs" scroll-x enable-flex>
+    <view
+      wx:for="{{legs}}"
+      wx:key="key"
+      class="leg {{legIndex === index ? 'on' : ''}}"
+      data-index="{{index}}"
+      bindtap="onLeg"
+    >{{item.label}}</view>
+  </scroll-view>
+
   <!-- 真实地图（微信原生 <map>，无需 key）：key 配置成功后展示 -->
   <view wx:if="{{mapReady}}" class="map">
     <map

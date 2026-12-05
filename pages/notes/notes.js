@@ -72,11 +72,19 @@ function normalizeNote(raw, dayDefault) {
   const body = raw.body || raw.content || '';
   return {
     id: id,
+    tripId: raw.trip_id !== undefined && raw.trip_id !== null ? String(raw.trip_id) : '',
     title: raw.title || '未命名备忘',
     content: body,
     day: Number(raw.day) || dayDefault || 1,
     icon: iconOf(raw.title, body)
   };
+}
+
+function makeDayOptions(days) {
+  const total = Math.min(12, Math.max(2, Number(days) || 2));
+  const out = [];
+  for (let i = 1; i <= total; i += 1) out.push(i);
+  return out;
 }
 
 function readNotes() {
@@ -88,6 +96,7 @@ function readNotes() {
 Page({
   data: {
     trip: { name: '', range: '', days: 0 },
+    dayOptions: [1, 2],
     notes: [],
     visibleNotes: [],
     filter: 0,
@@ -110,7 +119,8 @@ Page({
     this.tripId = '';
     this.notes = readNotes();
     this.refresh();
-    this.setData({ trip: tripModel(readTrip()) });
+    const localTrip = tripModel(readTrip());
+    this.setData({ trip: localTrip, dayOptions: makeDayOptions(localTrip.days) });
   },
 
   onUnload() {
@@ -123,12 +133,22 @@ Page({
     this.fetchNotes();
   },
 
-  // 接口优先：GET /api/notes；失败保留本地兜底数据
+  // 接口优先：同步拉取当前行程信息（动态计算第 1~N 天）与备忘列表
   fetchNotes() {
     this.setData({ loading: true });
-    api.notes.list()
-      .then((list) => {
+    Promise.all([api.notes.list(), api.trips.list().catch(() => null)])
+      .then(([list, trips]) => {
         this.online = true;
+        if (Array.isArray(trips) && trips.length) {
+          const picked = (this.tripId && trips.find(t => String(t.id) === this.tripId)) || trips[0];
+          if (picked && picked.id !== undefined) {
+            this.tripId = String(picked.id);
+            const app = getApp();
+            if (app && app.globalData) app.globalData.currentTripId = picked.id;
+            const m = tripModel(picked);
+            this.setData({ trip: m, dayOptions: makeDayOptions(m.days) });
+          }
+        }
         this.notes = (list || []).map(function (n) { return normalizeNote(n, 1); });
         this.setData({ offline: false, errorMsg: '', loading: false });
         this.refresh();
@@ -149,10 +169,14 @@ Page({
 
   refresh() {
     const filter = this.data.filter;
+    const tid = this.tripId;
+    const byTrip = tid
+      ? this.notes.filter(n => !n.tripId || n.tripId === tid)
+      : this.notes;
     const visibleNotes = filter === 0
-      ? this.notes
-      : this.notes.filter(function (n) { return n.day === filter; });
-    this.setData({ notes: this.notes, visibleNotes: visibleNotes });
+      ? byTrip
+      : byTrip.filter(function (n) { return n.day === filter; });
+    this.setData({ notes: byTrip, visibleNotes: visibleNotes });
   },
 
   // 仅接口不可用时使用：本地兜底写入
@@ -318,6 +342,7 @@ Page({
   },
 
   goTrip() {
-    wx.navigateTo({ url: '/pages/trip-detail/trip-detail' });
+    const url = this.tripId ? '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(this.tripId) : '/pages/trip-detail/trip-detail';
+    wx.navigateTo({ url });
   }
 });

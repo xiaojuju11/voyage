@@ -414,3 +414,14 @@
   background: var(--tape); opacity: .75;
   border-radius: 4rpx; box-shadow: 0 2rpx 6rpx rgba(56,87,55,.12);
 }
+.trip-pills { display: flex; white-space: nowrap; margin-top: 24rpx; }
+.trip-pill {
+  display: inline-block; flex: none; margin-right: 12rpx;
+  padding: 8rpx 22rpx; border-radius: 999rpx;
+  background: var(--card); border: 2rpx solid var(--line-hand);
+  color: var(--sub); font-size: 24rpx;
+}
+.trip-pill.on {
+  background: var(--olive-soft); border-color: var(--olive-line);
+  color: var(--ink-green); font-weight: 700;
+}

@@ -47,11 +47,12 @@
 /* 天数筛选芯片 */
 .tagbar {
   display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
   margin: 28rpx 0 20rpx;
 }
 .chip {
-  margin-right: 16rpx;
-  padding: 16rpx 32rpx;
+  padding: 14rpx 28rpx;
   border: 1px solid var(--line);
   border-radius: 999rpx;
   background: var(--card);

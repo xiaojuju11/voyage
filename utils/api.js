@@ -156,7 +156,8 @@ const notes = {
 
 const assistant = {
   chat: (question, tripId) => post('/assistant/chat', { question, trip_id: tripId }),
-  messages: () => get('/assistant/messages')
+  messages: tripId => get('/assistant/messages', tripId ? { trip_id: tripId } : {}),
+  clear: tripId => del('/assistant/messages' + (tripId ? '?trip_id=' + encodeURIComponent(tripId) : ''))
 };
 
 // AI 排程（借鉴 travel-road-sage）：先拿草稿预览，确认后 apply 写入时间轴

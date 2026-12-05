@@ -41,6 +41,9 @@ function tripModel(raw) {
   const d = datesOf(raw);
   if (!d) return null;
   return {
+    id: raw.id !== undefined ? String(raw.id) : '',
+    start: d.start,
+    end: d.end,
     name: raw.title || raw.name || '未命名行程',
     city: raw.city || raw.dest || '未设置目的地',
     transport: raw.transport || '待定',
@@ -62,7 +65,9 @@ Page({
     selectedShow: false,
     selectedLabel: '',
     selectedDetail: '',
-    trip: { name: '', range: '', days: 0, city: '', transport: '' },
+    tripList: [],
+    activeTripIndex: 0,
+    trip: { id: '', name: '', range: '', days: 0, city: '', transport: '' },
     hasTrip: false,
     offline: false,
     errorMsg: '',
@@ -70,6 +75,7 @@ Page({
   },
 
   onLoad() {
+    this.allTrips = [];
     this.tripStart = null;
     this.tripEnd = null;
     this.jumped = false;
@@ -81,13 +87,13 @@ Page({
     this.fetchTrips();
   },
 
-  // 接口优先：GET /api/trips 全量，选一条最相关的行程渲染色带
+  // 接口优先：GET /api/trips 全量，日历同时标记所有行程并支持切换查看
   fetchTrips() {
     this.setData({ loading: true });
     api.trips.list()
       .then((list) => {
         this.setData({ offline: false, errorMsg: '', loading: false });
-        this.applyTrip(pickTrip(list));
+        this.applyTrips(list || []);
       })
       .catch((err) => {
         this.setData({
@@ -95,40 +101,53 @@ Page({
           errorMsg: (err && err.message) || '接口未连接',
           loading: false
         });
-        this.applyTrip(readTrip());
+        const local = readTrip();
+        this.applyTrips(local ? [local] : []);
       });
   },
 
-  applyTrip(raw) {
-    const d = datesOf(raw);
-    if (!d) {
+  applyTrips(rawList) {
+    const models = (rawList || []).map(tripModel).filter(Boolean);
+    this.allTrips = models;
+    if (!models.length) {
       this.tripStart = null;
       this.tripEnd = null;
-      this.setData({ hasTrip: false, trip: { name: '', range: '', days: 0, city: '', transport: '' } });
+      this.setData({ hasTrip: false, tripList: [], activeTripIndex: 0, trip: { id: '', name: '', range: '', days: 0, city: '', transport: '' } });
       const now = new Date();
       this.renderMonth(this.data.year || now.getFullYear(), this.data.month || now.getMonth() + 1);
       return;
     }
 
-    this.tripStart = d.start;
-    this.tripEnd = d.end;
-    this.setData({ hasTrip: true, trip: tripModel(raw) });
+    const picked = pickTrip(rawList);
+    const activeIdx = Math.max(0, picked ? models.findIndex(m => m.id === String(picked.id)) : 0);
+    const active = models[activeIdx];
+    this.tripStart = active.start;
+    this.tripEnd = active.end;
+    this.setData({ hasTrip: true, tripList: models, activeTripIndex: activeIdx, trip: active });
 
-    // 第一次拿到数据时跳到行程所在月份，之后尊重用户自己翻月
     let year = this.data.year || new Date().getFullYear();
     let month = this.data.month || new Date().getMonth() + 1;
     if (!this.jumped) {
-      year = d.start.getFullYear();
-      month = d.start.getMonth() + 1;
+      year = active.start.getFullYear();
+      month = active.start.getMonth() + 1;
       this.jumped = true;
     }
     this.renderMonth(year, month);
   },
 
-  // 生成某个月的日历格子，并把行程日期标记出来
+  switchCalTrip(e) {
+    const idx = Number(e.currentTarget.dataset.index);
+    const target = this.allTrips[idx];
+    if (!target) return;
+    this.tripStart = target.start;
+    this.tripEnd = target.end;
+    this.setData({ activeTripIndex: idx, trip: target, selectedShow: false });
+    this.renderMonth(target.start.getFullYear(), target.start.getMonth() + 1);
+  },
+
+  // 生成某个月的日历格子，标记全部行程区间
   renderMonth(year, month) {
-    const start = this.tripStart;
-    const end = this.tripEnd;
+    const trips = this.allTrips || [];
     const cells = [];
     const offset = new Date(year, month - 1, 1).getDay();
     for (let i = 0; i < offset; i++) {
@@ -139,13 +158,14 @@ Page({
     const today = midnight(new Date());
     for (let d = 1; d <= total; d++) {
       const date = new Date(year, month - 1, d);
-      const inTrip = !!start && !!end && date >= start && date <= end;
+      const inTrip = trips.some(t => date >= t.start && date <= t.end);
+      const inActive = !!(this.tripStart && this.tripEnd && date >= this.tripStart && date <= this.tripEnd);
       cells.push({
         key: 'day' + d,
         day: d,
         empty: false,
         trip: inTrip,
-        on: inTrip,
+        on: inActive || inTrip,
         today: date.getTime() === today.getTime()
       });
     }
@@ -198,9 +218,16 @@ Page({
     if (!cell || cell.empty) return;
 
     const date = new Date(this.data.year, this.data.month - 1, cell.day);
+    const matched = (this.allTrips || []).filter(t => date >= t.start && date <= t.end);
     let detail = '这一天还没有安排';
-    if (this.tripStart && this.tripEnd && date >= this.tripStart && date <= this.tripEnd) {
-      detail = this.data.trip.name + ' · 第' + (daysBetween(this.tripStart, date) + 1) + '天';
+    if (matched.length) {
+      detail = matched.map(t => t.name + ' · 第' + (daysBetween(t.start, date) + 1) + '天').join('；');
+      const firstIdx = this.allTrips.findIndex(t => t === matched[0]);
+      if (firstIdx >= 0 && firstIdx !== this.data.activeTripIndex) {
+        this.tripStart = matched[0].start;
+        this.tripEnd = matched[0].end;
+        this.setData({ activeTripIndex: firstIdx, trip: matched[0] });
+      }
     }
 
     this.setData({
@@ -223,6 +250,8 @@ Page({
   },
 
   goTrip() {
-    wx.navigateTo({ url: '/pages/trip-detail/trip-detail' });
+    const id = this.data.trip && this.data.trip.id;
+    const url = id ? '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(id) : '/pages/trip-detail/trip-detail';
+    wx.navigateTo({ url });
   }
 });

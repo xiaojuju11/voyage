@@ -53,6 +53,16 @@
   </view>
 
   <block wx:if="{{hasTrip}}">
+    <scroll-view wx:if="{{tripList.length > 1}}" class="trip-pills" scroll-x enable-flex>
+      <view
+        wx:for="{{tripList}}"
+        wx:key="id"
+        class="trip-pill {{activeTripIndex === index ? 'on' : ''}}"
+        data-index="{{index}}"
+        bindtap="switchCalTrip"
+      >{{item.name}}</view>
+    </scroll-view>
+
     <view class="tagbar">
       <view class="pill">
         <view class="ic ic--pin"></view>

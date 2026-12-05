@@ -74,7 +74,7 @@
       <text class="plan-head__meta">{{dayCount}} 天 · {{itemCount}} 个安排</text>
     </view>
 
-    <view class="day" wx:for="{{plan}}" wx:key="date" wx:for-item="day">
+    <view class="day" wx:for="{{plan}}" wx:key="date" wx:for-item="day" wx:for-index="dayIdx">
       <view class="day__head">
         <view class="day__left">
           <text class="day__date">{{day.date}}</text>
@@ -82,12 +82,13 @@
         </view>
         <text class="day__count">{{day.items.length}} 个安排</text>
       </view>
-      <view class="item" wx:for="{{day.items}}" wx:key="index" wx:for-item="it">
+      <view class="item" wx:for="{{day.items}}" wx:key="index" wx:for-item="it" wx:for-index="itemIdx">
         <text class="item__time">{{it.time}}</text>
         <view class="item__main">
           <view class="item__name">{{it.name}}</view>
           <view class="item__meta">{{it.category}}{{it.duration ? ' · ' + it.duration : ''}}{{it.note ? ' · ' + it.note : ''}}</view>
         </view>
+        <view class="item__del" data-day="{{dayIdx}}" data-item="{{itemIdx}}" bindtap="removePlanItem">×</view>
       </view>
       <view class="day__empty" wx:if="{{!day.items.length}}">这一天还没排，可导入后手动添加</view>
     </view>

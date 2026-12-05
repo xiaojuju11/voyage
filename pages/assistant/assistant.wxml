@@ -9,7 +9,10 @@
 
   <view class="card head-card">
     <text class="icon-pin">📍</text>
-    <text class="head-text">{{tripTitle}}</text>
+    <picker wx:if="{{trips.length > 1}}" class="head-picker" bindchange="onTripChange" value="{{tripIndex}}" range="{{trips}}" range-key="title">
+      <text class="head-text">{{tripTitle}} ▾</text>
+    </picker>
+    <text wx:else class="head-text">{{tripTitle}}</text>
     <text wx:if="{{offline}}" class="offline-tag">离线模式</text>
   </view>
   <view wx:if="{{offline}}" class="offline-bar">
@@ -32,7 +35,10 @@
   </view>
 
   <view class="chat-list" wx:if="{{messages.length}}">
-    <view class="chat-title">对话记录</view>
+    <view class="chat-head">
+      <text class="chat-title">对话记录</text>
+      <text wx:if="{{!offline}}" class="chat-clear" bindtap="clearChat">清空记录</text>
+    </view>
     <view
       wx:for="{{messages}}"
       wx:key="id"

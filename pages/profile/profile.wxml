@@ -3,10 +3,17 @@
   <view class="hand-title">我的旅行手账</view>
   <view class="card profile-card">
     <image class="profile-cover" src="/images/story/profile-frog.jpg" mode="aspectFill" />
-    <view class="profile-row">
+    <view class="profile-row" bindtap="openEditProfile">
       <image wx:if="{{avatarUrl}}" class="avatar" src="{{avatarUrl}}" mode="aspectFill" binderror="avatarFailed" />
       <view wx:else class="avatar">{{avatarText}}</view>
-      <view class="user-details"><view class="nickname">{{nickname}}</view><view class="small muted">{{userStatus}}</view></view>
+      <view class="user-details">
+        <view class="nickname">{{nickname}}</view>
+        <view class="small muted">{{userStatus}} · 编辑</view>
+      </view>
+    </view>
+    <view wx:if="{{tripCount !== null || favCount !== null}}" class="profile-stats">
+      <text class="stat-pill" bindtap="goTrips">{{tripCount !== null ? tripCount : 0}} 段行程</text>
+      <text class="stat-pill" bindtap="goFavorites">{{favCount !== null ? favCount : 0}} 个收藏</text>
     </view>
   </view>
   <view class="list-card">
@@ -18,6 +25,28 @@
     <button class="menu-row" bindtap="goAbout"><view class="icon icon-info"></view><text>关于 Voyage</text><view class="arrow"></view></button>
   </view>
   <image class="footer-deco" src="/images/story/water-corner.png" mode="widthFix" />
+</view>
+
+<view wx:if="{{editVisible}}" class="overlay dialog-overlay" bindtap="closeEditProfile" catchtouchmove="noop">
+  <view class="dialog" catchtap="noop" aria-role="dialog" aria-label="修改昵称">
+    <view class="dialog-title">修改昵称</view>
+    <view class="dialog-description">输入你希望在旅行手账与分摊结算中显示的名字</view>
+    <input
+      class="nick-input"
+      type="nickname"
+      value="{{nickInput}}"
+      maxlength="20"
+      placeholder="请输入昵称"
+      focus="{{editVisible}}"
+      bindinput="onNickInput"
+      confirm-type="done"
+      bindconfirm="saveProfile"
+    />
+    <view class="dialog-actions">
+      <button class="cancel-button" bindtap="closeEditProfile" disabled="{{savingNick}}">取消</button>
+      <button class="confirm-button" bindtap="saveProfile" disabled="{{savingNick}}" loading="{{savingNick}}">保存</button>
+    </view>
+  </view>
 </view>
 
 <view wx:if="{{clearVisible}}" class="overlay dialog-overlay" bindtap="closeClear" catchtouchmove="noop">

@@ -100,10 +100,32 @@ function parseDirection(data) {
 
   return {
     mode: body.mode || '',
+    durationSec: Number(path.duration || 0),
+    distanceMeters: Number(path.distance || 0),
     duration: formatDuration(path.duration),
     distance: formatDistance(path.distance),
     points
   };
+}
+
+function buildStopMarkers(stops) {
+  return (stops || []).map((s, idx) => ({
+    id: idx + 1,
+    latitude: Number(s.lat),
+    longitude: Number(s.lng),
+    iconPath: PIN_ICON,
+    width: 26,
+    height: 32,
+    callout: {
+      content: (idx + 1) + '. ' + s.name,
+      color: '#1B2735',
+      fontSize: 11,
+      borderRadius: 8,
+      bgColor: '#FFFFFF',
+      padding: 5,
+      display: 'ALWAYS'
+    }
+  }));
 }
 
 // 用真实路线覆盖某个模式（不修改入参）
@@ -172,6 +194,7 @@ module.exports = {
   DEFAULT_ROUTE,
   buildPaths,
   buildMarkers,
+  buildStopMarkers,
   parseDirection,
   withDirection,
   formatCoord,
