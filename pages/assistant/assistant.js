@@ -2,18 +2,22 @@ const mock = require('./mock.js');
 const api = require('../../utils/api.js');
 const { resolveCurrentTrip } = require('../../utils/trip.js');
 
-const SUGGEST_ICONS = ['🌦️', '⏱️', '⚡', '💡'];
+const SUGGEST_ICONS = ['🌦️', '⏱️', '🍜', '💡'];
+
+function withIcons(list) {
+  return (list || []).map((item, idx) => ({
+    ...item,
+    icon: SUGGEST_ICONS[idx % SUGGEST_ICONS.length]
+  }));
+}
 
 Page({
   data: {
     tripId: null,
-    tripTitle: '我的行程',
+    tripTitle: '自由旅行咨询',
     trips: [],
     tripIndex: 0,
-    suggestList: mock.suggestList.map((item, idx) => ({
-      ...item,
-      icon: SUGGEST_ICONS[idx % SUGGEST_ICONS.length]
-    })),
+    suggestList: withIcons(mock.buildSuggestions(null)),
     messages: [],
     inputText: '',
     sending: false,
@@ -33,20 +37,29 @@ Page({
   async initAssistant() {
     try {
       const [{ tid, title }, tripList] = await Promise.all([
-        resolveCurrentTrip(this.data.tripId, '我的行程'),
+        resolveCurrentTrip(this.data.tripId, '自由旅行咨询'),
         api.trips.list().catch(() => [])
       ]);
 
       const trips = Array.isArray(tripList) ? tripList : [];
-      const tripIndex = Math.max(0, trips.findIndex(t => String(t.id) === String(tid)));
-      const history = await api.assistant.messages(tid);
+      const tripIndex = tid ? Math.max(0, trips.findIndex(t => String(t.id) === String(tid))) : 0;
+      const activeTrip = tid ? trips.find(t => String(t.id) === String(tid)) || null : null;
+      const history = await api.assistant.messages(tid || undefined);
       const messages = (Array.isArray(history) ? history : []).map((m, i) => ({
         id: i + 1,
         role: m.role,
         content: m.content
       }));
 
-      this.setData({ tripId: tid, tripTitle: title, trips, tripIndex, messages, offline: false });
+      this.setData({
+        tripId: tid || null,
+        tripTitle: activeTrip ? (activeTrip.title || activeTrip.city || title) : '自由旅行咨询',
+        trips,
+        tripIndex,
+        suggestList: withIcons(mock.buildSuggestions(activeTrip)),
+        messages,
+        offline: false
+      });
     } catch (err) {
       this.setData({ offline: true });
     }
@@ -58,7 +71,12 @@ Page({
     if (!t) return;
     const app = getApp();
     if (app && app.globalData) app.globalData.currentTripId = t.id;
-    this.setData({ tripId: t.id, tripTitle: t.title || t.city || '当前行程', tripIndex: idx });
+    this.setData({
+      tripId: t.id,
+      tripTitle: t.title || t.city || '当前行程',
+      tripIndex: idx,
+      suggestList: withIcons(mock.buildSuggestions(t))
+    });
     this.initAssistant();
   },
 

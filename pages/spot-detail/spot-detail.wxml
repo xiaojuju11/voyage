@@ -22,8 +22,7 @@
         <view class="icon {{favorite ? 'icon-star-filled' : 'icon-star'}}"></view>
       </button>
     </view>
-    <view wx:if="{{spot.source === 'local'}}" class="data-note">正在显示本地示例，收藏保存到本机</view>
-    <view wx:elif="{{favoritesOffline}}" class="data-note">收藏服务暂不可用</view>
+    <view wx:if="{{favoritesOffline}}" class="data-note">收藏服务暂不可用</view>
     <view class="card information">
       <view class="info-row"><view class="icon icon-pin"></view><text class="info-label">地址</text><text class="info-value">{{spot.address || spot.city || '暂无地址'}}</text></view>
       <view wx:if="{{spot.openingHours}}" class="info-row"><view class="icon icon-clock"></view><text class="info-label">开放时间</text><text class="info-value">{{spot.openingHours}}</text></view>
@@ -60,6 +59,6 @@
       <button class="primary-button" bindtap="confirmJoin" disabled="{{!selectedDayId || submitting}}" loading="{{submitting}}">{{selectedDayId ? '确认加入' : (days.length ? '该地点已加入所有日期' : '当前行程暂无日期')}}</button>
     </block>
     <view wx:else class="empty-description">暂无可加入的行程，请先创建行程。</view>
-    <view wx:if="{{joinOffline}}" class="data-note">行程服务暂不可用，加入记录保存到本机示例行程</view>
+    <view wx:if="{{joinOffline}}" class="data-note">行程服务暂不可用，请联网后再加入行程</view>
   </view>
 </view>

@@ -7,15 +7,19 @@
     <view class="ic ic--bag"></view>
     <view class="tripbar__main">
       <view class="tripbar__name">{{trip.name}}</view>
-      <view class="tripbar__meta">{{trip.range}} · {{trip.days}}天</view>
+      <view class="tripbar__meta" wx:if="{{hasTrip}}">{{trip.range}} · {{trip.days}}天</view>
     </view>
     <view class="chev"></view>
   </view>
 
+  <picker wx:if="{{trips.length > 1}}" mode="selector" range="{{tripNames}}" value="{{tripIndex}}" bindchange="onTripPick">
+    <view class="hintlink">切换行程（当前：{{trip.name}}）▾</view>
+  </picker>
+
   <!-- 接口没连上时的轻提示，点一下重试 -->
   <view class="offtip" wx:if="{{offline}}" hover-class="press" bindtap="retry">
     <view class="offtip__dot"></view>
-    <text class="offtip__text">接口未连接 · 点击重试（当前为本地示例）</text>
+    <text class="offtip__text">接口未连接 · 点击重试</text>
   </view>
 
   <view class="tagbar">
@@ -62,7 +66,7 @@
       class="sheet__input"
       value="{{draft.title}}"
       maxlength="20"
-      placeholder="标题，例如 雨天备选"
+      placeholder="输入备忘标题"
       placeholder-class="ph"
       bindinput="onTitle"
     />
@@ -70,7 +74,7 @@
       class="sheet__textarea"
       value="{{draft.content}}"
       maxlength="200"
-      placeholder="具体内容，例如 准备室内景点"
+      placeholder="记录提醒或想法"
       placeholder-class="ph"
       bindinput="onContent"
     />

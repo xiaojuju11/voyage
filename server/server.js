@@ -89,6 +89,11 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+// 避免 Node 默认 5s keepAliveTimeout 与客户端连接池竞态触发 ECONNRESET，同时也适配大模型长耗时请求
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 70000;
+server.requestTimeout = 120000;
+
 server.listen(PORT, () => {
   log('info', 'server started', { ...config.summary(), url: `http://localhost:${PORT}` });
   console.log(`[voyage-server] 已启动: http://localhost:${PORT}`);

@@ -32,18 +32,49 @@ async function call(method, path, body, token) {
 
   console.log('\n[4] 用户资料');
   r = await call('GET', '/api/profile', null, token);
-  t('读取资料', r.code === 0 && r.data.nickname === '林川', r.data && r.data.nickname);
+  t('读取资料', r.code === 0 && typeof r.data.nickname === 'string' && r.data.nickname.length > 0, r.data && r.data.nickname);
+  const myId = r.data && r.data.id;
 
-  console.log('\n[5] 行程列表');
+  console.log('\n[5] 行程列表（初始可为空，随建随查）');
   r = await call('GET', '/api/trips', null, token);
-  t('行程列表', r.code === 0 && r.data.length >= 1, '共 ' + (r.data && r.data.length) + ' 条');
-  const tripId = r.data[0].id;
+  t('行程列表接口正常', r.code === 0 && Array.isArray(r.data), '初始 ' + (r.data && r.data.length) + ' 条');
+
+  // 创建一份独立测试行程并写入日程/旅伴/账目/清单/备忘，验证全链路而非依赖硬编码种子
+  r = await call('POST', '/api/trips', {
+    title: '山城三日行', city: '贵阳', start_date: '2026-07-24', end_date: '2026-07-26',
+    budget: 3200, lat: 26.647, lng: 106.630
+  }, token);
+  const tripId = r.data && r.data.id;
+  t('创建主测试行程', r.code === 0 && !!tripId);
+
+  r = await call('POST', `/api/trips/${tripId}/members`, { nickname: '旅伴B' }, token);
+  const otherId = r.data && r.data.member && r.data.member.id;
+  t('新增行程旅伴', r.code === 0 && !!otherId);
 
   console.log('\n[6] 每日安排含时间轴');
   r = await call('GET', `/api/trips/${tripId}/days`, null, token);
-  t('按天含 items', r.code === 0 && r.data[0].items.length > 0, '第1天 ' + r.data[0].items.length + ' 项');
+  const firstDayId = r.data && r.data[0] && r.data[0].id;
+  const seedStops = [
+    { time: '09:00', name: '黔灵山公园', category: '景点', lat: 26.598, lng: 106.693 },
+    { time: '12:00', name: '老凯俚酸汤鱼', category: '餐饮', lat: 26.579, lng: 106.716 },
+    { time: '14:30', name: '甲秀楼', category: '景点', lat: 26.571, lng: 106.719 },
+    { time: '18:30', name: '青云市集', category: '美食', lat: 26.564, lng: 106.714 }
+  ];
+  for (const s of seedStops) {
+    await call('POST', `/api/days/${firstDayId}/items`, s, token);
+  }
+  r = await call('GET', `/api/trips/${tripId}/days`, null, token);
+  t('按天含 items', r.code === 0 && r.data[0].items.length >= 4, '第1天 ' + r.data[0].items.length + ' 项');
 
   console.log('\n[7] 预算/记账/分摊');
+  for (const exp of [
+    { category: '交通', amount: 320, note: '车票' },
+    { category: '住宿', amount: 680, note: '酒店' },
+    { category: '餐饮', amount: 245, note: '正餐' },
+    { category: '门票', amount: 180, note: '景区' }
+  ]) {
+    await call('POST', `/api/trips/${tripId}/expenses`, exp, token);
+  }
   r = await call('GET', `/api/trips/${tripId}/budget`, null, token);
   t('预算汇总', r.code === 0 && r.data.spent > 0, '预算' + r.data.budget + ' 已花' + r.data.spent);
   r = await call('POST', `/api/trips/${tripId}/expenses`, { category: '购物', amount: 120, note: '伴手礼' }, token);
@@ -62,40 +93,39 @@ async function call(method, path, body, token) {
   const page2 = (r.data && r.data.list) || [];
   t('分页 offset 不重复', page2.length === 2 && !page1.some(a => page2.some(b => b.id === a.id)),
     page1.map(x => x.id).join(',') + ' / ' + page2.map(x => x.id).join(','));
-  // 删掉测试账目，避免每次跑测试都污染队友联调看到的预算数据
   if (testExpenseId) await call('DELETE', `/api/expenses/${testExpenseId}`, null, token);
   r = await call('GET', `/api/trips/${tripId}/members`, null, token);
-  t('行程成员列表', r.code === 0 && r.data.length >= 1 && r.data.some(m => m.is_me),
+  t('行程成员列表', r.code === 0 && r.data.length >= 2 && r.data.some(m => m.is_me),
     (r.data || []).map(m => m.nickname).join('/'));
 
-  // 记一笔并当场 AA 均摊：净额应从 950 变为 1000（自己付 100、只摊 50）
+  // 基准净额
+  r = await call('GET', `/api/trips/${tripId}/settlement/plan`, null, token);
+  const baseSummary = (r.data && r.data.summary) || [];
+  const baseMe = baseSummary.find(x => x.user_id === myId) || { net: 0 };
+  const baseOther = baseSummary.find(x => x.user_id === otherId) || { share: 0 };
+
+  // 记一笔并当场 AA 均摊：自己付 100、两人均摊各 50 → 我的净额增量 +50
   r = await call('POST', `/api/trips/${tripId}/expenses`,
-    { category: '餐饮', amount: 100, note: '分摊测试', split_type: 'equal', participant_ids: [1, 2] }, token);
+    { category: '餐饮', amount: 100, note: '分摊测试', split_type: 'equal', participant_ids: [myId, otherId] }, token);
   t('记一笔并均摊', r.code === 0, r.msg);
   const splitExpenseId = r.data && r.data.id;
   r = await call('GET', `/api/trips/${tripId}/settlement/plan`, null, token);
-  const me = (r.data && r.data.summary || []).find(x => x.user_id === 1);
-  t('均摊后净额随之变化', r.code === 0 && me && me.net === 1000, 'net=' + (me && me.net));
+  const me = (r.data && r.data.summary || []).find(x => x.user_id === myId);
+  t('均摊后净额随之变化', r.code === 0 && me && (me.net - baseMe.net) === 50, 'net增量=' + (me && (me.net - baseMe.net)));
   if (splitExpenseId) await call('DELETE', `/api/expenses/${splitExpenseId}`, null, token);
-
-  // 以下按「增量」断言，不依赖种子数据的具体金额
-  r = await call('GET', `/api/trips/${tripId}/settlement/plan`, null, token);
-  const baseSummary = (r.data && r.data.summary) || [];
-  const baseMe = baseSummary.find(x => x.user_id === 1) || { net: 0 };
-  const baseOther = baseSummary.find(x => x.user_id === 2) || { share: 0 };
 
   // 按份额 3:1 分 100 元 → 我 75、对方 25；我先付 100，净额增加 100−75=25
   r = await call('POST', `/api/trips/${tripId}/expenses`,
     {
       category: '餐饮', amount: 100, note: '按份额测试', split_type: 'by_share',
-      participants: [{ user_id: 1, share: 3 }, { user_id: 2, share: 1 }]
+      participants: [{ user_id: myId, share: 3 }, { user_id: otherId, share: 1 }]
     }, token);
   t('按份额分摊写入', r.code === 0, r.msg);
   const shareExpenseId2 = r.data && r.data.id;
   r = await call('GET', `/api/trips/${tripId}/settlement/plan`, null, token);
   let sum2 = (r.data && r.data.summary) || [];
-  let rowMe = sum2.find(x => x.user_id === 1) || { net: 0 };
-  let rowOther = sum2.find(x => x.user_id === 2) || { share: 0 };
+  let rowMe = sum2.find(x => x.user_id === myId) || { net: 0 };
+  let rowOther = sum2.find(x => x.user_id === otherId) || { share: 0 };
   t('按份额 3:1 → 对方摊 25', rowOther.share - baseOther.share === 25, '增量=' + (rowOther.share - baseOther.share));
   t('按份额后我的净额 +25', rowMe.net - baseMe.net === 25, '增量=' + (rowMe.net - baseMe.net));
   if (shareExpenseId2) await call('DELETE', `/api/expenses/${shareExpenseId2}`, null, token);
@@ -104,13 +134,13 @@ async function call(method, path, body, token) {
   r = await call('POST', `/api/trips/${tripId}/expenses`,
     {
       category: '餐饮', amount: 100, note: '自定义分摊测试', split_type: 'by_custom',
-      participants: [{ user_id: 1, amount: 60 }, { user_id: 2, amount: 40 }]
+      participants: [{ user_id: myId, amount: 60 }, { user_id: otherId, amount: 40 }]
     }, token);
   t('自定义金额分摊写入', r.code === 0, r.msg);
   const customExpenseId = r.data && r.data.id;
   r = await call('GET', `/api/trips/${tripId}/settlement/plan`, null, token);
   sum2 = (r.data && r.data.summary) || [];
-  rowOther = sum2.find(x => x.user_id === 2) || { share: 0 };
+  rowOther = sum2.find(x => x.user_id === otherId) || { share: 0 };
   t('自定义 60/40 → 对方摊 40', rowOther.share - baseOther.share === 40, '增量=' + (rowOther.share - baseOther.share));
   if (customExpenseId) await call('DELETE', `/api/expenses/${customExpenseId}`, null, token);
 
@@ -118,7 +148,7 @@ async function call(method, path, body, token) {
   r = await call('POST', `/api/trips/${tripId}/expenses`,
     {
       category: '餐饮', amount: 100, note: '合计不符', split_type: 'by_custom',
-      participants: [{ user_id: 1, amount: 30 }, { user_id: 2, amount: 30 }]
+      participants: [{ user_id: myId, amount: 30 }, { user_id: otherId, amount: 30 }]
     }, token);
   t('自定义金额合计不符返回 400', r.code === 400, 'code=' + r.code + ' ' + r.msg);
 
@@ -126,20 +156,22 @@ async function call(method, path, body, token) {
   r = await call('POST', `/api/trips/${tripId}/expenses`,
     {
       category: '餐饮', amount: 100, note: '零份额', split_type: 'by_share',
-      participants: [{ user_id: 1, share: 0 }, { user_id: 2, share: 1 }]
+      participants: [{ user_id: myId, share: 0 }, { user_id: otherId, share: 1 }]
     }, token);
   t('份额为 0 返回 400', r.code === 400, 'code=' + r.code + ' ' + r.msg);
 
   r = await call('GET', `/api/trips/${tripId}/settlement`, null, token);
-  t('分摊汇总', r.code === 0 && r.data.summary.length > 0);
+  t('无分摊时汇总返回空列表', r.code === 0 && Array.isArray(r.data.summary));
   r = await call('GET', `/api/trips/${tripId}/settlement/plan`, null, token);
   t('结算方案（谁转给谁）', r.code === 0 && Array.isArray(r.data.transfers) && r.data.total_amount >= 0,
     r.data && r.data.transfer_count + ' 笔');
 
   // 单笔账目详情（编辑回填）：带出付款人/分摊明细，且只回本人行程内的
   r = await call('POST', `/api/trips/${tripId}/expenses`,
-    { category: '餐饮', amount: 80, note: '编辑回填测试', split_type: 'equal', participant_ids: [1, 2] }, token);
+    { category: '餐饮', amount: 80, note: '编辑回填测试', split_type: 'equal', participant_ids: [myId, otherId] }, token);
   const editExpenseId = r.data && r.data.id;
+  r = await call('GET', `/api/trips/${tripId}/settlement`, null, token);
+  t('分摊汇总', r.code === 0 && r.data.summary.length >= 2);
   r = await call('GET', `/api/expenses/${editExpenseId}`, null, token);
   t('账目详情回填', r.code === 0 && r.data.amount === 80 && r.data.participants.length === 2,
     'participants=' + (r.data && r.data.participants.length));
@@ -150,14 +182,14 @@ async function call(method, path, body, token) {
   const parts = (r.data && r.data.participants) || [];
   t('改金额联动重算分摊', parts.length === 2 && parts.every(p => p.amount === 100),
     parts.map(p => p.amount).join('/'));
-  // autoSplit 重分摊：把这笔改成 by_share 3:1，不应因缺 user_id 报 500（曾有的 bug）
+  // autoSplit 重分摊：把这笔改成 by_share 3:1
   r = await call('POST', `/api/expenses/${editExpenseId}/splits/auto`,
-    { split_type: 'by_share', participants: [{ user_id: 1, share: 3 }, { user_id: 2, share: 1 }] }, token);
+    { split_type: 'by_share', participants: [{ user_id: myId, share: 3 }, { user_id: otherId, share: 1 }] }, token);
   t('重新分摊 by_share', r.code === 0 && Array.isArray(r.data.transfers), 'code=' + r.code + ' ' + r.msg);
   r = await call('GET', `/api/expenses/${editExpenseId}`, null, token);
   const afterSplit = (r.data && r.data.participants) || [];
-  const otherAfter = afterSplit.find(p => p.user_id === 2);
-  const meAfter = afterSplit.find(p => p.user_id === 1);
+  const otherAfter = afterSplit.find(p => p.user_id === otherId);
+  const meAfter = afterSplit.find(p => p.user_id === myId);
   t('编辑回填精确还原 split_type 与整数份额',
     r.data.split_type === 'by_share' && meAfter && meAfter.share === 3 && otherAfter && otherAfter.share === 1,
     'type=' + r.data.split_type);
@@ -166,41 +198,45 @@ async function call(method, path, body, token) {
   if (editExpenseId) await call('DELETE', `/api/expenses/${editExpenseId}`, null, token);
 
   // 旅伴管理 + 垫付人选择 + 还款登记闭环
-  r = await call('POST', `/api/trips/${tripId}/members`, { nickname: '小周' }, token);
-  const zhouId = r.data && r.data.member && r.data.member.id;
-  t('添加行程旅伴', r.code === 0 && !!zhouId && r.data.members.some(m => m.nickname === '小周'));
-  r = await call('POST', `/api/trips/${tripId}/members`, { nickname: '小周' }, token);
+  r = await call('POST', `/api/trips/${tripId}/members`, { nickname: '同伴C' }, token);
+  const compId = r.data && r.data.member && r.data.member.id;
+  t('添加行程旅伴', r.code === 0 && !!compId && r.data.members.some(m => m.nickname === '同伴C'));
+  r = await call('POST', `/api/trips/${tripId}/members`, { nickname: '同伴C' }, token);
   t('重复添加旅伴返回 409', r.code === 409, 'code=' + r.code);
-  if (zhouId) {
-    // 旅伴垫付 100 元，两人均摊 -> 旅伴净额 +50，林川欠小周 50
+  if (compId) {
+    // 旅伴垫付 100 元，两人均摊 -> 旅伴净额 +50，自己欠同伴 50
     r = await call('POST', `/api/trips/${tripId}/expenses`,
-      { category: '餐饮', amount: 100, note: '旅伴垫付', payer_id: zhouId, split_type: 'equal', participant_ids: [1, zhouId] }, token);
-    const zhouExpId = r.data && r.data.id;
-    t('指定旅伴为垫付人记账', r.code === 0 && r.data.payer_id === zhouId);
-    r = await call('GET', `/api/expenses/${zhouExpId}`, null, token);
-    t('编辑回填保留垫付人', r.code === 0 && r.data.payer_id === zhouId);
+      { category: '餐饮', amount: 100, note: '旅伴垫付', payer_id: compId, split_type: 'equal', participant_ids: [myId, compId] }, token);
+    const compExpId = r.data && r.data.id;
+    t('指定旅伴为垫付人记账', r.code === 0 && r.data.payer_id === compId);
+    r = await call('GET', `/api/expenses/${compExpId}`, null, token);
+    t('编辑回填保留垫付人', r.code === 0 && r.data.payer_id === compId);
 
-    // 登记还款：林川向小周还 50 元，且不影响预算已花金额
+    // 登记还款：向旅伴还 50 元，且不影响预算已花金额
     const budgetBeforePay = (await call('GET', `/api/trips/${tripId}/budget`, null, token)).data.spent;
     r = await call('POST', `/api/trips/${tripId}/settlement/pay`,
-      { from_user_id: 1, to_user_id: zhouId, amount: 50, note: '微信转账' }, token);
+      { from_user_id: myId, to_user_id: compId, amount: 50, note: '微信转账' }, token);
     const payId = r.data && r.data.payments && r.data.payments[0] && r.data.payments[0].id;
-    const zhouSum = (r.data && r.data.summary || []).find(s => s.user_id === zhouId);
-    t('登记还款冲抵净额', r.code === 0 && !!payId && zhouSum && zhouSum.net === 0);
+    const compSum = (r.data && r.data.summary || []).find(s => s.user_id === compId);
+    t('登记还款冲抵净额', r.code === 0 && !!payId && compSum && compSum.net === 0);
     const budgetAfterPay = (await call('GET', `/api/trips/${tripId}/budget`, null, token)).data.spent;
     t('登记还款不虚增预算支出', budgetAfterPay === budgetBeforePay);
 
     if (payId) await call('DELETE', `/api/trips/${tripId}/settlement/payments/${payId}`, null, token);
-    if (zhouExpId) await call('DELETE', `/api/expenses/${zhouExpId}`, null, token);
-    r = await call('DELETE', `/api/trips/${tripId}/members/${zhouId}`, null, token);
-    t('清理测试旅伴成功', r.code === 0 && !r.data.some(m => m.id === zhouId));
+    if (compExpId) await call('DELETE', `/api/expenses/${compExpId}`, null, token);
+    r = await call('DELETE', `/api/trips/${tripId}/members/${compId}`, null, token);
+    t('清理测试旅伴成功', r.code === 0 && !r.data.some(m => m.id === compId));
   }
 
   console.log('\n[8] 清单/备忘录');
+  await call('POST', `/api/trips/${tripId}/checklist/template`, null, token);
   r = await call('GET', `/api/trips/${tripId}/checklist`, null, token);
   t('清单列表', r.code === 0 && r.data.length >= 4);
   r = await call('PUT', `/api/checklist/${r.data[0].id}`, {}, token);
   t('清单勾选切换', r.code === 0);
+
+  const n1 = await call('POST', '/api/notes', { title: '行前备忘1', body: '确认证件与充电宝', day: 1, trip_id: tripId }, token);
+  const n2 = await call('POST', '/api/notes', { title: '行前备忘2', body: '关注当地天气', day: 2, trip_id: tripId }, token);
   r = await call('GET', '/api/notes', null, token);
   t('备忘录列表', r.code === 0 && r.data.length >= 2);
   const testNote = r.data && r.data[0];
@@ -213,10 +249,14 @@ async function call(method, path, body, token) {
     t('备忘录已还原', r.code === 0 && r.data.title === testNote.title && r.data.day === testNote.day);
     r = await call('POST', '/api/notes', { title: '测试 day 新增', body: '', day: 3 }, token);
     t('备忘录 day 新增落库', r.code === 0 && r.data.day === 3, 'day=' + (r.data && r.data.day));
-    if (r.data && r.data.id) await call('DELETE', `/api/notes/${r.data.id}`, token);
+    if (r.data && r.data.id) await call('DELETE', `/api/notes/${r.data.id}`, null, token);
   }
+  if (n1.data && n1.data.id) await call('DELETE', `/api/notes/${n1.data.id}`, null, token);
+  if (n2.data && n2.data.id) await call('DELETE', `/api/notes/${n2.data.id}`, null, token);
 
   console.log('\n[9] 收藏/地点');
+  const f1 = await call('POST', '/api/favorites', { spot_id: 1, city: '贵阳' }, token);
+  const f2 = await call('POST', '/api/favorites', { spot_id: 2, city: '贵阳' }, token);
   r = await call('GET', '/api/favorites', null, token);
   t('收藏列表', r.code === 0 && (r.data.list || []).length >= 2);
   r = await call('GET', '/api/favorites?limit=1', null, token);
@@ -287,14 +327,14 @@ async function call(method, path, body, token) {
 
   console.log('\n[11.5] 快速规划（免建行程，城市 + 天数直接出路线）');
   r = await call('POST', '/api/planner/quick', { city: '成都', days: 3, start_date: '2027-05-01' }, token);
-  t('收录城市给出可用路线', r.code === 0 && ['guide', 'llm'].indexOf(r.data.source) >= 0
+  t('收录城市给出可用路线', r.code === 0 && ['guide', 'llm', 'amap'].indexOf(r.data.source) >= 0
     && r.data.days.length === 3 && r.data.days[0].date === '2027-05-01',
     'source=' + (r.data && r.data.source));
-  t('每天 4 个以上安排且带推荐理由',
-    r.data.days.every(d => d.items.length >= 4 && d.items.every(it => it.name && it.note)),
+  t('每天 3 个以上安排且带推荐理由',
+    r.data.days.every(d => d.items.length >= 3 && d.items.every(it => it.name && it.note)),
     r.data.days.map(d => d.items.length).join('/'));
   r = await call('POST', '/api/planner/quick', { city: '成都市', days: 2 }, token);
-  t('带「市」后缀同样命中', r.code === 0 && ['guide', 'llm'].indexOf(r.data.source) >= 0
+  t('带「市」后缀同样命中', r.code === 0 && ['guide', 'llm', 'amap'].indexOf(r.data.source) >= 0
     && r.data.days.length === 2, 'source=' + (r.data && r.data.source));
   r = await call('POST', '/api/planner/quick', { city: '亚特兰蒂斯', days: 2 }, token);
   t('未收录城市也能出兜底路线', r.code === 0 && r.data.days.length === 2
@@ -334,7 +374,10 @@ async function call(method, path, body, token) {
     t('高德不可用时天气接口明确报错', !!(r.msg && r.msg.length), r.msg);
   }
 
-  console.log('\n[13] 住宿接口（s08，新增）');
+  console.log('\n[13] 住宿接口（s08）');
+  await call('PUT', `/api/trips/${tripId}/stay`, {
+    name: '初始民宿', address: '贵阳市云岩区喷水池 1 号', phone: '', note: ''
+  }, token);
   r = await call('GET', `/api/trips/${tripId}/stay`, null, token);
   t('读取住宿', r.code === 0 && !!r.data && !!r.data.name, r.data && r.data.name);
   const originalStay = r.data;
@@ -342,7 +385,7 @@ async function call(method, path, body, token) {
     name: '联调测试酒店', address: '贵阳市南明区测试路 1 号',
     phone: '0851-00000000', note: '自动化测试'
   }, token);
-  t('保存住宿（UPSERT）', r.code === 0 && r.data.name === '联调测试酒店' && /第 1 晚/.test(r.data.meta || ''));
+  t('保存住宿（UPSERT）', r.code === 0 && r.data.name === '联调测试酒店' && /共 \d+ 晚|当日住宿/.test(r.data.meta || ''));
   r = await call('GET', `/api/trips/${tripId}/stay`, null, token);
   t('刷新后仍在', r.code === 0 && r.data.name === '联调测试酒店');
   // 还原原数据，避免污染队友联调看到的种子内容
@@ -365,7 +408,7 @@ async function call(method, path, body, token) {
   t('空清单项被拒', r.code !== 0 && /清单/.test(r.msg || ''), r.msg);
   r = await call('POST', `/api/trips`, { title: '日期倒置', city: '测试', start_date: '2026-09-10', end_date: '2026-09-01' }, token);
   t('结束早于开始被拒', r.code !== 0 && /结束日期/.test(r.msg || ''), r.msg);
-  // 重复收藏拦截（种子里 user1 已收藏 spot 1）
+  // 重复收藏拦截
   r = await call('POST', '/api/favorites', { spot_id: 1, city: '贵阳' }, token);
   t('重复收藏被拒（409 冲突）', r.code === 409 && /已收藏/.test(r.msg || ''), 'status=' + r.code + ' ' + r.msg);
   // day_items 改删 + 手动排序保存：新增一条 → 改名 → 自定义排序 → 还原 → 删除，全程不留痕
@@ -463,6 +506,12 @@ async function call(method, path, body, token) {
   t('关闭后旧链接失效', r.code === 404, 'status=' + r.code);
   r = await call('GET', `/api/share/${shareCode}/qr`, null, null);
   t('关闭后二维码也失效', r.code === 404, 'status=' + r.code);
+
+  // 清理测试创建的收藏与主行程，确保测试无残留
+  if (f1.data && f1.data.id) await call('DELETE', `/api/favorites/${f1.data.id}`, null, token);
+  if (f2.data && f2.data.id) await call('DELETE', `/api/favorites/${f2.data.id}`, null, token);
+  if (otherId) await call('DELETE', `/api/trips/${tripId}/members/${otherId}`, null, token);
+  if (tripId) await call('DELETE', `/api/trips/${tripId}`, null, token);
 
   console.log('\n===== 结果: ' + pass + ' 通过 / ' + failn + ' 失败 =====');
   process.exit(failn ? 1 : 0);

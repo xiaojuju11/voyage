@@ -16,6 +16,7 @@
 const config = require('./config');
 const { AppError } = require('./errors');
 const cityGuides = require('./city-guides');
+const amap = require('./amap');
 const { isoOf, parseISO, dayCount, todayStr } = require('../utils/date');
 
 const LLM_API_KEY = config.LLM_API_KEY;
@@ -170,48 +171,130 @@ function normalizePlan(raw, dates, fallbackTitle) {
   return { title: clip((raw && raw.title) || fallbackTitle, 30), days };
 }
 
-// 通用兜底：用地点池按固定时间槽拼时间轴，保证功能不白屏
-function genericPlan(dates, pool, title) {
-  const slots = [
-    { time: '09:00', category: '景点', duration: '2h' },
-    { time: '12:30', category: '餐饮', duration: '1.5h' },
-    { time: '15:00', category: '景点', duration: '2h' },
-    { time: '18:30', category: '餐饮', duration: '1.5h' }
-  ];
+// 用高德实时拉取目的地景点与餐饮候选，供 LLM 压幻觉及降级组装真实路线
+async function fetchAmapCandidates(city) {
+  if (!city || !amap.keyConfigured()) return { spots: [], foods: [] };
+  const safeSearch = (keyword) => Promise.race([
+    amap.search({ query: { keyword, city, page: 1, pageSize: 10 } })
+      .then(res => (res && res.list) || [])
+      .catch(() => []),
+    new Promise(resolve => setTimeout(() => resolve([]), 3000))
+  ]);
 
-  let cursor = 0;
-  const days = dates.map(date => {
-    const items = slots.map(slot => {
-      const name = pool[cursor % pool.length];
-      cursor += 1;
-      return {
-        time: slot.time,
-        name,
-        category: slot.category,
-        note: slot.category === '餐饮' ? '就近找一家本地口味' : '按体力情况灵活调整',
-        duration: slot.duration
-      };
-    });
-    return { date, items };
-  });
-  return { title, days, source: 'rule' };
+  const [rawSpots, rawFoods] = await Promise.all([safeSearch('旅游景点'), safeSearch('特色美食')]);
+  const mapList = (list, defaultCat) => {
+    const seen = new Set();
+    return list
+      .filter(p => p && p.name && !seen.has(p.name) && seen.add(p.name))
+      .map(p => ({
+        name: clip(p.name, 24),
+        category: defaultCat,
+        note: clip(p.address || p.category || '', 40),
+        lat: p.location && Number.isFinite(p.location.lat) ? p.location.lat : null,
+        lng: p.location && Number.isFinite(p.location.lng) ? p.location.lng : null
+      }));
+  };
+
+  return {
+    spots: mapList(rawSpots, '景点'),
+    foods: mapList(rawFoods, '餐饮')
+  };
 }
 
-// 未配置 key / 调用失败时的兜底（行程模式）：候选地点优先，池空了用城市占位
-function fallbackPlan(trip, spots) {
+// 为 LLM 产出的条目补全来自高德候选的坐标（同名命中即附带，方便路线页直接绘点）
+function attachCoords(plan, poiList) {
+  if (!plan || !Array.isArray(plan.days) || !poiList || !poiList.length) return plan;
+  const byName = new Map();
+  poiList.forEach(p => {
+    if (p && p.name && p.lat != null && p.lng != null && !byName.has(p.name)) {
+      byName.set(p.name, { lat: p.lat, lng: p.lng });
+    }
+  });
+  plan.days.forEach(d => {
+    (d.items || []).forEach(it => {
+      const hit = byName.get(it.name);
+      if (hit) {
+        it.lat = hit.lat;
+        it.lng = hit.lng;
+      }
+    });
+  });
+  return plan;
+}
+
+// 从真实地点列表（DB / 高德 POI）按天动态组装时间轴；无任何可用地点时仅留自由探索占位
+function buildPoiPlan(dates, city, spotPool, foodPool, title, source) {
+  const spots = (spotPool || []).filter(s => s && s.name);
+  const foods = (foodPool || []).filter(f => f && f.name);
+  if (!spots.length && !foods.length) {
+    return {
+      title,
+      days: dates.map(date => ({
+        date,
+        items: [{
+          time: '10:00',
+          name: city + '自由探索',
+          category: '景点',
+          note: '暂未获取到地点库，导入后可手动添加日程',
+          duration: '2h'
+        }]
+      })),
+      source: 'rule'
+    };
+  }
+
+  let si = 0;
+  let fi = 0;
+  const pickSpot = () => {
+    if (!spots.length) return null;
+    const item = spots[si % spots.length];
+    si += 1;
+    return item;
+  };
+  const pickFood = () => {
+    if (!foods.length) return null;
+    const item = foods[fi % foods.length];
+    fi += 1;
+    return item;
+  };
+
+  const days = dates.map(date => {
+    const items = [];
+    const s1 = pickSpot();
+    if (s1) items.push({ time: '09:30', name: s1.name, category: s1.category || '景点', note: s1.note || '上午游览', duration: '2h', lat: s1.lat ?? null, lng: s1.lng ?? null });
+    const f1 = pickFood();
+    if (f1) items.push({ time: '12:30', name: f1.name, category: '餐饮', note: f1.note || '当地特色餐饮', duration: '1.5h', lat: f1.lat ?? null, lng: f1.lng ?? null });
+    const s2 = pickSpot();
+    if (s2 && (!s1 || s2.name !== s1.name)) {
+      items.push({ time: '14:30', name: s2.name, category: s2.category || '景点', note: s2.note || '下午漫步', duration: '2h', lat: s2.lat ?? null, lng: s2.lng ?? null });
+    }
+    const f2 = pickFood();
+    if (f2 && (!f1 || f2.name !== f1.name)) {
+      items.push({ time: '18:30', name: f2.name, category: '餐饮', note: f2.note || '晚餐小聚', duration: '1.5h', lat: f2.lat ?? null, lng: f2.lng ?? null });
+    }
+    return { date, items };
+  });
+
+  return { title, days, source };
+}
+
+// 未配置 key / 调用失败时的兜底（行程模式）：优先真实候选地点与高德 POI
+async function fallbackPlan(trip, spots, amapData) {
   const dates = dateList(trip.start_date, trip.end_date);
-  const names = (spots || []).map(s => s.name).filter(Boolean);
-  const pool = names.length
-    ? names
-    : [trip.city + '老城区', trip.city + '博物馆', trip.city + '夜市', trip.city + '公园'];
-  return genericPlan(dates, pool, trip.city + ' · 轻松排程');
+  const realAmap = amapData || await fetchAmapCandidates(trip.city);
+  const dbSpots = (spots || []).filter(s => s && s.name && s.category !== '餐饮');
+  const dbFoods = (spots || []).filter(s => s && s.name && s.category === '餐饮');
+  const spotPool = dbSpots.length ? dbSpots.concat(realAmap.spots) : realAmap.spots;
+  const foodPool = dbFoods.length ? dbFoods.concat(realAmap.foods) : realAmap.foods;
+  const src = realAmap.spots.length ? 'amap' : (dbSpots.length ? 'guide' : 'rule');
+  return buildPoiPlan(dates, trip.city, spotPool, foodPool, trip.city + ' · 行程草稿', src);
 }
 
 // ---------- 快速规划（无需先建行程）----------
-// 用户给「城市 + 几天」，直接出一份小红书式路线。三条链路：
-//   1. 配了 LLM key → 大模型生成，城市攻略库地点作候选压幻觉；
-//   2. 没配 key 但城市在攻略库里 → 直接拼攻略库片区（source='guide'）；
-//   3. 都不行 → 通用占位模板（source='rule'），和行程模式降级一致。
+// 用户给「城市 + 几天」，直接出路线。链路：
+//   1. 配了 LLM key → 大模型实时生成，优先结合城市攻略库/高德真实地点压幻觉；
+//   2. 没配 key 或大模型失败 → 攻略库命中走 guide，否则高德实时搜真实 POI 动态组装（source='amap'）；
+//   3. 外部服务均不可用 → 最小自由探索占位（source='rule'）。
 function addDaysIso(iso, n) {
   const d = parseISO(iso);
   if (!d) return '';
@@ -236,11 +319,13 @@ async function quickPlan(input) {
   for (let i = 0; i < dayNum; i += 1) dates.push(addDaysIso(startDate, i));
 
   const guide = cityGuides.findGuide(city);
+  const amapData = guide ? { spots: [], foods: [] } : await fetchAmapCandidates(city);
 
   if (isConfigured()) {
     const candidates = guide
       ? cityGuides.guideSpots(guide).map(name => name + '（景点）').join('、')
-      : '';
+      : amapData.spots.slice(0, 10).map(s => s.name + '（景点）')
+          .concat(amapData.foods.slice(0, 6).map(f => f.name + '（餐饮）')).join('、');
     const user = [
       '目的地：' + city,
       '日期：' + dates.join('、'),
@@ -250,14 +335,16 @@ async function quickPlan(input) {
     ].filter(Boolean).join('\n');
 
     try {
-      return await llmJsonPlan(user, dates, city + '行程');
+      const plan = await llmJsonPlan(user, dates, city + '行程');
+      return attachCoords(plan, amapData.spots.concat(amapData.foods));
     } catch (err) {
-      console.error('[voyage-server] 快速规划大模型失败，降级本地攻略库:', err && err.message);
+      console.error('[voyage-server] 快速规划大模型失败，降级本地/高德候选:', err && err.message);
     }
   }
 
   if (guide) return cityGuides.guidePlan(city, dates);
-  return genericPlan(dates, [city + '老城区', city + '博物馆', city + '夜市', city + '公园'], city + ' · 轻松排程');
+  const liveAmap = (amapData.spots.length || amapData.foods.length) ? amapData : await fetchAmapCandidates(city);
+  return buildPoiPlan(dates, city, liveAmap.spots, liveAmap.foods, city + ' · 精选路线', 'amap');
 }
 
 // 大模型 JSON 排程调用：planTrip 与 quickPlan 共用；降级与日志由调用方负责
@@ -278,9 +365,13 @@ async function llmJsonPlan(user, dates, fallbackTitle) {
 async function planTrip(trip, preferences, spots) {
   const dates = dateList(trip.start_date, trip.end_date);
   if (!dates.length) throw AppError.badRequest('行程日期无效');
-  if (!isConfigured()) return fallbackPlan(trip, spots);
+  const amapData = (!spots || spots.length < 4) ? await fetchAmapCandidates(trip.city) : { spots: [], foods: [] };
+  if (!isConfigured()) return fallbackPlan(trip, spots, amapData);
 
-  const candidates = (spots || []).map(s => `${s.name}（${s.category || '地点'}）`).join('、');
+  const combined = (spots || []).map(s => `${s.name}（${s.category || '地点'}）`)
+    .concat(amapData.spots.slice(0, 8).map(s => `${s.name}（景点）`))
+    .concat(amapData.foods.slice(0, 4).map(f => `${f.name}（餐饮）`));
+  const candidates = Array.from(new Set(combined)).join('、');
   const user = [
     `目的地：${trip.city}`,
     `日期：${dates.join('、')}`,
@@ -291,10 +382,11 @@ async function planTrip(trip, preferences, spots) {
   ].filter(Boolean).join('\n');
 
   try {
-    return await llmJsonPlan(user, dates, trip.city + '行程');
+    const plan = await llmJsonPlan(user, dates, trip.city + '行程');
+    return attachCoords(plan, amapData.spots.concat(amapData.foods));
   } catch (err) {
-    console.error('[voyage-server] AI 排程失败，已降级本地模板:', err && err.message);
-    return fallbackPlan(trip, spots);
+    console.error('[voyage-server] AI 排程失败，已降级实时地点库:', err && err.message);
+    return fallbackPlan(trip, spots, amapData);
   }
 }
 

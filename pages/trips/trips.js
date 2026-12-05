@@ -1,9 +1,9 @@
 // 行程 —— Tab 主页面（Owner: ljy）
-// 数据来源：GET /api/trips（api.trips.list）。先渲染本地兜底数据，接口返回后覆盖；
-// 接口不可用时保留兜底并给出可重试提示，避免白屏。
+// 数据来源：GET /api/trips（api.trips.list），离线仅读本机已缓存的真实行程，绝不展示写死假行程。
 
 const api = require('../../utils/api.js');
 const model = require('./model.js');
+const CACHE_KEY = 'voyage.trips.cache';
 
 const FILTERS = [
   { key: 'all', label: '全部' },
@@ -11,6 +11,21 @@ const FILTERS = [
   { key: 'upcoming', label: '即将出发' },
   { key: 'done', label: '已完成' }
 ];
+
+function readCache() {
+  try {
+    const list = wx.getStorageSync(CACHE_KEY);
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function writeCache(list) {
+  try {
+    wx.setStorageSync(CACHE_KEY, Array.isArray(list) ? list : []);
+  } catch (e) {}
+}
 
 Page({
   data: {
@@ -21,6 +36,7 @@ Page({
     filtered: [],
     totalCount: 0,
     summary: '',
+    loading: true,
     offline: false,
     errorMsg: '',
     sharePrompt: false,
@@ -28,7 +44,10 @@ Page({
   },
 
   onLoad() {
-    this.renderList(model.normalizeTrips(model.MOCK_TRIPS));
+    const cached = readCache();
+    if (cached.length) {
+      this.renderList(model.normalizeTrips(cached));
+    }
   },
 
   onShow() {
@@ -47,13 +66,18 @@ Page({
     api.trips
       .list()
       .then((list) => {
-        this.setData({ offline: false, errorMsg: '' });
-        this.renderList(model.normalizeTrips(list));
+        const rows = Array.isArray(list) ? list : [];
+        writeCache(rows);
+        this.setData({ offline: false, errorMsg: '', loading: false });
+        this.renderList(model.normalizeTrips(rows));
       })
       .catch((err) => {
+        const cached = readCache();
+        this.renderList(model.normalizeTrips(cached));
         this.setData({
+          loading: false,
           offline: true,
-          errorMsg: (err && err.message) || '接口未连接，当前为本地示例数据'
+          errorMsg: (err && err.message) || '接口未连接，暂无法同步行程'
         });
       })
       .then(() => {

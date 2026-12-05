@@ -1,9 +1,9 @@
 // 当日计划 s05（含 s06 天气弹层 / s08 住宿弹层）—— Owner: ljy
 // 数据来源：GET /api/trips/:id + GET /api/trips/:id/days（api.trips.get / api.trips.days）。
-// 先用本地兜底行程渲染首屏，接口返回后覆盖；接口不可用时保留兜底并提示，不白屏。
-// 住宿走 api.stays（后端已落库），本地 storage 只作离线兜底，逻辑集中在 model.js。
+// 离线仅读取本机缓存的真实行程数据；无行程或未连接且无缓存时展示引导态/重试态，绝不展示写死假行程。
 
 const api = require('../../utils/api.js');
+const { resolveCurrentTrip } = require('../../utils/trip.js');
 const model = require('./model.js');
 
 function emptyDay() {
@@ -14,21 +14,43 @@ function emptyDay() {
     date: '',
     dateText: '待安排',
     weather: { text: '天气待更新', temp: '—', rain: '' },
-    route: { from: '', to: '', duration: '', distance: '', lat: 0, lng: 0 },
+    route: { from: '', to: '', summary: '', stopCount: 0, duration: '', distance: '', lat: 0, lng: 0 },
     plans: []
   };
 }
 
+function formatDurationText(sec) {
+  const s = Math.round(Number(sec) || 0);
+  if (!s) return '';
+  if (s >= 3600) {
+    const h = Math.floor(s / 3600);
+    const m = Math.round((s % 3600) / 60);
+    return m ? h + ' 小时 ' + m + ' 分钟' : h + ' 小时';
+  }
+  return Math.max(1, Math.round(s / 60)) + ' 分钟';
+}
+
+function formatDistanceText(meters) {
+  const m = Number(meters) || 0;
+  if (!m) return '';
+  return m >= 1000 ? (Math.round((m / 1000) * 10) / 10) + ' 公里' : Math.round(m) + ' 米';
+}
+
 Page({
   data: {
+    loading: true,
+    noTrip: false,
+    loadError: '',
     trip: null,
     dayIndex: 0,
     currentDay: emptyDay(),
     weatherPick: 0,
+    weatherLive: false,
     editing: false,
     sheet: '',
     offline: false,
     stay: { name: '', meta: '' },
+    staySpanText: '',
     stayForm: { name: '', address: '', phone: '', note: '' },
     staySynced: true,
     categories: model.ADD_CATEGORIES,
@@ -42,69 +64,111 @@ Page({
 
   onLoad(options) {
     const app = getApp();
-    const tripId =
+    const rawId =
       (options && options.tripId) ||
       (app && app.globalData && app.globalData.currentTripId) ||
-      model.DEFAULT_TRIP_ID;
-    this.tripId = tripId;
-    if (app && app.globalData && tripId && tripId !== model.DEFAULT_TRIP_ID) {
-      app.globalData.currentTripId = tripId;
+      '';
+    this.tripId = rawId ? String(rawId) : '';
+    if (app && app.globalData && this.tripId) {
+      app.globalData.currentTripId = this.tripId;
     }
     this.orderDirty = false;
     this.loadedOnce = false;
+    this.routeCache = {};
 
-    this.setData({
-      trip: {
-        id: tripId,
-        name: '正在读取行程…',
-        city: '',
-        rangeText: '请稍候',
-        cover: model.DEFAULT_COVER,
-        shareCode: '',
-        days: []
-      }
-    });
-    this.fetchDays(tripId);
+    this.initLoad();
   },
 
   onShow() {
     if (this.loadedOnce && this.tripId) {
       this.fetchDays(this.tripId);
+    } else if (this.loadedOnce && !this.tripId) {
+      this.initLoad();
+    }
+  },
+
+  async initLoad() {
+    if (this.tripId) {
+      this.fetchDays(this.tripId);
+      return;
+    }
+    this.setData({ loading: true, noTrip: false, loadError: '' });
+    try {
+      const { tid } = await resolveCurrentTrip('', '');
+      if (!tid) {
+        this.loadedOnce = true;
+        this.setData({ loading: false, noTrip: true, offline: false, trip: null });
+        return;
+      }
+      this.tripId = String(tid);
+      this.fetchDays(this.tripId);
+    } catch (err) {
+      this.loadedOnce = true;
+      this.setData({
+        loading: false,
+        offline: true,
+        loadError: (err && err.message) || '接口未连接，暂无法读取行程'
+      });
     }
   },
 
   // ---------- 数据 ----------
   fetchDays(tripId) {
-    Promise.all([api.trips.get(tripId).catch(() => null), api.trips.days(tripId)])
+    if (!this.data.trip) {
+      this.setData({ loading: true, loadError: '', noTrip: false });
+    }
+    Promise.all([api.trips.get(tripId), api.trips.days(tripId)])
       .then((result) => {
         this.loadedOnce = true;
-        const trip = model.buildTrip(tripId, result[0], result[1]);
-        if (!trip.days.length) throw new Error('这个行程还没有每日安排');
-        this.setData({ offline: false });
+        const rawTrip = result[0];
+        const rawDays = Array.isArray(result[1]) ? result[1] : [];
+        if (!rawTrip) throw new Error('行程不存在');
+
+        model.writeTripCache(tripId, rawTrip, rawDays);
+        const trip = model.buildTrip(tripId, rawTrip, rawDays);
+        this.setData({ loading: false, noTrip: false, loadError: '', offline: false, weatherLive: false });
         this.applyTrip(trip, this.data.dayIndex);
         this.loadStay(trip);
         this.loadWeather(trip);
+        this.loadDayRouteMeta(this.data.dayIndex);
       })
       .catch((err) => {
         this.loadedOnce = true;
-        this.setData({ offline: true });
-        if (!this.data.trip || !this.data.trip.days || !this.data.trip.days.length) {
-          this.applyTrip(model.getMockTrip(tripId));
+        const cached = model.readTripCache(tripId);
+        if (cached) {
+          const trip = model.buildTrip(tripId, cached.rawTrip, cached.rawDays);
+          this.setData({ loading: false, noTrip: false, loadError: '', offline: true });
+          this.applyTrip(trip, this.data.dayIndex);
+          wx.showToast({
+            title: (err && err.message) || '接口未连接，当前展示本地缓存',
+            icon: 'none'
+          });
+          return;
         }
-        wx.showToast({
-          title: (err && err.message) || '接口未连接，当前展示示例行程',
-          icon: 'none'
+        this.setData({
+          loading: false,
+          offline: true,
+          trip: null,
+          loadError: (err && err.message) || '接口未连接，暂无法读取行程'
         });
       });
   },
 
   retry() {
-    this.setData({ offline: false });
-    this.fetchDays(this.tripId);
+    this.setData({ offline: false, loadError: '' });
+    if (this.tripId) this.fetchDays(this.tripId);
+    else this.initLoad();
   },
 
-  // 用高德天气覆盖种子里的静态天气：只有接口返回的日期才覆盖，拿不到就保留原状。
-  // 未配置 AMAP_KEY、城市无预报（如 4 天以外）都不会打扰用户。
+  goCreate() {
+    wx.navigateTo({ url: '/pages/trip-edit/trip-edit' });
+  },
+
+  goTrips() {
+    wx.switchTab({ url: '/pages/trips/trips' });
+  },
+
+  // 用高德天气覆盖行程对应日期的天气：只有预报日期命中才展示实时天气
   loadWeather(trip) {
     if (!trip || !trip.city) return;
     api.amap.weather(trip.city)
@@ -132,16 +196,79 @@ Page({
 
         const idx = this.data.dayIndex;
         this.setData({
+          weatherLive: true,
           trip: Object.assign({}, this.data.trip, { days }),
           currentDay: days[idx] || this.data.currentDay
         });
       })
-      .catch(() => { /* 天气是增强项，失败静默，保留原有天气文案 */ });
+      .catch(() => { /* 天气是增强项，失败静默 */ });
+  },
+
+  // 按当前选中天数动态计算高德驾车距离与耗时
+  loadDayRouteMeta(index) {
+    const trip = this.data.trip;
+    if (!trip || !Array.isArray(trip.days)) return;
+    const day = trip.days[index];
+    if (!day) return;
+    const stops = (day.plans || []).filter(p => p.lat || p.lng);
+    if (stops.length < 2) return;
+
+    const sig = day.key + ':' + stops.map(s => s.lat + ',' + s.lng).join('|');
+    if (this.routeCache[sig]) {
+      this.applyDayRouteMeta(index, this.routeCache[sig]);
+      return;
+    }
+
+    const pairs = stops.slice(0, -1).map((s, i) => [s, stops[i + 1]]).slice(0, 5);
+    Promise.all(
+      pairs.map(([a, b]) =>
+        api.amap.direction(a.lng + ',' + a.lat, b.lng + ',' + b.lat, 'driving').catch(() => null)
+      )
+    ).then((results) => {
+      let totalSec = 0;
+      let totalMeters = 0;
+      let valid = 0;
+      results.forEach(res => {
+        const path = res && res.paths && res.paths[0];
+        if (!path) return;
+        valid += 1;
+        totalSec += Number(path.duration || 0);
+        totalMeters += Number(path.distance || 0);
+      });
+      if (!valid) return;
+      const meta = {
+        duration: formatDurationText(totalSec),
+        distance: formatDistanceText(totalMeters)
+      };
+      this.routeCache[sig] = meta;
+      this.applyDayRouteMeta(index, meta);
+    }).catch(() => {});
+  },
+
+  applyDayRouteMeta(index, meta) {
+    const trip = this.data.trip;
+    if (!trip || !trip.days || !trip.days[index]) return;
+    const days = trip.days.slice();
+    const day = days[index];
+    const nextRoute = Object.assign({}, day.route, meta);
+    days[index] = Object.assign({}, day, { route: nextRoute });
+    const patch = { 'trip.days': days };
+    if (this.data.dayIndex === index) {
+      patch.currentDay = days[index];
+    }
+    this.setData(patch);
+  },
+
+  staySpanOf(days) {
+    const count = Array.isArray(days) ? days.length : 0;
+    const nights = Math.max(0, count - 1);
+    return { nights, text: nights > 0 ? '共 ' + nights + ' 晚' : '当日住宿' };
   },
 
   applyTrip(trip, keepIndex) {
     const city = trip.city || '';
-    const cached = model.readStayCache(trip.id, model.defaultStay(city));
+    const span = this.staySpanOf(trip.days);
+    const cached = model.readStayCache(trip.id, model.defaultStay(city, span.nights));
     const total = trip.days.length;
     const index = total ? Math.min(Math.max(Number(keepIndex) || 0, 0), total - 1) : 0;
     const day = trip.days[index] || emptyDay();
@@ -154,14 +281,16 @@ Page({
       editing: false,
       sheet: '',
       shareCode: trip.shareCode || '',
-      stay: cached
+      stay: cached,
+      staySpanText: span.text
     });
     wx.setNavigationBarTitle({ title: trip.name });
   },
 
-  // 住宿：接口优先，失败沿用本地缓存（首屏先用缓存，避免闪烁）
+  // 住宿：接口优先，失败沿用本地缓存
   loadStay(trip) {
-    model.fetchStay(trip.id, trip.city).then((stay) => {
+    const span = this.staySpanOf(trip.days);
+    model.fetchStay(trip.id, trip.city, span.nights).then((stay) => {
       this.setData({ stay });
     });
   },
@@ -175,6 +304,7 @@ Page({
     const day = this.data.trip.days[index];
     if (!day) return;
     this.setData({ dayIndex: index, currentDay: day, weatherPick: index });
+    this.loadDayRouteMeta(index);
   },
 
   // ---------- 手动排序（完成调整时持久化到后端） ----------
@@ -193,6 +323,7 @@ Page({
     api.trips.saveDayOrder(day.id, plans.map(p => p.id))
       .then(() => {
         wx.showToast({ title: '顺序已保存', icon: 'success' });
+        this.loadDayRouteMeta(this.data.dayIndex);
       })
       .catch((err) => {
         wx.showToast({ title: (err && err.message) || '顺序保存失败，请重试', icon: 'none' });
@@ -226,12 +357,8 @@ Page({
       confirmColor: '#c0392b',
       success: (res) => {
         if (!res.confirm) return;
-        // 离线示例数据没有真实后端 id，只能本地移除并提示
         if (!plan.id || this.data.offline) {
-          const plans = this.data.currentDay.plans.slice();
-          plans.splice(index, 1);
-          this.setDayPlans(plans);
-          wx.showToast({ title: '已从示例移除（未连接后端）', icon: 'none' });
+          wx.showToast({ title: '离线状态下无法删除，请连接后端后重试', icon: 'none' });
           return;
         }
         wx.showLoading({ title: '删除中…', mask: true });
@@ -242,6 +369,7 @@ Page({
             this.setDayPlans(plans);
             wx.hideLoading();
             wx.showToast({ title: '已删除', icon: 'success' });
+            this.loadDayRouteMeta(this.data.dayIndex);
           })
           .catch(err => {
             wx.hideLoading();
@@ -251,16 +379,15 @@ Page({
     });
   },
 
-  // 更新当前天的 plans（同步 currentDay 与 trip.days 两处引用）
+  // 更新当前天的 plans 并同步更新当日动态路线（同步 currentDay 与 trip.days 两处引用）
   setDayPlans(plans) {
     const days = this.data.trip.days.slice();
-    days[this.data.dayIndex] = Object.assign({}, days[this.data.dayIndex], { plans });
+    const route = model.deriveDayRoute(plans);
+    days[this.data.dayIndex] = Object.assign({}, days[this.data.dayIndex], { plans, route });
     this.setData({ 'trip.days': days, currentDay: days[this.data.dayIndex] });
   },
 
   // ---------- 一键优化当天路线 ----------
-  // 后端用最近邻 + 2-opt 重排 sort_order，只改顺序不改内容；
-  // 前端拿到新顺序后按 id 映射回现有 plans（保留缩略图/图标等展示字段），不整页重取。
   async optimizeDay() {
     if (this.data.optimizing) return;
     const day = this.data.currentDay;
@@ -278,12 +405,10 @@ Page({
       const next = (r.items || []).map(it => byId[String(it.id)]).filter(Boolean);
 
       if (next.length !== plans.length) {
-        // 除了顺序还有增删（多端同时操作），整页重取更稳
         await this.fetchDays(this.data.trip.id);
       } else {
-        const days = this.data.trip.days.slice();
-        days[this.data.dayIndex] = Object.assign({}, day, { plans: next });
-        this.setData({ 'trip.days': days, currentDay: days[this.data.dayIndex] });
+        this.setDayPlans(next);
+        this.loadDayRouteMeta(this.data.dayIndex);
       }
       this.setData({ optimizing: false });
 
@@ -317,6 +442,7 @@ Page({
     const day = this.data.trip.days[index];
     if (!day) return;
     this.setData({ weatherPick: index, dayIndex: index, currentDay: day });
+    this.loadDayRouteMeta(index);
   },
 
   // ---------- 住宿弹层 s08 ----------
@@ -348,6 +474,8 @@ Page({
     }
     const city = this.data.trip.city || '';
     const address = (form.address || '').trim();
+    const span = this.staySpanOf(this.data.trip.days);
+    const place = address || (city ? city + '市区' : '行程住宿');
     const stay = {
       name,
       address,
@@ -355,7 +483,7 @@ Page({
       note: (form.note || '').trim(),
       lat: this.data.stay.lat || 0,
       lng: this.data.stay.lng || 0,
-      meta: address ? address + ' · 第 1 晚' : city + '市区 · 第 1 晚'
+      meta: place + ' · ' + span.text
     };
 
     this.setData({ saving: true });
@@ -382,7 +510,8 @@ Page({
       success: (res) => {
         if (!res.confirm) return;
         this.setData({ saving: true });
-        model.deleteStay(this.tripId, this.data.trip.city || '').then((result) => {
+        const span = this.staySpanOf(this.data.trip.days);
+        model.deleteStay(this.tripId, this.data.trip.city || '', span.nights).then((result) => {
           this.setData({
             stay: result.stay,
             staySynced: result.synced,
@@ -417,8 +546,8 @@ Page({
   openAdd() {
     const day = this.data.currentDay;
     const dayId = day && day.id;
-    if (!dayId) {
-      wx.showToast({ title: '当前为示例数据，连上后端后即可新增', icon: 'none' });
+    if (!dayId || this.data.offline) {
+      wx.showToast({ title: '请先连接后端或创建行程日后再添加', icon: 'none' });
       return;
     }
     this.loadFavPicks();
@@ -434,7 +563,7 @@ Page({
     const plan = this.data.currentDay.plans[index];
     if (!plan) return;
     if (!plan.id || this.data.offline) {
-      wx.showToast({ title: '示例安排不可编辑，连接后端后可操作', icon: 'none' });
+      wx.showToast({ title: '离线状态下不可编辑，连接后端后可操作', icon: 'none' });
       return;
     }
     const cat = model.ADD_CATEGORIES.indexOf(plan.category) >= 0 ? plan.category : model.ADD_CATEGORIES[0];
@@ -474,8 +603,8 @@ Page({
   saveAdd() {
     if (this.data.saving) return;
     const day = this.data.currentDay;
-    if (!day || !day.id) {
-      wx.showToast({ title: '示例数据不能保存', icon: 'none' });
+    if (!day || !day.id || this.data.offline) {
+      wx.showToast({ title: '离线状态下无法保存', icon: 'none' });
       return;
     }
     const built = model.buildItemPayload(this.data.addForm);
@@ -510,7 +639,6 @@ Page({
   },
 
   // ---------- 跨页跳转 ----------
-  // AI 排行程：生成草稿后预览，确认再导入（不直接改当前数据）
   openAiPlan() {
     const id = this.tripId || '';
     wx.navigateTo({
@@ -520,8 +648,9 @@ Page({
 
   openRoute() {
     const trip = this.data.trip;
-    const route = trip.route || {};
+    if (!trip) return;
     const day = this.data.currentDay || {};
+    const route = day.route || {};
     const plans = day.plans || [];
     const last = plans[plans.length - 1];
     const lat = route.lat || (last && last.lat) || 0;
@@ -555,14 +684,13 @@ Page({
 
   editTrip() {
     if (!this.tripId || this.data.offline) {
-      wx.showToast({ title: '示例行程不可编辑', icon: 'none' });
+      wx.showToast({ title: '离线状态暂不可编辑行程', icon: 'none' });
       return;
     }
     wx.navigateTo({ url: '/pages/trip-edit/trip-edit?tripId=' + encodeURIComponent(this.tripId) });
   },
 
   // ---------- 只读分享 ----------
-  // 开启后由「右上角 ···」转发，好友打开的是 /pages/share/share?code=xxx（免登录、脱敏）
   async openShare() {
     if (this.sharingLoading) return;
     const trip = this.data.trip;
@@ -589,7 +717,6 @@ Page({
     }
   },
 
-  // 关闭分享：旧链接立即失效。二次确认防误触
   revokeShare() {
     if (this.revokingShare) return;
     const trip = this.data.trip;
@@ -612,7 +739,6 @@ Page({
     });
   },
 
-  // 生成海报：还没开分享就顺手开掉，再进海报页（不打断用户去点弹窗）
   async openPoster() {
     const trip = this.data.trip;
     if (!trip || !trip.id) {
@@ -644,7 +770,7 @@ Page({
     if (this.deletingTrip) return;
     const trip = this.data.trip;
     if (!trip || !trip.id || this.data.offline) {
-      wx.showToast({ title: '示例行程不可删除', icon: 'none' });
+      wx.showToast({ title: '离线状态下不可删除', icon: 'none' });
       return;
     }
     wx.showModal({
@@ -657,7 +783,6 @@ Page({
         wx.showLoading({ title: '删除中…', mask: true });
         api.trips.remove(trip.id)
           .then(() => {
-            // 清掉首页/日历等处的「当前行程」引用，避免指向已删行程
             const app = getApp();
             if (app && app.globalData) app.globalData.currentTripId = null;
             wx.hideLoading();
@@ -673,7 +798,6 @@ Page({
     });
   },
 
-  // 转发卡片：带上分享码，好友点开直接进只读页；没开启分享就退回首页
   onShareAppMessage() {
     const trip = this.data.trip || {};
     const code = this.data.shareCode;

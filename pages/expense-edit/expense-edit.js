@@ -1,7 +1,27 @@
 const mock = require('./mock.js');
 const api = require('../../utils/api.js');
+const auth = require('../../utils/auth.js');
 const { resolveCurrentTrip } = require('../../utils/trip.js');
 const { todayStr } = require('../../utils/date.js');
+
+const MEMBERS_CACHE_PREFIX = 'voyage.members.cache.';
+
+function readMembersCache(tid) {
+  if (!tid) return null;
+  try {
+    const raw = wx.getStorageSync(MEMBERS_CACHE_PREFIX + tid);
+    return Array.isArray(raw) && raw.length ? raw : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function writeMembersCache(tid, list) {
+  if (!tid || !Array.isArray(list)) return;
+  try {
+    wx.setStorageSync(MEMBERS_CACHE_PREFIX + tid, list);
+  } catch (e) {}
+}
 
 // 金额按「分」比较，避免 0.1 + 0.2 的浮点误差
 function toCents(v) {
@@ -26,6 +46,7 @@ Page({
   data: {
     tripId: null,
     catList: mock.catList,
+    catIndex: 0,
     splitModes: SPLIT_MODES,
     splitIndex: 0,
     splitType: 'equal',
@@ -107,11 +128,21 @@ Page({
     }
   },
 
-  // 参与人来自后端（本人 ∪ 付过款的 ∪ 被分摊过的），离线才用示例数据
+  // 参与人来自后端（本人 ∪ 付过款的 ∪ 被分摊过的），离线仅用缓存或本人兜底
   async loadMembers() {
     try {
       const tid = await this.resolveTripId();
-      if (!tid) throw new Error('暂无行程');
+      if (!tid) {
+        const me = auth.getUser();
+        const selfName = (me && me.nickname) || '我';
+        this.setData({
+          tripId: null,
+          members: [{ id: 1, name: selfName, me: true, selected: true, share: 1, amount: '' }],
+          payerIndex: 0,
+          membersLoaded: false
+        }, () => this.recalc());
+        return;
+      }
       const list = await api.trips.members(tid);
       const members = (list || []).map(m => ({
         id: m.id,
@@ -121,21 +152,20 @@ Page({
         share: 1,
         amount: ''
       }));
+      writeMembersCache(tid, members);
       const payerIdx = Math.max(0, members.findIndex(m => m.me));
       this.setData({ tripId: tid, members, payerIndex: payerIdx, membersLoaded: true }, () => {
         if (this.data.expenseId) this.loadExpenseForEdit(this.data.expenseId);
         else this.recalc();
       });
     } catch (err) {
-      const members = mock.participants.map(p => ({
-        id: p.id,
-        name: p.name,
-        me: p.id === 1,
-        selected: true,
-        share: 1,
-        amount: ''
-      }));
-      this.setData({ members, membersLoaded: false }, () => this.recalc());
+      const app = getApp();
+      const tid = this.data.tripId || (app && app.globalData && app.globalData.currentTripId);
+      const cached = readMembersCache(tid);
+      const me = auth.getUser();
+      const selfName = (me && me.nickname) || '我';
+      const members = cached || [{ id: (me && me.id) || 1, name: selfName, me: true, selected: true, share: 1, amount: '' }];
+      this.setData({ members, payerIndex: 0, membersLoaded: false }, () => this.recalc());
     }
   },
 
@@ -185,6 +215,7 @@ Page({
         };
       });
       this.setData({ members, memberPrompt: false, addingMember: false }, () => this.recalc());
+      writeMembersCache(this.data.tripId, members);
       wx.showToast({ title: '已添加「' + nickname + '」', icon: 'success' });
     } catch (err) {
       this.setData({ addingMember: false });

@@ -1,6 +1,24 @@
-const mock = require('./mock.js');
 const api = require('../../utils/api.js');
 const { resolveCurrentTrip } = require('../../utils/trip.js');
+
+const CACHE_PREFIX = 'voyage.settlement.cache.';
+
+function readSettlementCache(tid) {
+  if (!tid) return null;
+  try {
+    const raw = wx.getStorageSync(CACHE_PREFIX + tid);
+    return raw && typeof raw === 'object' ? raw : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function writeSettlementCache(tid, state) {
+  if (!tid || !state) return;
+  try {
+    wx.setStorageSync(CACHE_PREFIX + tid, state);
+  } catch (e) {}
+}
 
 function money(v) {
   return Math.round(Number(v || 0) * 100) / 100;
@@ -18,6 +36,7 @@ Page({
   data: {
     tripId: null,
     tripTitle: '当前行程',
+    noTrip: false,
     totalSplit: 0,
     summary: [],
     details: [],
@@ -37,6 +56,10 @@ Page({
 
   onShow() {
     this.loadSettlement();
+  },
+
+  goCreate() {
+    wx.navigateTo({ url: '/pages/trip-edit/trip-edit' });
   },
 
   retry() {
@@ -93,7 +116,7 @@ Page({
       : summary.reduce((sum, item) => sum + item.total, 0);
 
     this.lastRes = res;
-    this.setData({
+    const state = {
       tripId: tid,
       tripTitle: title,
       totalSplit,
@@ -102,7 +125,12 @@ Page({
       transfers,
       payments,
       transferCount: transfers.length,
-      settled: !!(plan && plan.settled),
+      settled: !!(plan && plan.settled)
+    };
+    writeSettlementCache(tid, state);
+    this.setData({
+      ...state,
+      noTrip: false,
       loading: false,
       offline: false
     });
@@ -110,7 +138,7 @@ Page({
 
   markPaid(e) {
     if (this.data.offline || !this.data.tripId || this.paying) {
-      if (this.data.offline) wx.showToast({ title: '示例数据不可操作', icon: 'none' });
+      if (this.data.offline) wx.showToast({ title: '离线状态下不可操作，请先连接后端', icon: 'none' });
       return;
     }
     const idx = Number(e.currentTarget.dataset.index);
@@ -187,7 +215,23 @@ Page({
     this.setData({ loading: true });
     try {
       const { tid, title } = await resolveCurrentTrip(this.data.tripId);
-      if (!tid) throw new Error('暂无行程');
+      if (!tid) {
+        this.setData({
+          tripId: null,
+          tripTitle: '暂无行程',
+          noTrip: true,
+          totalSplit: 0,
+          summary: [],
+          details: [],
+          transfers: [],
+          payments: [],
+          transferCount: 0,
+          settled: false,
+          loading: false,
+          offline: false
+        });
+        return;
+      }
 
       const [res, plan] = await Promise.all([
         api.finance.settlement(tid),
@@ -195,30 +239,27 @@ Page({
       ]);
       this.applyPlanState(tid, title, res, plan);
     } catch (err) {
+      const app = getApp();
+      const tid = this.data.tripId || (app && app.globalData && app.globalData.currentTripId);
+      const cached = readSettlementCache(tid);
+      if (cached) {
+        this.setData({
+          ...cached,
+          noTrip: false,
+          loading: false,
+          offline: true
+        });
+        return;
+      }
       this.setData({
-        tripTitle: '示例行程（离线）',
-        totalSplit: mock.myReceive,
-        summary: [
-          { user_id: 1, nickname: '阿宁', initial: '阿', total: 55, net: 55, netText: '应收 ¥55', netClass: 'in' },
-          { user_id: 2, nickname: '小周', initial: '小', total: 100, net: -100, netText: '应付 ¥100', netClass: 'out' }
-        ],
-        details: mock.transferList.map(t => ({
-          id: t.id,
-          nickname: `${t.from} → ${t.to}`,
-          category: '分摊',
-          note: '示例转账',
-          amount: money(t.money),
-          share: money(t.money)
-        })),
-        transfers: mock.transferList.map(t => ({
-          from_nickname: t.from,
-          to_nickname: t.to,
-          amount: money(t.money),
-          from_initial: t.from.slice(0, 1),
-          to_initial: t.to.slice(0, 1)
-        })),
+        tripTitle: '暂未同步行程',
+        noTrip: false,
+        totalSplit: 0,
+        summary: [],
+        details: [],
+        transfers: [],
         payments: [],
-        transferCount: mock.transferList.length,
+        transferCount: 0,
         settled: false,
         loading: false,
         offline: true

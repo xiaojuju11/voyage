@@ -2,14 +2,28 @@
   <page-head variant="hand" title="旅行账本" left="/images/story/budget-coin.jpg" right="/images/story/leaf.png" />
   <image class="hand-corner" src="/images/story/budget-coin.jpg" mode="aspectFit" />
   <view class="trip-bar">
-    <text class="trip-bar__title">{{tripTitle}}</text>
-    <text wx:if="{{offline}}" class="offline-tag">离线示例</text>
-    <text wx:elif="{{budget === 0}}" class="trip-bar__set" bindtap="goSetBudget">设置总预算 ›</text>
+    <picker wx:if="{{trips.length > 1}}" mode="selector" range="{{tripNames}}" value="{{tripIndex}}" bindchange="onTripPick">
+      <text class="trip-bar__title">{{tripTitle}} ▾</text>
+    </picker>
+    <text wx:else class="trip-bar__title">{{tripTitle}}</text>
+    <text wx:if="{{offline}}" class="offline-tag">离线缓存</text>
+    <text wx:elif="{{!noTrip && budget === 0}}" class="trip-bar__set" bindtap="goSetBudget">设置总预算 ›</text>
   </view>
   <view wx:if="{{offline}}" class="offline-bar">
-    <text class="offline-bar__text">后端未连接，当前显示示例数据 · 启动后端后可重试</text>
+    <text class="offline-bar__text">后端未连接，暂无法同步最新账目 · 启动后端后可重试</text>
     <view class="offline-bar__btn" bindtap="retry">重试</view>
   </view>
+
+  <empty
+    wx:if="{{noTrip}}"
+    title="还没有行程"
+    desc="先新建一段旅程，再开始记账和规划预算"
+    action-text="去新建行程"
+    action-primary
+    bind:action="goCreate"
+  />
+
+  <block wx:else>
 
   <view class="big-amount">
     <view class="money">¥{{spent}}</view>
@@ -115,4 +129,5 @@
   </view>
 
   <button class="main-btn" bindtap="goExpenseEdit">+ 记一笔</button>
+  </block>
 </view>

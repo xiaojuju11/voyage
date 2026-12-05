@@ -1,9 +1,9 @@
 // 首页 —— Owner: yzh
-// 只改 pages/index/**；app.json / app.wxss / utils 一律不动。
-// 数据来源：GET /api/trips（接口优先）；后端没启动或请求失败时回落本地缓存 yzh.trips，保证不白屏。
+// 数据来源：GET /api/trips + /days + /checklist + /amap/weather（接口优先）；
+// 后端未连接时只读本机已缓存的真实行程数据，绝不展示写死假行程或假提醒。
 const api = require('../../utils/api.js');
-const { isoOf, parseISO, midnight, daysBetween } = require('../../utils/date.js');
-const TRIPS_KEY = 'yzh.trips';
+const { isoOf, parseISO, midnight, daysBetween, dateText } = require('../../utils/date.js');
+const CACHE_KEY = 'voyage.home.cache';
 
 const ENTRIES = [
   { title: '新建行程', desc: '目的地和日期', path: '/pages/trip-edit/trip-edit', icon: 'edit' },
@@ -12,15 +12,7 @@ const ENTRIES = [
   { title: '备忘录', desc: '记下重要提醒', path: '/pages/notes/notes', icon: 'note' }
 ];
 
-const TIPS = [
-  '出发前把证件和车票放进随身小包，过安检会快很多。',
-  '山区早晚温差大，多带一件薄外套总没错。',
-  '把离线地图提前下好，路上没信号也不慌。',
-  '行程别排太满，留半天空档给意外惊喜。',
-  '酒店地址截图存进相册，深夜打车不用现翻。'
-];
-
-// 后端字段是 start_date / end_date，第一阶段本地缓存是 startDate / endDate，两种都认
+// 兼容 start_date / end_date 与 startDate / endDate
 function datesOf(raw) {
   if (!raw) return null;
   const s = parseISO(raw.start_date || raw.startDate);
@@ -29,9 +21,19 @@ function datesOf(raw) {
   return { start: midnight(s), end: midnight(e) };
 }
 
-function readTrip() {
-  const list = wx.getStorageSync(TRIPS_KEY);
-  return list && list.length ? list[0] : null;
+function readHomeCache() {
+  try {
+    const cached = wx.getStorageSync(CACHE_KEY);
+    return cached && typeof cached === 'object' ? cached : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function writeHomeCache(data) {
+  try {
+    wx.setStorageSync(CACHE_KEY, data);
+  } catch (e) {}
 }
 
 function buildModel(raw) {
@@ -46,24 +48,31 @@ function buildModel(raw) {
   const today = midnight(new Date());
 
   let badge = '';
+  let activeDayIndex = 1;
   if (today < start) {
     badge = '还有' + daysBetween(today, start) + '天';
   } else if (today > end) {
     badge = '已结束';
   } else {
-    badge = '第' + (daysBetween(start, today) + 1) + '天';
+    activeDayIndex = daysBetween(start, today) + 1;
+    badge = '第' + activeDayIndex + '天';
   }
 
   return {
     id: raw.id,
+    city: raw.city || raw.dest || '',
+    cover: raw.cover || '/images/story/hero-river.jpg',
     name: raw.title || raw.name || ((raw.city || raw.dest) ? (raw.city || raw.dest) + '之旅' : '未命名行程'),
-    range: range,
-    days: days,
-    badge: badge
+    range,
+    days,
+    badge,
+    activeDayIndex,
+    start,
+    today
   };
 }
 
-// 优先"进行中"，其次"即将出发"，都没有就取第一条（种子行程日期已过，全量列表里才看得到）
+// 优先"进行中"，其次"即将出发"，都没有就取第一条
 function pickTrip(list) {
   if (!list || !list.length) return null;
   const today = isoOf(midnight(new Date()));
@@ -80,55 +89,138 @@ function pickTrip(list) {
   return ongoing || upcoming || list[0];
 }
 
+function buildDynamicDetails(trip, days, weatherRes, checklist) {
+  const dayList = Array.isArray(days) ? days : [];
+  const targetDay = dayList.find(d => Number(d.day_index) === trip.activeDayIndex) || dayList[0] || null;
+  const items = (targetDay && Array.isArray(targetDay.items)) ? targetDay.items : [];
+  const names = items.map(it => it && it.name).filter(Boolean);
+
+  const routeLabel = targetDay
+    ? (trip.badge.indexOf('第') === 0 ? '今日路线（D' + targetDay.day_index + '）' : '第 ' + targetDay.day_index + ' 天路线')
+    : '日程安排';
+  const routeText = names.length
+    ? names.join(' → ')
+    : '暂无地点安排 · 点击开始规划';
+
+  let tip = '';
+  const casts = (weatherRes && weatherRes.casts) || [];
+  const matchedCast = (targetDay && targetDay.date && casts.find(c => c.date === targetDay.date)) || casts[0];
+  if (matchedCast && trip.city) {
+    const rainHint = /雨|雪|雷/.test(matchedCast.dayWeather || '') ? '，记得随身带伞' : '，祝旅途愉快';
+    tip = trip.city + ' ' + (dateText(matchedCast.date) || '近期') + ' ' +
+      matchedCast.dayWeather + '（' + matchedCast.nightTemp + '~' + matchedCast.dayTemp + '℃）' + rainHint + '。';
+  } else if (Array.isArray(checklist) && checklist.length) {
+    const todoCount = checklist.filter(it => !(it.done === true || it.done === 1 || it.done === '1')).length;
+    tip = todoCount > 0
+      ? '「' + trip.name + '」的出行清单还有 ' + todoCount + ' 项待准备，出发前别忘了核对。'
+      : '「' + trip.name + '」的出行清单 ' + checklist.length + ' 项已全部备齐。';
+  } else if (items.length) {
+    const first = items[0];
+    tip = '第 ' + (targetDay ? targetDay.day_index : 1) + ' 天首站：' +
+      (first.time ? first.time + ' ' : '') + first.name + '，当天共 ' + items.length + ' 个安排。';
+  } else if (trip.today < trip.start) {
+    tip = '距离「' + trip.name + '」出发还有 ' + daysBetween(trip.today, trip.start) + ' 天，可提前规划每天路线。';
+  } else {
+    tip = '点击上方行程卡片即可查看或编辑「' + trip.name + '」的详细日程。';
+  }
+
+  return { routeLabel, routeText, tip };
+}
+
 Page({
   data: {
     entries: ENTRIES,
     trip: null,
     hasTrip: false,
+    routeLabel: '日程安排',
+    routeText: '',
     offline: false,
     errorMsg: '',
     loading: true,
-    tip: TIPS[0]
-  },
-
-  onLoad() {
-    const idx = new Date().getDate() % TIPS.length;
-    this.setData({ tip: TIPS[idx] });
+    tip: '正在同步行程动态…'
   },
 
   onShow() {
-    // 自定义 TabBar 高亮（首页 = 第 0 个）
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 0 });
     }
     this.fetchTrip();
   },
 
-  // 接口优先：先按"即将出发"查，为空再拉全量；失败回落到本地缓存
   fetchTrip() {
     this.setData({ loading: true });
-    const fallback = buildModel(readTrip());
 
-    api.trips.list({ status: 'upcoming' })
-      .then(function (list) {
-        if (list && list.length) return list;
-        return api.trips.list();
-      })
-      .then((list) => {
-        const trip = buildModel(pickTrip(list));
+    api.trips.list()
+      .then(async (list) => {
+        const picked = pickTrip(list);
+        const trip = buildModel(picked);
         if (!trip) {
-          this.setData({ trip: null, hasTrip: false, offline: false, errorMsg: '', loading: false });
+          writeHomeCache(null);
+          this.setData({
+            trip: null,
+            hasTrip: false,
+            routeLabel: '日程安排',
+            routeText: '',
+            offline: false,
+            errorMsg: '',
+            loading: false,
+            tip: '还没有行程，点击上方新建旅程或让 AI 帮你规划路线。'
+          });
           return;
         }
-        // 其他模块（清单/备忘/花费）用这个 id 找当前行程
+
         const app = getApp();
         if (app && app.globalData && trip.id !== undefined) app.globalData.currentTripId = trip.id;
-        this.setData({ trip: trip, hasTrip: true, offline: false, errorMsg: '', loading: false });
+
+        const [days, weatherRes, checklist] = await Promise.all([
+          api.trips.days(trip.id).catch(() => []),
+          trip.city ? api.amap.weather(trip.city).catch(() => null) : Promise.resolve(null),
+          api.checklist.list(trip.id).catch(() => [])
+        ]);
+
+        const details = buildDynamicDetails(trip, days, weatherRes, checklist);
+        const viewTrip = {
+          id: trip.id,
+          name: trip.name,
+          range: trip.range,
+          days: trip.days,
+          badge: trip.badge,
+          cover: trip.cover
+        };
+        writeHomeCache({
+          rawTrip: picked,
+          routeLabel: details.routeLabel,
+          routeText: details.routeText,
+          tip: details.tip
+        });
+
+        this.setData({
+          trip: viewTrip,
+          hasTrip: true,
+          routeLabel: details.routeLabel,
+          routeText: details.routeText,
+          tip: details.tip,
+          offline: false,
+          errorMsg: '',
+          loading: false
+        });
       })
       .catch((err) => {
+        const cached = readHomeCache();
+        const cachedTrip = cached && cached.rawTrip ? buildModel(cached.rawTrip) : null;
         this.setData({
-          trip: fallback,
-          hasTrip: !!fallback,
+          trip: cachedTrip ? {
+            id: cachedTrip.id,
+            name: cachedTrip.name,
+            range: cachedTrip.range,
+            days: cachedTrip.days,
+            badge: cachedTrip.badge,
+            cover: cachedTrip.cover
+          } : null,
+          hasTrip: !!cachedTrip,
+          routeLabel: (cached && cached.routeLabel) || '日程安排',
+          routeText: (cached && cached.routeText) || '',
+          tip: (cached && cached.tip) || '暂未连接到后端服务，连接后即可同步行程与天气提醒。',
           offline: true,
           errorMsg: (err && err.message) || '接口未连接',
           loading: false

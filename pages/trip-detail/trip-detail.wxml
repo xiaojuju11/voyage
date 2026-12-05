@@ -1,6 +1,34 @@
 <!-- 当日计划 s05 + 目的地天气弹层 s06 + 添加住宿弹层 s08（Owner: ljy） -->
 <view class="page detail">
-  <page-head variant="wide" title="当日计划" sub="{{trip.city}}" left="/images/story/boots.png" right="/images/story/sun.png" />
+  <page-head variant="wide" title="当日计划" sub="{{trip ? trip.city : ''}}" left="/images/story/boots.png" right="/images/story/sun.png" />
+
+  <loading wx:if="{{loading && !trip}}" rows="{{4}}" text="正在读取行程…" />
+
+  <empty
+    wx:elif="{{noTrip}}"
+    image="/images/story/hero-river.jpg"
+    title="还没有行程"
+    desc="先新建一段旅程，或让 AI 帮你生成路线"
+    action-text="去新建行程"
+    action-primary
+    bind:action="goCreate"
+  >
+    <view slot="actions" class="delete-trip" bindtap="goTrips">返回行程列表</view>
+  </empty>
+
+  <empty
+    wx:elif="{{loadError && !trip}}"
+    image="/images/story/signpost.png"
+    title="{{loadError}}"
+    desc="请确认后端服务已启动后再试"
+    action-text="重新加载"
+    action-primary
+    bind:action="retry"
+  >
+    <view slot="actions" class="delete-trip" bindtap="goTrips">返回行程列表</view>
+  </empty>
+
+  <block wx:elif="{{trip}}">
   <image class="hero" src="{{trip.cover}}" mode="aspectFill" />
 
   <!-- AI 排行程入口：生成草稿 → 预览 → 导入时间轴 -->
@@ -14,7 +42,7 @@
   </view>
 
   <view wx:if="{{offline}}" class="offline">
-    <text class="offline__text">接口未连接，当前展示示例行程</text>
+    <text class="offline__text">接口未连接，当前展示本地缓存</text>
     <text class="offline__btn" catchtap="retry">重试</text>
   </view>
 
@@ -45,12 +73,16 @@
     </view>
   </view>
 
-  <!-- 路线卡：点击进入路线与地图 s07 -->
+  <!-- 路线卡：随选中天数动态显示当天的首尾站点与实时路程 -->
   <view class="route" bindtap="openRoute" hover-class="card-hover">
     <image class="route__ic" src="/pages/trips/assets/icons/route.png" mode="aspectFit" />
     <view class="route__main">
-      <view class="route__title">{{trip.route.from}} → {{trip.route.to}}</view>
-      <view class="route__meta">预计 {{trip.route.duration}} · 约 {{trip.route.distance}}</view>
+      <view class="route__title">
+        {{currentDay.plans.length >= 2 ? (currentDay.route.from + ' → ' + currentDay.route.to) : (currentDay.plans.length === 1 ? currentDay.plans[0].name : '当日路线')}}
+      </view>
+      <view class="route__meta">
+        {{currentDay.route.duration && currentDay.route.distance ? ('预计 ' + currentDay.route.duration + ' · 约 ' + currentDay.route.distance) : (currentDay.plans.length >= 2 ? ('共 ' + currentDay.plans.length + ' 个地点 · 点击查看地图路线') : '添加地点后自动串联当日路线')}}
+      </view>
     </view>
     <view class="route__go">查看路线 <view class="chev"></view></view>
   </view>
@@ -171,8 +203,9 @@
     <view class="chev"></view>
   </view>
 
-  <!-- 删除行程：从主页进入时才有 actual trip.id；离线示例不可用 -->
+  <!-- 删除行程 -->
   <view class="delete-trip" hover-class="delete-trip--hover" bindtap="deleteTrip">删除这个行程</view>
+  </block>
 </view>
 
 <!-- ===== 遮罩（42% 黑） ===== -->
@@ -206,7 +239,7 @@
   <view class="btn" catchtap="goAssistant" hover-class="btn-hover">
     <text>查看雨天备选</text>
   </view>
-  <view class="sheet__note">数据来源 · 高德天气</view>
+  <view class="sheet__note">{{weatherLive ? '数据来源 · 高德实时天气' : '实时天气仅覆盖近 4 天日期'}}</view>
 </view>
 
 <!-- ===== s08 添加住宿弹层 ===== -->
@@ -217,7 +250,7 @@
     <view class="close-line close-line--b"></view>
   </view>
   <view class="sheet__title">添加住宿</view>
-  <view class="sheet__sub">{{trip.rangeText}} · 第 1 晚</view>
+  <view class="sheet__sub">{{trip.rangeText}}{{staySpanText ? ' · ' + staySpanText : ''}}</view>
 
   <view class="form">
     <view class="form__row">
@@ -310,7 +343,7 @@
         class="form__input"
         value="{{addForm.time}}"
         data-key="time"
-        placeholder="如 09:30–11:30"
+        placeholder="时间（格式 HH:MM，选填）"
         placeholder-class="form__ph"
         bindinput="onAddInput"
         confirm-type="done"

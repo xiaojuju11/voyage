@@ -18,7 +18,7 @@
         class="frow__input"
         value="{{form.name}}"
         maxlength="20"
-        placeholder="例如 成都三日游 / 周末美食行"
+        placeholder="输入行程标题（留空按目的地命名）"
         placeholder-class="ph"
         bindinput="onName"
       />
@@ -83,7 +83,7 @@
         type="digit"
         value="{{form.budget}}"
         maxlength="10"
-        placeholder="选填，例如 3000"
+        placeholder="输入总预算金额（选填）"
         placeholder-class="ph"
         bindinput="onBudget"
       />

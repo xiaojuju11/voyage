@@ -110,7 +110,21 @@ async function call(base, p, body, token) {
     const token = login.json.data && login.json.data.token;
     t('登录成功', !!token);
 
-    const chat = await call(BASE, '/api/assistant/chat', { question: '预算还剩多少', trip_id: 1 }, token);
+    // 动态创建一条测试行程并写入预算、日程和支出，验证模型与规则降级均读取真实库内数据
+    const tripRes = await call(BASE, '/api/trips', {
+      title: '蓉城周末行', city: '成都', start_date: '2026-09-10', end_date: '2026-09-12', budget: 3200
+    }, token);
+    const tripId = tripRes.json.data && tripRes.json.data.id;
+    t('创建测试行程', !!tripId);
+
+    const daysRes = await (await fetch(BASE + `/api/trips/${tripId}/days`, {
+      headers: { Authorization: 'Bearer ' + token }
+    })).json();
+    const dayId = daysRes.data && daysRes.data[0] && daysRes.data[0].id;
+    await call(BASE, `/api/days/${dayId}/items`, { time: '09:30', name: '人民公园', category: '景点' }, token);
+    await call(BASE, `/api/trips/${tripId}/expenses`, { category: '餐饮', amount: 1945, note: '餐食住宿' }, token);
+
+    const chat = await call(BASE, '/api/assistant/chat', { question: '预算还剩多少', trip_id: tripId }, token);
     t('走真实大模型分支', chat.json.code === 0 && chat.json.data.source === 'llm',
       'source=' + (chat.json.data && chat.json.data.source));
     t('返回模型内容', chat.json.data && chat.json.data.answer === FAKE_ANSWER);
@@ -119,10 +133,10 @@ async function call(base, p, body, token) {
     const sys = (last[0] || {}).content || '';
     const usr = (last[1] || {}).content || '';
     t('system prompt 含角色设定', /Voyage 旅行手账/.test(sys));
-    t('上下文含真实城市与行程名', /贵阳/.test(usr) && /山城慢游/.test(usr));
+    t('上下文含真实城市与行程名', /成都/.test(usr) && /蓉城周末行/.test(usr));
     t('上下文含真实预算 3200', /3200/.test(usr));
     t('上下文含真实已花 1945', /1945/.test(usr));
-    t('上下文含时间轴地点', /青岩古镇/.test(usr));
+    t('上下文含时间轴地点', /人民公园/.test(usr));
     t('上下文含用户原始问题', /预算还剩多少/.test(usr));
 
     const msgs = await (await fetch(BASE + '/api/assistant/messages', {
@@ -133,7 +147,7 @@ async function call(base, p, body, token) {
 
     // 切换假服务为失败，验证自动降级
     await fetch(`http://localhost:${FAKE_PORT}/_fail?on=1`);
-    const down = await call(BASE, '/api/assistant/chat', { question: '预算还剩多少', trip_id: 1 }, token);
+    const down = await call(BASE, '/api/assistant/chat', { question: '预算还剩多少', trip_id: tripId }, token);
     t('大模型失败自动降级', down.json.code === 0 && down.json.data.source === 'rule',
       'source=' + (down.json.data && down.json.data.source));
     t('降级回复仍基于真实数据', /3200|1945|1255/.test((down.json.data || {}).answer || ''));

@@ -3,10 +3,10 @@
 // 行程来源：GET /api/trips（接口优先），失败回落本地缓存 yzh.trips；色带按接口的日期字段渲染。
 const api = require('../../utils/api.js');
 const { isoOf, parseISO, midnight, daysBetween } = require('../../utils/date.js');
-const TRIPS_KEY = 'yzh.trips';
+const CACHE_KEY = 'voyage.trips.cache';
 const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
 
-// 后端是 start_date / end_date，本地兜底是 startDate / endDate
+// 后端是 start_date / end_date，本地缓存兼容 startDate / endDate
 function datesOf(raw) {
   if (!raw) return null;
   const s = parseISO(raw.start_date || raw.startDate);
@@ -15,9 +15,19 @@ function datesOf(raw) {
   return { start: midnight(s), end: midnight(e) };
 }
 
-function readTrip() {
-  const list = wx.getStorageSync(TRIPS_KEY);
-  return list && list.length ? list[0] : null;
+function readCachedTrips() {
+  try {
+    const list = wx.getStorageSync(CACHE_KEY);
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function writeCachedTrips(list) {
+  try {
+    wx.setStorageSync(CACHE_KEY, Array.isArray(list) ? list : []);
+  } catch (e) {}
 }
 
 // 优先进行中，其次即将出发，都没有取第一条（种子行程日期已过，只能从全量里挑）
@@ -92,8 +102,10 @@ Page({
     this.setData({ loading: true });
     api.trips.list()
       .then((list) => {
+        const rows = Array.isArray(list) ? list : [];
+        writeCachedTrips(rows);
         this.setData({ offline: false, errorMsg: '', loading: false });
-        this.applyTrips(list || []);
+        this.applyTrips(rows);
       })
       .catch((err) => {
         this.setData({
@@ -101,8 +113,7 @@ Page({
           errorMsg: (err && err.message) || '接口未连接',
           loading: false
         });
-        const local = readTrip();
-        this.applyTrips(local ? [local] : []);
+        this.applyTrips(readCachedTrips());
       });
   },
 
@@ -219,7 +230,7 @@ Page({
 
     const date = new Date(this.data.year, this.data.month - 1, cell.day);
     const matched = (this.allTrips || []).filter(t => date >= t.start && date <= t.end);
-    let detail = '这一天还没有安排';
+    let detail = '这一天暂无行程记录';
     if (matched.length) {
       detail = matched.map(t => t.name + ' · 第' + (daysBetween(t.start, date) + 1) + '天').join('；');
       const firstIdx = this.allTrips.findIndex(t => t === matched[0]);
@@ -251,7 +262,12 @@ Page({
 
   goTrip() {
     const id = this.data.trip && this.data.trip.id;
-    const url = id ? '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(id) : '/pages/trip-detail/trip-detail';
-    wx.navigateTo({ url });
+    if (!id) {
+      this.goCreate();
+      return;
+    }
+    const app = getApp();
+    if (app && app.globalData) app.globalData.currentTripId = id;
+    wx.navigateTo({ url: '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(id) });
   }
 });

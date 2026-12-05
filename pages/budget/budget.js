@@ -3,16 +3,28 @@ const api = require('../../utils/api.js');
 const { groupByDay } = require('../../utils/ledger.js');
 const { resolveCurrentTrip } = require('../../utils/trip.js');
 
-const CAT_ICONS = {
-  '餐饮': '🍜',
-  '交通': '🚗',
-  '住宿': '🏨',
-  '门票': '🎫',
-  '其他': '🧾'
-};
+const CAT_ICONS = mock.catIcons;
+const CACHE_PREFIX = 'voyage.budget.cache.';
 
 // 记账明细分页：首屏 20 条，点「加载更多」再取下一页
 const PAGE_SIZE = 20;
+
+function readBudgetCache(tid) {
+  if (!tid) return null;
+  try {
+    const raw = wx.getStorageSync(CACHE_PREFIX + tid);
+    return raw && typeof raw === 'object' ? raw : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function writeBudgetCache(tid, data) {
+  if (!tid || !data) return;
+  try {
+    wx.setStorageSync(CACHE_PREFIX + tid, data);
+  } catch (e) {}
+}
 
 // 后端接口统一返回 { list, total, hasMore }，这里兼容旧版直接给数组
 function toPage(res) {
@@ -33,11 +45,14 @@ function toBill(e) {
   };
 }
 
-
 Page({
   data: {
     tripTitle: '当前行程',
     tripId: null,
+    trips: [],
+    tripNames: [],
+    tripIndex: 0,
+    noTrip: false,
     budget: 0,
     spent: 0,
     remaining: 0,
@@ -60,20 +75,30 @@ Page({
     if (mode && mode !== this.data.viewMode) this.setData({ viewMode: mode });
   },
 
+  goCreate() {
+    wx.navigateTo({ url: '/pages/trip-edit/trip-edit' });
+  },
+
   goExpenseEdit() {
-    const q = this.data.tripId ? '?tripId=' + this.data.tripId : '';
-    wx.navigateTo({ url: '/pages/expense-edit/expense-edit' + q });
+    if (this.data.noTrip || !this.data.tripId) {
+      wx.showToast({ title: '请先新建一段行程', icon: 'none' });
+      return;
+    }
+    wx.navigateTo({ url: '/pages/expense-edit/expense-edit?tripId=' + encodeURIComponent(this.data.tripId) });
   },
 
   goSettlement() {
-    const q = this.data.tripId ? '?tripId=' + this.data.tripId : '';
-    wx.navigateTo({ url: '/pages/settlement/settlement' + q });
+    if (this.data.noTrip || !this.data.tripId) {
+      wx.showToast({ title: '请先新建一段行程', icon: 'none' });
+      return;
+    }
+    wx.navigateTo({ url: '/pages/settlement/settlement?tripId=' + encodeURIComponent(this.data.tripId) });
   },
 
-  // 点击账目进入编辑（金额/分摊/日期可改，也可删除）。离线示例数据没有真实 id，拦截并提示。
+  // 点击账目进入编辑（金额/分摊/日期可改，也可删除）
   editBill(e) {
     if (this.data.offline) {
-      wx.showToast({ title: '示例数据不可编辑，连接后端后可操作', icon: 'none' });
+      wx.showToast({ title: '离线状态下不可编辑，连接后端后可操作', icon: 'none' });
       return;
     }
     const id = e.currentTarget.dataset.id;
@@ -93,6 +118,16 @@ Page({
     this.loadBudgetData();
   },
 
+  onTripPick(e) {
+    const idx = Number(e.detail.value) || 0;
+    const picked = this.data.trips[idx];
+    if (!picked) return;
+    const app = getApp();
+    if (app && app.globalData) app.globalData.currentTripId = picked.id;
+    this.setData({ tripId: picked.id, tripIndex: idx });
+    this.loadBudgetData();
+  },
+
   goSetBudget() {
     if (this.data.offline || !this.data.tripId) return;
     wx.navigateTo({ url: '/pages/trip-edit/trip-edit?tripId=' + encodeURIComponent(this.data.tripId) });
@@ -103,7 +138,7 @@ Page({
     this.loadBudgetData();
   },
 
-  // 追加下一页账目：offset 用「已加载条数」，追加后按天视图要重新分组
+  // 追加下一页账目
   async loadMoreBills() {
     if (this.data.loadingMore || !this.data.hasMore || !this.data.tripId) return;
     this.setData({ loadingMore: true });
@@ -131,8 +166,38 @@ Page({
   async loadBudgetData() {
     this.setData({ loading: true });
     try {
-      const { tid, title } = await resolveCurrentTrip(this.data.tripId);
-      if (!tid) throw new Error('暂无行程');
+      const [{ tid, title }, tripList] = await Promise.all([
+        resolveCurrentTrip(this.data.tripId),
+        api.trips.list().catch(() => [])
+      ]);
+      const trips = Array.isArray(tripList) ? tripList : [];
+      const tripNames = trips.map(t => t.title || t.city || '未命名行程');
+
+      if (!tid) {
+        this.setData({
+          tripId: null,
+          tripTitle: '暂无行程',
+          trips: [],
+          tripNames: [],
+          tripIndex: 0,
+          noTrip: true,
+          budget: 0,
+          spent: 0,
+          remaining: 0,
+          progressPct: 0,
+          overBudget: false,
+          categories: [],
+          billList: [],
+          billCount: 0,
+          billTotal: 0,
+          hasMore: false,
+          loadingMore: false,
+          dayGroups: [],
+          loading: false,
+          offline: false
+        });
+        return;
+      }
 
       const [budgetData, expenseRes] = await Promise.all([
         api.finance.budget(tid),
@@ -153,8 +218,9 @@ Page({
 
       const page = toPage(expenseRes);
       const billList = page.list.map(toBill);
+      const tripIndex = Math.max(0, trips.findIndex(t => String(t.id) === String(tid)));
 
-      this.setData({
+      const state = {
         tripId: tid,
         tripTitle: title,
         budget,
@@ -167,48 +233,52 @@ Page({
         billCount: page.total,
         billTotal: page.total,
         hasMore: page.hasMore,
+        dayGroups: groupByDay(billList)
+      };
+      writeBudgetCache(tid, state);
+
+      this.setData({
+        ...state,
+        trips,
+        tripNames,
+        tripIndex,
+        noTrip: false,
         loadingMore: false,
-        dayGroups: groupByDay(billList),
         loading: false,
         offline: false
       });
     } catch (err) {
-      this.applyMockFallback();
+      const app = getApp();
+      const tid = this.data.tripId || (app && app.globalData && app.globalData.currentTripId);
+      const cached = readBudgetCache(tid);
+      if (cached) {
+        this.setData({
+          ...cached,
+          noTrip: false,
+          loadingMore: false,
+          loading: false,
+          offline: true
+        });
+        return;
+      }
+      this.setData({
+        tripTitle: '暂未同步行程',
+        noTrip: false,
+        budget: 0,
+        spent: 0,
+        remaining: 0,
+        progressPct: 0,
+        overBudget: false,
+        categories: [],
+        billList: [],
+        billCount: 0,
+        billTotal: 0,
+        hasMore: false,
+        loadingMore: false,
+        dayGroups: [],
+        loading: false,
+        offline: true
+      });
     }
-  },
-
-  applyMockFallback() {
-    const budget = 3200;
-    const spent = mock.totalPay;
-    const remaining = budget - spent;
-    const billList = mock.billList.map(b => ({
-      id: b.id,
-      name: b.name,
-      category: b.name === '车费' ? '交通' : '餐饮',
-      icon: b.name === '车费' ? '🚗' : '🍜',
-      payer: '我',
-      spent_on: '',
-      money: b.money
-    }));
-    this.setData({
-      tripTitle: '示例行程（离线）',
-      budget,
-      spent,
-      remaining,
-      progressPct: Math.round((spent / budget) * 100),
-      overBudget: false,
-      categories: [
-        { category: '餐饮', total: mock.foodMoney, count: 1, icon: '🍜' },
-        { category: '交通', total: mock.carMoney, count: 1, icon: '🚗' }
-      ],
-      billList,
-      billCount: billList.length,
-      billTotal: billList.length,
-      hasMore: false,
-      loadingMore: false,
-      dayGroups: groupByDay(billList),
-      loading: false,
-      offline: true
-    });
   }
 });

@@ -204,34 +204,11 @@ function migrate() {
 }
 
 function seed() {
-  // 开发账号：任何 mock 登录都映射到这个用户，方便四个队友联调
-  db.exec(`INSERT OR IGNORE INTO users (id, openid, nickname, avatar)
-           VALUES (1, 'mock-dev-user', '林川', '')`);
-
-  const exists = db.prepare('SELECT COUNT(*) AS n FROM trips').get().n;
-  if (exists > 0) {
-    // 兼容已在使用的本地库：只补住宿种子，不覆盖队友已有的业务数据
-    const first = db.prepare('SELECT id FROM trips ORDER BY id LIMIT 1').get();
-    if (first) {
-      db.prepare(`INSERT OR IGNORE INTO stays (trip_id, name, address, phone, note, lat, lng)
-                  VALUES (?,?,?,?,?,?,?)`).run(first.id, '甲秀楼附近酒店',
-        '贵阳市南明区翠微巷 12 号', '0851-85801234', '近地铁，步行到甲秀楼 5 分钟', 26.5729, 106.7042);
-    }
-    return;
-  }
-
-  // 行程：贵阳（对齐设计稿 s05 当日计划）
-  const trip = db.prepare(`INSERT INTO trips
-    (user_id, title, city, start_date, end_date, transport, cover, budget, status)
-    VALUES (1, '贵阳 · 山城慢游', '贵阳', '2026-07-24', '2026-07-27', '高铁', '', 3200, 'upcoming')`).run();
-  const tripId = Number(trip.lastInsertRowid);
+  // 只初始化公共多城市地点库（不包含任何写死的个人行程、日程、账目、备忘或清单）
+  const spotCount = db.prepare('SELECT COUNT(*) AS n FROM spots').get().n;
+  if (spotCount > 0) return;
 
   db.exec(`
-    INSERT INTO trip_days (trip_id, day_index, date, weather, temp, route) VALUES
-      (${tripId}, 1, '2026-07-24', '多云', '22~28℃', '青岩古镇 → 甲秀楼'),
-      (${tripId}, 2, '2026-07-25', '晴', '23~30℃', '黔灵山公园 → 贵阳北站'),
-      (${tripId}, 3, '2026-07-26', '阵雨', '21~26℃', '甲秀楼 → 河滨公园');
-
     INSERT INTO spots (id, name, city, category, address, hours, ticket, cover, rating) VALUES
       (1, '青岩古镇', '贵阳', '景点', '贵阳市花溪区青岩镇', '08:00-18:00', '10 元', '', 4.7),
       (2, '甲秀楼', '贵阳', '景点', '贵阳市南明区翠微巷', '全天开放', '免费', '', 4.6),
@@ -247,43 +224,6 @@ function seed() {
       (12, '灵隐寺', '杭州', '景点', '杭州市西湖区法云弄1号', '07:00-18:15', '30 元', '', 4.8),
       (13, '大雁塔', '西安', '景点', '西安市雁塔区广场南路', '08:30-17:30', '40 元', '', 4.7),
       (14, '鼓浪屿', '厦门', '景点', '厦门市思明区鼓浪屿', '全天开放', '船票 35 元起', '', 4.8);
-
-    INSERT INTO day_items (day_id, time, name, category, note, duration, lat, lng, sort_order) VALUES
-      (1, '09:00', '青岩古镇', '景点', '西门进，先逛背街', '2.5h', 26.35, 106.66, 1),
-      (1, '12:30', '古镇卤猪脚', '餐饮', '午餐', '1h', 26.35, 106.66, 2),
-      (1, '15:00', '甲秀楼', '景点', '傍晚光线最好', '1.5h', 26.57, 106.71, 3),
-      (1, '18:30', '二七路小吃街', '餐饮', '晚餐', '1.5h', 26.57, 106.70, 4);
-
-    INSERT INTO stays (trip_id, name, address, phone, note, lat, lng) VALUES
-      (${tripId}, '甲秀楼附近酒店', '贵阳市南明区翠微巷 12 号', '0851-85801234', '近地铁，步行到甲秀楼 5 分钟', 26.5729, 106.7042);
-
-    INSERT INTO expenses (trip_id, category, amount, note, spent_on, payer_id) VALUES
-      (${tripId}, '交通', 860, '往返高铁票', '2026-07-24', 1),
-      (${tripId}, '住宿', 720, '甲秀楼附近酒店 3 晚', '2026-07-24', 1),
-      (${tripId}, '餐饮', 320, '青岩古镇午餐 + 小吃', '2026-07-24', 1),
-      (${tripId}, '门票', 45, '青岩古镇 + 黔灵山', '2026-07-25', 1);
-
-    -- 费用分摊：把几笔账目在 2 人之间平摊（开发态第二个成员用 id=2 占位）
-    INSERT INTO users (id, openid, nickname) VALUES (2, 'mock-dev-user-2', '旅伴');
-    INSERT INTO trip_members (trip_id, user_id) VALUES (${tripId}, 1), (${tripId}, 2);
-    INSERT INTO expense_splits (expense_id, user_id, amount) VALUES
-      (1, 1, 430), (1, 2, 430),
-      (2, 1, 360), (2, 2, 360),
-      (3, 1, 160), (3, 2, 160);
-
-    INSERT INTO checklists (trip_id, text, done, sort_order) VALUES
-      (${tripId}, '身份证 / 学生证', 1, 1),
-      (${tripId}, '充电器与充电宝', 1, 2),
-      (${tripId}, '雨伞（贵阳多雨）', 0, 3),
-      (${tripId}, '防晒与驱蚊', 0, 4);
-
-    INSERT INTO notes (user_id, trip_id, title, body) VALUES
-      (1, ${tripId}, '行前提醒', '身份证、充电器、雨伞别忘了'),
-      (1, ${tripId}, '餐厅收藏', '二七路小吃街的丝娃娃，周六去');
-
-    INSERT INTO favorites (user_id, spot_id, city, note) VALUES
-      (1, 1, '贵阳', '古镇背街很出片'),
-      (1, 3, '贵阳', '可以喂小猴子');
   `);
 }
 

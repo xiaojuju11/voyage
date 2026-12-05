@@ -1,12 +1,6 @@
 // 行程 Tab 数据层 —— Owner: ljy
-// 1) 页面只使用 normalizeTrips() 产出的视图字段，后端字段调整只改本文件；
-// 2) MOCK_TRIPS 是后端未启动时的兜底数据（字段与 GET /api/trips 保持一致），
-//    接口一旦调通就以接口数据为准，不再读这里的常量。
+// 页面只使用 normalizeTrips() 产出的视图字段，数据全部来自 GET /api/trips 或本机已缓存的真实行程。
 
-const COVER_BY_CITY = {
-  贵阳: '/pages/trips/assets/img/hero_city.jpg',
-  成都: '/pages/trips/assets/img/hero_chengdu.jpg'
-};
 const COVER_POOL = [
   '/images/story/hero-river.jpg',
   '/images/story/picnic.jpg',
@@ -19,7 +13,6 @@ const DEFAULT_COVER = '/images/story/hero-river.jpg';
 
 function coverForCity(city) {
   if (!city) return DEFAULT_COVER;
-  if (COVER_BY_CITY[city]) return COVER_BY_CITY[city];
   let hash = 0;
   for (let i = 0; i < city.length; i += 1) hash = (hash * 31 + city.charCodeAt(i)) >>> 0;
   return COVER_POOL[hash % COVER_POOL.length];
@@ -32,32 +25,10 @@ const STATUS_META = {
   past: { label: '已完成', filter: 'done' }
 };
 
-const MOCK_TRIPS = [
-  {
-    id: 'chengdu',
-    title: '成都两日游',
-    city: '成都',
-    start_date: '2026-12-19',
-    end_date: '2026-12-20',
-    status: 'upcoming',
-    cover: '/pages/trips/assets/img/hero_chengdu.jpg'
-  },
-  {
-    id: 'guiyang',
-    title: '贵阳两日游',
-    city: '贵阳',
-    start_date: '2026-11-23',
-    end_date: '2026-11-24',
-    status: 'ongoing',
-    cover: '/pages/trips/assets/img/hero_city.jpg'
-  }
-];
-
 function pad2(num) {
   return num < 10 ? '0' + num : '' + num;
 }
 
-// 兼容 '2026-11-20'、'2026-11-20T00:00:00Z' 与 Date 对象
 function parseDate(value) {
   if (!value) return null;
   const text = String(value).slice(0, 10);
@@ -131,7 +102,6 @@ function normalizeTrips(list) {
 }
 
 module.exports = {
-  MOCK_TRIPS,
   normalizeTrips,
   normalizeTrip,
   parseDate,

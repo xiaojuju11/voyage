@@ -98,7 +98,7 @@ Page({
       if (this.unloaded) return;
       this.setData({ favorite: !favorite, favoriteId: id });
       const title = favorite ? '已取消收藏' : '已收藏';
-      wx.showToast({ title: title + (spot.source === 'local' ? '（本机）' : ''), icon: 'none' });
+      wx.showToast({ title, icon: 'none' });
     } catch (error) {
       wx.showToast({ title: error.message || '保存失败，请重试', icon: 'none' });
     } finally {
@@ -163,7 +163,7 @@ Page({
       if (this.unloaded) return;
       this.setData({ joinVisible: false });
       let title = '该日期已加入';
-      if (added) title = joinOffline ? '已保存到本机示例行程' : '已加入行程';
+      if (added) title = '已加入行程';
       wx.showToast({ title, icon: 'none' });
     } catch (error) {
       wx.showToast({ title: error.message || '加入失败，请重试', icon: 'none' });

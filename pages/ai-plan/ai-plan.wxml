@@ -19,7 +19,7 @@
           class="qinput"
           value="{{cityInput}}"
           maxlength="20"
-          placeholder="目的地，如：成都"
+          placeholder="输入目的地城市"
           placeholder-class="pref-ph"
           bindinput="onCity"
         />
@@ -52,7 +52,7 @@
       class="pref"
       value="{{preferences}}"
       maxlength="200"
-      placeholder="例如：带爸妈，少走路；喜欢美食和博物馆；每天 3 个地方"
+      placeholder="输入出行偏好、人数或节奏要求（选填）"
       placeholder-class="pref-ph"
       bindinput="onPref"
     ></textarea>
@@ -68,11 +68,10 @@
     <button class="main-btn {{loading ? 'is-disabled' : ''}}" bindtap="generate" disabled="{{loading}}">
       {{loading ? '正在生成…' : (generated ? '换一批' : (mode === 'quick' ? '生成路线' : '生成行程草稿'))}}
     </button>
-    <view class="src-hint" wx:if="{{source === 'guide' && generated}}">已按内置城市攻略生成，地点真实可去</view>
-    <view class="src-hint" wx:if="{{source === 'rule' && generated}}">
-      当前用本地模板生成（未配置大模型 key），导入效果一致
-    </view>
-    <view class="src-hint" wx:if="{{source === 'llm' && generated}}">已由大模型生成，可导入后手动微调</view>
+    <view class="src-hint" wx:if="{{source === 'guide' && generated}}">已按城市精选路线生成，可预览并调整</view>
+    <view class="src-hint" wx:if="{{source === 'amap' && generated}}">已结合高德真实地点生成，可导入后微调</view>
+    <view class="src-hint" wx:if="{{source === 'rule' && generated}}">已生成基础排程草稿，导入后可继续添加地点</view>
+    <view class="src-hint" wx:if="{{source === 'llm' && generated}}">已由 AI 大模型实时生成，可导入后手动微调</view>
   </view>
 
   <view class="err" wx:if="{{error}}">{{error}}</view>

@@ -7,7 +7,7 @@
     <view class="ic ic--bag"></view>
     <view class="tripbar__main">
       <view class="tripbar__name">{{trip.name}}</view>
-      <view class="tripbar__meta">{{trip.range}} · {{trip.days}}天</view>
+      <view class="tripbar__meta" wx:if="{{hasTrip}}">{{trip.range}} · {{trip.days}}天</view>
     </view>
     <view class="chev"></view>
   </view>
@@ -15,7 +15,7 @@
   <!-- 接口没连上时的轻提示，点一下重试 -->
   <view class="offtip" wx:if="{{offline}}" hover-class="press" bindtap="retry">
     <view class="offtip__dot"></view>
-    <text class="offtip__text">接口未连接 · 点击重试（当前为本地示例）</text>
+    <text class="offtip__text">接口未连接 · 点击重试</text>
   </view>
 
   <view class="progress-card">
@@ -31,7 +31,10 @@
   <view class="tagbar">
     <view class="chip {{filter === 'all' ? 'on' : ''}}" data-f="all" bindtap="onFilter">全部</view>
     <view class="chip {{filter === 'todo' ? 'on' : ''}}" data-f="todo" bindtap="onFilter">待完成</view>
-    <view class="tpl-link {{templating ? 'is-busy' : ''}}" wx:if="{{hasTrip}}" hover-class="press" bindtap="applyTemplate">
+    <picker wx:if="{{trips.length > 1}}" style="margin-left: auto;" mode="selector" range="{{tripNames}}" value="{{tripIndex}}" bindchange="onTripPick">
+      <view class="tpl-link">切换行程 ▾</view>
+    </picker>
+    <view class="tpl-link {{templating ? 'is-busy' : ''}}" style="margin-left: {{trips.length > 1 ? '20rpx' : 'auto'}};" wx:if="{{hasTrip}}" hover-class="press" bindtap="applyTemplate">
       {{templating ? '套用中…' : '套用模板'}}
     </view>
   </view>
@@ -78,7 +81,7 @@
       value="{{newText}}"
       focus="{{addShow}}"
       maxlength="20"
-      placeholder="例如 充电宝"
+      placeholder="输入需要准备的物品"
       placeholder-class="ph"
       confirm-type="done"
       bindinput="onNewText"

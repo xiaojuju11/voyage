@@ -42,12 +42,12 @@
     <view class="hero-placeholder__text">还没有行程 · 新建一个，开始规划 ›</view>
   </view>
 
-  <!-- 当日路线（有行程时显示，数据来自当前行程） -->
+  <!-- 当日路线（有行程时显示，数据来自当前行程实际日程） -->
   <view class="route-card" wx:if="{{hasTrip}}" hover-class="press" bindtap="goDetail">
     <view class="route-card__sign"><image src="/images/story/signpost.png" mode="aspectFit" /></view>
     <view class="route-card__main">
-      <view class="route-card__label">当日路线</view>
-      <view class="route-card__value">{{trip.name}} · 行程详情</view>
+      <view class="route-card__label">{{routeLabel}}</view>
+      <view class="route-card__value">{{routeText || trip.name}}</view>
     </view>
     <view class="route-card__days">{{trip.days}} 天</view>
     <view class="chev"></view>

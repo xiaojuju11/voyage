@@ -252,17 +252,16 @@ function removeMember(ctx) {
 }
 
 function listTrips(ctx) {
-  // 状态过滤下推到 SQL（与 listSpots 同做法），行程多起来后不再整表捞回内存
-  const status = ctx.query.status;
-  const where = status ? ' WHERE user_id = ? AND status = ?' : ' WHERE user_id = ?';
-  const args = status ? [ctx.userId, String(status)] : [ctx.userId];
-  return db.prepare('SELECT * FROM trips' + where + ' ORDER BY start_date DESC').all(...args);
+  const status = ctx.query.status ? String(ctx.query.status) : '';
+  const rows = db.prepare('SELECT * FROM trips WHERE user_id = ? ORDER BY start_date DESC').all(ctx.userId)
+    .map(t => ({ ...t, status: deriveTripStatus(t.start_date, t.end_date) }));
+  return status ? rows.filter(t => t.status === status) : rows;
 }
 
 function getTrip(ctx) {
   const t = db.prepare('SELECT * FROM trips WHERE id = ? AND user_id = ?').get(n(ctx.params[0]), ctx.userId);
   if (!t) throw AppError.notFound('行程不存在');
-  return t;
+  return { ...t, status: deriveTripStatus(t.start_date, t.end_date) };
 }
 
 function checkTripInput(b) {
@@ -374,6 +373,12 @@ function findSharedTrip(rawCode) {
 // 只读快照（免登录）。这是唯一对外开口的接口，必须显式挑字段：
 // 不给 trip.id / user_id / budget / status，不给账目、分摊、备忘、清单 —— 那些是私人的。
 // 连 items 的 id、经纬度都不给，前端渲染用不着，少一个字段就少一分被爬的风险。
+function buildDayRoute(items) {
+  const names = (items || []).map(it => it && it.name).filter(Boolean);
+  if (names.length >= 2) return names.join(' → ');
+  return names[0] || '';
+}
+
 function getSharedTrip(ctx) {
   const trip = findSharedTrip(ctx.params[0]);
 
@@ -405,13 +410,16 @@ function getSharedTrip(ctx) {
     owner: trip.owner || '一位旅行者',
     day_count: days.length,
     item_count: items.length,
-    days: days.map(d => ({
-      date: d.date,
-      weather: d.weather || '',
-      temp: d.temp || '',
-      route: d.route || '',
-      items: byDay.get(d.id) || []
-    }))
+    days: days.map(d => {
+      const dayItems = byDay.get(d.id) || [];
+      return {
+        date: d.date,
+        weather: d.weather || '',
+        temp: d.temp || '',
+        route: buildDayRoute(dayItems),
+        items: dayItems
+      };
+    })
   };
 }
 
@@ -457,7 +465,10 @@ function listDays(ctx) {
     if (!byDay.has(it.day_id)) byDay.set(it.day_id, []);
     byDay.get(it.day_id).push(it);
   });
-  return days.map(d => ({ ...d, items: byDay.get(d.id) || [] }));
+  return days.map(d => {
+    const dayItems = byDay.get(d.id) || [];
+    return { ...d, route: buildDayRoute(dayItems), items: dayItems };
+  });
 }
 
 function assertDayOwner(dayId, userId) {
@@ -1123,20 +1134,26 @@ function deleteNote(ctx) {
 }
 
 // ---------- 住宿（s08 添加住宿弹层）----------
-// 一个行程一条住宿；meta 是给卡片展示用的文案，由后端按 address / city 生成，
-// ljy 拿到后可直接 setData({ stay })，不必再在页面里拼。
-function formatStay(s, city) {
+// 一个行程一条住宿；meta 按实际地址与行程晚数动态生成，不再写死「第 1 晚」。
+function formatStay(s, trip) {
   if (!s) return null;
+  const city = (trip && trip.city) || '';
+  const totalDays = trip && trip.start_date && trip.end_date
+    ? Math.max(1, dayCountBetween(trip.start_date, trip.end_date))
+    : 1;
+  const nights = Math.max(0, totalDays - 1);
+  const spanText = nights > 0 ? `共 ${nights} 晚` : '当日住宿';
+  const place = s.address || (city ? `${city}市区` : '行程住宿');
   return {
     ...s,
-    meta: s.address ? s.address + ' · 第 1 晚' : (city || '目的地') + '市区 · 第 1 晚'
+    meta: `${place} · ${spanText}`
   };
 }
 
 function getStay(ctx) {
   const trip = getTrip(ctx);   // 鉴权：确认是本人行程
   const s = db.prepare('SELECT * FROM stays WHERE trip_id = ?').get(n(ctx.params[0]));
-  return formatStay(s, trip.city);
+  return formatStay(s, trip);
 }
 
 function saveStay(ctx) {
@@ -1161,29 +1178,51 @@ function deleteStay(ctx) {
   return { deleted: r.changes > 0 };
 }
 
-// 助手：优先调用真实大模型（基于当前行程数据）；未配置 key 或调用失败时降级到规则回复。
-// 这样既满足「合理使用 AI」，又保证任何环境下演示都能得到回复，不会白屏。
-function ruleAnswer(q, ctx) {
-  // 从库里读真实预算，避免写死数字（换行程/换账号也准确）
-  const tripId = q.tripId;
+// 助手：优先调用真实大模型（基于当前行程数据）；未配置 key 或调用失败时降级到基于真实数据的动态规则回复。
+function ruleAnswer(question, tripCtx) {
+  const trip = tripCtx && tripCtx.trip;
+  const budget = tripCtx && tripCtx.budget;
+  const days = (tripCtx && tripCtx.days) || [];
+  const city = (trip && trip.city) || '目的地';
+
   let budgetText = '';
-  let city = '你的目的地';
-  if (tripId) {
-    // 一次查询同时拿 city + budget，不再分两条 SELECT
-    const t = db.prepare('SELECT city, budget FROM trips WHERE id=? AND user_id=?').get(n(tripId), ctx.userId);
-    if (t) {
-      city = t.city;
-      if (t.budget) {
-        const spent = db.prepare('SELECT COALESCE(SUM(amount),0) s FROM expenses WHERE trip_id=?').get(n(tripId)).s || 0;
-        budgetText = `本次行程预算 ${t.budget} 元，已记账 ${spent} 元，剩余 ${t.budget - spent} 元。`;
-      }
-    }
+  if (trip && trip.budget) {
+    const spent = budget ? budget.spent : 0;
+    const rem = budget ? budget.remaining : (trip.budget - spent);
+    budgetText = `「${trip.title}」总预算 ${trip.budget} 元，已记账 ${spent} 元，剩余 ${rem} 元。`;
+  } else if (budget && budget.spent > 0) {
+    budgetText = `当前已记账支出 ${budget.spent} 元（尚未设置总预算）。`;
   }
-  if (/天气/.test(q.text)) return `${city}出行前记得看实时天气，建议带伞和防晒。`;
-  if (/吃什么|美食|餐厅/.test(q.text)) return `到了${city}可以试试当地特色小吃和夜市，建议提前收藏想去的店。`;
-  if (/路线|怎么走|交通/.test(q.text)) return '打开「路线与地图」页可以看到当日安排和导航入口，出发前记得确认实时路况。';
-  if (/预算|花多少|多少钱/.test(q.text)) return budgetText || '在「旅行账本」页记几笔账，我就能帮你算预算余额啦。';
-  return '我可以帮你规划行程、查天气、推荐附近玩法。先把你想去的地方告诉我吧～';
+
+  if (/天气|下雨|避雨/.test(question)) {
+    const withWeather = days.filter(d => d.weather).map(d => `第${d.day_index}天 ${d.weather}${d.temp ? ' ' + d.temp : ''}`);
+    if (withWeather.length) return `${city}行程天气参考：${withWeather.join('；')}。出门建议随身备伞并留意实时预报。`;
+    return trip ? `${city}近期实时天气可在「当日计划 → 天气」中查看，建议出行前留意预报并备好雨具。` : '先选定行程后，我可以结合目的地天气给你穿衣和避雨建议。';
+  }
+  if (/吃什么|美食|餐厅/.test(question)) {
+    const foodItems = [];
+    days.forEach(d => (d.items || []).forEach(i => { if (i.category === '餐饮') foodItems.push(i.name); }));
+    if (foodItems.length) return `当前日程已安排的餐饮有：${foodItems.join('、')}；也可以在「收藏 → 搜索地点」查找更多${city}美食。`;
+    return trip ? `目前日程里还没有「餐饮」安排，可以在「收藏」里搜索${city}本地美食并加入每日计划。` : '先创建或选定目的地行程，我就能结合当地帮你推荐吃什么。';
+  }
+  if (/路线|怎么走|交通|太赶|压缩|节奏|安排/.test(question)) {
+    if (!trip) return '还没有选定行程，可以先在行程页新建或用 AI 生成一份行程，再帮你优化每天路线。';
+    const summary = days
+      .filter(d => (d.items || []).length > 0)
+      .map(d => `第${d.day_index}天(${d.items.length}站)：${d.items.map(i => i.name).join(' → ')}`);
+    if (!summary.length) return `「${trip.title}」目前还没有具体日程安排，可以先去当日计划添加地点或用 AI 排程。`;
+    const busy = days.filter(d => (d.items || []).length >= 5).map(d => `第${d.day_index}天`);
+    const paceTip = busy.length ? `${busy.join('、')}安排较满，可在当日计划点击「一键优化」或删减部分站点。` : '每天站点数量适中，可在当日计划使用「一键优化」减少折返。';
+    return `${summary.slice(0, 2).join('；')}。${paceTip}`;
+  }
+  if (/预算|花多少|多少钱/.test(question)) {
+    return budgetText || '当前还没有预算或记账数据，在「旅行账本」记几笔后我就可以帮你核算。';
+  }
+  if (trip) {
+    const totalStops = days.reduce((s, d) => s + (d.items || []).length, 0);
+    return `当前查看的是「${trip.title}」（${trip.city}，${trip.start_date} 至 ${trip.end_date}），共 ${days.length} 天、${totalStops} 个日程安排。你可以问我路线节奏、天气或预算情况。`;
+  }
+  return '目前还没有选定行程，可以先新建或用 AI 生成一段旅程，之后我可以帮你分析天气、路线和预算。';
 }
 
 async function assistantChat(ctx) {
@@ -1200,9 +1239,9 @@ async function assistantChat(ctx) {
   let trip = null, budget = null, days = [], expenses = [];
   if (tripId) {
     trip = db.prepare('SELECT * FROM trips WHERE id=? AND user_id=?').get(tripId, ctx.userId) || null;
-  if (trip) {
-    budget = budgetSummary(trip); // budget 已在 SELECT * 行里，分类聚合复用 budgetSummary
-    const dayRows = db.prepare('SELECT * FROM trip_days WHERE trip_id=? ORDER BY day_index').all(tripId);
+    if (trip) {
+      budget = budgetSummary(trip); // budget 已在 SELECT * 行里，分类聚合复用 budgetSummary
+      const dayRows = db.prepare('SELECT * FROM trip_days WHERE trip_id=? ORDER BY day_index').all(tripId);
       const itemRows = dayRows.length
         ? db.prepare(`SELECT i.* FROM day_items i JOIN trip_days d ON d.id=i.day_id
             WHERE d.trip_id=? ORDER BY i.day_id, i.sort_order`).all(tripId)
@@ -1217,9 +1256,11 @@ async function assistantChat(ctx) {
     }
   }
 
+  const storedTripId = trip ? trip.id : null;
   db.prepare('INSERT INTO assistant_messages (user_id,trip_id,role,content) VALUES (?,?,?,?)')
-    .run(ctx.userId, tripId, 'user', question);
+    .run(ctx.userId, storedTripId, 'user', question);
 
+  const tripCtx = { trip, budget, days, expenses };
   let answer, source;
   if (llm.isConfigured()) {
     try {
@@ -1230,16 +1271,16 @@ async function assistantChat(ctx) {
     } catch (err) {
       // 大模型不可用不影响用户体验：记服务端日志，回退规则回复
       console.error('[voyage-server] 大模型调用失败，已降级规则回复:', err && err.message);
-      answer = ruleAnswer({ text: question, tripId }, ctx);
+      answer = ruleAnswer(question, tripCtx);
       source = 'rule';
     }
   } else {
-    answer = ruleAnswer({ text: question, tripId }, ctx);
+    answer = ruleAnswer(question, tripCtx);
     source = 'rule';
   }
 
   db.prepare('INSERT INTO assistant_messages (user_id,trip_id,role,content) VALUES (?,?,?,?)')
-    .run(ctx.userId, tripId, 'assistant', answer);
+    .run(ctx.userId, storedTripId, 'assistant', answer);
   return { answer, source };
 }
 

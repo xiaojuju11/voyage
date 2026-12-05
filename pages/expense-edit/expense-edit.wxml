@@ -26,7 +26,7 @@
     <view class="eb-row">
       <view class="eb-row__ico">✎</view>
       <text class="eb-row__label">消费名称</text>
-      <input class="eb-row__input" placeholder="例如：晚餐 / 门票" bindinput="onNameInput" value="{{form.name}}" />
+      <input class="eb-row__input" placeholder="输入消费项目名称" bindinput="onNameInput" value="{{form.name}}" />
     </view>
     <view class="eb-row">
       <view class="eb-row__ico">✂</view>
@@ -129,7 +129,7 @@
       </view>
     </view>
 
-    <view wx:if="{{!membersLoaded}}" class="eb-part__offline">后端未连接，当前为示例成员</view>
+    <view wx:if="{{!membersLoaded}}" class="eb-part__offline">暂未读取到行程旅伴（请先创建行程或连接后端）</view>
   </view>
 
   <button class="eb-save" disabled="{{saving}}" bindtap="saveBill">{{saving ? '保存中...' : (isEdit ? '保存修改' : '保存账单')}}</button>
@@ -143,7 +143,7 @@
       <input
         class="eb-modal__input"
         value="{{memberName}}"
-        placeholder="例如：小周"
+        placeholder="输入旅伴昵称"
         maxlength="20"
         focus="{{memberPrompt}}"
         bindinput="onMemberName"

@@ -2,11 +2,8 @@ const api = require('../../utils/api');
 const auth = require('../../utils/auth');
 const local = require('./local');
 
-// 列表接口统一返回 { list, total, limit, offset, hasMore }；
-// 这里顺手兼容旧版直接返回数组的形态，避免后端没更新时页面白屏。
 const pickList = res => (Array.isArray(res) ? res : (res && res.list) || []);
 
-// 首屏可能早于 App 的静默登录。登录完成后让当前页面重新读取。
 function onLoginReady(callback) {
   if (auth.getToken()) return () => {};
   const app = getApp();
@@ -23,6 +20,16 @@ function onLoginReady(callback) {
   return unsubscribe;
 }
 
+async function ensureToken() {
+  if (auth.getToken()) return true;
+  try {
+    await auth.login();
+    return !!auth.getToken();
+  } catch (e) {
+    return false;
+  }
+}
+
 function coordinate(value, max) {
   if (typeof value !== 'number' && typeof value !== 'string') return null;
   const number = Number(value);
@@ -34,7 +41,6 @@ function normalizeSpot(row, source) {
   const name = row.name || row.spot_name || '未命名地点';
   const photo = Array.isArray(row.photos) ? row.photos[0] : null;
   const photoUrl = typeof photo === 'string' ? photo : photo && photo.url;
-  const sample = local.spots.find(spot => spot.name === name);
   return {
     id: row.id == null ? '' : String(row.id),
     spotId: row.id,
@@ -48,40 +54,30 @@ function normalizeSpot(row, source) {
     ticketPrice: row.ticket || '',
     rating: row.rating == null || row.rating === '' ? '' : String(row.rating),
     phone: row.tel || row.phone || '',
-    image: row.cover || row.image || photoUrl || (sample && sample.image) || '',
+    image: row.cover || row.image || photoUrl || '',
     latitude: coordinate(location.lat ?? row.lat ?? row.latitude, 90),
     longitude: coordinate(location.lng ?? row.lng ?? row.longitude, 180)
   };
 }
 
-function localFavorites() {
-  return {
-    spots: local.getFavorites().map(spot => ({ ...spot, favoriteId: spot.id })),
-    offline: true
-  };
-}
-
 async function getFavorites(offlineOnly = false) {
-  if (offlineOnly || !auth.getToken()) return localFavorites();
+  if (offlineOnly || !(await ensureToken())) {
+    return { spots: local.readFavoritesCache(), offline: true };
+  }
   try {
     const rows = pickList(await api.spots.favorites({ limit: 100 }));
-    return {
-      spots: rows.map(row => ({
-        ...normalizeSpot({ ...row, id: row.spot_id }, 'spots'),
-        favoriteId: String(row.favorite_id ?? row.id)
-      })),
-      offline: false
-    };
+    const spots = rows.map(row => ({
+      ...normalizeSpot({ ...row, id: row.spot_id }, 'spots'),
+      favoriteId: String(row.favorite_id ?? row.id)
+    }));
+    local.writeFavoritesCache(spots);
+    return { spots, offline: false };
   } catch (error) {
-    return localFavorites();
+    return { spots: local.readFavoritesCache(), offline: true };
   }
 }
 
 async function setFavorite(spot, favorite, favoriteId) {
-  if (spot.source === 'local') {
-    local.setFavorite(spot.id, favorite);
-    return favorite ? spot.id : '';
-  }
   if (!favorite) {
     await api.spots.removeFavorite(favoriteId);
     return '';
@@ -92,10 +88,13 @@ async function setFavorite(spot, favorite, favoriteId) {
 
 async function listSpots() {
   try {
+    await ensureToken();
     const rows = pickList(await api.spots.list({ limit: 40 }));
-    return { spots: rows.map(row => normalizeSpot(row, 'spots')), offline: false };
+    const spots = rows.map(row => normalizeSpot(row, 'spots'));
+    local.writeSpotsCache(spots);
+    return { spots, offline: false };
   } catch (error) {
-    return { spots: local.spots, offline: true };
+    return { spots: local.readSpotsCache(), offline: true };
   }
 }
 
@@ -104,20 +103,30 @@ async function getSpot({ id, name, source }) {
     const row = await api.amap.detail(id);
     return row ? normalizeSpot(row, 'amap') : null;
   }
-  const sample = local.getSpot(id) || local.spots.find(spot => spot.name === name);
+  const cached = local.getSpot(id, name);
   try {
+    await ensureToken();
     let spotId = id;
-    if (!spotId || source === 'local' || (!source && sample && sample.id === spotId)) {
-      const query = name || (sample && sample.name);
-      const matches = pickList(await api.spots.list({ q: query, limit: 5 }));
-      const match = matches.find(row => row.name === query);
-      if (!match) return null;
+    if (!spotId) {
+      const matches = pickList(await api.spots.list({ q: name, limit: 5 }));
+      const match = matches.find(row => row.name === name);
+      if (!match) {
+        // 若地点库里没有该条目但高德可用，尝试实时搜一条详情展示
+        if (name) {
+          try {
+            const amapRes = await api.amap.search(name, '', 1);
+            const first = amapRes && amapRes.list && amapRes.list[0];
+            if (first) return normalizeSpot(first, 'amap');
+          } catch (e) {}
+        }
+        return cached;
+      }
       spotId = match.id;
     }
     const row = await api.spots.get(spotId);
-    return row ? normalizeSpot(row, 'spots') : null;
+    return row ? normalizeSpot(row, 'spots') : cached;
   } catch (error) {
-    if (sample) return sample;
+    if (cached) return cached;
     throw error;
   }
 }
@@ -149,7 +158,7 @@ function alreadyJoined(day, spot) {
 
 async function getTripChoices(spot) {
   try {
-    if (!auth.getToken()) throw new Error('请登录后读取行程');
+    if (!(await ensureToken())) throw new Error('请登录后读取行程');
     const rows = await api.trips.list();
     const trips = await Promise.all(rows.map(async trip => {
       const days = await api.trips.days(trip.id);
@@ -163,17 +172,18 @@ async function getTripChoices(spot) {
         }))
       };
     }));
+    local.writeTripsCache(trips);
     return { trips, offline: false };
   } catch (error) {
-    if (spot.source !== 'local') throw error;
-    return { trips: local.getTripChoices(spot.id), offline: true };
+    const cached = local.readTripsCache();
+    if (cached.length) return { trips: cached, offline: true };
+    throw error;
   }
 }
 
 async function joinTrip(spot, tripId, dayId, offline) {
-  if (offline) return local.joinTrip(spot.id, tripId, dayId);
+  if (offline) throw new Error('后端未连接，暂无法写入行程');
 
-  // 提交前重读日程，避免页面过期或重试时重复写入。
   const days = await api.trips.days(tripId);
   const day = days.find(item => String(item.id) === dayId);
   if (!day) throw new Error('请选择有效的行程日期');

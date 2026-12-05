@@ -4,6 +4,7 @@
   "enablePullDownRefresh": false,
   "usingComponents": {
     "page-head": "/components/page-head/page-head",
-    "empty": "/components/empty/empty"
+    "empty": "/components/empty/empty",
+    "loading": "/components/loading/loading"
   }
 }

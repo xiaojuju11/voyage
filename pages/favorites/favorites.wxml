@@ -45,7 +45,7 @@
   />
   <block wx:else>
     <view wx:if="{{offline}}" class="favorites-notice discovery-actions">
-      <text class="small muted">收藏服务暂不可用，正在显示本机收藏</text>
+      <text class="small muted">收藏服务暂不可用，当前显示本机缓存</text>
       <button class="inline-button" bindtap="loadFavorites">重试</button>
     </view>
     <view wx:for="{{spots}}" wx:key="favoriteId" class="spot-card">

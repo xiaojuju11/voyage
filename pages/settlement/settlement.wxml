@@ -6,9 +6,20 @@
     right="/images/story/flower-border.png"
   />
   <view wx:if="{{offline}}" class="offline-bar">
-    <text class="offline-bar__text">后端未连接，当前显示示例数据 · 启动后端后可重试</text>
+    <text class="offline-bar__text">后端未连接，暂无法同步结算方案 · 启动后端后可重试</text>
     <view class="offline-bar__btn" bindtap="retry">重试</view>
   </view>
+
+  <empty
+    wx:if="{{noTrip}}"
+    title="还没有行程"
+    desc="先新建一段旅程并记账后，这里会自动算出结算方案"
+    action-text="去新建行程"
+    action-primary
+    bind:action="goCreate"
+  />
+
+  <block wx:else>
 
   <!-- 伙伴插画横幅 + 已分摊总额 -->
   <view class="st-hero">
@@ -107,4 +118,5 @@
 
   <view class="st-foot">合计 {{details.length}} 笔分摊明细</view>
   <image class="st-footer" src="/images/story/stationery.png" mode="aspectFit" />
+  </block>
 </view>

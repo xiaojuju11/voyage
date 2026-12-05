@@ -63,17 +63,19 @@
     </view>
   </block>
 
+  <loading wx:if="{{loading && !filtered.length}}" rows="{{3}}" text="正在读取行程…" />
+
   <empty
-    wx:if="{{!filtered.length}}"
+    wx:elif="{{!filtered.length}}"
     image="/images/story/hero-river.jpg"
-    title="这个分类下还没有行程"
-    desc="换个筛选条件，或者新建一段旅程"
+    title="{{filter === 'all' ? '还没有行程' : '这个分类下还没有行程'}}"
+    desc="{{filter === 'all' ? '用 AI 快速生成路线，或手动新建一段旅程' : '换个筛选条件，或者新建一段旅程'}}"
   />
 
   <view class="btn btn--ai" bindtap="goAiPlan" hover-class="btn-hover">✦ AI 帮我排行程</view>
   <view class="btn" bindtap="goCreate" hover-class="btn-hover">＋ 新建行程</view>
   <view class="share-entry" bindtap="openSharePrompt" hover-class="card-hover">输入分享码查看好友行程 ›</view>
-  <view class="tip">{{offline ? '当前为本地示例数据 · 修复后可点「重试」' : '共 ' + totalCount + ' 段旅程'}}</view>
+  <view class="tip">{{offline ? '后端未连接 · 点击上方重试' : (totalCount ? '共 ' + totalCount + ' 段旅程' : '开启你的第一段旅程')}}</view>
   <image class="footer-deco" src="/images/story/stream-border.png" mode="widthFix" />
 </view>
 
@@ -84,7 +86,7 @@
     <input
       class="modal__input"
       value="{{shareInput}}"
-      placeholder="例如 zptud2cs"
+      placeholder="输入 8 位分享码或链接"
       maxlength="80"
       focus="{{sharePrompt}}"
       bindinput="onShareInput"
