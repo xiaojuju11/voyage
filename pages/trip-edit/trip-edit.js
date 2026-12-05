@@ -9,12 +9,14 @@ const TRANSPORTS = ['高铁', '飞机', '自驾', '大巴', '火车', '待定'];
 
 Page({
   data: {
+    isEdit: false,
     form: {
       name: '',
       dest: '',
       startDate: '',
       endDate: '',
       transport: '高铁',
+      budget: '',
       days: 2
     },
     transportOptions: TRANSPORTS,
@@ -27,25 +29,62 @@ Page({
     submitting: false
   },
 
-  onLoad() {
+  onLoad(options) {
     const start = isoOf(offsetDay(1));
     const end = isoOf(offsetDay(2));
+    this.tripId = (options && options.tripId) || '';
     this.coord = null;
     this.amapOn = false;
     this.setData({
+      isEdit: !!this.tripId,
       form: {
         name: '',
         dest: '',
         startDate: start,
         endDate: end,
         transport: '高铁',
+        budget: '',
         days: 2
       },
-      minDate: isoOf(offsetDay(0)),
+      minDate: this.tripId ? '' : isoOf(offsetDay(0)),
       startText: dateText(start),
       endText: dateText(end)
     });
+    if (this.tripId) {
+      wx.setNavigationBarTitle({ title: '编辑行程' });
+      this.loadTrip(this.tripId);
+    }
     this.checkAmap();
+  },
+
+  loadTrip(id) {
+    api.trips.get(id)
+      .then((t) => {
+        if (!t) return;
+        const start = t.start_date || isoOf(offsetDay(1));
+        const end = t.end_date || start;
+        const idx = Math.max(0, TRANSPORTS.indexOf(t.transport || '高铁'));
+        const hasCoord = Number.isFinite(Number(t.lat)) && Number.isFinite(Number(t.lng)) && t.lat !== null && t.lng !== null;
+        if (hasCoord) this.coord = { lat: Number(t.lat), lng: Number(t.lng) };
+        this.setData({
+          form: {
+            name: t.title || '',
+            dest: t.city || '',
+            startDate: start,
+            endDate: end,
+            transport: t.transport || TRANSPORTS[idx],
+            budget: Number(t.budget) > 0 ? String(t.budget) : '',
+            days: dayCount(start, end)
+          },
+          transportIndex: idx,
+          startText: dateText(start),
+          endText: dateText(end),
+          coordText: hasCoord ? (t.city + ' · ' + Number(t.lng).toFixed(4) + ',' + Number(t.lat).toFixed(4)) : ''
+        });
+      })
+      .catch((err) => {
+        wx.showToast({ title: (err && err.message) || '读取行程失败', icon: 'none' });
+      });
   },
 
   // 先问后端 key 是否配好；没配就直接跳过地理编码（不弹错误框）
@@ -65,6 +104,10 @@ Page({
 
   onDest(e) {
     this.setData({ 'form.dest': e.detail.value });
+  },
+
+  onBudget(e) {
+    this.setData({ 'form.budget': e.detail.value });
   },
 
   // 目的地填完再转坐标，避免每敲一个字就请求一次高德
@@ -141,13 +184,20 @@ Page({
       return;
     }
 
+    const rawBudget = String(form.budget || '').trim();
+    const budget = rawBudget === '' ? 0 : Number(rawBudget);
+    if (!Number.isFinite(budget) || budget < 0) {
+      wx.showToast({ title: '预算金额不能为负数', icon: 'none' });
+      return;
+    }
+
     const payload = {
       title: (form.name || '').trim() || dest + '之旅',
       city: dest,
       start_date: form.startDate,
       end_date: form.endDate,
       transport: form.transport,
-      budget: 0
+      budget: Math.round(budget * 100) / 100
     };
     // trips 表已有 lat/lng 字段，地理编码成功时随行程一起落库；没配 key 时 coord 为空，不影响保存
     if (this.coord) {
@@ -155,16 +205,18 @@ Page({
       payload.lng = this.coord.lng;
     }
 
+    const isEdit = this.data.isEdit && this.tripId;
     this.setData({ submitting: true });
-    wx.showLoading({ title: '创建中…', mask: true });
+    wx.showLoading({ title: isEdit ? '保存中…' : '创建中…', mask: true });
 
-    api.trips.create(payload)
+    const req = isEdit ? api.trips.update(this.tripId, payload) : api.trips.create(payload);
+    req
       .then(() => {
         wx.hideLoading();
         // 写成功，清掉本地兜底数据，首页/日历下次直接以接口为准
         wx.removeStorageSync(TRIPS_KEY);
         this.setData({ submitting: false });
-        wx.showToast({ title: '行程已创建', icon: 'success' });
+        wx.showToast({ title: isEdit ? '修改已保存' : '行程已创建', icon: 'success' });
         setTimeout(() => {
           wx.navigateBack({
             delta: 1,
@@ -177,7 +229,7 @@ Page({
       .catch((err) => {
         wx.hideLoading();
         this.setData({ submitting: false });
-        wx.showToast({ title: (err && err.message) || '创建失败，请重试', icon: 'none' });
+        wx.showToast({ title: (err && err.message) || (isEdit ? '保存失败，请重试' : '创建失败，请重试'), icon: 'none' });
       });
   }
 });

@@ -222,12 +222,20 @@ function checkTripInput(b) {
   return { title, city, startDate, endDate, budget };
 }
 
+function deriveTripStatus(startDate, endDate) {
+  const today = isoOf(new Date());
+  if (endDate < today) return 'past';
+  if (startDate <= today && today <= endDate) return 'ongoing';
+  return 'upcoming';
+}
+
 function createTrip(ctx) {
   const b = ctx.body;
   const v = checkTripInput(b);
+  const status = b.status || deriveTripStatus(v.startDate, v.endDate);
   const r = db.prepare(`INSERT INTO trips (user_id,title,city,start_date,end_date,transport,cover,budget,status,lat,lng)
     VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(ctx.userId, v.title, v.city, v.startDate, v.endDate,
-      b.transport || '', b.cover || '', v.budget, b.status || 'upcoming',
+      b.transport || '', b.cover || '', v.budget, status,
       numOrNull(b.lat), numOrNull(b.lng));
   // 按日期范围生成每天的记录，保证「当日计划」页开箱即有 D1/D2/D3
   syncDays(Number(r.lastInsertRowid), v.startDate, v.endDate, false);
@@ -240,12 +248,16 @@ function updateTrip(ctx) {
   const b = ctx.body;
   // 合并后用统一规则校验，避免部分更新绕过日期/金额检查
   const v = checkTripInput({ ...cur, ...b });
+  const datesChanged = b.start_date !== undefined || b.end_date !== undefined;
+  const status = b.status !== undefined
+    ? b.status
+    : (datesChanged ? deriveTripStatus(v.startDate, v.endDate) : cur.status);
   db.prepare(`UPDATE trips SET title=?,city=?,start_date=?,end_date=?,transport=?,cover=?,budget=?,status=?,lat=?,lng=?
     WHERE id=? AND user_id=?`).run(v.title, v.city, v.startDate, v.endDate,
-      b.transport ?? cur.transport, b.cover ?? cur.cover, v.budget, b.status ?? cur.status,
+      b.transport ?? cur.transport, b.cover ?? cur.cover, v.budget, status,
       numOrNull(b.lat ?? cur.lat), numOrNull(b.lng ?? cur.lng), id, ctx.userId);
-  // 日期改了：补齐新天、同步已有天的日期，并清理超出范围的空天
-  syncDays(id, v.startDate, v.endDate, true);
+  // 只有日期改了才同步天数，避免改预算/标题时顺手改动现有行程天数
+  if (datesChanged) syncDays(id, v.startDate, v.endDate, true);
   return getTrip(ctx);
 }
 
@@ -394,34 +406,69 @@ function listDays(ctx) {
   return days.map(d => ({ ...d, items: byDay.get(d.id) || [] }));
 }
 
-function listItems(ctx) {
-  // 校验 day_id 归属，防止越权读取他人行程的安排
-  const day = db.prepare('SELECT d.id, t.user_id FROM trip_days d JOIN trips t ON t.id=d.trip_id WHERE d.id=?').get(n(ctx.params[0]));
-  if (!day || day.user_id !== ctx.userId) throw AppError.badRequest('无权查看该安排');
-  return db.prepare('SELECT * FROM day_items WHERE day_id = ? ORDER BY sort_order').all(n(ctx.params[0]));
+function assertDayOwner(dayId, userId) {
+  const day = db.prepare('SELECT d.*, t.user_id, t.city FROM trip_days d JOIN trips t ON t.id=d.trip_id WHERE d.id=?').get(n(dayId));
+  if (!day) throw AppError.notFound('当天不存在');
+  if (day.user_id !== userId) throw AppError.forbidden('无权操作该行程');
+  return day;
 }
 
-function addItem(ctx) {
+// 静默补全景点坐标：手加时间轴项没带经纬度时尝试走高德地理编码（限 1200ms），失败不阻塞保存
+async function tryGeocodeCoords(name, city) {
+  if (!name || !city || !amap.keyConfigured()) return null;
+  try {
+    const timer = new Promise(resolve => setTimeout(() => resolve(null), 1200));
+    const res = await Promise.race([
+      amap.geocode({ query: { address: name, city } }),
+      timer
+    ]);
+    const loc = res && res.location;
+    if (loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lng)) {
+      return { lat: loc.lat, lng: loc.lng };
+    }
+  } catch (e) { /* 地理编码是增强项，查不到或超时不阻塞写库 */ }
+  return null;
+}
+
+function listItems(ctx) {
+  const day = assertDayOwner(ctx.params[0], ctx.userId);
+  return db.prepare('SELECT * FROM day_items WHERE day_id = ? ORDER BY sort_order, id').all(day.id);
+}
+
+async function addItem(ctx) {
   const b = ctx.body;
   const name = requiredText(b.name, '安排名称', 100);
-  const day = db.prepare('SELECT d.*, t.user_id FROM trip_days d JOIN trips t ON t.id=d.trip_id WHERE d.id=?').get(n(ctx.params[0]));
-  if (!day || day.user_id !== ctx.userId) throw AppError.badRequest('无权操作');
+  const day = assertDayOwner(ctx.params[0], ctx.userId);
+  let lat = numOrNull(b.lat);
+  let lng = numOrNull(b.lng);
+  if ((lat === null || lng === null || (lat === 0 && lng === 0)) && day.city) {
+    const geo = await tryGeocodeCoords(name, day.city);
+    if (geo) { lat = geo.lat; lng = geo.lng; }
+  }
   const max = db.prepare('SELECT MAX(sort_order) m FROM day_items WHERE day_id=?').get(day.id).m || 0;
   const r = db.prepare(`INSERT INTO day_items (day_id,time,name,category,note,duration,lat,lng,sort_order)
     VALUES (?,?,?,?,?,?,?,?,?)`).run(day.id, b.time || '', name, b.category || '', b.note || '',
-      b.duration || '', numOrNull(b.lat), numOrNull(b.lng), b.sort_order || max + 1);
+      b.duration || '', lat, lng, b.sort_order || max + 1);
   return db.prepare('SELECT * FROM day_items WHERE id=?').get(Number(r.lastInsertRowid));
 }
 
-function updateItem(ctx) {
+async function updateItem(ctx) {
   const id = n(ctx.params[0]);
   const cur = assertDayItemOwner(id, ctx.userId); // 校验与取行合并成一次查询
   const b = ctx.body;
   const name = b.name === undefined ? cur.name : requiredText(b.name, '安排名称', 100);
+  let lat = b.lat === undefined ? cur.lat : numOrNull(b.lat);
+  let lng = b.lng === undefined ? cur.lng : numOrNull(b.lng);
+  if (b.name !== undefined && b.name !== cur.name && b.lat === undefined && b.lng === undefined) {
+    const day = db.prepare('SELECT t.city FROM trip_days d JOIN trips t ON t.id=d.trip_id WHERE d.id=?').get(cur.day_id);
+    if (day && day.city) {
+      const geo = await tryGeocodeCoords(name, day.city);
+      if (geo) { lat = geo.lat; lng = geo.lng; }
+    }
+  }
   db.prepare(`UPDATE day_items SET time=?,name=?,category=?,note=?,duration=?,lat=?,lng=?,sort_order=? WHERE id=?`)
     .run(b.time ?? cur.time, name, b.category ?? cur.category, b.note ?? cur.note,
-      b.duration ?? cur.duration, b.lat === undefined ? cur.lat : numOrNull(b.lat),
-      b.lng === undefined ? cur.lng : numOrNull(b.lng), b.sort_order ?? cur.sort_order, id);
+      b.duration ?? cur.duration, lat, lng, b.sort_order ?? cur.sort_order, id);
   return db.prepare('SELECT * FROM day_items WHERE id=?').get(id);
 }
 
@@ -432,13 +479,39 @@ function deleteItem(ctx) {
   return { deleted: true };
 }
 
+// 保存用户手动调整后的时间轴顺序：传 { item_ids: [...] }，事务内重排 sort_order
+function saveDayOrder(ctx) {
+  const day = assertDayOwner(ctx.params[0], ctx.userId);
+  const raw = Array.isArray(ctx.body.item_ids) ? ctx.body.item_ids : [];
+  if (!raw.length) throw AppError.badRequest('缺少 item_ids');
+
+  const existing = db.prepare('SELECT id FROM day_items WHERE day_id=? ORDER BY sort_order, id').all(day.id);
+  const validSet = new Set(existing.map(x => x.id));
+  const ordered = [];
+  const seen = new Set();
+  for (const v of raw) {
+    const id = n(v);
+    if (!validSet.has(id)) throw AppError.badRequest('存在不属于当天的安排 id');
+    if (!seen.has(id)) {
+      seen.add(id);
+      ordered.push(id);
+    }
+  }
+  // 防止客户端漏传某些条目导致丢失顺序：未传的条目原样接在末尾
+  existing.forEach(x => { if (!seen.has(x.id)) ordered.push(x.id); });
+
+  const upd = db.prepare('UPDATE day_items SET sort_order=? WHERE id=?');
+  withTransaction(() => {
+    ordered.forEach((id, idx) => upd.run(idx + 1, id));
+  });
+  return { items: db.prepare('SELECT * FROM day_items WHERE day_id=? ORDER BY sort_order, id').all(day.id) };
+}
+
 // 单日路线优化：最近邻 + 2-opt 重排 sort_order。
 // 只改顺序，不改时间/名称/坐标；没有坐标的安排原样留在末尾，不会被丢掉。
 function reorderDay(ctx) {
-  const dayId = n(ctx.params[0]);
-  const day = db.prepare('SELECT d.id, t.user_id FROM trip_days d JOIN trips t ON t.id=d.trip_id WHERE d.id=?').get(dayId);
-  if (!day) throw AppError.notFound('当天不存在');
-  if (day.user_id !== ctx.userId) throw AppError.forbidden('无权操作该行程');
+  const day = assertDayOwner(ctx.params[0], ctx.userId);
+  const dayId = day.id;
 
   const items = db.prepare('SELECT * FROM day_items WHERE day_id=? ORDER BY sort_order, id').all(dayId);
   const plan = routeOrder.optimizeOrder(items);
@@ -1138,6 +1211,7 @@ const routes = [
 
   ['GET',  /^\/api\/days\/(\d+)\/items$/, true, listItems],
   ['POST', /^\/api\/days\/(\d+)\/items$/, true, addItem],
+  ['PUT',  /^\/api\/days\/(\d+)\/order$/, true, saveDayOrder],
   ['POST', /^\/api\/days\/(\d+)\/reorder$/, true, reorderDay],
   ['PUT',    /^\/api\/items\/(\d+)$/, true, updateItem],
   ['DELETE', /^\/api\/items\/(\d+)$/, true, deleteItem],

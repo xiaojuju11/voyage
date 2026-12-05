@@ -1,11 +1,11 @@
 <!-- 新建行程（s01 · Owner: yzh）—— 只改本目录 -->
 <view class="page">
-  <page-head variant="hand" title="新建行程" left="/images/story/ticket.png" right="/images/story/leaf.png" />
+  <page-head variant="hand" title="{{isEdit ? '编辑行程' : '新建行程'}}" left="/images/story/ticket.png" right="/images/story/leaf.png" />
   <image class="hand-corner" src="/images/story/water-corner.png" mode="aspectFit" />
 
   <view class="head">
     <view class="h1">行程信息</view>
-    <view class="subtitle">设置目的地和出发日期</view>
+    <view class="subtitle">{{isEdit ? '修改目的地、日期或总预算' : '设置目的地和出发日期'}}</view>
   </view>
 
   <view class="form">
@@ -63,7 +63,7 @@
     </picker>
 
     <picker mode="selector" range="{{transportOptions}}" value="{{transportIndex}}" bindchange="onTransport">
-      <view class="frow frow--last">
+      <view class="frow">
         <view class="frow__l">
           <view class="ic ic--train"></view>
           <text>交通方式</text>
@@ -72,6 +72,22 @@
         <view class="chev"></view>
       </view>
     </picker>
+
+    <view class="frow frow--last">
+      <view class="frow__l">
+        <view class="ic ic--wallet"></view>
+        <text>总预算(¥)</text>
+      </view>
+      <input
+        class="frow__input"
+        type="digit"
+        value="{{form.budget}}"
+        maxlength="10"
+        placeholder="选填，例如 3000"
+        placeholder-class="ph"
+        bindinput="onBudget"
+      />
+    </view>
   </view>
 
   <!-- 高德地理编码结果；key 未配置或地址查不到时整行不显示，不影响保存 -->
@@ -82,7 +98,7 @@
   <view class="summary">共 {{form.days}} 天 · {{startText}} — {{endText}}</view>
 
   <button class="btn" hover-class="btn--hover" loading="{{submitting}}" bindtap="submit">
-    {{submitting ? '创建中…' : '创建行程'}}
+    {{submitting ? (isEdit ? '保存中…' : '创建中…') : (isEdit ? '保存修改' : '创建行程')}}
   </button>
 
 </view>

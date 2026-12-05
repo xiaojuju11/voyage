@@ -22,18 +22,20 @@ Page({
     totalCount: 0,
     summary: '',
     offline: false,
-    errorMsg: ''
+    errorMsg: '',
+    sharePrompt: false,
+    shareInput: ''
   },
 
   onLoad() {
     this.renderList(model.normalizeTrips(model.MOCK_TRIPS));
-    this.fetchTrips();
   },
 
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 1 });
     }
+    this.fetchTrips();
   },
 
   onPullDownRefresh() {
@@ -108,5 +110,31 @@ Page({
   // AI 快速生成攻略：不传 tripId，进「目的地 + 天数」快速模式
   goAiPlan() {
     wx.navigateTo({ url: '/pages/ai-plan/ai-plan' });
-  }
+  },
+
+  openSharePrompt() {
+    this.setData({ sharePrompt: true, shareInput: '' });
+  },
+
+  closeSharePrompt() {
+    this.setData({ sharePrompt: false });
+  },
+
+  onShareInput(e) {
+    this.setData({ shareInput: e.detail.value });
+  },
+
+  submitShareCode() {
+    const raw = String(this.data.shareInput || '').trim().toLowerCase();
+    // 兼容用户粘贴完整链接（如 https://domain/s/abcd1234）或纯 8 位分享码
+    const matched = /([23456789a-z]{8})$/.exec(raw);
+    if (!matched) {
+      wx.showToast({ title: '请输入 8 位分享码', icon: 'none' });
+      return;
+    }
+    this.setData({ sharePrompt: false });
+    wx.navigateTo({ url: '/pages/share/share?code=' + matched[1] });
+  },
+
+  noop() {}
 });

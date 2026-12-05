@@ -33,6 +33,8 @@ Page({
     staySynced: true,
     categories: model.ADD_CATEGORIES,
     addForm: { time: '', name: '', category: '景点', note: '', duration: '60' },
+    editingItemId: '',
+    favPicks: [],
     saving: false,
     optimizing: false,
     shareCode: ''
@@ -45,16 +47,28 @@ Page({
       (app && app.globalData && app.globalData.currentTripId) ||
       model.DEFAULT_TRIP_ID;
     this.tripId = tripId;
+    if (app && app.globalData && tripId && tripId !== model.DEFAULT_TRIP_ID) {
+      app.globalData.currentTripId = tripId;
+    }
+    this.orderDirty = false;
+    this.loadedOnce = false;
 
     // 兜底数据先上屏（离线也有内容），随后用接口数据覆盖
     this.applyTrip(model.getMockTrip(tripId));
     this.fetchDays(tripId);
   },
 
+  onShow() {
+    if (this.loadedOnce && this.tripId) {
+      this.fetchDays(this.tripId);
+    }
+  },
+
   // ---------- 数据 ----------
   fetchDays(tripId) {
     Promise.all([api.trips.get(tripId).catch(() => null), api.trips.days(tripId)])
       .then((result) => {
+        this.loadedOnce = true;
         const trip = model.buildTrip(tripId, result[0], result[1]);
         if (!trip.days.length) throw new Error('这个行程还没有每日安排');
         this.setData({ offline: false });
@@ -63,6 +77,7 @@ Page({
         this.loadWeather(trip);
       })
       .catch((err) => {
+        this.loadedOnce = true;
         this.setData({ offline: true });
         wx.showToast({
           title: (err && err.message) || '接口未连接，当前展示示例行程',
@@ -150,11 +165,26 @@ Page({
     this.setData({ dayIndex: index, currentDay: day, weatherPick: index });
   },
 
-  // ---------- 手动排序（本地调整，不写库） ----------
+  // ---------- 手动排序（完成调整时持久化到后端） ----------
   toggleEdit() {
     const editing = !this.data.editing;
     this.setData({ editing });
-    if (!editing) wx.showToast({ title: '顺序已更新（仅本地）', icon: 'none' });
+    if (editing || !this.orderDirty) return;
+
+    this.orderDirty = false;
+    const day = this.data.currentDay;
+    const plans = (day && day.plans) || [];
+    if (this.data.offline || !day || !day.id || !plans.length || plans.some(p => !p.id)) {
+      wx.showToast({ title: '顺序已更新（仅本地）', icon: 'none' });
+      return;
+    }
+    api.trips.saveDayOrder(day.id, plans.map(p => p.id))
+      .then(() => {
+        wx.showToast({ title: '顺序已保存', icon: 'success' });
+      })
+      .catch((err) => {
+        wx.showToast({ title: (err && err.message) || '顺序保存失败，请重试', icon: 'none' });
+      });
   },
 
   movePlan(e) {
@@ -169,7 +199,8 @@ Page({
     const current = plans[index];
     plans[index] = plans[target];
     plans[target] = current;
-    this.setData({ 'currentDay.plans': plans });
+    this.orderDirty = true;
+    this.setDayPlans(plans);
   },
 
   // 删除当天安排：写库 DELETE /api/items/:id，成功后从本地 plans 移除
@@ -330,7 +361,47 @@ Page({
     });
   },
 
-  // ---------- 新增时间轴项（POST /api/days/:dayId/items） ----------
+  deleteStay() {
+    if (this.data.saving) return;
+    wx.showModal({
+      title: '清空住宿',
+      content: '确定清除本次行程的住宿记录吗？',
+      confirmColor: '#c0392b',
+      success: (res) => {
+        if (!res.confirm) return;
+        this.setData({ saving: true });
+        model.deleteStay(this.tripId, this.data.trip.city || '').then((result) => {
+          this.setData({
+            stay: result.stay,
+            staySynced: result.synced,
+            sheet: '',
+            saving: false
+          });
+          wx.showToast({ title: result.synced ? '已清空住宿' : '已从本地清空', icon: 'none' });
+        });
+      }
+    });
+  },
+
+  // ---------- 新增/编辑时间轴项 ----------
+  loadFavPicks() {
+    if (this.data.offline || this.favPicksLoaded) return;
+    this.favPicksLoaded = true;
+    api.spots.favorites({ limit: 8 })
+      .then((res) => {
+        const rows = Array.isArray(res) ? res : (res && res.list) || [];
+        const favPicks = rows
+          .filter(r => r && (r.spot_name || r.name))
+          .map(r => ({
+            name: r.spot_name || r.name,
+            category: model.ADD_CATEGORIES.indexOf(r.spot_category) >= 0 ? r.spot_category : '景点',
+            note: r.note || r.city || ''
+          }));
+        this.setData({ favPicks });
+      })
+      .catch(() => {});
+  },
+
   openAdd() {
     const day = this.data.currentDay;
     const dayId = day && day.id;
@@ -338,9 +409,44 @@ Page({
       wx.showToast({ title: '当前为示例数据，连上后端后即可新增', icon: 'none' });
       return;
     }
+    this.loadFavPicks();
     this.setData({
       sheet: 'add',
+      editingItemId: '',
       addForm: { time: '', name: '', category: model.ADD_CATEGORIES[0], note: '', duration: '60' }
+    });
+  },
+
+  openEditItem(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    const plan = this.data.currentDay.plans[index];
+    if (!plan) return;
+    if (!plan.id || this.data.offline) {
+      wx.showToast({ title: '示例安排不可编辑，连接后端后可操作', icon: 'none' });
+      return;
+    }
+    const cat = model.ADD_CATEGORIES.indexOf(plan.category) >= 0 ? plan.category : model.ADD_CATEGORIES[0];
+    this.setData({
+      sheet: 'add',
+      editingItemId: String(plan.id),
+      addForm: {
+        time: plan.time || '',
+        name: plan.name || '',
+        category: cat,
+        note: plan.rawNote || '',
+        duration: (plan.duration || '').replace(/分钟$/, '')
+      }
+    });
+  },
+
+  pickFavSpot(e) {
+    const idx = Number(e.currentTarget.dataset.index);
+    const fav = this.data.favPicks[idx];
+    if (!fav) return;
+    this.setData({
+      'addForm.name': fav.name,
+      'addForm.category': fav.category,
+      'addForm.note': this.data.addForm.note || fav.note
     });
   },
 
@@ -357,7 +463,7 @@ Page({
     if (this.data.saving) return;
     const day = this.data.currentDay;
     if (!day || !day.id) {
-      wx.showToast({ title: '示例数据不能新增', icon: 'none' });
+      wx.showToast({ title: '示例数据不能保存', icon: 'none' });
       return;
     }
     const built = model.buildItemPayload(this.data.addForm);
@@ -366,18 +472,22 @@ Page({
       return;
     }
 
+    const editId = this.data.editingItemId;
     this.setData({ saving: true });
-    api.trips
-      .addItem(day.id, built.payload)
+    const req = editId
+      ? api.trips.updateItem(editId, built.payload)
+      : api.trips.addItem(day.id, built.payload);
+
+    req
       .then(() => {
-        this.setData({ saving: false, sheet: '' });
-        wx.showToast({ title: '已添加安排', icon: 'none' });
+        this.setData({ saving: false, sheet: '', editingItemId: '' });
+        wx.showToast({ title: editId ? '已更新安排' : '已添加安排', icon: 'none' });
         this.fetchDays(this.tripId);
       })
       .catch((err) => {
         this.setData({ saving: false });
         wx.showToast({
-          title: (err && err.message) || '添加失败，请检查后端',
+          title: (err && err.message) || '保存失败，请检查后端',
           icon: 'none'
         });
       });
@@ -418,22 +528,22 @@ Page({
   },
 
   goBudget() {
-    wx.navigateTo({ url: '/pages/budget/budget' });
+    const q = this.tripId && !this.data.offline ? '?tripId=' + encodeURIComponent(this.tripId) : '';
+    wx.navigateTo({ url: '/pages/budget/budget' + q });
   },
 
   goAssistant() {
     this.setData({ sheet: '' });
-    wx.navigateTo({ url: '/pages/assistant/assistant' });
+    const q = this.tripId && !this.data.offline ? '?tripId=' + encodeURIComponent(this.tripId) : '';
+    wx.navigateTo({ url: '/pages/assistant/assistant' + q });
   },
 
-  // AI 排行程：带上行程 id，进「为这个行程排日程」模式
-  goAiPlan() {
-    const trip = this.data.trip;
-    if (!trip || !trip.id) {
-      wx.showToast({ title: '行程还在加载中', icon: 'none' });
+  editTrip() {
+    if (!this.tripId || this.data.offline) {
+      wx.showToast({ title: '示例行程不可编辑', icon: 'none' });
       return;
     }
-    wx.navigateTo({ url: '/pages/ai-plan/ai-plan?tripId=' + trip.id });
+    wx.navigateTo({ url: '/pages/trip-edit/trip-edit?tripId=' + encodeURIComponent(this.tripId) });
   },
 
   // ---------- 只读分享 ----------

@@ -7,7 +7,23 @@ const COVER_BY_CITY = {
   贵阳: '/pages/trips/assets/img/hero_city.jpg',
   成都: '/pages/trips/assets/img/hero_chengdu.jpg'
 };
+const COVER_POOL = [
+  '/images/story/hero-river.jpg',
+  '/images/story/picnic.jpg',
+  '/images/story/valley-map.jpg',
+  '/images/story/chengdu-teahouse.jpg',
+  '/pages/trips/assets/img/hero_city.jpg',
+  '/pages/trips/assets/img/hero_chengdu.jpg'
+];
 const DEFAULT_COVER = '/pages/trips/assets/img/hero_city.jpg';
+
+function coverForCity(city) {
+  if (!city) return DEFAULT_COVER;
+  if (COVER_BY_CITY[city]) return COVER_BY_CITY[city];
+  let hash = 0;
+  for (let i = 0; i < city.length; i += 1) hash = (hash * 31 + city.charCodeAt(i)) >>> 0;
+  return COVER_POOL[hash % COVER_POOL.length];
+}
 
 // 后端 status：upcoming / ongoing / past，页面筛选用 ongoing / upcoming / done
 const STATUS_META = {
@@ -77,13 +93,20 @@ function normalizeTrip(raw, index) {
   const end = parseDate(raw.end_date || raw.endDate || raw.end) || start;
   const totalDays = start && end ? Math.max(1, diffDays(start, end) + 1) : 1;
   const nights = Math.max(0, totalDays - 1);
-  const status = STATUS_META[raw.status] ? raw.status : raw.status === 'done' ? 'past' : 'upcoming';
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  let status = STATUS_META[raw.status] ? raw.status : raw.status === 'done' ? 'past' : 'upcoming';
+  if (start && end) {
+    if (end.time < today) status = 'past';
+    else if (start.time <= today && today <= end.time) status = 'ongoing';
+    else status = 'upcoming';
+  }
   const city = raw.city || raw.destination || '';
-  const today = parseDate(new Date());
+  const todayObj = parseDate(now);
 
   let statusText = STATUS_META[status].label;
-  if (status === 'ongoing' && start && today) {
-    const dayNo = Math.min(totalDays, Math.max(1, diffDays(start, today) + 1));
+  if (status === 'ongoing' && start && todayObj) {
+    const dayNo = Math.min(totalDays, Math.max(1, diffDays(start, todayObj) + 1));
     statusText = '进行中 · 第 ' + dayNo + ' 天';
   }
 
@@ -99,7 +122,7 @@ function normalizeTrip(raw, index) {
     status,
     filter: STATUS_META[status].filter,
     statusText,
-    cover: raw.cover || COVER_BY_CITY[city] || DEFAULT_COVER
+    cover: raw.cover || coverForCity(city)
   };
 }
 

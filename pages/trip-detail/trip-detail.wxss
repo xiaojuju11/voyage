@@ -275,11 +275,44 @@
   height: 14rpx;
   margin: 0;
 }
+.plan__arrow--edit {
+  background: var(--card-green);
+  color: var(--ink-green);
+  font-size: 26rpx;
+}
 .plan__arrow--del {
   background: rgba(176,74,58,.10);
   color: #b04a3a;
   font-size: 34rpx;
   line-height: 40rpx;
+}
+.sheet__del {
+  margin-top: 20rpx;
+  text-align: center;
+  font-size: 26rpx;
+  color: #b04a3a;
+  padding: 12rpx;
+}
+.fav-picks {
+  margin-bottom: 18rpx;
+}
+.fav-picks__label {
+  font-size: 22rpx;
+  color: var(--sub);
+}
+.fav-picks__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin-top: 10rpx;
+}
+.fav-pick {
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
+  background: var(--card-green);
+  border: 2rpx solid var(--olive-line);
+  color: var(--ink-green);
+  font-size: 22rpx;
 }
 
 /* 箭头方向 */

@@ -72,6 +72,28 @@
 
   <view class="btn btn--ai" bindtap="goAiPlan" hover-class="btn-hover">✦ AI 帮我排行程</view>
   <view class="btn" bindtap="goCreate" hover-class="btn-hover">＋ 新建行程</view>
+  <view class="share-entry" bindtap="openSharePrompt" hover-class="card-hover">输入分享码查看好友行程 ›</view>
   <view class="tip">{{offline ? '当前为本地示例数据 · 修复后可点「重试」' : '共 ' + totalCount + ' 段旅程'}}</view>
   <image class="footer-deco" src="/images/story/stream-border.png" mode="widthFix" />
+</view>
+
+<view wx:if="{{sharePrompt}}" class="mask" bindtap="closeSharePrompt" catchtouchmove="noop">
+  <view class="modal" catchtap="noop">
+    <view class="modal__title">输入分享码</view>
+    <view class="modal__desc">输入好友发来的 8 位分享码（或分享链接）即可只读查看行程</view>
+    <input
+      class="modal__input"
+      value="{{shareInput}}"
+      placeholder="例如 zptud2cs"
+      maxlength="80"
+      focus="{{sharePrompt}}"
+      bindinput="onShareInput"
+      confirm-type="go"
+      bindconfirm="submitShareCode"
+    />
+    <view class="modal__actions">
+      <view class="modal__btn modal__btn--cancel" bindtap="closeSharePrompt">取消</view>
+      <view class="modal__btn modal__btn--ok" bindtap="submitShareCode">查看行程</view>
+    </view>
+  </view>
 </view>

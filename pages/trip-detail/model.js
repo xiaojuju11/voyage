@@ -130,12 +130,15 @@ function matchIcon(category, name) {
 function normalizePlan(item, index) {
   const name = item.name || item.title || '未命名安排';
   const category = item.category || item.type || '';
+  const rawNote = item.note || item.desc || '';
   return {
     key: String(item.id || name + '-' + index),
-    id: item.id || '', // 后端 day_items.id，删除安排时用
+    id: item.id || '', // 后端 day_items.id，编辑/删除安排时用
     time: item.time || item.start_time || '',
     name,
-    desc: item.note || item.desc || category || '待补充说明',
+    rawNote,
+    desc: rawNote || category || '待补充说明',
+    duration: item.duration == null ? '' : String(item.duration),
     category,
     thumb: item.cover || item.image || matchThumb(category, name),
     icon: matchIcon(category, name),
@@ -329,6 +332,24 @@ function persistStay(tripId, stay) {
     });
 }
 
+function removeStayCache(tripId) {
+  try {
+    wx.removeStorageSync(STAY_PREFIX + tripId);
+  } catch (e) {}
+}
+
+function deleteStay(tripId, city) {
+  removeStayCache(tripId);
+  return api.stays
+    .remove(tripId)
+    .then(function () {
+      return { stay: defaultStay(city), synced: true };
+    })
+    .catch(function () {
+      return { stay: defaultStay(city), synced: false };
+    });
+}
+
 // ---------- 时间轴新增：POST /api/days/:dayId/items ----------
 const ADD_CATEGORIES = ['景点', '餐饮', '交通', '购物', '其他'];
 
@@ -340,7 +361,8 @@ function buildItemPayload(form) {
   const time = (source.time || '').trim();
   const category = source.category || ADD_CATEGORIES[0];
   const note = (source.note || '').trim();
-  const duration = Number(source.duration) || 0;
+  const rawDuration = String(source.duration || '').trim();
+  const duration = rawDuration ? (/^\d+$/.test(rawDuration) ? rawDuration + '分钟' : rawDuration) : '';
 
   return {
     payload: {
@@ -364,6 +386,7 @@ module.exports = {
   normalizeStay,
   fetchStay,
   persistStay,
+  deleteStay,
   readStayCache,
   buildItemPayload,
   parseDate,

@@ -74,7 +74,7 @@
       </view>
     </view>
   </view>
-  <view wx:if="{{editing}}" class="section__hint">手动排序：↑ ↓ 调整顺序，× 删除安排</view>
+  <view wx:if="{{editing}}" class="section__hint">手动调整：↑ ↓ 排序（完成自动保存），✎ 编辑，× 删除</view>
 
   <!-- 当日安排 -->
   <view
@@ -103,6 +103,7 @@
       <view class="plan__arrow" data-index="{{index}}" data-dir="1" catchtap="movePlan">
         <view class="chev chev--down"></view>
       </view>
+      <view class="plan__arrow plan__arrow--edit" data-index="{{index}}" catchtap="openEditItem">✎</view>
       <view class="plan__arrow plan__arrow--del" data-index="{{index}}" catchtap="removePlan">×</view>
     </view>
     <view wx:else class="chev"></view>
@@ -148,12 +149,12 @@
     </view>
   </view>
 
-  <!-- AI 排行程：按偏好生成每日时间轴草稿，确认后导入 -->
-  <view class="share-row" bindtap="goAiPlan" hover-class="card-hover">
+  <!-- 行程设置：修改名称、目的地、日期、交通或总预算 -->
+  <view class="share-row" bindtap="editTrip" hover-class="card-hover">
     <image class="share-row__ic" src="/images/story/signpost.png" mode="aspectFit" />
     <view class="share-row__main">
-      <view class="share-row__title">AI 排行程</view>
-      <view class="share-row__meta">说说想怎么玩，按天生成时间轴草稿</view>
+      <view class="share-row__title">行程设置</view>
+      <view class="share-row__meta">修改标题、日期、交通方式或总预算</view>
     </view>
     <view class="chev"></view>
   </view>
@@ -205,7 +206,7 @@
   <view class="btn" catchtap="goAssistant" hover-class="btn-hover">
     <text>查看雨天备选</text>
   </view>
-  <view class="sheet__note">数据来源 · 和风天气</view>
+  <view class="sheet__note">数据来源 · 高德天气</view>
 </view>
 
 <!-- ===== s08 添加住宿弹层 ===== -->
@@ -275,17 +276,31 @@
   <view class="btn" catchtap="saveStay" hover-class="btn-hover">
     <text>保存住宿</text>
   </view>
+  <view wx:if="{{stay.name}}" class="sheet__del" catchtap="deleteStay">清空住宿</view>
 </view>
 
-<!-- ===== 新增安排弹层（时间轴项写库） ===== -->
+<!-- ===== 新增/编辑安排弹层（时间轴项写库） ===== -->
 <view wx:if="{{sheet === 'add'}}" class="sheet" catchtap="noop">
   <view class="sheet__grabber"></view>
   <view class="sheet__close" catchtap="closeSheet">
     <view class="close-line close-line--a"></view>
     <view class="close-line close-line--b"></view>
   </view>
-  <view class="sheet__title">添加安排</view>
+  <view class="sheet__title">{{editingItemId ? '编辑安排' : '添加安排'}}</view>
   <view class="sheet__sub">{{trip.name}} · {{currentDay.dateText}}</view>
+
+  <view wx:if="{{!editingItemId && favPicks.length}}" class="fav-picks">
+    <text class="fav-picks__label">从收藏快速填入：</text>
+    <view class="fav-picks__list">
+      <view
+        wx:for="{{favPicks}}"
+        wx:key="name"
+        class="fav-pick"
+        data-index="{{index}}"
+        bindtap="pickFavSpot"
+      >{{item.name}}</view>
+    </view>
+  </view>
 
   <view class="form">
     <view class="form__row">

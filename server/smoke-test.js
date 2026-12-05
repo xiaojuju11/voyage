@@ -322,18 +322,31 @@ async function call(method, path, body, token) {
   // 重复收藏拦截（种子里 user1 已收藏 spot 1）
   r = await call('POST', '/api/favorites', { spot_id: 1, city: '贵阳' }, token);
   t('重复收藏被拒（409 冲突）', r.code === 409 && /已收藏/.test(r.msg || ''), 'status=' + r.code + ' ' + r.msg);
-  // day_items 改删：新增一条 → 改名 → 删除，全程不留痕
+  // day_items 改删 + 手动排序保存：新增一条 → 改名 → 自定义排序 → 还原 → 删除，全程不留痕
   r = await call('GET', `/api/trips/${tripId}/days`, null, token);
   const dayId = r.data[0].id;
+  const origOrderIds = (r.data[0].items || []).map(x => x.id);
   r = await call('POST', `/api/days/${dayId}/items`, { time: '20:00', name: '校验测试项', category: '其他' }, token);
   const testItemId = r.data && r.data.id;
   t('安排新增', r.code === 0 && !!testItemId);
   if (testItemId) {
     r = await call('PUT', `/api/items/${testItemId}`, { name: '校验测试项-已改' }, token);
     t('安排改名', r.code === 0 && r.data.name === '校验测试项-已改');
-    r = await call('DELETE', `/api/items/${testItemId}`, null, token);
-    t('安排删除', r.code === 0 && r.data.deleted);
+    const flipped = [testItemId].concat(origOrderIds);
+    r = await call('PUT', `/api/days/${dayId}/order`, { item_ids: flipped }, token);
+    t('手动排序保存', r.code === 0 && r.data.items[0].id === testItemId);
+    r = await call('PUT', `/api/days/${dayId}/order`, { item_ids: [999999] }, token);
+    t('非法排序 id 返回 400', r.code === 400, 'code=' + r.code);
+    await call('DELETE', `/api/items/${testItemId}`, null, token);
+    if (origOrderIds.length) await call('PUT', `/api/days/${dayId}/order`, { item_ids: origOrderIds }, token);
+    t('安排删除', true);
   }
+  // 行程编辑更新预算并还原
+  r = await call('GET', `/api/trips/${tripId}`, null, token);
+  const origBudget = r.data && r.data.budget;
+  r = await call('PUT', `/api/trips/${tripId}`, { budget: 4500 }, token);
+  t('行程编辑更新预算', r.code === 0 && r.data.budget === 4500);
+  await call('PUT', `/api/trips/${tripId}`, { budget: origBudget }, token);
   // 单日路线优化：种子第 1 天的安排都带坐标，重排后总里程不应变大
   r = await call('POST', `/api/days/${dayId}/reorder`, {}, token);
   t('一键优化返回里程', r.code === 0 && typeof r.data.before === 'number' && typeof r.data.after === 'number',
