@@ -1,23 +1,24 @@
-/* 通用页头 —— 手账风（左插画 / 楷体标题 / 右插画）
-   默认值即 wide 皮肤；variant 切换的是各组页面原本的尺寸，保证替换后像素级一致 */
+/* 通用页头 —— 手账风（左插画 / 楷体标题 / 右插画） */
 .pgh {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12rpx;
-  padding: 16rpx 20rpx 12rpx;
+  gap: 14rpx;
+  padding: 18rpx 16rpx 16rpx;
   box-sizing: border-box;
 }
 
 .pgh__side {
-  width: 92rpx;
-  height: 92rpx;
+  width: 88rpx;
+  height: 88rpx;
   flex: none;
+  opacity: 0.96;
 }
 
-/* 缺图时占位，保证标题仍然居中 */
+/* 缺图时占位，保证标题仍然光学居中 */
 .pgh__side--ghost {
   opacity: 0;
+  pointer-events: none;
 }
 
 .pgh__center {
@@ -28,48 +29,55 @@
 
 .pgh__title {
   font-family: var(--font-hand, serif);
-  font-size: 48rpx;
+  font-size: 46rpx;
   font-weight: 700;
-  color: var(--ink-green, #385737);
-  line-height: 1.2;
+  color: var(--ink-green, #2F4E30);
+  line-height: 1.24;
+  letter-spacing: 2rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pgh__sub {
-  margin-top: 4rpx;
-  font-size: 24rpx;
-  color: var(--sub, #655F4E);
-  line-height: 1.4;
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  color: var(--sub, #595243);
+  line-height: 1.45;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* ===== wide：与默认值相同（route / spot-detail / trip-detail） ===== */
+/* ===== wide：route / spot-detail / trip-detail ===== */
 .pgh--wide {
   gap: 12rpx;
-  padding: 16rpx 20rpx 12rpx;
+  padding: 16rpx 12rpx 18rpx;
 }
-.pgh--wide .pgh__side { width: 92rpx; height: 92rpx; }
-.pgh--wide .pgh__title { font-size: 48rpx; }
+.pgh--wide .pgh__side { width: 88rpx; height: 88rpx; }
+.pgh--wide .pgh__title { font-size: 46rpx; }
 
 /* ===== tight：ai-plan / expense-edit / settlement ===== */
 .pgh--tight {
   gap: 12rpx;
-  padding: 12rpx 8rpx 20rpx;
+  padding: 12rpx 6rpx 20rpx;
 }
-.pgh--tight .pgh__side { width: 92rpx; height: 92rpx; }
-.pgh--tight .pgh__title { font-size: 48rpx; }
+.pgh--tight .pgh__side { width: 88rpx; height: 88rpx; }
+.pgh--tight .pgh__title { font-size: 46rpx; }
 
 /* ===== hand：assistant / budget / calendar / checklist / notes / trip-edit ===== */
 .pgh--hand {
-  gap: 16rpx;
-  padding: 20rpx 28rpx 12rpx;
+  gap: 14rpx;
+  padding: 16rpx 8rpx 20rpx;
 }
-.pgh--hand .pgh__side { width: 88rpx; height: 88rpx; }
+.pgh--hand .pgh__side { width: 84rpx; height: 84rpx; }
 .pgh--hand .pgh__title { font-size: 44rpx; }
 
-/* ===== tab：favorites / trips，给 Tab 页留出更宽的边距 ===== */
+/* ===== tab：favorites / trips，Tab 顶栏留白更舒展 ===== */
 .pgh--tab {
-  gap: 0;
-  padding: 24rpx 32rpx 8rpx;
-  min-height: 120rpx;
+  gap: 12rpx;
+  padding: 20rpx 12rpx 16rpx;
+  min-height: 116rpx;
 }
-.pgh--tab .pgh__side { width: 96rpx; height: 96rpx; }
+.pgh--tab .pgh__side { width: 92rpx; height: 92rpx; }
 .pgh--tab .pgh__title { font-size: 46rpx; }

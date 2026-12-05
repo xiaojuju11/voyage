@@ -4,6 +4,7 @@
 const api = require('../../utils/api.js');
 const { resolveCurrentTrip } = require('../../utils/trip.js');
 const model = require('./model.js');
+const THEME = require('../../utils/theme.js');
 
 const API_MODE = { car: 'driving', walk: 'walking' };
 
@@ -245,7 +246,7 @@ Page({
     const avgLat = activeStops.reduce((s, p) => s + p.lat, 0) / activeStops.length;
     const avgLng = activeStops.reduce((s, p) => s + p.lng, 0) / activeStops.length;
     const polyline = parsed.points && parsed.points.length
-      ? [{ points: parsed.points, color: '#385737', width: 6, arrowLine: true }]
+      ? [{ points: parsed.points, color: THEME.INK_GREEN, width: 6, arrowLine: true }]
       : [];
     this.setData({
       from: activeStops[0].name,
@@ -318,7 +319,7 @@ Page({
       ? { lat: (ends.from.lat + ends.to.lat) / 2, lng: (ends.from.lng + ends.to.lng) / 2 }
       : this.data.mapCenter;
     const polyline = parsed.points && parsed.points.length
-      ? [{ points: parsed.points, color: '#385737', width: 6, arrowLine: true }]
+      ? [{ points: parsed.points, color: THEME.INK_GREEN, width: 6, arrowLine: true }]
       : [];
 
     this.setData({

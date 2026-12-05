@@ -1,10 +1,10 @@
-/* 通用加载态 —— 手账风骨架屏 */
+/* 通用加载态 —— 手账风暖纸骨架屏 */
 .ldg {
-  padding: 34rpx 32rpx 30rpx;
-  background: var(--card-warm, #FFFCF1);
-  border: 2rpx solid var(--line-soft, #E2D9BC);
+  padding: 36rpx 32rpx 32rpx;
+  background: var(--card-warm, #FFFDF5);
+  border: 2rpx solid var(--line-soft, #DCD3B8);
   border-radius: 20rpx;
-  box-shadow: var(--shadow, 0 6rpx 18rpx rgba(85, 74, 48, 0.08));
+  box-shadow: var(--shadow, 0 6rpx 20rpx rgba(54, 48, 38, 0.09));
   box-sizing: border-box;
 }
 
@@ -15,16 +15,16 @@
 }
 
 .ldg__bar {
-  height: 26rpx;
+  height: 24rpx;
   border-radius: 999rpx;
   background: linear-gradient(
     90deg,
-    #F1EAD3 0%,
-    #F8F2DF 40%,
-    #F1EAD3 80%
+    #F1E9D2 0%,
+    #FBF6E6 42%,
+    #F1E9D2 84%
   );
-  background-size: 200% 100%;
-  animation: ldg-shimmer 1.4s ease-in-out infinite;
+  background-size: 220% 100%;
+  animation: ldg-shimmer 1.5s ease-in-out infinite;
 }
 
 @keyframes ldg-shimmer {
@@ -37,26 +37,27 @@
   align-items: center;
   justify-content: center;
   gap: 12rpx;
-  margin-top: 24rpx;
+  margin-top: 26rpx;
 }
 
 .ldg__dot {
-  width: 16rpx;
-  height: 16rpx;
+  width: 14rpx;
+  height: 14rpx;
   border-radius: 50%;
-  background: var(--olive-line, #A8B98A);
-  animation: ldg-breath 1.1s ease-in-out infinite;
+  background: var(--olive-line, #9FB37E);
+  animation: ldg-breath 1.15s ease-in-out infinite;
 }
 
 @keyframes ldg-breath {
-  0%, 100% { opacity: 0.35; transform: scale(0.82); }
-  50% { opacity: 1; transform: scale(1); }
+  0%, 100% { opacity: 0.32; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.06); }
 }
 
 .ldg__text {
   font-family: var(--font-hand, serif);
   font-size: 26rpx;
-  color: var(--sub, #655F4E);
+  color: var(--sub, #595243);
+  letter-spacing: 1rpx;
 }
 
 /* 行内版 */

@@ -2,6 +2,7 @@
 // 数据来源：高德真实路线 api.amap.direction（驾车 / 步行各自独立请求），不写死默认地点与假估算倍率。
 // 坐标约定：传给高德是「经度,纬度」字符串，收到的是 { lng, lat } 对象。
 
+const THEME = require('../../utils/theme.js');
 const ICON = '/pages/trips/assets/icons/';
 const PIN_ICON = ICON + 'pin.png';
 
@@ -100,11 +101,13 @@ function buildStopMarkers(stops) {
     height: 32,
     callout: {
       content: (idx + 1) + '. ' + s.name,
-      color: '#1B2735',
+      color: THEME.INK_GREEN,
       fontSize: 11,
-      borderRadius: 8,
-      bgColor: '#FFFFFF',
-      padding: 5,
+      borderRadius: 10,
+      bgColor: THEME.CARD,
+      borderWidth: 1,
+      borderColor: THEME.LINE,
+      padding: 6,
       display: 'ALWAYS'
     }
   }));
@@ -131,18 +134,20 @@ function buildMarkers(fromPoint, toPoint, fromName, toName) {
       height: 32,
       callout: {
         content: name,
-        color: '#1B2735',
+        color: THEME.INK_GREEN,
         fontSize: 11,
-        borderRadius: 8,
-        bgColor: '#FFFFFF',
-        padding: 5,
+        borderRadius: 10,
+        bgColor: THEME.CARD,
+        borderWidth: 1,
+        borderColor: THEME.LINE,
+        padding: 6,
         display: 'ALWAYS'
       }
     });
   };
 
-  push(fromPoint, fromName, '#385737', 1);
-  push(toPoint, toName, '#637349', 2);
+  push(fromPoint, fromName, THEME.INK_GREEN, 1);
+  push(toPoint, toName, THEME.OLIVE, 2);
   return list;
 }
 

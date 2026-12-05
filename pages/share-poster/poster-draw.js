@@ -7,18 +7,20 @@
 //
 // 风格跟随全站手账绘本：米黄纸底 + 深绿标题 + 橄榄绿正文 + 虚线边框 + 胶带贴纸。
 
+const THEME = require('../../utils/theme.js');
+
 const W = 750;
 const H = 1180;
 
 const C = {
-  paper: '#FAF5E5',
-  board: '#FFFDF5',
-  border: '#D3C9AA',
-  green: '#385737',
-  olive: '#637349',
-  muted: '#A79B74',
-  ink: '#3F382C',
-  tape: 'rgba(217, 200, 156, 0.85)'
+  paper: THEME.PAPER,
+  board: THEME.CARD,
+  border: THEME.LINE,
+  green: THEME.INK_GREEN,
+  olive: THEME.OLIVE,
+  muted: THEME.MUTED,
+  ink: THEME.TEXT,
+  tape: THEME.TAPE
 };
 
 // 封面插画池。行程没有自定义封面时，按分享码确定性地挑一张 ——

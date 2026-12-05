@@ -1,34 +1,35 @@
-/* 通用空态卡 —— 手账风（虚线纸卡 + 楷体标题）
-   变量来自 app.wxss 的 page 作用域，CSS 自定义属性会继承进组件节点 */
+/* 通用空态卡 —— 手账风（虚线暖纸卡 + 楷体标题） */
 .emp {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 52rpx 40rpx 46rpx;
-  background: var(--card-warm, #FFFCF1);
-  border: 2rpx dashed var(--line-hand, #D3C9AA);
+  padding: 56rpx 40rpx 50rpx;
+  background: var(--card-warm, #FFFDF5);
+  border: 2rpx dashed var(--line-hand, #C6BA98);
   border-radius: 22rpx;
   text-align: center;
   box-sizing: border-box;
+  box-shadow: var(--shadow, 0 6rpx 20rpx rgba(54, 48, 38, 0.09));
 }
 
 /* 插画 */
 .emp__art {
   display: block;
-  width: 260rpx;
-  height: 210rpx;
-  margin-bottom: 16rpx;
-  opacity: 0.92;
+  width: 268rpx;
+  height: 208rpx;
+  margin-bottom: 20rpx;
+  border-radius: 16rpx;
+  opacity: 0.94;
 }
 
-/* 图标底座：内置图标（.emp__ic--xxx）或宿主 icons.wxss 的自定义图标都套在这一层里 */
+/* 图标底座 */
 .emp__icon {
   width: 104rpx;
   height: 104rpx;
-  margin-bottom: 20rpx;
+  margin-bottom: 22rpx;
   border-radius: 50%;
-  background: var(--card-green, #F1F5E3);
-  border: 2rpx dashed var(--olive-line, #A8B98A);
+  background: var(--card-green, #EFF4E1);
+  border: 2rpx dashed var(--olive-line, #9FB37E);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -41,69 +42,80 @@
   background-size: contain;
 }
 
+.emp__body {
+  max-width: 520rpx;
+}
+
 .emp__title {
   font-family: var(--font-hand, serif);
   font-size: 34rpx;
   font-weight: 700;
-  color: var(--ink-green, #385737);
-  line-height: 1.35;
+  color: var(--ink-green, #2F4E30);
+  line-height: 1.38;
+  letter-spacing: 1rpx;
 }
 
 .emp__desc {
   margin-top: 10rpx;
   font-size: 24rpx;
-  line-height: 1.6;
-  color: var(--sub, #655F4E);
+  line-height: 1.65;
+  color: var(--sub, #595243);
 }
 
 .emp__btn {
-  margin-top: 26rpx;
-  padding: 14rpx 44rpx;
-  border: 2rpx solid var(--olive-line, #A8B98A);
+  margin-top: 28rpx;
+  padding: 16rpx 48rpx;
+  border: 2rpx solid var(--olive-line, #9FB37E);
   border-radius: 999rpx;
-  background: var(--card-warm, #FFFCF1);
-  color: var(--ink-green, #385737);
+  background: var(--card-warm, #FFFDF5);
+  color: var(--ink-green, #2F4E30);
   font-family: var(--font-hand, serif);
   font-size: 27rpx;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.25;
+  letter-spacing: 1rpx;
+  transition: transform 0.14s ease, opacity 0.14s ease;
 }
 .emp__btn.is-primary {
-  background: var(--olive-soft, #DCE7B5);
-  box-shadow: 0 4rpx 0 rgba(99, 115, 73, 0.16);
+  background: var(--ink-green, #2F4E30);
+  border-color: var(--ink-green, #2F4E30);
+  color: var(--card-warm, #FFFDF5);
+  box-shadow: 0 5rpx 0 rgba(30, 52, 31, 0.24);
 }
 .emp__btn--hover {
-  opacity: 0.86;
-  transform: scale(0.985);
+  opacity: 0.88;
+  transform: translateY(2rpx);
 }
 
-/* 无框版：嵌在已有卡片里，不再叠一层纸底 */
+/* 无框版：嵌在已有卡片内，不二次套框 */
 .emp.is-plain {
-  padding: 34rpx 20rpx;
+  padding: 36rpx 20rpx;
   background: transparent;
   border: none;
+  box-shadow: none;
 }
 
 /* 小插画版 */
 .emp.is-small {
-  padding: 36rpx 24rpx;
+  padding: 40rpx 28rpx;
 }
 .emp.is-small .emp__art {
-  width: 120rpx;
-  height: 120rpx;
-  margin-bottom: 12rpx;
+  width: 128rpx;
+  height: 128rpx;
+  margin-bottom: 14rpx;
 }
 
-/* 紧凑单行版：一行说明文字，用于表格/明细区内部 */
+/* 紧凑单行版：用于表格/明细区内部 */
 .emp.is-compact {
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 10rpx;
-  padding: 30rpx 20rpx;
+  gap: 12rpx;
+  padding: 32rpx 20rpx;
   background: transparent;
   border: none;
   border-radius: 0;
+  box-shadow: none;
 }
 .emp.is-compact .emp__art {
   width: 96rpx;
@@ -112,9 +124,10 @@
 }
 .emp.is-compact .emp__title {
   font-family: inherit;
-  font-size: 26rpx;
-  font-weight: 400;
-  color: var(--muted, #A79B74);
+  font-size: 25rpx;
+  font-weight: 500;
+  color: var(--muted, #6B624C);
+  letter-spacing: 0;
 }
 .emp.is-compact .emp__desc {
   margin-top: 0;
@@ -123,11 +136,11 @@
 .emp.is-compact .emp__btn {
   margin-top: 0;
   margin-left: 8rpx;
-  padding: 8rpx 26rpx;
+  padding: 10rpx 26rpx;
   font-size: 24rpx;
 }
 
-/* ===== 内置图标：不依赖宿主页面的 icons.wxss，组件自包含 ===== */
+/* ===== 内置图标（松墨绿 #2F4E30） ===== */
 .emp__ic {
   width: 44rpx;
   height: 44rpx;
@@ -135,9 +148,9 @@
   background-position: center;
   background-size: contain;
 }
-.emp__ic--star { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23385737%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m12%203%202.8%205.7%206.2.9-4.5%204.4%201%206.2-5.5-2.9-5.5%202.9%201-6.2L3%209.6l6.2-.9z%22%2F%3E%3C%2Fsvg%3E"); }
-.emp__ic--pin { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23385737%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2021s7-6.2%207-11a7%207%200%201%200-14%200c0%204.8%207%2011%207%2011z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2210%22%20r%3D%222.6%22%2F%3E%3C%2Fsvg%3E"); }
-.emp__ic--book { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23385737%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%204h10a3%203%200%200%201%203%203v13H8a3%203%200%200%201-3-3z%22%2F%3E%3Cpath%20d%3D%22M8%2020a3%203%200%200%201%200-6h10%22%2F%3E%3C%2Fsvg%3E"); }
-.emp__ic--search { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23385737%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2211%22%20cy%3D%2211%22%20r%3D%226.5%22%2F%3E%3Cpath%20d%3D%22m16%2016%204.5%204.5%22%2F%3E%3C%2Fsvg%3E"); }
-.emp__ic--money { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23385737%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%222.5%22%20y%3D%226%22%20width%3D%2219%22%20height%3D%2212%22%20rx%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%222.8%22%2F%3E%3Cpath%20d%3D%22M6%209.5h.01M18%2014.5h.01%22%2F%3E%3C%2Fsvg%3E"); }
-.emp__ic--calendar { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23385737%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223.5%22%20y%3D%225%22%20width%3D%2217%22%20height%3D%2215%22%20rx%3D%222.5%22%2F%3E%3Cpath%20d%3D%22M8%203.5v3M16%203.5v3M3.5%2010h17%22%2F%3E%3C%2Fsvg%3E"); }
+.emp__ic--star { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%232F4E30%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m12%203%202.8%205.7%206.2.9-4.5%204.4%201%206.2-5.5-2.9-5.5%202.9%201-6.2L3%209.6l6.2-.9z%22%2F%3E%3C%2Fsvg%3E"); }
+.emp__ic--pin { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%232F4E30%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2021s7-6.2%207-11a7%207%200%201%200-14%200c0%204.8%207%2011%207%2011z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2210%22%20r%3D%222.6%22%2F%3E%3C%2Fsvg%3E"); }
+.emp__ic--book { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%232F4E30%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%204h10a3%203%200%200%201%203%203v13H8a3%203%200%200%201-3-3z%22%2F%3E%3Cpath%20d%3D%22M8%2020a3%203%200%200%201%200-6h10%22%2F%3E%3C%2Fsvg%3E"); }
+.emp__ic--search { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%232F4E30%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2211%22%20cy%3D%2211%22%20r%3D%226.5%22%2F%3E%3Cpath%20d%3D%22m16%2016%204.5%204.5%22%2F%3E%3C%2Fsvg%3E"); }
+.emp__ic--money { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%232F4E30%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%222.5%22%20y%3D%226%22%20width%3D%2219%22%20height%3D%2212%22%20rx%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%222.8%22%2F%3E%3Cpath%20d%3D%22M6%209.5h.01M18%2014.5h.01%22%2F%3E%3C%2Fsvg%3E"); }
+.emp__ic--calendar { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%232F4E30%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223.5%22%20y%3D%225%22%20width%3D%2217%22%20height%3D%2215%22%20rx%3D%222.5%22%2F%3E%3Cpath%20d%3D%22M8%203.5v3M16%203.5v3M3.5%2010h17%22%2F%3E%3C%2Fsvg%3E"); }

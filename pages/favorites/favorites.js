@@ -1,5 +1,6 @@
 const model = require('./model');
 const api = require('../../utils/api');
+const THEME = require('../../utils/theme');
 
 Page({
   data: {
@@ -166,7 +167,7 @@ Page({
       title: '取消收藏？',
       content: '取消后，可在地点详情中重新收藏。',
       confirmText: '取消收藏',
-      confirmColor: '#385737',
+      confirmColor: THEME.INK_GREEN,
       success: async result => {
         try {
           if (!result.confirm) return;
