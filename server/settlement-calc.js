@@ -120,13 +120,16 @@ function settleTransfers(netMap) {
   return out;
 }
 
-// 由账目与分摊明细生成结算方案
+// 由账目、分摊明细与已登记还款生成结算方案
 // expenses: [{ id, amount, payer_id }]
 // splits:   [{ expense_id, user_id, amount }]
 // members:  [{ id, nickname }]
-function buildPlan(expenses, splits, members) {
-  const paid = {};   // 每人实付（分）
-  const share = {};  // 每人应分摊（分）
+// payments: [{ id, from_user_id, to_user_id, amount }]（可选：已线下转账的还款记录）
+function buildPlan(expenses, splits, members, payments) {
+  const paid = {};      // 每人实付消费（分）
+  const share = {};     // 每人应分摊消费（分）
+  const repaidOut = {}; // 已还出（分）
+  const repaidIn = {};  // 已收回（分）
   const add = (map, key, cents) => {
     map[key] = (map[key] || 0) + cents;
   };
@@ -159,16 +162,26 @@ function buildPlan(expenses, splits, members) {
     }
   });
 
+  (payments || []).forEach(p => {
+    const c = toCents(p.amount);
+    if (c <= 0 || p.from_user_id == null || p.to_user_id == null) return;
+    add(repaidOut, String(p.from_user_id), c);
+    add(repaidIn, String(p.to_user_id), c);
+  });
+
   const nameMap = {};
   (members || []).forEach(m => {
     nameMap[String(m.id)] = m.nickname || ('成员' + m.id);
   });
 
-  const ids = new Set([...Object.keys(paid), ...Object.keys(share)]);
+  const ids = new Set([
+    ...Object.keys(paid), ...Object.keys(share),
+    ...Object.keys(repaidOut), ...Object.keys(repaidIn)
+  ]);
   const netMap = {};
   const summary = [];
   ids.forEach(uid => {
-    const net = (paid[uid] || 0) - (share[uid] || 0);
+    const net = (paid[uid] || 0) - (share[uid] || 0) + (repaidOut[uid] || 0) - (repaidIn[uid] || 0);
     netMap[uid] = net;
     summary.push({
       user_id: Number(uid),

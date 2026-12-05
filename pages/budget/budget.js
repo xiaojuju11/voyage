@@ -83,8 +83,19 @@ Page({
     wx.navigateTo({ url: '/pages/expense-edit/expense-edit' + q });
   },
 
+  onLoad(options) {
+    if (options && options.tripId) {
+      this.setData({ tripId: options.tripId });
+    }
+  },
+
   onShow() {
     this.loadBudgetData();
+  },
+
+  goSetBudget() {
+    if (this.data.offline || !this.data.tripId) return;
+    wx.navigateTo({ url: '/pages/trip-edit/trip-edit?tripId=' + encodeURIComponent(this.data.tripId) });
   },
 
   retry() {
@@ -120,7 +131,7 @@ Page({
   async loadBudgetData() {
     this.setData({ loading: true });
     try {
-      const { tid, title } = await resolveCurrentTrip();
+      const { tid, title } = await resolveCurrentTrip(this.data.tripId);
       if (!tid) throw new Error('暂无行程');
 
       const [budgetData, expenseRes] = await Promise.all([

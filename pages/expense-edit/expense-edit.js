@@ -31,12 +31,16 @@ Page({
     splitType: 'equal',
     splitHint: SPLIT_MODES[0].hint,
     members: [],
+    payerIndex: 0,
     picked: [],          // 已勾选成员（按份额/自定义时逐行编辑）
     shareTotal: 0,       // 份额合计
     perShare: '0.00',    // 每份金额（总额 ÷ 总份额）
     customTotal: '0.00', // 自定义金额合计
     customOk: false,
     membersLoaded: false,
+    memberPrompt: false,
+    memberName: '',
+    addingMember: false,
     saving: false,
     expenseId: null,     // 编辑模式：正在修改的账目 id
     isEdit: false,
@@ -78,10 +82,11 @@ Page({
         const p = partById[String(item.id)];
         return Object.assign({}, item, {
           selected: !!p,
-          share: p && p.share ? p.share : 1,
+          share: p && p.share ? Math.max(1, Math.round(Number(p.share))) : 1,
           amount: p && p.amount ? money(p.amount) : ''
         });
       });
+      const payerIdx = Math.max(0, members.findIndex(m => String(m.id) === String(e.payer_id)));
       const catIndex = Math.max(0, this.data.catList.indexOf(e.category));
       this.setData({
         form: {
@@ -91,6 +96,7 @@ Page({
           remark
         },
         catIndex,
+        payerIndex: payerIdx,
         splitIndex,
         splitType: mode.type,
         splitHint: mode.hint,
@@ -115,7 +121,8 @@ Page({
         share: 1,
         amount: ''
       }));
-      this.setData({ tripId: tid, members, membersLoaded: true }, () => {
+      const payerIdx = Math.max(0, members.findIndex(m => m.me));
+      this.setData({ tripId: tid, members, payerIndex: payerIdx, membersLoaded: true }, () => {
         if (this.data.expenseId) this.loadExpenseForEdit(this.data.expenseId);
         else this.recalc();
       });
@@ -139,7 +146,52 @@ Page({
   onNameInput(e) { this.setData({ 'form.name': e.detail.value }); },
   onRemarkInput(e) { this.setData({ 'form.remark': e.detail.value }); },
   onCatChange(e) { this.setData({ catIndex: Number(e.detail.value) }); },
+  onPayerChange(e) { this.setData({ payerIndex: Number(e.detail.value) }); },
   onDateChange(e) { this.setData({ 'form.date': e.detail.value }); },
+
+  openAddMember() {
+    if (!this.data.membersLoaded || !this.data.tripId) {
+      wx.showToast({ title: '连接后端后可添加旅伴', icon: 'none' });
+      return;
+    }
+    this.setData({ memberPrompt: true, memberName: '' });
+  },
+  closeAddMember() {
+    if (!this.data.addingMember) this.setData({ memberPrompt: false });
+  },
+  onMemberName(e) { this.setData({ memberName: e.detail.value }); },
+  async submitAddMember() {
+    if (this.data.addingMember) return;
+    const nickname = (this.data.memberName || '').trim();
+    if (!nickname) {
+      wx.showToast({ title: '先写一下旅伴昵称', icon: 'none' });
+      return;
+    }
+    this.setData({ addingMember: true });
+    try {
+      const res = await api.trips.addMember(this.data.tripId, nickname);
+      const selectedMap = {};
+      this.data.members.forEach(m => { selectedMap[String(m.id)] = m; });
+      const newId = res && res.member && res.member.id;
+      const members = ((res && res.members) || []).map(m => {
+        const prev = selectedMap[String(m.id)];
+        return {
+          id: m.id,
+          name: m.nickname || ('成员' + m.id),
+          me: !!m.is_me,
+          selected: prev ? prev.selected : (m.id === newId || true),
+          share: prev ? prev.share : 1,
+          amount: prev ? prev.amount : ''
+        };
+      });
+      this.setData({ members, memberPrompt: false, addingMember: false }, () => this.recalc());
+      wx.showToast({ title: '已添加「' + nickname + '」', icon: 'success' });
+    } catch (err) {
+      this.setData({ addingMember: false });
+      wx.showToast({ title: (err && err.message) || '添加失败', icon: 'none' });
+    }
+  },
+  noop() {},
 
   onSplitChange(e) {
     const idx = Number(e.detail.value);
@@ -283,6 +335,7 @@ Page({
     const remark = (this.data.form.remark || '').trim();
     const note = name && remark ? `${name}（${remark}）` : (name || remark || category);
 
+    const payer = this.data.members[this.data.payerIndex];
     const payload = {
       category,
       amount,
@@ -291,6 +344,7 @@ Page({
       split_type: splitType,
       participants
     };
+    if (this.data.membersLoaded && payer && payer.id) payload.payer_id = payer.id;
 
     this.setData({ saving: true });
     try {

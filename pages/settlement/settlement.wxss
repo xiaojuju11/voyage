@@ -294,3 +294,17 @@
 .st-member__net.is-in { color: #B23A2E; }
 .st-member__net.is-out { color: var(--ink-green); }
 .st-member__net.is-even { color: var(--muted); font-family: inherit; font-size: 24rpx; font-weight: 400; }
+.st-card__actions { display: flex; align-items: center; gap: 14rpx; }
+.st-copy {
+  padding: 6rpx 18rpx; border-radius: 999rpx;
+  background: var(--card-green); border: 2rpx solid var(--olive-line);
+  color: var(--ink-green); font-size: 22rpx; font-weight: 700;
+}
+.st-plan__right { display: flex; align-items: center; gap: 12rpx; flex: none; margin-left: 12rpx; }
+.st-pay-btn {
+  padding: 8rpx 18rpx; border-radius: 999rpx;
+  background: var(--olive-soft); border: 2rpx solid var(--olive-line);
+  color: var(--ink-green); font-size: 22rpx; font-weight: 700;
+}
+.st-pay__right { display: flex; align-items: center; gap: 16rpx; flex: none; }
+.st-undo { font-size: 24rpx; color: #b04a3a; padding: 6rpx 10rpx; }

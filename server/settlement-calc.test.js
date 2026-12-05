@@ -103,5 +103,28 @@ t('收支完全相等时 transfers 为空', () => {
   assert.strictEqual(plan.transfer_count, 0);
 });
 
+console.log('\n[8] 结算：登记还款冲抵净额');
+t('部分还款减扣待转金额，全额还款后账平', () => {
+  const expenses = [{ id: 1, amount: 200, payer_id: 1 }];
+  const splits = [
+    { expense_id: 1, user_id: 1, amount: 100 },
+    { expense_id: 1, user_id: 2, amount: 100 }
+  ];
+  const members = [{ id: 1, nickname: '林川' }, { id: 2, nickname: '旅伴' }];
+
+  const partial = buildPlan(expenses, splits, members, [
+    { from_user_id: 2, to_user_id: 1, amount: 40 }
+  ]);
+  assert.strictEqual(partial.total_amount, 200);
+  assert.strictEqual(partial.transfers.length, 1);
+  assert.strictEqual(partial.transfers[0].amount, 60);
+
+  const full = buildPlan(expenses, splits, members, [
+    { from_user_id: 2, to_user_id: 1, amount: 100 }
+  ]);
+  assert.strictEqual(full.settled, true);
+  assert.strictEqual(full.transfer_count, 0);
+});
+
 console.log(`\n结果：通过 ${pass} 项，失败 ${fail} 项\n`);
 if (fail > 0) process.exit(1);

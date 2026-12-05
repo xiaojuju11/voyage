@@ -83,6 +83,8 @@ const trips = {
   remove: id => del('/trips/' + id),
   days: id => get('/trips/' + id + '/days'),
   members: id => get('/trips/' + id + '/members'),
+  addMember: (id, nickname) => post('/trips/' + id + '/members', { nickname }),
+  removeMember: (id, uid) => del('/trips/' + id + '/members/' + uid),
   addItem: (dayId, data) => post('/days/' + dayId + '/items', data),
   saveDayOrder: (dayId, itemIds) => put('/days/' + dayId + '/order', { item_ids: itemIds }),
   // 一键优化当天路线：最近邻 + 2-opt 重排 sort_order，返回 before/after/saved（公里）
@@ -122,6 +124,8 @@ const finance = {
   settlement: tripId => get('/trips/' + tripId + '/settlement'),
   // 结算方案：谁该转给谁、转多少（在有「分摊汇总」的基础上补净额结算）
   settlementPlan: tripId => get('/trips/' + tripId + '/settlement/plan'),
+  paySettlement: (tripId, data) => post('/trips/' + tripId + '/settlement/pay', data),
+  removeSettlementPayment: (tripId, pid) => del('/trips/' + tripId + '/settlement/payments/' + pid),
   addSplit: (expenseId, data) => post('/expenses/' + expenseId + '/splits', data),
   // 按方式自动重分摊（equal / by_head / by_share / by_custom），返回最新结算方案
   autoSplit: (expenseId, data) => post('/expenses/' + expenseId + '/splits/auto', data)

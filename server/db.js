@@ -101,7 +101,29 @@ function init() {
       note        TEXT DEFAULT '',
       spent_on    TEXT NOT NULL,
       payer_id    INTEGER REFERENCES users(id),
+      split_type  TEXT DEFAULT 'none',
+      split_meta  TEXT DEFAULT '',
       created_at  TEXT DEFAULT (datetime('now'))
+    );
+
+    -- 行程成员（旅伴协作、新建行程也能多人 AA 分摊）
+    CREATE TABLE IF NOT EXISTS trip_members (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      trip_id     INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+      user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at  TEXT DEFAULT (datetime('now')),
+      UNIQUE(trip_id, user_id)
+    );
+
+    -- 还款结算登记（不计入消费预算，只冲抵结算净额）
+    CREATE TABLE IF NOT EXISTS settlement_payments (
+      id           INTEGER PRIMARY KEY AUTOINCREMENT,
+      trip_id      INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+      from_user_id INTEGER NOT NULL REFERENCES users(id),
+      to_user_id   INTEGER NOT NULL REFERENCES users(id),
+      amount       REAL NOT NULL,
+      note         TEXT DEFAULT '',
+      created_at   TEXT DEFAULT (datetime('now'))
     );
 
     -- 分摊（s11 费用分摊）
@@ -161,6 +183,8 @@ function init() {
     CREATE INDEX IF NOT EXISTS idx_items_day ON day_items(day_id);
     CREATE INDEX IF NOT EXISTS idx_expenses_trip ON expenses(trip_id);
     CREATE INDEX IF NOT EXISTS idx_fav_user ON favorites(user_id);
+    CREATE INDEX IF NOT EXISTS idx_members_trip ON trip_members(trip_id);
+    CREATE INDEX IF NOT EXISTS idx_payments_trip ON settlement_payments(trip_id);
   `);
 }
 
@@ -174,6 +198,9 @@ function migrate() {
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_trips_share ON trips(share_code) WHERE share_code IS NOT NULL');
   const notes = db.prepare('PRAGMA table_info(notes)').all().map(c => c.name);
   if (!notes.includes('day')) db.exec('ALTER TABLE notes ADD COLUMN day INTEGER DEFAULT 1');
+  const expenses = db.prepare('PRAGMA table_info(expenses)').all().map(c => c.name);
+  if (!expenses.includes('split_type')) db.exec("ALTER TABLE expenses ADD COLUMN split_type TEXT DEFAULT 'none'");
+  if (!expenses.includes('split_meta')) db.exec("ALTER TABLE expenses ADD COLUMN split_meta TEXT DEFAULT ''");
 }
 
 function seed() {
@@ -228,6 +255,7 @@ function seed() {
 
     -- 费用分摊：把几笔账目在 2 人之间平摊（开发态第二个成员用 id=2 占位）
     INSERT INTO users (id, openid, nickname) VALUES (2, 'mock-dev-user-2', '旅伴');
+    INSERT INTO trip_members (trip_id, user_id) VALUES (${tripId}, 1), (${tripId}, 2);
     INSERT INTO expense_splits (expense_id, user_id, amount) VALUES
       (1, 1, 430), (1, 2, 430),
       (2, 1, 360), (2, 2, 360),
@@ -251,6 +279,8 @@ function seed() {
 
 function reset() {
   db.exec(`
+    DROP TABLE IF EXISTS settlement_payments;
+    DROP TABLE IF EXISTS trip_members;
     DROP TABLE IF EXISTS stays;
     DROP TABLE IF EXISTS assistant_messages;
     DROP TABLE IF EXISTS notes;

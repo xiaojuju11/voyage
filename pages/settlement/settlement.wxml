@@ -23,7 +23,10 @@
   <view class="st-card st-plan">
     <view class="st-card__head">
       <text class="st-card__title">结算方案</text>
-      <text class="st-card__meta" wx:if="{{transferCount}}">{{transferCount}} 笔转账即可账平</text>
+      <view class="st-card__actions">
+        <text class="st-card__meta" wx:if="{{transferCount}}">{{transferCount}} 笔转账</text>
+        <text class="st-copy" bindtap="copySummary">复制清单</text>
+      </view>
     </view>
 
     <view wx:if="{{settled}}" class="st-plan__done">
@@ -40,12 +43,33 @@
           <view class="st-plan__avatar is-to">{{item.to_initial}}</view>
           <text class="st-plan__name">{{item.to_nickname}}</text>
         </view>
-        <text class="st-plan__money">¥{{item.amount}}</text>
+        <view class="st-plan__right">
+          <text class="st-plan__money">¥{{item.amount}}</text>
+          <view wx:if="{{!offline && item.from}}" class="st-pay-btn" data-index="{{index}}" bindtap="markPaid">标记已还</view>
+        </view>
       </view>
     </view>
 
     <empty wx:else compact title="还没有账目，记一笔后自动生成结算方案" />
-    <view class="st-plan__note">按「实付 − 应分摊」的差额计算，转账笔数已压到最少</view>
+    <view class="st-plan__note">按「实付 − 应分摊 + 已还款」的差额计算，转账笔数已压到最少</view>
+  </view>
+
+  <!-- 已登记还款记录 -->
+  <view class="st-card" wx:if="{{payments.length}}">
+    <view class="st-card__head">
+      <text class="st-card__title">已登记还款</text>
+      <text class="st-card__meta">{{payments.length}} 笔</text>
+    </view>
+    <view class="st-detail" wx:for="{{payments}}" wx:key="id">
+      <view class="st-detail__main">
+        <view class="st-detail__name">{{item.from_nickname}} 已转给 {{item.to_nickname}}</view>
+        <view class="st-detail__meta">已计入净额冲抵</view>
+      </view>
+      <view class="st-pay__right">
+        <text class="st-detail__money">¥{{item.amount}}</text>
+        <text class="st-undo" data-id="{{item.id}}" bindtap="undoPayment">撤销</text>
+      </view>
+    </view>
   </view>
 
   <!-- 按成员汇总 -->

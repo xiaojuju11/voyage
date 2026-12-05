@@ -29,6 +29,11 @@
   font-size: 22rpx;
   font-weight: 600;
 }
+.trip-bar__set {
+  font-size: 24rpx;
+  color: var(--olive);
+  font-weight: 700;
+}
 
 .big-amount {
   text-align: center;

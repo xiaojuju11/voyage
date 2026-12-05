@@ -395,3 +395,32 @@
   border-bottom: 2rpx dashed var(--line-hand); padding-bottom: 4rpx;
 }
 .eb-money__ph { color: var(--muted); font-weight: 400; }
+.eb-tag--add { border-style: dashed; border-color: var(--olive-line); color: var(--ink-green); background: var(--card-green); }
+.eb-mask {
+  position: fixed; left: 0; right: 0; top: 0; bottom: 0;
+  background: rgba(56, 87, 55, 0.42);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 200; padding: 40rpx;
+}
+.eb-modal {
+  width: 100%; background: var(--card); border: 2rpx solid var(--line);
+  border-radius: 24rpx; padding: 36rpx 32rpx; box-sizing: border-box;
+  box-shadow: var(--shadow-lg);
+}
+.eb-modal__title { font-family: var(--font-hand); font-size: 36rpx; font-weight: 700; color: var(--ink-green); }
+.eb-modal__desc { margin-top: 8rpx; font-size: 24rpx; color: var(--sub); }
+.eb-modal__input {
+  margin-top: 24rpx; height: 84rpx; padding: 0 24rpx;
+  background: var(--card-green); border: 2rpx solid var(--line); border-radius: 14rpx;
+  font-size: 28rpx; color: var(--text);
+}
+.eb-modal__actions { display: flex; gap: 18rpx; margin-top: 28rpx; }
+.eb-modal__btn {
+  flex: 1; height: 80rpx; line-height: 80rpx; text-align: center;
+  border-radius: 999rpx; font-size: 28rpx; font-weight: 700;
+  background: var(--paper-2); border: 2rpx solid var(--line-hand); color: var(--sub);
+}
+.eb-modal__btn.is-ok {
+  background: var(--olive-soft); border-color: var(--olive-line); color: var(--ink-green);
+  font-family: var(--font-hand);
+}

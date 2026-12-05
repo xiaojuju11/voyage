@@ -157,9 +157,44 @@ async function call(method, path, body, token) {
   r = await call('GET', `/api/expenses/${editExpenseId}`, null, token);
   const afterSplit = (r.data && r.data.participants) || [];
   const otherAfter = afterSplit.find(p => p.user_id === 2);
+  const meAfter = afterSplit.find(p => p.user_id === 1);
+  t('编辑回填精确还原 split_type 与整数份额',
+    r.data.split_type === 'by_share' && meAfter && meAfter.share === 3 && otherAfter && otherAfter.share === 1,
+    'type=' + r.data.split_type);
   t('重分摊后对方应摊 50', otherAfter && otherAfter.amount === 50,
     afterSplit.map(p => p.user_id + ':' + p.amount).join('/'));
   if (editExpenseId) await call('DELETE', `/api/expenses/${editExpenseId}`, null, token);
+
+  // 旅伴管理 + 垫付人选择 + 还款登记闭环
+  r = await call('POST', `/api/trips/${tripId}/members`, { nickname: '小周' }, token);
+  const zhouId = r.data && r.data.member && r.data.member.id;
+  t('添加行程旅伴', r.code === 0 && !!zhouId && r.data.members.some(m => m.nickname === '小周'));
+  r = await call('POST', `/api/trips/${tripId}/members`, { nickname: '小周' }, token);
+  t('重复添加旅伴返回 409', r.code === 409, 'code=' + r.code);
+  if (zhouId) {
+    // 旅伴垫付 100 元，两人均摊 -> 旅伴净额 +50，林川欠小周 50
+    r = await call('POST', `/api/trips/${tripId}/expenses`,
+      { category: '餐饮', amount: 100, note: '旅伴垫付', payer_id: zhouId, split_type: 'equal', participant_ids: [1, zhouId] }, token);
+    const zhouExpId = r.data && r.data.id;
+    t('指定旅伴为垫付人记账', r.code === 0 && r.data.payer_id === zhouId);
+    r = await call('GET', `/api/expenses/${zhouExpId}`, null, token);
+    t('编辑回填保留垫付人', r.code === 0 && r.data.payer_id === zhouId);
+
+    // 登记还款：林川向小周还 50 元，且不影响预算已花金额
+    const budgetBeforePay = (await call('GET', `/api/trips/${tripId}/budget`, null, token)).data.spent;
+    r = await call('POST', `/api/trips/${tripId}/settlement/pay`,
+      { from_user_id: 1, to_user_id: zhouId, amount: 50, note: '微信转账' }, token);
+    const payId = r.data && r.data.payments && r.data.payments[0] && r.data.payments[0].id;
+    const zhouSum = (r.data && r.data.summary || []).find(s => s.user_id === zhouId);
+    t('登记还款冲抵净额', r.code === 0 && !!payId && zhouSum && zhouSum.net === 0);
+    const budgetAfterPay = (await call('GET', `/api/trips/${tripId}/budget`, null, token)).data.spent;
+    t('登记还款不虚增预算支出', budgetAfterPay === budgetBeforePay);
+
+    if (payId) await call('DELETE', `/api/trips/${tripId}/settlement/payments/${payId}`, null, token);
+    if (zhouExpId) await call('DELETE', `/api/expenses/${zhouExpId}`, null, token);
+    r = await call('DELETE', `/api/trips/${tripId}/members/${zhouId}`, null, token);
+    t('清理测试旅伴成功', r.code === 0 && !r.data.some(m => m.id === zhouId));
+  }
 
   console.log('\n[8] 清单/备忘录');
   r = await call('GET', `/api/trips/${tripId}/checklist`, null, token);

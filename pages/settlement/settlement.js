@@ -22,6 +22,7 @@ Page({
     summary: [],
     details: [],
     transfers: [],
+    payments: [],
     settled: false,
     transferCount: 0,
     loading: true,
@@ -43,67 +44,156 @@ Page({
     this.loadSettlement();
   },
 
+  applyPlanState(tid, title, res, plan) {
+    const summary = plan && plan.summary && plan.summary.length
+      ? plan.summary.map(s => Object.assign({
+          user_id: s.user_id,
+          nickname: s.nickname || '成员',
+          initial: (s.nickname || '友').slice(0, 1),
+          total: money(s.share),
+          paid: money(s.paid)
+        }, netLabel(s.net)))
+      : (res.summary || []).map(s => Object.assign({
+          user_id: s.user_id,
+          nickname: s.nickname || '成员',
+          initial: (s.nickname || '友').slice(0, 1),
+          total: money(s.total),
+          paid: null
+        }, netLabel(0)));
+
+    const details = (res.details || []).map((d, idx) => ({
+      id: idx + 1,
+      nickname: d.nickname || '成员',
+      category: d.category || '消费',
+      note: d.note || d.category || '消费',
+      amount: money(d.amount),
+      share: money(d.share)
+    }));
+
+    const transfers = ((plan && plan.transfers) || []).map(t => ({
+      from: t.from,
+      to: t.to,
+      from_nickname: t.from_nickname,
+      to_nickname: t.to_nickname,
+      amount: money(t.amount),
+      from_initial: (t.from_nickname || '友').slice(0, 1),
+      to_initial: (t.to_nickname || '友').slice(0, 1)
+    }));
+
+    const payments = ((plan && plan.payments) || []).map(p => ({
+      id: p.id,
+      from_nickname: p.from_nickname,
+      to_nickname: p.to_nickname,
+      amount: money(p.amount),
+      note: p.note || ''
+    }));
+
+    const totalSplit = plan && plan.total_amount != null
+      ? money(plan.total_amount)
+      : summary.reduce((sum, item) => sum + item.total, 0);
+
+    this.lastRes = res;
+    this.setData({
+      tripId: tid,
+      tripTitle: title,
+      totalSplit,
+      summary,
+      details,
+      transfers,
+      payments,
+      transferCount: transfers.length,
+      settled: !!(plan && plan.settled),
+      loading: false,
+      offline: false
+    });
+  },
+
+  markPaid(e) {
+    if (this.data.offline || !this.data.tripId || this.paying) {
+      if (this.data.offline) wx.showToast({ title: '示例数据不可操作', icon: 'none' });
+      return;
+    }
+    const idx = Number(e.currentTarget.dataset.index);
+    const tr = this.data.transfers[idx];
+    if (!tr || !tr.from || !tr.to) return;
+
+    wx.showModal({
+      title: '确认已还款',
+      content: `登记「${tr.from_nickname} → ${tr.to_nickname}」已转账 ¥${tr.amount}？`,
+      confirmColor: '#385737',
+      success: (res) => {
+        if (!res.confirm) return;
+        this.paying = true;
+        api.finance.paySettlement(this.data.tripId, {
+          from_user_id: tr.from,
+          to_user_id: tr.to,
+          amount: tr.amount
+        })
+          .then((plan) => {
+            this.applyPlanState(this.data.tripId, this.data.tripTitle, this.lastRes || { summary: [], details: [] }, plan);
+            wx.showToast({ title: '已登记还款', icon: 'success' });
+          })
+          .catch((err) => {
+            wx.showToast({ title: (err && err.message) || '登记失败', icon: 'none' });
+          })
+          .then(() => { this.paying = false; });
+      }
+    });
+  },
+
+  undoPayment(e) {
+    if (this.data.offline || !this.data.tripId || this.paying) return;
+    const pid = e.currentTarget.dataset.id;
+    if (!pid) return;
+    wx.showModal({
+      title: '撤销还款记录',
+      content: '撤销后该笔转账将重新计入待结算方案，确认撤销？',
+      confirmColor: '#c0392b',
+      success: (res) => {
+        if (!res.confirm) return;
+        this.paying = true;
+        api.finance.removeSettlementPayment(this.data.tripId, pid)
+          .then((plan) => {
+            this.applyPlanState(this.data.tripId, this.data.tripTitle, this.lastRes || { summary: [], details: [] }, plan);
+            wx.showToast({ title: '已撤销', icon: 'none' });
+          })
+          .catch((err) => {
+            wx.showToast({ title: (err && err.message) || '撤销失败', icon: 'none' });
+          })
+          .then(() => { this.paying = false; });
+      }
+    });
+  },
+
+  copySummary() {
+    const lines = [`【${this.data.tripTitle}】费用结算方案（总消费 ¥${this.data.totalSplit}）`];
+    if (this.data.settled) {
+      lines.push('✓ 全员已账平，无需转账');
+    } else if (this.data.transfers.length) {
+      lines.push(`共 ${this.data.transfers.length} 笔转账：`);
+      this.data.transfers.forEach((t, i) => {
+        lines.push(`${i + 1}. ${t.from_nickname} 转给 ${t.to_nickname}：¥${t.amount}`);
+      });
+    } else {
+      lines.push('暂无需要结算的转账');
+    }
+    wx.setClipboardData({
+      data: lines.join('\n'),
+      success: () => wx.showToast({ title: '已复制结算清单', icon: 'success' })
+    });
+  },
+
   async loadSettlement() {
     this.setData({ loading: true });
     try {
       const { tid, title } = await resolveCurrentTrip(this.data.tripId);
       if (!tid) throw new Error('暂无行程');
 
-      // 两个接口并行：明细汇总 + 结算方案（谁转给谁）。
-      // 方案失败不影响页面主体，最多是不显示转账卡片。
       const [res, plan] = await Promise.all([
         api.finance.settlement(tid),
         api.finance.settlementPlan(tid).catch(() => null)
       ]);
-
-      const summary = plan && plan.summary && plan.summary.length
-        ? plan.summary.map(s => Object.assign({
-            user_id: s.user_id,
-            nickname: s.nickname || '成员',
-            initial: (s.nickname || '友').slice(0, 1),
-            total: money(s.share),
-            paid: money(s.paid)
-          }, netLabel(s.net)))
-        : (res.summary || []).map(s => Object.assign({
-            user_id: s.user_id,
-            nickname: s.nickname || '成员',
-            initial: (s.nickname || '友').slice(0, 1),
-            total: money(s.total),
-            paid: null
-          }, netLabel(0)));
-
-      const details = (res.details || []).map((d, idx) => ({
-        id: idx + 1,
-        nickname: d.nickname || '成员',
-        category: d.category || '消费',
-        note: d.note || d.category || '消费',
-        amount: money(d.amount),
-        share: money(d.share)
-      }));
-
-      const transfers = ((plan && plan.transfers) || []).map(t => ({
-        from_nickname: t.from_nickname,
-        to_nickname: t.to_nickname,
-        amount: money(t.amount),
-        from_initial: (t.from_nickname || '友').slice(0, 1),
-        to_initial: (t.to_nickname || '友').slice(0, 1)
-      }));
-      const totalSplit = plan && plan.total_amount != null
-        ? money(plan.total_amount)
-        : summary.reduce((sum, item) => sum + item.total, 0);
-
-      this.setData({
-        tripId: tid,
-        tripTitle: title,
-        totalSplit,
-        summary,
-        details,
-        transfers,
-        transferCount: transfers.length,
-        settled: !!(plan && plan.settled),
-        loading: false,
-        offline: false
-      });
+      this.applyPlanState(tid, title, res, plan);
     } catch (err) {
       this.setData({
         tripTitle: '贵阳两日游（示例）',
@@ -127,6 +217,7 @@ Page({
           from_initial: t.from.slice(0, 1),
           to_initial: t.to.slice(0, 1)
         })),
+        payments: [],
         transferCount: mock.transferList.length,
         settled: false,
         loading: false,

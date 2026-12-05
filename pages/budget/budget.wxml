@@ -4,6 +4,7 @@
   <view class="trip-bar">
     <text class="trip-bar__title">{{tripTitle}}</text>
     <text wx:if="{{offline}}" class="offline-tag">离线示例</text>
+    <text wx:elif="{{budget === 0}}" class="trip-bar__set" bindtap="goSetBudget">设置总预算 ›</text>
   </view>
   <view wx:if="{{offline}}" class="offline-bar">
     <text class="offline-bar__text">后端未连接，当前显示示例数据 · 启动后端后可重试</text>
