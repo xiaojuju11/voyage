@@ -1,6 +1,6 @@
 {
   "navigationBarTitleText": "当日计划",
-  "navigationBarBackgroundColor": "#EAF3FB",
+  "navigationBarBackgroundColor": "#FAF5E5",
   "enablePullDownRefresh": false,
   "usingComponents": {
     "page-head": "/components/page-head/page-head",

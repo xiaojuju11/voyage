@@ -245,7 +245,7 @@ button.confirm-button {
 }
 .list-card .menu-row {
   display: flex; align-items: center; gap: 16rpx;
-  padding: 26rpx 28rpx; font-size: 28rpx; color: var(--ink);
+  padding: 26rpx 28rpx; font-size: 28rpx; color: var(--text);
   border-bottom: 2rpx dashed var(--line);
 }
 .list-card .menu-row:last-child { border-bottom: none; }
