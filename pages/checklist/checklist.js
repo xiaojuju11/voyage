@@ -1,21 +1,12 @@
 // 出行清单 —— s03（Owner: yzh）
-// 只改 pages/checklist/**。
 // 清单读写全走接口：GET /api/trips/:id/checklist，POST 新增，PUT 勾选，DELETE 删除。
-// 接口优先，失败回落本地 yzh.checklist；写成功后清掉本地 key。
+// 接口优先，离线仅回落本机已缓存的真实清单，不再预置任何写死示例项。
 const api = require('../../utils/api.js');
 const { isoOf, parseISO, midnight, daysBetween } = require('../../utils/date.js');
-const TRIPS_KEY = 'yzh.trips';
-const LIST_KEY = 'yzh.checklist';
+const TRIPS_CACHE_KEY = 'voyage.trips.cache';
+const LIST_CACHE_PREFIX = 'voyage.checklist.cache.';
 
-// 后端没启动时的兜底示例，仅用于离线展示
-const DEFAULT_ITEMS = [
-  { id: 'c1', text: '身份证', done: true },
-  { id: 'c2', text: '充电宝', done: true },
-  { id: 'c3', text: '雨伞', done: false },
-  { id: 'c4', text: '舒适的鞋', done: false }
-];
-
-// 后端是 start_date / end_date，本地兜底是 startDate / endDate
+// 兼容 start_date / end_date 与 startDate / endDate
 function datesOf(raw) {
   if (!raw) return null;
   const s = parseISO(raw.start_date || raw.startDate);
@@ -24,9 +15,30 @@ function datesOf(raw) {
   return { start: midnight(s), end: midnight(e) };
 }
 
-function readTrip() {
-  const list = wx.getStorageSync(TRIPS_KEY);
-  return list && list.length ? list[0] : null;
+function readCachedTrips() {
+  try {
+    const list = wx.getStorageSync(TRIPS_CACHE_KEY);
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function readListCache(tripId) {
+  if (!tripId) return [];
+  try {
+    const list = wx.getStorageSync(LIST_CACHE_PREFIX + tripId);
+    return Array.isArray(list) ? list.map(normalizeItem) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function writeListCache(tripId, items) {
+  if (!tripId) return;
+  try {
+    wx.setStorageSync(LIST_CACHE_PREFIX + tripId, Array.isArray(items) ? items : []);
+  } catch (e) {}
 }
 
 function pickTrip(list) {
@@ -68,15 +80,12 @@ function normalizeItem(raw) {
   };
 }
 
-function readList() {
-  const list = wx.getStorageSync(LIST_KEY);
-  if (list && list.length) return list.map(normalizeItem);
-  return DEFAULT_ITEMS.map(normalizeItem);
-}
-
 Page({
   data: {
-    trip: { name: '', range: '', days: 0 },
+    trip: { name: '正在读取…', range: '', days: 0 },
+    trips: [],
+    tripNames: [],
+    tripIndex: 0,
     items: [],
     visibleItems: [],
     doneCount: 0,
@@ -100,9 +109,7 @@ Page({
     wx.onKeyboardHeightChange(this.kbHandler);
     this.tripId = '';
     this.online = false;
-    this.items = readList();
-    this.refresh();
-    this.setData({ trip: tripModel(readTrip()) });
+    this.items = [];
   },
 
   onUnload() {
@@ -120,22 +127,44 @@ Page({
     const globalId = app && app.globalData && app.globalData.currentTripId;
     api.trips.list()
       .then((list) => {
-        const raw = (globalId && Array.isArray(list) && list.find(t => String(t.id) === String(globalId))) || pickTrip(list);
+        const trips = Array.isArray(list) ? list : [];
+        try { wx.setStorageSync(TRIPS_CACHE_KEY, trips); } catch (e) {}
+        const targetId = this.tripId || globalId;
+        const raw = (targetId && trips.find(t => String(t.id) === String(targetId))) || pickTrip(trips);
         if (!raw || raw.id === undefined) {
-          // 接口通了但一条行程都没有：提示去新建，不当成"接口未连接"
           this.tripId = '';
-          this.online = false;
-          this.setData({ hasTrip: false, offline: false, errorMsg: '', loading: false });
+          this.online = true;
+          this.items = [];
+          this.setData({
+            trips: [],
+            tripNames: [],
+            tripIndex: 0,
+            trip: { name: '还没有行程', range: '', days: 0 },
+            hasTrip: false,
+            offline: false,
+            errorMsg: '',
+            loading: false
+          });
+          this.refresh();
           return null;
         }
         this.tripId = String(raw.id);
-        this.setData({ trip: tripModel(raw), hasTrip: true, loading: false });
+        const tripIndex = Math.max(0, trips.findIndex(t => String(t.id) === this.tripId));
+        const tripNames = trips.map(t => t.title || t.city || '未命名行程');
+        this.setData({
+          trips,
+          tripNames,
+          tripIndex,
+          trip: tripModel(raw),
+          hasTrip: true
+        });
         return api.checklist.list(this.tripId);
       })
       .then((list) => {
         if (list === null) return;
         this.online = true;
         this.items = (list || []).map(normalizeItem);
+        writeListCache(this.tripId, this.items);
         this.setData({ offline: false, errorMsg: '', loading: false });
         this.refresh();
         const app = getApp();
@@ -143,12 +172,49 @@ Page({
       })
       .catch((err) => {
         this.online = false;
-        this.setData({
-          offline: true,
-          errorMsg: (err && err.message) || '接口未连接',
-          loading: false
-        });
+        const trips = readCachedTrips();
+        const targetId = this.tripId || globalId;
+        const raw = (targetId && trips.find(t => String(t.id) === String(targetId))) || pickTrip(trips);
+        if (raw && raw.id !== undefined) {
+          this.tripId = String(raw.id);
+          this.items = readListCache(this.tripId);
+          this.setData({
+            trips,
+            tripNames: trips.map(t => t.title || t.city || '未命名行程'),
+            tripIndex: Math.max(0, trips.findIndex(t => String(t.id) === this.tripId)),
+            trip: tripModel(raw),
+            hasTrip: true,
+            offline: true,
+            errorMsg: (err && err.message) || '接口未连接',
+            loading: false
+          });
+        } else {
+          this.tripId = '';
+          this.items = [];
+          this.setData({
+            trips: [],
+            tripNames: [],
+            tripIndex: 0,
+            trip: { name: '暂未同步行程', range: '', days: 0 },
+            hasTrip: false,
+            offline: true,
+            errorMsg: (err && err.message) || '接口未连接',
+            loading: false
+          });
+        }
+        this.refresh();
       });
+  },
+
+  onTripPick(e) {
+    const idx = Number(e.detail.value) || 0;
+    const picked = this.data.trips[idx];
+    if (!picked) return;
+    this.tripId = String(picked.id);
+    const app = getApp();
+    if (app && app.globalData) app.globalData.currentTripId = picked.id;
+    this.setData({ tripIndex: idx, trip: tripModel(picked) });
+    this.fetchAll();
   },
 
   retry() {
@@ -171,9 +237,8 @@ Page({
     });
   },
 
-  // 仅接口不可用时使用：本地兜底写入
   saveLocal() {
-    wx.setStorageSync(LIST_KEY, this.items);
+    writeListCache(this.tripId, this.items);
   },
 
   onFilter(e) {
@@ -202,6 +267,7 @@ Page({
       })
       .then((list) => {
         this.items = (list || []).map(normalizeItem);
+        writeListCache(this.tripId, this.items);
         this.setData({ templating: false, filter: 'all' });
         this.refresh();
       })
@@ -225,13 +291,13 @@ Page({
 
     if (!this.online || !this.tripId) {
       this.saveLocal();
-      wx.showToast({ title: '接口未连接，已存本地', icon: 'none' });
+      wx.showToast({ title: '接口未连接，已存本地缓存', icon: 'none' });
       return;
     }
 
     api.checklist.toggle(id, next)
       .then(() => {
-        wx.removeStorageSync(LIST_KEY);
+        writeListCache(this.tripId, this.items);
       })
       .catch((err) => {
         this.items = prev;
@@ -248,7 +314,7 @@ Page({
     wx.showModal({
       title: '删除事项',
       content: '确定删除「' + target.text + '」吗？',
-      confirmColor: '#2E5FA3',
+      confirmColor: '#385737',
       success: (res) => {
         if (!res.confirm) return;
 
@@ -265,8 +331,8 @@ Page({
 
         api.checklist.remove(id)
           .then(() => {
-            wx.removeStorageSync(LIST_KEY);
             removeLocal();
+            writeListCache(this.tripId, this.items);
           })
           .catch((err) => {
             wx.showToast({ title: (err && err.message) || '删除失败，请重试', icon: 'none' });
@@ -276,6 +342,10 @@ Page({
   },
 
   openAdd() {
+    if (!this.tripId) {
+      wx.showToast({ title: '请先新建一段行程', icon: 'none' });
+      return;
+    }
     this.setData({ addShow: true, newText: '' });
   },
 
@@ -300,7 +370,7 @@ Page({
       this.saveLocal();
       this.setData({ addShow: false, filter: 'all' });
       this.refresh();
-      wx.showToast({ title: '接口未连接，已存本地', icon: 'none' });
+      wx.showToast({ title: '接口未连接，已存本地缓存', icon: 'none' });
       return;
     }
 
@@ -308,7 +378,7 @@ Page({
     api.checklist.add(this.tripId, { text: text })
       .then((item) => {
         this.items = this.items.concat([normalizeItem(item || { id: 'c' + Date.now(), text: text, done: false })]);
-        wx.removeStorageSync(LIST_KEY);
+        writeListCache(this.tripId, this.items);
         this.setData({ addShow: false, filter: 'all', saving: false });
         this.refresh();
       })
@@ -323,7 +393,10 @@ Page({
   },
 
   goTrip() {
-    const url = this.tripId ? '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(this.tripId) : '/pages/trip-detail/trip-detail';
-    wx.navigateTo({ url });
+    if (!this.tripId) {
+      this.goCreate();
+      return;
+    }
+    wx.navigateTo({ url: '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(this.tripId) });
   }
 });

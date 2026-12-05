@@ -1,42 +1,12 @@
 // 备忘录 —— s04（Owner: yzh）
-// 只改 pages/notes/**。
-// 备忘读写全走接口：GET /api/notes，POST 新增，PUT 更新，DELETE 删除；接口优先，失败回落本地 yzh.notes。
-// 后端备忘字段是 { id, title, body, day, trip_id }，"第几天"随账号存在服务端，换设备也能看到。
+// 备忘读写全走接口：GET /api/notes，POST 新增，PUT 更新，DELETE 删除；
+// 离线仅回落本机已缓存的真实数据，不再预置任何写死示例备忘。
 const api = require('../../utils/api.js');
-const TRIPS_KEY = 'yzh.trips';
-const NOTES_KEY = 'yzh.notes';
+const { parseISO, midnight, daysBetween } = require('../../utils/date.js');
+const TRIPS_CACHE_KEY = 'voyage.trips.cache';
+const NOTES_CACHE_KEY = 'voyage.notes.cache';
 
-// 后端没启动时的兜底示例，仅用于离线展示
-const DEFAULT_NOTES = [
-  { id: 'n1', title: '出发前确认', body: '核对证件、车票和住宿地址', day: 1 },
-  { id: 'n2', title: '雨天备选', body: '准备室内景点', day: 2 },
-  { id: 'n3', title: '美食清单', body: '酸汤鱼、丝娃娃别错过', day: 2 }
-];
-
-function pad2(n) {
-  return n < 10 ? '0' + n : '' + n;
-}
-
-function parseISO(str) {
-  if (!str) return null;
-  const p = String(str).split('-');
-  if (p.length < 3) return null;
-  return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
-}
-
-function midnight(date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
-function isoOf(date) {
-  return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
-}
-
-function daysBetween(a, b) {
-  return Math.round((midnight(b) - midnight(a)) / 86400000);
-}
-
-// 后端是 start_date / end_date，本地兜底是 startDate / endDate
+// 兼容 start_date / end_date 与 startDate / endDate
 function datesOf(raw) {
   if (!raw) return null;
   const s = parseISO(raw.start_date || raw.startDate);
@@ -45,14 +15,33 @@ function datesOf(raw) {
   return { start: midnight(s), end: midnight(e) };
 }
 
-function readTrip() {
-  const list = wx.getStorageSync(TRIPS_KEY);
-  return list && list.length ? list[0] : null;
+function readCachedTrips() {
+  try {
+    const list = wx.getStorageSync(TRIPS_CACHE_KEY);
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function readCachedNotes() {
+  try {
+    const list = wx.getStorageSync(NOTES_CACHE_KEY);
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function writeCachedNotes(list) {
+  try {
+    wx.setStorageSync(NOTES_CACHE_KEY, Array.isArray(list) ? list : []);
+  } catch (e) {}
 }
 
 function tripModel(raw) {
   const d = datesOf(raw);
-  if (!d) return { name: '还没有行程', range: '', days: 0 };
+  if (!d) return { name: '全部备忘', range: '', days: 0 };
   return {
     name: raw.title || raw.name || '未命名行程',
     days: Math.max(1, daysBetween(d.start, d.end) + 1),
@@ -87,15 +76,13 @@ function makeDayOptions(days) {
   return out;
 }
 
-function readNotes() {
-  const list = wx.getStorageSync(NOTES_KEY);
-  const src = list && list.length ? list : DEFAULT_NOTES;
-  return src.map(function (n) { return normalizeNote(n, 1); });
-}
-
 Page({
   data: {
-    trip: { name: '', range: '', days: 0 },
+    trip: { name: '正在读取…', range: '', days: 0 },
+    trips: [],
+    tripNames: [],
+    tripIndex: 0,
+    hasTrip: false,
     dayOptions: [1, 2],
     notes: [],
     visibleNotes: [],
@@ -117,10 +104,7 @@ Page({
     wx.onKeyboardHeightChange(this.kbHandler);
     this.online = false;
     this.tripId = '';
-    this.notes = readNotes();
-    this.refresh();
-    const localTrip = tripModel(readTrip());
-    this.setData({ trip: localTrip, dayOptions: makeDayOptions(localTrip.days) });
+    this.notes = [];
   },
 
   onUnload() {
@@ -129,8 +113,40 @@ Page({
 
   onShow() {
     const app = getApp();
-    this.tripId = (app && app.globalData && app.globalData.currentTripId) ? String(app.globalData.currentTripId) : '';
+    if (!this.tripId && app && app.globalData && app.globalData.currentTripId) {
+      this.tripId = String(app.globalData.currentTripId);
+    }
     this.fetchNotes();
+  },
+
+  applyTripsState(trips) {
+    const list = Array.isArray(trips) ? trips : [];
+    const picked = (this.tripId && list.find(t => String(t.id) === this.tripId)) || list[0] || null;
+    if (picked && picked.id !== undefined) {
+      this.tripId = String(picked.id);
+      const app = getApp();
+      if (app && app.globalData) app.globalData.currentTripId = picked.id;
+      const m = tripModel(picked);
+      const tripIndex = Math.max(0, list.findIndex(t => String(t.id) === this.tripId));
+      this.setData({
+        trips: list,
+        tripNames: list.map(t => t.title || t.city || '未命名行程'),
+        tripIndex,
+        hasTrip: true,
+        trip: m,
+        dayOptions: makeDayOptions(m.days)
+      });
+    } else {
+      this.tripId = '';
+      this.setData({
+        trips: [],
+        tripNames: [],
+        tripIndex: 0,
+        hasTrip: false,
+        trip: { name: '还没有行程', range: '', days: 0 },
+        dayOptions: [1, 2, 3]
+      });
+    }
   },
 
   // 接口优先：同步拉取当前行程信息（动态计算第 1~N 天）与备忘列表
@@ -139,28 +155,46 @@ Page({
     Promise.all([api.notes.list(), api.trips.list().catch(() => null)])
       .then(([list, trips]) => {
         this.online = true;
-        if (Array.isArray(trips) && trips.length) {
-          const picked = (this.tripId && trips.find(t => String(t.id) === this.tripId)) || trips[0];
-          if (picked && picked.id !== undefined) {
-            this.tripId = String(picked.id);
-            const app = getApp();
-            if (app && app.globalData) app.globalData.currentTripId = picked.id;
-            const m = tripModel(picked);
-            this.setData({ trip: m, dayOptions: makeDayOptions(m.days) });
-          }
+        if (Array.isArray(trips)) {
+          try { wx.setStorageSync(TRIPS_CACHE_KEY, trips); } catch (e) {}
+          this.applyTripsState(trips);
+        } else {
+          this.applyTripsState(readCachedTrips());
         }
-        this.notes = (list || []).map(function (n) { return normalizeNote(n, 1); });
+        const rows = Array.isArray(list) ? list : [];
+        writeCachedNotes(rows);
+        this.notes = rows.map(function (n) { return normalizeNote(n, 1); });
         this.setData({ offline: false, errorMsg: '', loading: false });
         this.refresh();
       })
       .catch((err) => {
         this.online = false;
+        this.applyTripsState(readCachedTrips());
+        this.notes = readCachedNotes().map(function (n) { return normalizeNote(n, 1); });
         this.setData({
           offline: true,
           errorMsg: (err && err.message) || '接口未连接',
           loading: false
         });
+        this.refresh();
       });
+  },
+
+  onTripPick(e) {
+    const idx = Number(e.detail.value) || 0;
+    const picked = this.data.trips[idx];
+    if (!picked) return;
+    this.tripId = String(picked.id);
+    const app = getApp();
+    if (app && app.globalData) app.globalData.currentTripId = picked.id;
+    const m = tripModel(picked);
+    this.setData({
+      tripIndex: idx,
+      trip: m,
+      dayOptions: makeDayOptions(m.days),
+      filter: 0
+    });
+    this.refresh();
   },
 
   retry() {
@@ -179,9 +213,14 @@ Page({
     this.setData({ notes: byTrip, visibleNotes: visibleNotes });
   },
 
-  // 仅接口不可用时使用：本地兜底写入
   saveLocal() {
-    wx.setStorageSync(NOTES_KEY, this.notes);
+    writeCachedNotes(this.notes.map(n => ({
+      id: n.id,
+      trip_id: n.tripId || null,
+      title: n.title,
+      body: n.content,
+      day: n.day
+    })));
   },
 
   onFilter(e) {
@@ -240,29 +279,27 @@ Page({
     const editingId = this.data.editingId;
 
     if (!this.online) {
-      // 离线兜底：只写本地，页面照常可用
       this.notes = editingId
         ? this.notes.map(function (n) {
             return String(n.id) === editingId
-              ? { id: n.id, title: title, content: content, day: day, icon: iconOf(title, content) }
+              ? { id: n.id, tripId: n.tripId || '', title: title, content: content, day: day, icon: iconOf(title, content) }
               : n;
           })
-        : [{ id: 'n' + Date.now(), title: title, content: content, day: day, icon: iconOf(title, content) }].concat(this.notes);
+        : [{ id: 'n' + Date.now(), tripId: this.tripId || '', title: title, content: content, day: day, icon: iconOf(title, content) }].concat(this.notes);
       this.saveLocal();
       this.setData({ sheetShow: false, editingId: '' });
       this.refresh();
-      wx.showToast({ title: '接口未连接，已存本地', icon: 'none' });
+      wx.showToast({ title: '接口未连接，已存本地缓存', icon: 'none' });
       return;
     }
 
-    // 后端字段是 body，不是 content；day 一并提交，跨设备可见
     const body = { title: title, body: content, day: day };
     if (!editingId && this.tripId) body.trip_id = this.tripId;
 
     this.setData({ saving: true });
 
     const afterSave = () => {
-      wx.removeStorageSync(NOTES_KEY);
+      this.saveLocal();
       this.setData({ sheetShow: false, editingId: '', saving: false });
       this.refresh();
     };
@@ -277,7 +314,7 @@ Page({
         .then(() => {
           this.notes = this.notes.map(function (n) {
             return String(n.id) === editingId
-              ? { id: n.id, title: title, content: content, day: day, icon: iconOf(title, content) }
+              ? { id: n.id, tripId: n.tripId || '', title: title, content: content, day: day, icon: iconOf(title, content) }
               : n;
           });
           afterSave();
@@ -289,7 +326,7 @@ Page({
     api.notes.add(body)
       .then((note) => {
         const item = normalizeNote(
-          note && note.id !== undefined ? note : { id: 'n' + Date.now(), title: title, body: content, day: day },
+          note && note.id !== undefined ? note : { id: 'n' + Date.now(), trip_id: this.tripId || null, title: title, body: content, day: day },
           day
         );
         item.title = title;
@@ -309,7 +346,7 @@ Page({
     wx.showModal({
       title: '删除备忘',
       content: '删除后无法恢复，确定删除吗？',
-      confirmColor: '#2E5FA3',
+      confirmColor: '#385737',
       success: (res) => {
         if (!res.confirm) return;
 
@@ -327,8 +364,8 @@ Page({
 
         api.notes.remove(id)
           .then(() => {
-            wx.removeStorageSync(NOTES_KEY);
             removeLocal();
+            this.saveLocal();
           })
           .catch((err) => {
             wx.showToast({ title: (err && err.message) || '删除失败，请重试', icon: 'none' });
@@ -342,7 +379,10 @@ Page({
   },
 
   goTrip() {
-    const url = this.tripId ? '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(this.tripId) : '/pages/trip-detail/trip-detail';
-    wx.navigateTo({ url });
+    if (!this.tripId) {
+      this.goCreate();
+      return;
+    }
+    wx.navigateTo({ url: '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(this.tripId) });
   }
 });

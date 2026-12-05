@@ -1,8 +1,6 @@
 // 路线与地图数据层 —— Owner: ljy
-// 数据来源优先级：
-//   1) 高德真实路线：api.amap.direction（key 只在后端，前端不接触），驾车/步行各自独立请求；
-//   2) 兜底：行程接口里的 route 字段 + 本地估算，key 未配置或请求失败时使用，页面不白屏。
-// 坐标约定：传给高德是「经度,纬度」字符串，收到的是 { lng, lat } 对象，别弄反。
+// 数据来源：高德真实路线 api.amap.direction（驾车 / 步行各自独立请求），不写死默认地点与假估算倍率。
+// 坐标约定：传给高德是「经度,纬度」字符串，收到的是 { lng, lat } 对象。
 
 const ICON = '/pages/trips/assets/icons/';
 const PIN_ICON = ICON + 'pin.png';
@@ -13,31 +11,15 @@ const MODES = [
 ];
 
 const DEFAULT_ROUTE = {
-  from: '出发地',
-  to: '目的地',
+  from: '',
+  to: '',
   city: '',
-  duration: '待估算',
-  distance: '待估算',
+  duration: '待获取',
+  distance: '待获取',
   lat: 0,
   lng: 0,
   address: ''
 };
-
-function parseNumber(text) {
-  const matched = /([\d.]+)/.exec(String(text || ''));
-  return matched ? Number(matched[1]) : 0;
-}
-
-// ---------- 本地估算（仅兜底，不冒充真实数据） ----------
-function estimateWalkDuration(duration) {
-  const minutes = parseNumber(duration);
-  return minutes ? Math.max(10, Math.round(minutes * 2.1)) + ' 分钟' : '待估算';
-}
-
-function estimateWalkDistance(distance) {
-  const km = parseNumber(distance);
-  return km ? Math.round(km * 0.34 * 10) / 10 + ' 公里' : '待估算';
-}
 
 function buildPaths(car) {
   const source = car || {};
@@ -47,8 +29,8 @@ function buildPaths(car) {
       distance: source.distance || DEFAULT_ROUTE.distance
     },
     walk: {
-      duration: estimateWalkDuration(source.duration || DEFAULT_ROUTE.duration),
-      distance: estimateWalkDistance(source.distance || DEFAULT_ROUTE.distance)
+      duration: DEFAULT_ROUTE.duration,
+      distance: DEFAULT_ROUTE.distance
     }
   };
 }
@@ -56,7 +38,7 @@ function buildPaths(car) {
 // ---------- 高德返回值格式化（后端已把 distance/duration 转成米/秒） ----------
 function formatDuration(seconds) {
   const total = Math.round(Number(seconds) || 0);
-  if (!total) return '待估算';
+  if (!total) return '待获取';
   if (total >= 3600) {
     const hours = Math.floor(total / 3600);
     const minutes = Math.round((total % 3600) / 60);
@@ -67,7 +49,7 @@ function formatDuration(seconds) {
 
 function formatDistance(meters) {
   const total = Number(meters) || 0;
-  if (!total) return '待估算';
+  if (!total) return '待获取';
   if (total >= 1000) {
     const km = Math.round((total / 1000) * 10) / 10;
     return km + ' 公里';
@@ -159,12 +141,12 @@ function buildMarkers(fromPoint, toPoint, fromName, toName) {
     });
   };
 
-  push(fromPoint, fromName, '#2E5FA3', 1);
-  push(toPoint, toName, '#254D86', 2);
+  push(fromPoint, fromName, '#385737', 1);
+  push(toPoint, toName, '#637349', 2);
   return list;
 }
 
-// 解析当日计划传过来的参数，缺省时用默认示例
+// 解析当日计划传过来的参数
 function parseQuery(options) {
   const params = options || {};
   const decode = (value, fallback) => (value ? decodeURIComponent(value) : fallback);

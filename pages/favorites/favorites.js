@@ -97,7 +97,7 @@ Page({
     if (this.data.importing) return;
     const city = (this.data.city || '').trim();
     if (!city) {
-      wx.showToast({ title: '先在上方填写目标城市（如 成都、杭州）', icon: 'none' });
+      wx.showToast({ title: '先在上方填写目标城市名称', icon: 'none' });
       return;
     }
 
@@ -133,7 +133,7 @@ Page({
       if (this.unloaded || this.discoveryRequest !== request) return;
       this.setData({
         discoverySpots: spots,
-        discoveryError: offline ? '地点库暂不可用，正在显示本地示例' : '',
+        discoveryError: offline && !spots.length ? '地点库暂不可用，请连接后端后重试' : '',
         discoveryLoading: false
       });
     } catch (error) {
@@ -166,14 +166,14 @@ Page({
       title: '取消收藏？',
       content: '取消后，可在地点详情中重新收藏。',
       confirmText: '取消收藏',
-      confirmColor: '#2E5FA3',
+      confirmColor: '#385737',
       success: async result => {
         try {
           if (!result.confirm) return;
           await model.setFavorite(spot, false, favoriteId);
           await this.loadFavorites();
           wx.showToast({
-            title: spot.source === 'local' ? '已取消本地收藏' : '已取消收藏',
+            title: '已取消收藏',
             icon: 'none'
           });
         } catch (error) {

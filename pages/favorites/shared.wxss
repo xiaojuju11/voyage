@@ -78,8 +78,8 @@ button.primary-button:active {
 .arrow {
   width: 14rpx;
   height: 14rpx;
-  border-top: 3rpx solid #9AAABA;
-  border-right: 3rpx solid #9AAABA;
+  border-top: 3rpx solid #A79B74;
+  border-right: 3rpx solid #A79B74;
   transform: rotate(45deg);
   flex-shrink: 0;
   margin-left: 12rpx;

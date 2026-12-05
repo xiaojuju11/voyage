@@ -319,8 +319,8 @@
 .chev {
   width: 12rpx;
   height: 12rpx;
-  border-top: 2rpx solid #9aaaba;
-  border-right: 2rpx solid #9aaaba;
+  border-top: 2rpx solid #A79B74;
+  border-right: 2rpx solid #A79B74;
   transform: rotate(45deg);
   flex: none;
 }

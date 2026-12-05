@@ -1,24 +1,26 @@
 // 路线与地图 s07 —— Owner: ljy
-// 真实路线：先 api.amap.config() 判断 key 是否配置，配置了才请求 geocode + direction；
-// 未配置 key / 后端未启动 / 请求失败都回落本地估算，页面不白屏、不弹技术错误文案。
+// 真实路线：自动读取当前行程当天的全部站点，缺失坐标时自动通过高德地理编码补齐，再按驾车/步行请求真实路线。
 
 const api = require('../../utils/api.js');
+const { resolveCurrentTrip } = require('../../utils/trip.js');
 const model = require('./model.js');
+
+const API_MODE = { car: 'driving', walk: 'walking' };
 
 Page({
   data: {
     mode: 'car',
     segs: model.MODES,
-    from: model.DEFAULT_ROUTE.from,
-    to: model.DEFAULT_ROUTE.to,
-    active: { duration: model.DEFAULT_ROUTE.duration, distance: model.DEFAULT_ROUTE.distance },
+    from: '',
+    to: '',
+    active: { duration: '待获取', distance: '待获取' },
     paths: model.buildPaths(model.DEFAULT_ROUTE),
-    note: '示意地图 · 离线估算',
+    note: '正在读取路线…',
     loading: false,
     mapReady: false,
     markers: [],
     polyline: [],
-    mapCenter: { lat: 30.67, lng: 104.06 },
+    mapCenter: { lat: 0, lng: 0 },
     mapScale: 14,
     stops: [],
     legs: [],
@@ -31,7 +33,8 @@ Page({
     this.target = parsed.target;
     this.tripId = (options && options.tripId) || '';
     this.dayId = (options && options.dayId) || '';
-    this.realPaths = {}; // 各模式的真实结果缓存，避免重复请求（禁止轮询）
+    this.rawStops = [];
+    this.realPaths = {}; // 各模式的真实结果缓存，避免重复请求
     this.amapReady = false;
 
     const hasCenter = !!(parsed.target.lat && parsed.target.lng);
@@ -40,29 +43,57 @@ Page({
       to: parsed.to,
       paths: parsed.paths,
       active: parsed.paths[this.data.mode],
-      mapCenter: hasCenter ? { lat: parsed.target.lat, lng: parsed.target.lng } : { lat: 30.67, lng: 104.06 }
+      mapCenter: hasCenter ? { lat: parsed.target.lat, lng: parsed.target.lng } : { lat: 0, lng: 0 }
     });
     wx.setNavigationBarTitle({ title: '路线查询' });
 
-    this.loadDayStops().then(() => this.checkAmap());
+    this.initStopsAndMap();
   },
 
-  // 若从行程详情带了 tripId/dayId，加载当天全部有坐标的站点（支持多点全景路线）
-  async loadDayStops() {
-    if (!this.tripId || !this.dayId) return;
-    try {
-      const days = await api.trips.days(this.tripId);
-      const day = (days || []).find(d => String(d.id) === String(this.dayId));
-      const stops = ((day && day.items) || [])
-        .map(it => ({
-          name: it.name,
-          time: it.time || '',
-          lat: Number(it.lat),
-          lng: Number(it.lng)
-        }))
-        .filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lng) && (s.lat !== 0 || s.lng !== 0));
-      if (stops.length < 2) return;
+  async initStopsAndMap() {
+    await this.loadDayStops();
+    await this.checkAmap();
+  },
 
+  // 加载当前天全部站点；未传 tripId/dayId 时自动解析当前行程第一天
+  async loadDayStops() {
+    try {
+      let tid = this.tripId;
+      if (!tid) {
+        const resolved = await resolveCurrentTrip('', '');
+        tid = resolved && resolved.tid ? String(resolved.tid) : '';
+        this.tripId = tid;
+      }
+      if (!tid) return;
+
+      const [trip, days] = await Promise.all([
+        this.city ? Promise.resolve(null) : api.trips.get(tid).catch(() => null),
+        api.trips.days(tid)
+      ]);
+      if (trip && trip.city && !this.city) this.city = trip.city;
+
+      const dayList = Array.isArray(days) ? days : [];
+      const day = (this.dayId && dayList.find(d => String(d.id) === String(this.dayId)))
+        || dayList.find(d => (d.items || []).length >= 2)
+        || dayList[0];
+      if (!day) return;
+      this.dayId = String(day.id);
+
+      this.rawStops = (day.items || []).map(it => ({
+        name: it.name,
+        time: it.time || '',
+        lat: Number(it.lat || 0),
+        lng: Number(it.lng || 0)
+      })).filter(s => s.name);
+
+      this.applyStopsState();
+    } catch (e) { /* 保留单段降级展示 */ }
+  },
+
+  applyStopsState() {
+    const raw = this.rawStops || [];
+    const stops = raw.filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lng) && (s.lat !== 0 || s.lng !== 0));
+    if (stops.length >= 2) {
       const legs = [{ key: 'all', label: '全程 (' + stops.length + '站)' }];
       for (let i = 0; i < stops.length - 1; i += 1) {
         legs.push({ key: String(i), label: (i + 1) + '→' + (i + 2) + ' ' + stops[i + 1].name, fromIdx: i, toIdx: i + 1 });
@@ -78,27 +109,60 @@ Page({
         mapScale: 12,
         mapReady: true
       });
-    } catch (e) { /* 保留单段降级展示 */ }
+      return;
+    }
+
+    if (raw.length >= 2) {
+      this.setData({
+        from: raw[0].name,
+        to: raw[raw.length - 1].name
+      });
+    } else if (raw.length === 1) {
+      this.setData({
+        from: raw[0].name,
+        to: ''
+      });
+    }
+  },
+
+  // 对尚未记录经纬度的站点尝试高德地理编码补齐
+  async resolveMissingStopCoords() {
+    if (!this.amapReady || !this.rawStops.length) return;
+    let updated = false;
+    await Promise.all(
+      this.rawStops.map(async (s) => {
+        if (s.lat && s.lng) return;
+        try {
+          const res = await api.amap.geocode(s.name, this.city || '');
+          const loc = res && res.location;
+          if (loc && Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lng))) {
+            s.lat = Number(loc.lat);
+            s.lng = Number(loc.lng);
+            updated = true;
+          }
+        } catch (e) {}
+      })
+    );
+    if (updated) this.applyStopsState();
   },
 
   // ---------- 高德能力是否可用 ----------
-  checkAmap() {
-    api.amap
-      .config()
-      .then((conf) => {
-        if (!conf || !conf.configured) {
-          this.amapReady = false;
-          this.setData({ note: '示意地图 · 离线估算（未配置地图服务）' });
-          return;
-        }
-        this.amapReady = true;
-        this.setData({ note: '高德实时路线' });
-        this.loadDirection(this.data.mode);
-      })
-      .catch(() => {
+  async checkAmap() {
+    try {
+      const conf = await api.amap.config();
+      if (!conf || !conf.configured) {
         this.amapReady = false;
-        this.setData({ note: '示意地图 · 离线估算（后端未连接）' });
-      });
+        this.setData({ note: '未配置地图服务，仅展示站点顺序' });
+        return;
+      }
+      this.amapReady = true;
+      await this.resolveMissingStopCoords();
+      this.setData({ note: '高德实时路线' });
+      this.loadDirection(this.data.mode);
+    } catch (e) {
+      this.amapReady = false;
+      this.setData({ note: '后端未连接，暂无法加载实时路线' });
+    }
   },
 
   // ---------- 真实路线 ----------
@@ -111,9 +175,10 @@ Page({
     }
     if (!this.amapReady || this.loading) return;
 
+    const apiMode = API_MODE[mode] || 'driving';
     const stops = this.data.stops || [];
-    if (stops.length < 2 && (!this.data.from || this.data.from === '出发地' || !this.data.to || this.data.to === '目的地')) {
-      this.setData({ note: '未指定起终点，请从行程安排进入路线页' });
+    if (stops.length < 2 && (!this.data.from || !this.data.to)) {
+      this.setData({ note: '当天安排不足 2 个可用地点，暂无法规划路线' });
       return;
     }
     if (stops.length >= 2) {
@@ -124,7 +189,7 @@ Page({
 
       Promise.all(
         pairs.map(([a, b]) =>
-          api.amap.direction(model.formatCoord(a), model.formatCoord(b), mode).then(data => model.parseDirection(data))
+          api.amap.direction(model.formatCoord(a), model.formatCoord(b), apiMode).then(data => model.parseDirection(data))
         )
       )
         .then((segs) => {
@@ -149,8 +214,9 @@ Page({
           this.applyMultiReal(mode, parsed, activeStops);
         })
         .catch(() => {
-          this.setData({ loading: false, note: '网络慢，已用估算' });
-          wx.showToast({ title: '网络慢，已用估算', icon: 'none' });
+          const msg = mode === 'walk' ? '距离较远或步行暂不可达，可切换驾车查看' : '路线获取失败，请稍后重试';
+          this.setData({ loading: false, note: msg });
+          wx.showToast({ title: msg, icon: 'none' });
         });
       return;
     }
@@ -160,7 +226,7 @@ Page({
       .then((points) => {
         this.endpoints = points;
         return api.amap
-          .direction(model.formatCoord(points.from), model.formatCoord(points.to), mode)
+          .direction(model.formatCoord(points.from), model.formatCoord(points.to), apiMode)
           .then((data) => model.parseDirection(data));
       })
       .then((parsed) => {
@@ -168,9 +234,9 @@ Page({
         this.applyReal(mode, parsed);
       })
       .catch(() => {
-        // 技术错误文案不直接展示，只给轻提示并保留估算
-        this.setData({ loading: false, note: '网络慢，已用估算' });
-        wx.showToast({ title: '网络慢，已用估算', icon: 'none' });
+        const msg = mode === 'walk' ? '距离较远或步行暂不可达，可切换驾车查看' : '路线获取失败，请稍后重试';
+        this.setData({ loading: false, note: msg });
+        wx.showToast({ title: msg, icon: 'none' });
       });
   },
 
@@ -252,7 +318,7 @@ Page({
       ? { lat: (ends.from.lat + ends.to.lat) / 2, lng: (ends.from.lng + ends.to.lng) / 2 }
       : this.data.mapCenter;
     const polyline = parsed.points && parsed.points.length
-      ? [{ points: parsed.points, color: '#2E5FA3', width: 6, arrowLine: true }]
+      ? [{ points: parsed.points, color: '#385737', width: 6, arrowLine: true }]
       : [];
 
     this.setData({
