@@ -62,6 +62,14 @@ Page({
     wx.navigateTo({ url: '/pages/trip-edit/trip-edit' });
   },
 
+  goExpenseEdit() {
+    if (!this.data.tripId) {
+      this.goCreate();
+      return;
+    }
+    wx.navigateTo({ url: '/pages/expense-edit/expense-edit?tripId=' + encodeURIComponent(this.data.tripId) });
+  },
+
   retry() {
     this.setData({ offline: false });
     this.loadSettlement();

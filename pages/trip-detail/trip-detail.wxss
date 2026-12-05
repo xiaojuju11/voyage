@@ -400,10 +400,11 @@
   color: var(--sub);
 }
 
-/* 预算 / 助手快捷入口 */
+/* 预算 / 助手 / 清单 / 备忘快捷入口（2×2 网格） */
 .quick {
-  display: flex;
-  gap: 20rpx;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18rpx;
   margin-top: 20rpx;
 }
 .quick__card {

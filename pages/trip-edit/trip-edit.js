@@ -211,8 +211,13 @@ Page({
 
     const req = isEdit ? api.trips.update(this.tripId, payload) : api.trips.create(payload);
     req
-      .then(() => {
+      .then((saved) => {
         wx.hideLoading();
+        const savedId = (saved && saved.id !== undefined && saved.id !== null) ? saved.id : this.tripId;
+        const app = getApp();
+        if (app && app.globalData && savedId) {
+          app.globalData.currentTripId = String(savedId);
+        }
         // 写成功，清掉本地兜底数据，首页/日历下次直接以接口为准
         wx.removeStorageSync(TRIPS_KEY);
         this.setData({ submitting: false });
@@ -221,7 +226,7 @@ Page({
           wx.navigateBack({
             delta: 1,
             fail() {
-              wx.switchTab({ url: '/pages/index/index' });
+              wx.switchTab({ url: '/pages/trips/trips' });
             }
           });
         }, 700);

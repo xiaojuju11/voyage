@@ -61,7 +61,7 @@
       </view>
     </view>
 
-    <empty wx:else compact title="还没有账目，记一笔后自动生成结算方案" />
+    <empty wx:else compact title="还没有账目，记一笔后自动生成结算方案" action-text="去记一笔" bind:action="goExpenseEdit" />
     <view class="st-plan__note">按「实付 − 应分摊 + 已还款」的差额计算，转账笔数已压到最少</view>
   </view>
 

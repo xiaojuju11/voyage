@@ -682,6 +682,16 @@ Page({
     wx.navigateTo({ url: '/pages/assistant/assistant' + q });
   },
 
+  goChecklist() {
+    const q = this.tripId ? '?tripId=' + encodeURIComponent(this.tripId) : '';
+    wx.navigateTo({ url: '/pages/checklist/checklist' + q });
+  },
+
+  goNotes() {
+    const q = this.tripId ? '?tripId=' + encodeURIComponent(this.tripId) : '';
+    wx.navigateTo({ url: '/pages/notes/notes' + q });
+  },
+
   editTrip() {
     if (!this.tripId || this.data.offline) {
       wx.showToast({ title: '离线状态暂不可编辑行程', icon: 'none' });

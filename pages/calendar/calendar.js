@@ -268,6 +268,12 @@ Page({
     }
     const app = getApp();
     if (app && app.globalData) app.globalData.currentTripId = id;
+    const pages = getCurrentPages();
+    const prev = pages.length >= 2 ? pages[pages.length - 2] : null;
+    if (prev && prev.route === 'pages/trip-detail/trip-detail' && String(prev.tripId || '') === String(id)) {
+      wx.navigateBack({ delta: 1 });
+      return;
+    }
     wx.navigateTo({ url: '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(id) });
   }
 });

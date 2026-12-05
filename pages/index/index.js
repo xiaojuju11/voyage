@@ -6,7 +6,7 @@ const { isoOf, parseISO, midnight, daysBetween, dateText } = require('../../util
 const CACHE_KEY = 'voyage.home.cache';
 
 const ENTRIES = [
-  { title: '新建行程', desc: '目的地和日期', path: '/pages/trip-edit/trip-edit', icon: 'edit' },
+  { title: 'AI 攻略', desc: '城市天数出路线', path: '/pages/ai-plan/ai-plan', icon: 'ai' },
   { title: '旅行日历', desc: '看清行程日期', path: '/pages/calendar/calendar', icon: 'cal' },
   { title: '出行清单', desc: '出发前不落东西', path: '/pages/checklist/checklist', icon: 'list' },
   { title: '备忘录', desc: '记下重要提醒', path: '/pages/notes/notes', icon: 'note' }
@@ -124,7 +124,15 @@ function buildDynamicDetails(trip, days, weatherRes, checklist) {
     tip = '点击上方行程卡片即可查看或编辑「' + trip.name + '」的详细日程。';
   }
 
-  return { routeLabel, routeText, tip };
+  return {
+    routeLabel,
+    routeText,
+    tip,
+    targetDayId: targetDay && targetDay.id ? String(targetDay.id) : '',
+    fromName: names[0] || '',
+    toName: names[names.length - 1] || '',
+    hasRoute: names.length >= 2
+  };
 }
 
 Page({
@@ -179,6 +187,14 @@ Page({
         ]);
 
         const details = buildDynamicDetails(trip, days, weatherRes, checklist);
+        this.routeInfo = {
+          tripId: trip.id,
+          city: trip.city || '',
+          dayId: details.targetDayId,
+          from: details.fromName,
+          to: details.toName,
+          hasRoute: details.hasRoute
+        };
         const viewTrip = {
           id: trip.id,
           name: trip.name,
@@ -241,7 +257,26 @@ Page({
     if (!path) return;
     // 只允许跳到本页配置过的工具页，避免 data-path 被外部数据污染时跳到任意页面
     if (!ENTRIES.some(entry => entry.path === path)) return;
-    wx.navigateTo({ url: path });
+    const tid = this.data.trip && this.data.trip.id;
+    const needsTrip = path === '/pages/checklist/checklist' || path === '/pages/notes/notes';
+    const url = needsTrip && tid ? (path + '?tripId=' + encodeURIComponent(tid)) : path;
+    wx.navigateTo({ url });
+  },
+
+  goRoute() {
+    const info = this.routeInfo;
+    if (info && info.hasRoute && info.tripId && info.dayId) {
+      const q = [
+        'tripId=' + encodeURIComponent(info.tripId),
+        'dayId=' + encodeURIComponent(info.dayId),
+        'from=' + encodeURIComponent(info.from || ''),
+        'to=' + encodeURIComponent(info.to || ''),
+        'city=' + encodeURIComponent(info.city || '')
+      ].join('&');
+      wx.navigateTo({ url: '/pages/route/route?' + q });
+      return;
+    }
+    this.goDetail();
   },
 
   goTrips() {

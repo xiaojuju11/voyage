@@ -33,7 +33,7 @@
         <text class="hero-card__days">{{heroTrip.duration}}</text>
       </view>
       <view class="hero-card__name">{{heroTrip.name}}</view>
-      <view class="hero-card__meta">{{heroTrip.dateText}} · {{heroTrip.duration}}</view>
+      <view class="hero-card__meta">{{heroTrip.city ? heroTrip.city + ' · ' : ''}}{{heroTrip.dateText}}</view>
     </view>
   </view>
 

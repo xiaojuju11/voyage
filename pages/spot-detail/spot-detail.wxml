@@ -8,7 +8,7 @@
   <loading wx:if="{{loading}}" text="正在加载地点详情…" rows="{{2}}" />
   <empty wx:elif="{{loadError}}" title="{{loadError}}" action-text="重试" action-primary bind:action="loadSpot">
     <view slot="actions" class="empty-actions">
-      <button class="text-button" bindtap="goFavorites">返回收藏</button>
+      <button class="text-button" bindtap="goFavorites">返回上一页</button>
     </view>
   </empty>
   <block wx:elif="{{spot}}">

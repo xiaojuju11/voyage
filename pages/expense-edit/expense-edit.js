@@ -386,7 +386,12 @@ Page({
         await api.finance.addExpense(this.data.tripId || (await this.resolveTripId()), payload);
       }
       wx.showToast({ title: this.data.isEdit ? '已保存修改' : '保存成功', icon: 'success', duration: 1000 });
-      setTimeout(() => wx.navigateBack({ delta: 1 }), 1000);
+      setTimeout(() => {
+        wx.navigateBack({
+          delta: 1,
+          fail() { wx.switchTab({ url: '/pages/trips/trips' }); }
+        });
+      }, 1000);
     } catch (err) {
       wx.showToast({ title: (err && err.message) || '提交失败，请重试', icon: 'none' });
       this.setData({ saving: false });
@@ -407,7 +412,12 @@ Page({
         api.finance.removeExpense(id)
           .then(() => {
             wx.showToast({ title: '已删除', icon: 'success' });
-            setTimeout(() => wx.navigateBack({ delta: 1 }), 800);
+            setTimeout(() => {
+              wx.navigateBack({
+                delta: 1,
+                fail() { wx.switchTab({ url: '/pages/trips/trips' }); }
+              });
+            }, 800);
           })
           .catch(err => {
             this.setData({ deleting: false });

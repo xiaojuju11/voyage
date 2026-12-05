@@ -155,6 +155,14 @@ Page({
     wx.switchTab({ url: '/pages/favorites/favorites' });
   },
 
+  goBudget() {
+    wx.navigateTo({ url: '/pages/budget/budget' });
+  },
+
+  goAssistant() {
+    wx.navigateTo({ url: '/pages/assistant/assistant' });
+  },
+
   goAbout() {
     wx.navigateTo({ url: '/pages/about/about' });
   },

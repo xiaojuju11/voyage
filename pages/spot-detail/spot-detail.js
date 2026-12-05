@@ -79,6 +79,10 @@ Page({
   },
 
   goFavorites() {
+    if (getCurrentPages().length > 1) {
+      wx.navigateBack({ delta: 1 });
+      return;
+    }
     wx.switchTab({ url: '/pages/favorites/favorites' });
   },
 

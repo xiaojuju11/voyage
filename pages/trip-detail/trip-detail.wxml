@@ -167,16 +167,26 @@
     <view class="chev"></view>
   </view>
 
-  <!-- 预算 / 旅行助手入口（跳转到 py 负责的页面） -->
+  <!-- 本行程工具直达：预算账本 / 旅行助手 / 出行清单 / 备忘录 -->
   <view class="quick">
     <view class="quick__card" bindtap="goBudget" hover-class="card-hover">
       <image class="quick__ic" src="/pages/trips/assets/icons/wallet.png" mode="aspectFit" />
-      <text class="quick__text">预算</text>
+      <text class="quick__text">旅行账本</text>
       <view class="chev"></view>
     </view>
     <view class="quick__card" bindtap="goAssistant" hover-class="card-hover">
       <image class="quick__ic" src="/pages/trips/assets/icons/spark.png" mode="aspectFit" />
       <text class="quick__text">旅行助手</text>
+      <view class="chev"></view>
+    </view>
+    <view class="quick__card" bindtap="goChecklist" hover-class="card-hover">
+      <image class="quick__ic" src="/images/story/backpack.png" mode="aspectFit" />
+      <text class="quick__text">出行清单</text>
+      <view class="chev"></view>
+    </view>
+    <view class="quick__card" bindtap="goNotes" hover-class="card-hover">
+      <image class="quick__ic" src="/pages/trips/assets/icons/note.png" mode="aspectFit" />
+      <text class="quick__text">备忘录</text>
       <view class="chev"></view>
     </view>
   </view>

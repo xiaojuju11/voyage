@@ -30,6 +30,7 @@ page {
   --primary-soft: #DCE7B5;
   --primary-tint: #F1F5E3;
   --text: #3F382C;
+  --ink: #3F382C;
   --sub: #655F4E;
   --line: #D3C9AA;
   --muted: #A79B74;

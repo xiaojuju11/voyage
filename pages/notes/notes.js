@@ -97,13 +97,13 @@ Page({
     saving: false
   },
 
-  onLoad() {
+  onLoad(options) {
     this.kbHandler = (res) => {
       this.setData({ kb: res.height ? res.height * 2 : 0 });
     };
     wx.onKeyboardHeightChange(this.kbHandler);
     this.online = false;
-    this.tripId = '';
+    this.tripId = (options && options.tripId) ? String(options.tripId) : '';
     this.notes = [];
   },
 
@@ -381,6 +381,12 @@ Page({
   goTrip() {
     if (!this.tripId) {
       this.goCreate();
+      return;
+    }
+    const pages = getCurrentPages();
+    const prev = pages.length >= 2 ? pages[pages.length - 2] : null;
+    if (prev && prev.route === 'pages/trip-detail/trip-detail' && String(prev.tripId || '') === String(this.tripId)) {
+      wx.navigateBack({ delta: 1 });
       return;
     }
     wx.navigateTo({ url: '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(this.tripId) });
