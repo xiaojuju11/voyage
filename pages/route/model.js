@@ -6,8 +6,8 @@ const ICON = '/pages/trips/assets/icons/';
 const PIN_ICON = ICON + 'pin.png';
 
 const MODES = [
-  { key: 'car', label: '驾车', iconOff: ICON + 'car.png', iconOn: ICON + 'car_w.png' },
-  { key: 'walk', label: '步行', iconOff: ICON + 'walk.png', iconOn: ICON + 'walk_w.png' }
+  { key: 'car', label: '驾车', iconOff: ICON + 'car.png', iconOn: ICON + 'car.png' },
+  { key: 'walk', label: '步行', iconOff: ICON + 'walk.png', iconOn: ICON + 'walk.png' }
 ];
 
 const DEFAULT_ROUTE = {

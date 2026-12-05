@@ -13,7 +13,7 @@
   background: linear-gradient(135deg, #637349 0%, #6E8A50 100%);
   color: #FFFFFF;
   margin-bottom: 24rpx;
-  box-shadow: 0 14rpx 32rpx rgba(46, 95, 163, 0.22);
+  box-shadow: 0 14rpx 32rpx rgba(99, 115, 73, 0.18);
 }
 
 .hero-badge {
@@ -45,7 +45,7 @@
   display: flex;
   align-items: center;
   gap: 16rpx;
-  box-shadow: 0 8rpx 24rpx rgba(46, 95, 163, 0.07);
+  box-shadow: 0 8rpx 24rpx rgba(85, 74, 48, 0.07);
 }
 
 .head-card {
@@ -80,7 +80,7 @@
   align-items: center;
   gap: 22rpx;
   margin-bottom: 18rpx;
-  box-shadow: 0 8rpx 24rpx rgba(46, 95, 163, 0.07);
+  box-shadow: 0 8rpx 24rpx rgba(85, 74, 48, 0.07);
 }
 
 .suggest-card:active {
@@ -142,7 +142,7 @@
   border-radius: 28rpx;
   font-size: 28rpx;
   line-height: 1.5;
-  box-shadow: 0 6rpx 18rpx rgba(46, 95, 163, 0.06);
+  box-shadow: 0 6rpx 18rpx rgba(85, 74, 48, 0.06);
 }
 
 .bubble-user {
@@ -292,7 +292,6 @@
 .pill { border: 2rpx solid var(--line-hand) !important; }
 
 /* 按钮：淡绿纸片 */
-.btn, .primary-button, .confirm-button, .add-btn, .submit-btn,
 .action-btn, .bottom-btn, .save-btn {
   background: var(--olive-soft) !important;
   color: var(--ink-green) !important;

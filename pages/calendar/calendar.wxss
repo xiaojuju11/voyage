@@ -59,7 +59,7 @@
   padding: 28rpx 24rpx 24rpx;
   background: var(--card);
   border-radius: 36rpx;
-  box-shadow: 0 16rpx 48rpx rgba(46, 95, 163, 0.07);
+  box-shadow: 0 16rpx 48rpx rgba(85, 74, 48, 0.07);
 }
 .cal__head {
   display: flex;
@@ -188,7 +188,7 @@
   padding: 24rpx;
   background: var(--card);
   border-radius: 36rpx;
-  box-shadow: 0 16rpx 48rpx rgba(46, 95, 163, 0.07);
+  box-shadow: 0 16rpx 48rpx rgba(85, 74, 48, 0.07);
 }
 .thumb {
   flex: none;
@@ -354,7 +354,6 @@
 .pill { border: 2rpx solid var(--line-hand) !important; }
 
 /* 按钮：淡绿纸片 */
-.btn, .primary-button, .confirm-button, .add-btn, .submit-btn,
 .action-btn, .bottom-btn, .save-btn {
   background: var(--olive-soft) !important;
   color: var(--ink-green) !important;

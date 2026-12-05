@@ -65,7 +65,10 @@ page {
   box-sizing: border-box;
 }
 
-/* ---------- 主按钮：淡绿底 + 深绿字 ---------- */
+/* ---------- 全局按钮基线与语义按钮族 ---------- */
+button::after { border: none; }
+
+/* 主按钮：淡绿底 + 深绿楷体字 + 手账底影 */
 .v-btn-primary {
   width: 100%;
   height: 96rpx;
@@ -81,8 +84,55 @@ page {
   box-shadow: 0 6rpx 0 rgba(99, 115, 73, 0.18);
   transition: transform 0.15s ease, opacity 0.15s ease;
 }
-.v-btn-primary::after { border: none; }
 .v-btn-primary:active { transform: scale(0.985); opacity: 0.92; }
+.v-btn-primary[disabled] { opacity: 0.55; box-shadow: none; }
+
+/* 次按钮：虚线手账框 */
+.v-btn-ghost {
+  height: 84rpx;
+  line-height: 80rpx;
+  padding: 0 32rpx;
+  background: transparent;
+  color: var(--sub);
+  border: 2rpx dashed var(--line-hand);
+  border-radius: 999rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+  text-align: center;
+  transition: opacity 0.15s ease;
+}
+.v-btn-ghost:active { opacity: 0.78; }
+
+/* 危险/删除按钮：浅红暖纸底 */
+.v-btn-danger {
+  height: 88rpx;
+  line-height: 84rpx;
+  padding: 0 32rpx;
+  background: #FCECE9;
+  color: var(--danger);
+  border: 2rpx solid #DFB0A6;
+  border-radius: 999rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+  text-align: center;
+}
+.v-btn-danger:active { opacity: 0.85; }
+
+/* 行内小胶囊按钮 */
+.v-btn-sm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 60rpx;
+  padding: 0 24rpx;
+  background: var(--card-green);
+  color: var(--ink-green);
+  border: 2rpx solid var(--olive-line);
+  border-radius: 999rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+.v-btn-sm:active { opacity: 0.85; }
 
 /* ---------- 离线提示 ---------- */
 .v-offline-pill {

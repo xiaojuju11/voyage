@@ -2,7 +2,7 @@
 <view class="page route-page">
   <page-head variant="wide"
     title="路线与地图"
-    sub="{{from}} → {{to}}"
+    sub="{{from && to ? (from + ' → ' + to) : (from || '暂未指定路线起终点')}}"
     left="/images/story/signpost.png"
     right="/images/story/leaf.png"
   />
@@ -46,14 +46,14 @@
     </map>
   </view>
 
-  <!-- 兜底示意图：未配置地图服务 / 后端未连接时使用 -->
+  <!-- 示意底图：尚未获取到真实地图坐标时展示 -->
   <view wx:else class="map">
     <image class="map__img" src="/pages/trips/assets/img/map_route.jpg" mode="aspectFill" />
-    <view class="map__pin map__pin--from">
+    <view wx:if="{{from}}" class="map__pin map__pin--from">
       <view class="map__dot map__dot--from"></view>
       <view class="map__label">{{from}}</view>
     </view>
-    <view class="map__pin map__pin--to">
+    <view wx:if="{{to}}" class="map__pin map__pin--to">
       <view class="map__dot map__dot--to"></view>
       <view class="map__label">{{to}}</view>
     </view>
@@ -61,7 +61,7 @@
   </view>
 
   <view class="info">
-    <view class="info__title">{{from}} → {{to}}</view>
+    <view class="info__title">{{from && to ? (from + ' → ' + to) : (from || '请先在行程安排中添加至少两个地点')}}</view>
     <view class="info__chips">
       <view class="pill">
         <image class="pill__ic" src="/pages/trips/assets/icons/clock.png" mode="aspectFit" />
@@ -75,7 +75,7 @@
   </view>
 
   <view class="btn" bindtap="openNavigation" hover-class="btn-hover">
-    <image class="btn__ic" src="/pages/trips/assets/icons/route_w.png" mode="aspectFit" />
+    <image class="btn__ic" src="/pages/trips/assets/icons/route.png" mode="aspectFit" />
     <text>打开地图导航</text>
   </view>
   <view class="note">{{note}}{{loading ? ' · 路线加载中…' : ''}}</view>

@@ -170,7 +170,7 @@
   font-size: 31rpx;
   font-weight: 700;
   letter-spacing: 0.6rpx;
-  box-shadow: 0 16rpx 34rpx rgba(46, 95, 163, 0.2);
+  box-shadow: 0 16rpx 34rpx rgba(99, 115, 73, 0.18);
   margin-top: 28rpx;
 }
 .btn__ic {
@@ -271,7 +271,6 @@
 .pill { border: 2rpx solid var(--line-hand) !important; }
 
 /* 按钮：淡绿纸片 */
-.btn, .primary-button, .confirm-button, .add-btn, .submit-btn,
 .action-btn, .bottom-btn, .save-btn {
   background: var(--olive-soft) !important;
   color: var(--ink-green) !important;

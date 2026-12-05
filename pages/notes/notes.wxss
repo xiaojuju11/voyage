@@ -23,7 +23,7 @@
   padding: 28rpx 32rpx;
   background: var(--card);
   border-radius: 36rpx;
-  box-shadow: 0 16rpx 48rpx rgba(46, 95, 163, 0.07);
+  box-shadow: 0 16rpx 48rpx rgba(85, 74, 48, 0.07);
 }
 .tripbar__main {
   flex: 1;
@@ -74,7 +74,7 @@
   padding: 30rpx 28rpx;
   background: var(--card);
   border-radius: 32rpx;
-  box-shadow: 0 16rpx 48rpx rgba(46, 95, 163, 0.07);
+  box-shadow: 0 16rpx 48rpx rgba(85, 74, 48, 0.07);
 }
 .note__ic {
   width: 76rpx;
@@ -124,7 +124,7 @@
   font-weight: 700;
   line-height: 1;
   letter-spacing: 1rpx;
-  box-shadow: 0 16rpx 36rpx rgba(46, 95, 163, 0.2);
+  box-shadow: 0 16rpx 36rpx rgba(99, 115, 73, 0.18);
 }
 .btn::after {
   border: 0;
@@ -242,7 +242,7 @@
 .ic--bag { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzg1NzM3IiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cmVjdCB4PSIzIiB5PSI3IiB3aWR0aD0iMTgiIGhlaWdodD0iMTQiIHJ4PSIzIi8+PHBhdGggZD0iTTggN1Y1YTIgMiAwIDAgMSAyLTJoNGEyIDIgMCAwIDEgMiAydjIiLz48L3N2Zz4="); }
 .ic--note { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzg1NzM3IiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNiAzaDlsNCA0djE0SDZ6Ii8+PHBhdGggZD0iTTE0IDN2NWg1TTkgMTJoN005IDE2aDciLz48L3N2Zz4="); }
 .ic--umbrella { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzg1NzM3IiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgM2E5IDkgMCAwIDEgOSA5SDNhOSA5IDAgMCAxIDktOXpNMTIgMTJ2N2EyIDIgMCAwIDAgNCAwIi8+PC9zdmc+"); }
-.ic--plus-w { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTEyIDV2MTRNNSAxMmgxNCIvPjwvc3ZnPg=="); }
+.ic--plus-w { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzg1NzM3IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTEyIDV2MTRNNSAxMmgxNCIvPjwvc3ZnPg=="); }
 
 /* ---- offline tip (yzh, 接口未连接时的轻提示) ---- */
 .offtip {
@@ -357,7 +357,6 @@
 .pill { border: 2rpx solid var(--line-hand) !important; }
 
 /* 按钮：淡绿纸片 */
-.btn, .primary-button, .confirm-button, .add-btn, .submit-btn,
 .action-btn, .bottom-btn, .save-btn {
   background: var(--olive-soft) !important;
   color: var(--ink-green) !important;
