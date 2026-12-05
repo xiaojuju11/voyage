@@ -3,6 +3,7 @@
 // 离线仅回落本机已缓存的真实数据，不再预置任何写死示例备忘。
 const api = require('../../utils/api.js');
 const { parseISO, midnight, daysBetween } = require('../../utils/date.js');
+const THEME = require('../../utils/theme.js');
 const TRIPS_CACHE_KEY = 'voyage.trips.cache';
 const NOTES_CACHE_KEY = 'voyage.notes.cache';
 
@@ -137,6 +138,8 @@ Page({
         dayOptions: makeDayOptions(m.days)
       });
     } else {
+      const app = getApp();
+      if (app && app.globalData) app.globalData.currentTripId = null;
       this.tripId = '';
       this.setData({
         trips: [],
@@ -346,7 +349,7 @@ Page({
     wx.showModal({
       title: '删除备忘',
       content: '删除后无法恢复，确定删除吗？',
-      confirmColor: '#385737',
+      confirmColor: THEME.DANGER,
       success: (res) => {
         if (!res.confirm) return;
 

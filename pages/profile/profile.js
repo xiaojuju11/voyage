@@ -24,7 +24,7 @@ function onLoginReady(callback) {
 
 // 只清临时缓存前缀，不动 token / user 与各模块业务数据。
 function isTransientKey(key) {
-  return /^voyage\..*\.cache\./.test(key);
+  return /^voyage\..*\.cache(?:\.|$)/.test(key);
 }
 
 Page({
@@ -58,14 +58,10 @@ Page({
     this.refreshUser();
   },
 
-  // 实时资料优先，失败回落登录缓存；后端未启动时也不误报"未登录"。
+  // 实时资料优先，未登录时自动触发静默登录，失败回落登录缓存。
   async refreshUser() {
-    const token = auth.getToken();
-    if (!token) {
-      this.applyUser(null);
-      return;
-    }
     try {
+      if (!auth.getToken()) await auth.login();
       const [user, trips, favs] = await Promise.all([
         api.auth.profile(),
         api.trips.list().catch(() => null),

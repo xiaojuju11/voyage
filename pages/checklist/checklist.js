@@ -2,7 +2,9 @@
 // 清单读写全走接口：GET /api/trips/:id/checklist，POST 新增，PUT 勾选，DELETE 删除。
 // 接口优先，离线仅回落本机已缓存的真实清单，不再预置任何写死示例项。
 const api = require('../../utils/api.js');
-const { isoOf, parseISO, midnight, daysBetween } = require('../../utils/date.js');
+const { parseISO, midnight, daysBetween } = require('../../utils/date.js');
+const { pickActiveTrip } = require('../../utils/trip.js');
+const THEME = require('../../utils/theme.js');
 const TRIPS_CACHE_KEY = 'voyage.trips.cache';
 const LIST_CACHE_PREFIX = 'voyage.checklist.cache.';
 
@@ -42,19 +44,7 @@ function writeListCache(tripId, items) {
 }
 
 function pickTrip(list) {
-  if (!list || !list.length) return null;
-  const today = isoOf(midnight(new Date()));
-  let ongoing = null;
-  let upcoming = null;
-  list.forEach(function (t) {
-    const d = datesOf(t);
-    if (!d) return;
-    const s = isoOf(d.start);
-    const e = isoOf(d.end);
-    if (!ongoing && s <= today && today <= e) ongoing = t;
-    if (!upcoming && s > today) upcoming = t;
-  });
-  return ongoing || upcoming || list[0];
+  return pickActiveTrip(list);
 }
 
 function tripModel(raw) {
@@ -132,6 +122,7 @@ Page({
         const targetId = this.tripId || globalId;
         const raw = (targetId && trips.find(t => String(t.id) === String(targetId))) || pickTrip(trips);
         if (!raw || raw.id === undefined) {
+          if (app && app.globalData) app.globalData.currentTripId = null;
           this.tripId = '';
           this.online = true;
           this.items = [];
@@ -314,7 +305,7 @@ Page({
     wx.showModal({
       title: '删除事项',
       content: '确定删除「' + target.text + '」吗？',
-      confirmColor: '#385737',
+      confirmColor: THEME.DANGER,
       success: (res) => {
         if (!res.confirm) return;
 

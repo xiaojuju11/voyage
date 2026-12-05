@@ -2,7 +2,8 @@
 // 只改 pages/calendar/**。
 // 行程来源：GET /api/trips（接口优先），失败回落本地缓存 yzh.trips；色带按接口的日期字段渲染。
 const api = require('../../utils/api.js');
-const { isoOf, parseISO, midnight, daysBetween } = require('../../utils/date.js');
+const { parseISO, midnight, daysBetween } = require('../../utils/date.js');
+const { pickActiveTrip } = require('../../utils/trip.js');
 const CACHE_KEY = 'voyage.trips.cache';
 const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
 
@@ -30,21 +31,8 @@ function writeCachedTrips(list) {
   } catch (e) {}
 }
 
-// 优先进行中，其次即将出发，都没有取第一条（种子行程日期已过，只能从全量里挑）
 function pickTrip(list) {
-  if (!list || !list.length) return null;
-  const today = isoOf(midnight(new Date()));
-  let ongoing = null;
-  let upcoming = null;
-  list.forEach(function (t) {
-    const d = datesOf(t);
-    if (!d) return;
-    const s = isoOf(d.start);
-    const e = isoOf(d.end);
-    if (!ongoing && s <= today && today <= e) ongoing = t;
-    if (!upcoming && s > today) upcoming = t;
-  });
-  return ongoing || upcoming || list[0];
+  return pickActiveTrip(list);
 }
 
 function tripModel(raw) {
@@ -121,8 +109,11 @@ Page({
     const models = (rawList || []).map(tripModel).filter(Boolean);
     this.allTrips = models;
     if (!models.length) {
+      const app = getApp();
+      if (app && app.globalData) app.globalData.currentTripId = null;
       this.tripStart = null;
       this.tripEnd = null;
+      this.jumped = false;
       this.setData({ hasTrip: false, tripList: [], activeTripIndex: 0, trip: { id: '', name: '', range: '', days: 0, city: '', transport: '' } });
       const now = new Date();
       this.renderMonth(this.data.year || now.getFullYear(), this.data.month || now.getMonth() + 1);

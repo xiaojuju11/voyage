@@ -3,7 +3,8 @@
 // 离线仅读取本机缓存的真实行程数据；无行程或未连接且无缓存时展示引导态/重试态，绝不展示写死假行程。
 
 const api = require('../../utils/api.js');
-const { resolveCurrentTrip } = require('../../utils/trip.js');
+const { resolveCurrentTrip, invalidateTripCaches } = require('../../utils/trip.js');
+const THEME = require('../../utils/theme.js');
 const model = require('./model.js');
 
 function emptyDay() {
@@ -134,6 +135,15 @@ Page({
       })
       .catch((err) => {
         this.loadedOnce = true;
+        if (err && err.status === 404) {
+          invalidateTripCaches(tripId);
+          const app = getApp();
+          if (app && app.globalData && String(app.globalData.currentTripId || '') === String(tripId)) {
+            app.globalData.currentTripId = null;
+          }
+          this.setData({ loading: false, noTrip: true, offline: false, trip: null, loadError: '' });
+          return;
+        }
         const cached = model.readTripCache(tripId);
         if (cached) {
           const trip = model.buildTrip(tripId, cached.rawTrip, cached.rawDays);
@@ -168,18 +178,22 @@ Page({
     wx.switchTab({ url: '/pages/trips/trips' });
   },
 
-  // 用高德天气覆盖行程对应日期的天气：只有预报日期命中才展示实时天气
+  // 用高德天气覆盖行程对应日期的天气：基于最新 this.data.trip 合并，避免覆盖并发加载的路线耗时
   loadWeather(trip) {
     if (!trip || !trip.city) return;
+    const reqTripId = String(trip.id);
     api.amap.weather(trip.city)
       .then((res) => {
         const casts = (res && res.casts) || [];
         if (!casts.length) return;
+        const latestTrip = this.data.trip;
+        if (!latestTrip || String(latestTrip.id) !== reqTripId) return;
+
         const byDate = {};
         casts.forEach(c => { byDate[c.date] = c; });
 
         let hit = 0;
-        const days = (trip.days || []).map(d => {
+        const days = (latestTrip.days || []).map(d => {
           const c = byDate[d.iso];
           if (!c) return d;
           hit += 1;
@@ -197,7 +211,7 @@ Page({
         const idx = this.data.dayIndex;
         this.setData({
           weatherLive: true,
-          trip: Object.assign({}, this.data.trip, { days }),
+          'trip.days': days,
           currentDay: days[idx] || this.data.currentDay
         });
       })
@@ -354,7 +368,7 @@ Page({
     wx.showModal({
       title: '删除安排',
       content: '确定删除「' + plan.name + '」吗？删除后无法恢复。',
-      confirmColor: '#c0392b',
+      confirmColor: THEME.DANGER,
       success: (res) => {
         if (!res.confirm) return;
         if (!plan.id || this.data.offline) {
@@ -506,7 +520,7 @@ Page({
     wx.showModal({
       title: '清空住宿',
       content: '确定清除本次行程的住宿记录吗？',
-      confirmColor: '#c0392b',
+      confirmColor: THEME.DANGER,
       success: (res) => {
         if (!res.confirm) return;
         this.setData({ saving: true });
@@ -567,6 +581,7 @@ Page({
       return;
     }
     const cat = model.ADD_CATEGORIES.indexOf(plan.category) >= 0 ? plan.category : model.ADD_CATEGORIES[0];
+    this.editingOriginName = plan.name || '';
     this.setData({
       sheet: 'add',
       editingItemId: String(plan.id),
@@ -575,7 +590,9 @@ Page({
         name: plan.name || '',
         category: cat,
         note: plan.rawNote || '',
-        duration: (plan.duration || '').replace(/分钟$/, '')
+        duration: (plan.duration || '').replace(/分钟$/, ''),
+        lat: plan.lat || 0,
+        lng: plan.lng || 0
       }
     });
   },
@@ -607,7 +624,13 @@ Page({
       wx.showToast({ title: '离线状态下无法保存', icon: 'none' });
       return;
     }
-    const built = model.buildItemPayload(this.data.addForm);
+    const formForSubmit = Object.assign({}, this.data.addForm);
+    // 编辑模式下若改了地点名称，清空旧坐标让服务端按新地点重算经纬度
+    if (this.data.editingItemId && this.editingOriginName && formForSubmit.name.trim() !== this.editingOriginName) {
+      formForSubmit.lat = 0;
+      formForSubmit.lng = 0;
+    }
+    const built = model.buildItemPayload(formForSubmit);
     if (built.error) {
       wx.showToast({ title: built.error, icon: 'none' });
       return;
@@ -621,6 +644,8 @@ Page({
 
     req
       .then(() => {
+        invalidateTripCaches(this.tripId);
+        this.editingOriginName = '';
         this.setData({ saving: false, sheet: '', editingItemId: '' });
         wx.showToast({ title: editId ? '已更新安排' : '已添加安排', icon: 'none' });
         this.fetchDays(this.tripId);
@@ -734,7 +759,7 @@ Page({
     wx.showModal({
       title: '关闭分享',
       content: '关闭后，已经发出去的链接和海报二维码会立即失效，对方将无法再查看。确定关闭？',
-      confirmColor: '#c0392b',
+      confirmColor: THEME.DANGER,
       success: (res) => {
         if (!res.confirm) return;
         this.revokingShare = true;
@@ -786,13 +811,14 @@ Page({
     wx.showModal({
       title: '删除行程',
       content: '「' + (trip.name || '这个行程') + '」及其中所有日程、账目、清单都会被删除，无法恢复。确定删除？',
-      confirmColor: '#c0392b',
+      confirmColor: THEME.DANGER,
       success: (res) => {
         if (!res.confirm) return;
         this.deletingTrip = true;
         wx.showLoading({ title: '删除中…', mask: true });
         api.trips.remove(trip.id)
           .then(() => {
+            invalidateTripCaches(trip.id);
             const app = getApp();
             if (app && app.globalData) app.globalData.currentTripId = null;
             wx.hideLoading();

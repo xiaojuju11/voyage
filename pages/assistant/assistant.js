@@ -1,6 +1,7 @@
 const mock = require('./mock.js');
 const api = require('../../utils/api.js');
 const { resolveCurrentTrip } = require('../../utils/trip.js');
+const THEME = require('../../utils/theme.js');
 
 const SUGGEST_ICONS = ['🌦️', '⏱️', '🍜', '💡'];
 
@@ -36,10 +37,7 @@ Page({
 
   async initAssistant() {
     try {
-      const [{ tid, title }, tripList] = await Promise.all([
-        resolveCurrentTrip(this.data.tripId, '自由旅行咨询'),
-        api.trips.list().catch(() => [])
-      ]);
+      const { tid, title, trips: tripList } = await resolveCurrentTrip(this.data.tripId, '自由旅行咨询');
 
       const trips = Array.isArray(tripList) ? tripList : [];
       const tripIndex = tid ? Math.max(0, trips.findIndex(t => String(t.id) === String(tid))) : 0;
@@ -85,7 +83,7 @@ Page({
     wx.showModal({
       title: '清空对话记录',
       content: '确定清空当前行程的助手对话记录吗？',
-      confirmColor: '#c0392b',
+      confirmColor: THEME.DANGER,
       success: (res) => {
         if (!res.confirm) return;
         api.assistant.clear(this.data.tripId)

@@ -265,15 +265,20 @@ function fetchStay(tripId, city, nights) {
 
 function persistStay(tripId, stay) {
   writeStayCache(tripId, stay);
+  const payload = {
+    name: stay.name,
+    address: stay.address || '',
+    phone: stay.phone || '',
+    note: stay.note || ''
+  };
+  const lat = Number(stay.lat);
+  const lng = Number(stay.lng);
+  if (Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)) {
+    payload.lat = lat;
+    payload.lng = lng;
+  }
   return api.stays
-    .save(tripId, {
-      name: stay.name,
-      address: stay.address || '',
-      phone: stay.phone || '',
-      note: stay.note || '',
-      lat: stay.lat || 0,
-      lng: stay.lng || 0
-    })
+    .save(tripId, payload)
     .then(function (raw) {
       const saved = normalizeStay(raw, stay);
       writeStayCache(tripId, saved);
@@ -320,17 +325,22 @@ function buildItemPayload(form) {
   const rawDuration = String(source.duration || '').trim();
   const duration = rawDuration ? (/^\d+$/.test(rawDuration) ? rawDuration + '分钟' : rawDuration) : '';
 
-  return {
-    payload: {
-      time: time,
-      name: name,
-      category: category,
-      note: note,
-      duration: duration,
-      lat: Number(source.lat) || 0,
-      lng: Number(source.lng) || 0
-    }
+  const payload = {
+    time: time,
+    name: name,
+    category: category,
+    note: note,
+    duration: duration
   };
+  const lat = Number(source.lat);
+  const lng = Number(source.lng);
+  // 仅当有有效非零坐标时才提交，避免空值 0,0 污染后端坐标或覆盖已有经纬度
+  if (Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)) {
+    payload.lat = lat;
+    payload.lng = lng;
+  }
+
+  return { payload };
 }
 
 module.exports = {

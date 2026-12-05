@@ -166,11 +166,8 @@ Page({
   async loadBudgetData() {
     this.setData({ loading: true });
     try {
-      const [{ tid, title }, tripList] = await Promise.all([
-        resolveCurrentTrip(this.data.tripId),
-        api.trips.list().catch(() => [])
-      ]);
-      const trips = Array.isArray(tripList) ? tripList : [];
+      const { tid, title, trips: rawTrips } = await resolveCurrentTrip(this.data.tripId);
+      const trips = Array.isArray(rawTrips) ? rawTrips : [];
       const tripNames = trips.map(t => t.title || t.city || '未命名行程');
 
       if (!tid) {
@@ -248,6 +245,31 @@ Page({
         offline: false
       });
     } catch (err) {
+      if (err && err.status === 404) {
+        this.setData({
+          tripId: null,
+          tripTitle: '暂无行程',
+          trips: [],
+          tripNames: [],
+          tripIndex: 0,
+          noTrip: true,
+          budget: 0,
+          spent: 0,
+          remaining: 0,
+          progressPct: 0,
+          overBudget: false,
+          categories: [],
+          billList: [],
+          billCount: 0,
+          billTotal: 0,
+          hasMore: false,
+          loadingMore: false,
+          dayGroups: [],
+          loading: false,
+          offline: false
+        });
+        return;
+      }
       const app = getApp();
       const tid = this.data.tripId || (app && app.globalData && app.globalData.currentTripId);
       const cached = readBudgetCache(tid);

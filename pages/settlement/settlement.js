@@ -1,5 +1,6 @@
 const api = require('../../utils/api.js');
 const { resolveCurrentTrip } = require('../../utils/trip.js');
+const THEME = require('../../utils/theme.js');
 
 const CACHE_PREFIX = 'voyage.settlement.cache.';
 
@@ -156,7 +157,7 @@ Page({
     wx.showModal({
       title: '确认已还款',
       content: `登记「${tr.from_nickname} → ${tr.to_nickname}」已转账 ¥${tr.amount}？`,
-      confirmColor: '#385737',
+      confirmColor: THEME.INK_GREEN,
       success: (res) => {
         if (!res.confirm) return;
         this.paying = true;
@@ -184,7 +185,7 @@ Page({
     wx.showModal({
       title: '撤销还款记录',
       content: '撤销后该笔转账将重新计入待结算方案，确认撤销？',
-      confirmColor: '#c0392b',
+      confirmColor: THEME.DANGER,
       success: (res) => {
         if (!res.confirm) return;
         this.paying = true;
@@ -247,6 +248,23 @@ Page({
       ]);
       this.applyPlanState(tid, title, res, plan);
     } catch (err) {
+      if (err && err.status === 404) {
+        this.setData({
+          tripId: null,
+          tripTitle: '暂无行程',
+          noTrip: true,
+          totalSplit: 0,
+          summary: [],
+          details: [],
+          transfers: [],
+          payments: [],
+          transferCount: 0,
+          settled: false,
+          loading: false,
+          offline: false
+        });
+        return;
+      }
       const app = getApp();
       const tid = this.data.tripId || (app && app.globalData && app.globalData.currentTripId);
       const cached = readSettlementCache(tid);

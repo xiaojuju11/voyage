@@ -56,9 +56,12 @@ Page({
       const spot = await model.getSpot(this.spotQuery);
       let favoriteId = '';
       let favoritesOffline = false;
-      if (spot && spot.source !== 'amap') {
+      if (spot) {
         const result = await model.getFavorites(spot.source === 'local');
-        const favorite = result.spots.find(item => item.source === spot.source && item.id === spot.id);
+        const favorite = result.spots.find(item =>
+          (item.source === spot.source && item.id === spot.id) ||
+          (item.name === spot.name && (!spot.city || !item.city || item.city === spot.city))
+        );
         favoriteId = favorite ? favorite.favoriteId : '';
         favoritesOffline = result.offline;
       }
@@ -88,13 +91,16 @@ Page({
 
   async toggleFavorite() {
     const { spot, favorite, favoriteId, favoriteBusy, favoritesOffline } = this.data;
-    if (!spot || spot.source === 'amap' || favoriteBusy || (favoritesOffline && spot.source !== 'local')) return;
+    if (!spot || favoriteBusy || (favoritesOffline && spot.source !== 'local')) return;
     this.setData({ favoriteBusy: true });
     try {
       let savedId = favoriteId;
       if (favorite && !savedId) {
         const { spots } = await model.getFavorites();
-        const match = spots.find(item => item.source === spot.source && item.id === spot.id);
+        const match = spots.find(item =>
+          (item.source === spot.source && item.id === spot.id) ||
+          (item.name === spot.name && (!spot.city || !item.city || item.city === spot.city))
+        );
         savedId = match ? match.favoriteId : '';
         if (!savedId) throw new Error('无法确认收藏记录，请重试');
       }

@@ -3,6 +3,7 @@
 // 后端未连接时只读本机已缓存的真实行程数据，绝不展示写死假行程或假提醒。
 const api = require('../../utils/api.js');
 const { isoOf, parseISO, midnight, daysBetween, dateText } = require('../../utils/date.js');
+const { pickActiveTrip } = require('../../utils/trip.js');
 const CACHE_KEY = 'voyage.home.cache';
 
 const ENTRIES = [
@@ -72,21 +73,9 @@ function buildModel(raw) {
   };
 }
 
-// 优先"进行中"，其次"即将出发"，都没有就取第一条
+// 优先使用统一规则选定当前行程
 function pickTrip(list) {
-  if (!list || !list.length) return null;
-  const today = isoOf(midnight(new Date()));
-  let ongoing = null;
-  let upcoming = null;
-  list.forEach(function (t) {
-    const d = datesOf(t);
-    if (!d) return;
-    const s = isoOf(d.start);
-    const e = isoOf(d.end);
-    if (!ongoing && s <= today && today <= e) ongoing = t;
-    if (!upcoming && s > today) upcoming = t;
-  });
-  return ongoing || upcoming || list[0];
+  return pickActiveTrip(list);
 }
 
 function buildDynamicDetails(trip, days, weatherRes, checklist) {
@@ -160,9 +149,14 @@ Page({
 
     api.trips.list()
       .then(async (list) => {
-        const picked = pickTrip(list);
+        const rows = Array.isArray(list) ? list : [];
+        try { wx.setStorageSync('voyage.trips.cache', rows); } catch (e) {}
+        const picked = pickTrip(rows);
         const trip = buildModel(picked);
         if (!trip) {
+          const app = getApp();
+          if (app && app.globalData) app.globalData.currentTripId = null;
+          this.routeInfo = null;
           writeHomeCache(null);
           this.setData({
             trip: null,

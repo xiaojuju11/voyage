@@ -6,8 +6,9 @@
 //   trip  模式（?tripId=x）：为已有行程排日程，生成后「导入到行程」；
 //   quick 模式（无参数）：只有目的地和天数也能用，「保存为新行程」一步建行程 + 导入。
 const api = require('../../utils/api.js');
-const { resolveCurrentTrip } = require('../../utils/trip.js');
+const { resolveCurrentTrip, invalidateTripCaches } = require('../../utils/trip.js');
 const { isoOf, offsetDay } = require('../../utils/date.js');
+const THEME = require('../../utils/theme.js');
 
 const PRESET_TEXTS = ['少走路', '亲子', '美食优先', '文艺打卡', '想看夜景'];
 
@@ -115,15 +116,25 @@ Page({
   },
 
   onPref(e) {
-    this.setData({ preferences: e.detail.value });
+    const val = e.detail.value || '';
+    const tokens = val.split(/[；;，,\n]+/).map(s => s.trim()).filter(Boolean);
+    const presets = this.data.presets.map(p => ({ text: p.text, on: tokens.indexOf(p.text) >= 0 }));
+    this.setData({ preferences: val, presets });
   },
 
-  // 点标签把偏好拼进输入框，再点一次取消
+  // 点标签时保留用户已手写的自定义偏好，仅增删该预设词条
   pickPreset(e) {
     const text = e.currentTarget.dataset.text;
     const presets = this.data.presets.map(p => (p.text === text ? { text, on: !p.on } : p));
-    const picked = presets.filter(p => p.on).map(p => p.text);
-    this.setData({ presets, preferences: picked.join('；') });
+    const toggledOn = (presets.find(p => p.text === text) || {}).on;
+    const currentTokens = String(this.data.preferences || '')
+      .split(/[；;，,\n]+/)
+      .map(s => s.trim())
+      .filter(Boolean);
+    const nextTokens = toggledOn
+      ? (currentTokens.indexOf(text) >= 0 ? currentTokens : currentTokens.concat([text]))
+      : currentTokens.filter(t => t !== text);
+    this.setData({ presets, preferences: nextTokens.join('；') });
   },
 
   // ---------- quick 模式表单 ----------
@@ -217,12 +228,13 @@ Page({
       title: '导入到行程',
       content: '将把 ' + this.data.itemCount + ' 个安排写入行程时间轴，导入后仍可手动增删。',
       confirmText: '导入',
-      confirmColor: '#385737',
+      confirmColor: THEME.INK_GREEN,
       success: (res) => {
         if (!res.confirm) return;
         this.setData({ applying: true });
         api.planner.apply(this.data.tripId, this.data.plan)
           .then((r) => {
+            invalidateTripCaches(this.data.tripId);
             wx.showToast({ title: '已导入 ' + ((r && r.created) || 0) + ' 个安排', icon: 'success' });
             setTimeout(() => {
               const pages = getCurrentPages();
@@ -253,7 +265,7 @@ Page({
       title: '保存为新行程',
       content: '将创建「' + city + '」' + this.data.days + ' 天行程，并写入 ' + this.data.itemCount + ' 个安排。',
       confirmText: '创建',
-      confirmColor: '#385737',
+      confirmColor: THEME.INK_GREEN,
       success: (res) => {
         if (!res.confirm) return;
         this.setData({ saving: true });
@@ -265,6 +277,7 @@ Page({
         })
           .then(trip => api.planner.apply(trip.id, this.data.plan).then(() => trip))
           .then((trip) => {
+            invalidateTripCaches(trip.id);
             const app = getApp();
             if (app && app.globalData) app.globalData.currentTripId = String(trip.id);
             wx.showToast({ title: '行程已创建', icon: 'success' });

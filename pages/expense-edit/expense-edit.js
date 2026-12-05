@@ -1,8 +1,9 @@
 const mock = require('./mock.js');
 const api = require('../../utils/api.js');
 const auth = require('../../utils/auth.js');
-const { resolveCurrentTrip } = require('../../utils/trip.js');
+const { resolveCurrentTrip, invalidateTripCaches } = require('../../utils/trip.js');
 const { todayStr } = require('../../utils/date.js');
+const THEME = require('../../utils/theme.js');
 
 const MEMBERS_CACHE_PREFIX = 'voyage.members.cache.';
 
@@ -133,11 +134,9 @@ Page({
     try {
       const tid = await this.resolveTripId();
       if (!tid) {
-        const me = auth.getUser();
-        const selfName = (me && me.nickname) || '我';
         this.setData({
           tripId: null,
-          members: [{ id: 1, name: selfName, me: true, selected: true, share: 1, amount: '' }],
+          members: [],
           payerIndex: 0,
           membersLoaded: false
         }, () => this.recalc());
@@ -227,7 +226,11 @@ Page({
   onSplitChange(e) {
     const idx = Number(e.detail.value);
     const mode = SPLIT_MODES[idx] || SPLIT_MODES[0];
-    this.setData({ splitIndex: idx, splitType: mode.type, splitHint: mode.hint }, () => {
+    let members = this.data.members;
+    if (mode.type !== 'none' && members.length && !members.some(m => m.selected)) {
+      members = members.map(m => Object.assign({}, m, { selected: true }));
+    }
+    this.setData({ splitIndex: idx, splitType: mode.type, splitHint: mode.hint, members }, () => {
       if (mode.type === 'by_custom') this.fillEven(true);
       else this.recalc();
     });
@@ -377,14 +380,25 @@ Page({
     };
     if (this.data.membersLoaded && payer && payer.id) payload.payer_id = payer.id;
 
+    let targetTid = this.data.tripId;
+    if (!this.data.isEdit && !targetTid) {
+      targetTid = await this.resolveTripId();
+      if (!targetTid) {
+        wx.showToast({ title: '请先新建一段行程', icon: 'none' });
+        return;
+      }
+      this.setData({ tripId: targetTid });
+    }
+
     this.setData({ saving: true });
     try {
       if (this.data.isEdit) {
         // 编辑模式：走 PUT，金额变化时后端会联动重算分摊
         await api.finance.updateExpense(this.data.expenseId, payload);
       } else {
-        await api.finance.addExpense(this.data.tripId || (await this.resolveTripId()), payload);
+        await api.finance.addExpense(targetTid, payload);
       }
+      invalidateTripCaches(targetTid || this.data.tripId);
       wx.showToast({ title: this.data.isEdit ? '已保存修改' : '保存成功', icon: 'success', duration: 1000 });
       setTimeout(() => {
         wx.navigateBack({
@@ -405,12 +419,13 @@ Page({
     wx.showModal({
       title: '删除这笔账目',
       content: '删除后无法恢复，关联的分摊明细也会一并清除。确定删除？',
-      confirmColor: '#c0392b',
+      confirmColor: THEME.DANGER,
       success: (res) => {
         if (!res.confirm) return;
         this.setData({ deleting: true });
         api.finance.removeExpense(id)
           .then(() => {
+            invalidateTripCaches(this.data.tripId);
             wx.showToast({ title: '已删除', icon: 'success' });
             setTimeout(() => {
               wx.navigateBack({

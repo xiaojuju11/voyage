@@ -1,5 +1,6 @@
 const api = require('../../utils/api');
 const auth = require('../../utils/auth');
+const { invalidateTripCaches } = require('../../utils/trip');
 const local = require('./local');
 
 const pickList = res => (Array.isArray(res) ? res : (res && res.list) || []);
@@ -82,7 +83,18 @@ async function setFavorite(spot, favorite, favoriteId) {
     await api.spots.removeFavorite(favoriteId);
     return '';
   }
-  const saved = await api.spots.addFavorite({ spot_id: spot.spotId });
+  const payload = spot.source === 'amap' || !spot.spotId
+    ? {
+        name: spot.name,
+        city: spot.city || '',
+        category: spot.category || '景点',
+        address: spot.address || '',
+        openingHours: spot.openingHours || '',
+        ticketPrice: spot.ticketPrice || '',
+        rating: spot.rating || ''
+      }
+    : { spot_id: spot.spotId };
+  const saved = await api.spots.addFavorite(payload);
   return saved ? String(saved.favorite_id ?? saved.id ?? '') : '';
 }
 
@@ -194,6 +206,7 @@ async function joinTrip(spot, tripId, dayId, offline) {
     note: spot.address,
     ...(hasCoordinates(spot) ? { lat: spot.latitude, lng: spot.longitude } : {})
   });
+  invalidateTripCaches(tripId);
   return true;
 }
 

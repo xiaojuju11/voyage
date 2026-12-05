@@ -4,7 +4,7 @@
 // 目的地支持高德地理编码（api.amap.geocode），key 未配置时自动跳过，不影响保存。
 const api = require('../../utils/api.js');
 const { isoOf, parseISO, offsetDay, dateText, dayCount } = require('../../utils/date.js');
-const TRIPS_KEY = 'yzh.trips';
+const { invalidateTripCaches } = require('../../utils/trip.js');
 const TRANSPORTS = ['高铁', '飞机', '自驾', '大巴', '火车', '待定'];
 
 Page({
@@ -34,6 +34,7 @@ Page({
     const end = isoOf(offsetDay(2));
     this.tripId = (options && options.tripId) || '';
     this.coord = null;
+    this.lastDest = '';
     this.amapOn = false;
     this.setData({
       isEdit: !!this.tripId,
@@ -64,8 +65,10 @@ Page({
         const start = t.start_date || isoOf(offsetDay(1));
         const end = t.end_date || start;
         const idx = Math.max(0, TRANSPORTS.indexOf(t.transport || '高铁'));
-        const hasCoord = Number.isFinite(Number(t.lat)) && Number.isFinite(Number(t.lng)) && t.lat !== null && t.lng !== null;
+        const hasCoord = Number.isFinite(Number(t.lat)) && Number.isFinite(Number(t.lng))
+          && t.lat !== null && t.lng !== null && (Number(t.lat) !== 0 || Number(t.lng) !== 0);
         if (hasCoord) this.coord = { lat: Number(t.lat), lng: Number(t.lng) };
+        this.lastDest = (t.city || '').trim();
         this.setData({
           form: {
             name: t.title || '',
@@ -110,12 +113,20 @@ Page({
     this.setData({ 'form.budget': e.detail.value });
   },
 
-  // 目的地填完再转坐标，避免每敲一个字就请求一次高德
+  // 目的地填完再转坐标：仅在目的地真正变更时才重算，避免编辑页失焦抹掉已有坐标
   onDestBlur() {
     const dest = (this.data.form.dest || '').trim();
+    if (!dest) {
+      this.coord = null;
+      this.lastDest = '';
+      this.setData({ coordText: '' });
+      return;
+    }
+    if (dest === this.lastDest && (this.coord || !this.amapOn)) return;
+    this.lastDest = dest;
     this.coord = null;
     this.setData({ coordText: '' });
-    if (!dest || !this.amapOn) return;
+    if (!this.amapOn) return;
 
     this.setData({ geocoding: true });
     api.amap.geocode(dest, dest)
@@ -218,8 +229,8 @@ Page({
         if (app && app.globalData && savedId) {
           app.globalData.currentTripId = String(savedId);
         }
-        // 写成功，清掉本地兜底数据，首页/日历下次直接以接口为准
-        wx.removeStorageSync(TRIPS_KEY);
+        // 写成功，清理所有行程关联缓存，确保首页/列表/详情/日历即时同步
+        invalidateTripCaches(savedId);
         this.setData({ submitting: false });
         wx.showToast({ title: isEdit ? '修改已保存' : '行程已创建', icon: 'success' });
         setTimeout(() => {

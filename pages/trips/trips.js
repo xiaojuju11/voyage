@@ -68,6 +68,11 @@ Page({
       .then((list) => {
         const rows = Array.isArray(list) ? list : [];
         writeCache(rows);
+        const app = getApp();
+        if (app && app.globalData && app.globalData.currentTripId != null) {
+          const stillExists = rows.some(r => String(r.id) === String(app.globalData.currentTripId));
+          if (!stillExists) app.globalData.currentTripId = rows.length ? rows[0].id : null;
+        }
         this.setData({ offline: false, errorMsg: '', loading: false });
         this.renderList(model.normalizeTrips(rows));
       })
