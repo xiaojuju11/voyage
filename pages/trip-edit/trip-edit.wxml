@@ -18,7 +18,7 @@
         class="frow__input"
         value="{{form.name}}"
         maxlength="20"
-        placeholder="例如 贵阳两日游"
+        placeholder="例如 成都三日游 / 周末美食行"
         placeholder-class="ph"
         bindinput="onName"
       />

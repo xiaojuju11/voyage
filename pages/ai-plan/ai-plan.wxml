@@ -8,6 +8,10 @@
   />
 
   <view class="intro">
+    <view class="mode-tabs">
+      <view class="mode-tab {{mode === 'quick' ? 'on' : ''}}" data-mode="quick" bindtap="switchMode">自由选目的地</view>
+      <view class="mode-tab {{mode === 'trip' ? 'on' : ''}}" data-mode="trip" bindtap="switchMode">按已有行程排程</view>
+    </view>
     <block wx:if="{{mode === 'quick'}}">
       <view class="intro__tip">想去哪、待几天？AI 按天排出时间轴，确认后保存为新行程。</view>
       <view class="qrow">
@@ -38,7 +42,12 @@
         >{{item}}</view>
       </view>
     </block>
-    <view class="intro__tip" wx:else>说说这趟想怎么玩，AI 会按天排出时间轴，确认后再导入。</view>
+    <block wx:else>
+      <view class="intro__tip">说说这趟想怎么玩，AI 会按天排出时间轴，确认后再导入。</view>
+      <picker wx:if="{{trips.length}}" class="qdate" mode="selector" range="{{tripNames}}" value="{{tripPickerIndex}}" bindchange="onTripPick">
+        <view class="qdate__val">目标行程：{{tripNames[tripPickerIndex]}}</view>
+      </picker>
+    </block>
     <textarea
       class="pref"
       value="{{preferences}}"

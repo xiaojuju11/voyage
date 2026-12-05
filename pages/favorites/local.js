@@ -2,6 +2,19 @@
 const STORAGE_KEY = 'voyage.csh.v1';
 const CACHE_PREFIX = 'voyage.csh.cache.';
 const spots = [{
+  id: 'kuanzhai',
+  name: '宽窄巷子',
+  city: '成都',
+  category: '街区',
+  description: '川西老街与茶馆小巷',
+  address: '成都市青羊区金河路口宽窄巷子',
+  openingHours: '全天开放',
+  ticketPrice: '免费',
+  image: '/images/story/chengdu-teahouse.jpg',
+  latitude: 30.6635,
+  longitude: 104.0531,
+  source: 'local'
+}, {
   id: 'jiaxiu',
   name: '甲秀楼',
   city: '贵阳',
@@ -18,15 +31,15 @@ const spots = [{
   source: 'local'
 }];
 const trips = [{
-  id: 'demo-guiyang',
-  name: '贵阳两日游',
+  id: 'demo-trip-1',
+  name: '三日漫游（离线示例）',
   days: [
     { id: '2026-11-20', label: '第1天 · 11月20日' },
     { id: '2026-11-21', label: '第2天 · 11月21日' }
   ]
 }, {
-  id: 'demo-weekend',
-  name: '贵阳周末游',
+  id: 'demo-trip-2',
+  name: '周末短途（离线示例）',
   days: [
     { id: '2026-11-28', label: '第1天 · 11月28日' },
     { id: '2026-11-29', label: '第2天 · 11月29日' }
@@ -37,8 +50,8 @@ function readState() {
   const value = wx.getStorageSync(STORAGE_KEY);
   if (value === '' || value === undefined || value === null) {
     return {
-      favorites: ['jiaxiu'],
-      joins: [{ tripId: 'demo-guiyang', dayId: '2026-11-20', spotId: 'jiaxiu' }]
+      favorites: ['kuanzhai', 'jiaxiu'],
+      joins: [{ tripId: 'demo-trip-1', dayId: '2026-11-20', spotId: 'kuanzhai' }]
     };
   }
   if (typeof value !== 'object' || !Array.isArray(value.favorites) || !Array.isArray(value.joins)) {

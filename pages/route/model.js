@@ -13,14 +13,14 @@ const MODES = [
 ];
 
 const DEFAULT_ROUTE = {
-  from: '贵阳北站',
-  to: '甲秀楼',
-  city: '贵阳',
-  duration: '25 分钟',
-  distance: '10 公里',
-  lat: 26.5729,
-  lng: 106.7042,
-  address: '贵阳市南明区翠微巷 8 号'
+  from: '出发地',
+  to: '目的地',
+  city: '',
+  duration: '待估算',
+  distance: '待估算',
+  lat: 0,
+  lng: 0,
+  address: ''
 };
 
 function parseNumber(text) {
@@ -182,8 +182,8 @@ function parseQuery(options) {
     paths: buildPaths({ duration, distance }),
     target: {
       name: to,
-      lat: Number(params.lat) || DEFAULT_ROUTE.lat,
-      lng: Number(params.lng) || DEFAULT_ROUTE.lng,
+      lat: Number(params.lat) || 0,
+      lng: Number(params.lng) || 0,
       address: decode(params.address, '')
     }
   };

@@ -97,7 +97,7 @@ Page({
     if (this.data.importing) return;
     const city = (this.data.city || '').trim();
     if (!city) {
-      wx.showToast({ title: '先在上方填写城市，例如 贵阳', icon: 'none' });
+      wx.showToast({ title: '先在上方填写目标城市（如 成都、杭州）', icon: 'none' });
       return;
     }
 

@@ -196,7 +196,7 @@ Page({
       this.applyPlanState(tid, title, res, plan);
     } catch (err) {
       this.setData({
-        tripTitle: '贵阳两日游（示例）',
+        tripTitle: '示例行程（离线）',
         totalSplit: mock.myReceive,
         summary: [
           { user_id: 1, nickname: '阿宁', initial: '阿', total: 55, net: 55, netText: '应收 ¥55', netClass: 'in' },

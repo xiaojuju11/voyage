@@ -12,7 +12,7 @@ const COVER_BY_CITY = {
   贵阳: IMG + 'hero_city.jpg',
   成都: IMG + 'hero_chengdu.jpg'
 };
-const DEFAULT_COVER = IMG + 'hero_city.jpg';
+const DEFAULT_COVER = '/images/story/hero-river.jpg';
 
 // 后端 items[] 只有分类，没有配图；这里按分类/名称映射到本地缩略图
 const THUMB_RULES = [
@@ -86,7 +86,7 @@ const MOCK_TRIPS = {
   }
 };
 
-const DEFAULT_TRIP_ID = 'guiyang';
+const DEFAULT_TRIP_ID = 'chengdu';
 const STAY_PREFIX = 'voyage.ljy.stay.';
 
 function pad2(num) {
@@ -379,6 +379,7 @@ function buildItemPayload(form) {
 
 module.exports = {
   DEFAULT_TRIP_ID,
+  DEFAULT_COVER,
   ADD_CATEGORIES,
   buildTrip,
   getMockTrip,

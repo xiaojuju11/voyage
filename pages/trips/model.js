@@ -15,7 +15,7 @@ const COVER_POOL = [
   '/pages/trips/assets/img/hero_city.jpg',
   '/pages/trips/assets/img/hero_chengdu.jpg'
 ];
-const DEFAULT_COVER = '/pages/trips/assets/img/hero_city.jpg';
+const DEFAULT_COVER = '/images/story/hero-river.jpg';
 
 function coverForCity(city) {
   if (!city) return DEFAULT_COVER;
@@ -34,15 +34,6 @@ const STATUS_META = {
 
 const MOCK_TRIPS = [
   {
-    id: 'guiyang',
-    title: '贵阳两日游',
-    city: '贵阳',
-    start_date: '2026-11-23',
-    end_date: '2026-11-24',
-    status: 'ongoing',
-    cover: '/pages/trips/assets/img/hero_city.jpg'
-  },
-  {
     id: 'chengdu',
     title: '成都两日游',
     city: '成都',
@@ -50,6 +41,15 @@ const MOCK_TRIPS = [
     end_date: '2026-12-20',
     status: 'upcoming',
     cover: '/pages/trips/assets/img/hero_chengdu.jpg'
+  },
+  {
+    id: 'guiyang',
+    title: '贵阳两日游',
+    city: '贵阳',
+    start_date: '2026-11-23',
+    end_date: '2026-11-24',
+    status: 'ongoing',
+    cover: '/pages/trips/assets/img/hero_city.jpg'
   }
 ];
 

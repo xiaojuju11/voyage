@@ -191,7 +191,7 @@ Page({
       money: b.money
     }));
     this.setData({
-      tripTitle: '贵阳两日游（示例）',
+      tripTitle: '示例行程（离线）',
       budget,
       spent,
       remaining,

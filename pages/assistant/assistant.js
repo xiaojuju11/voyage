@@ -7,7 +7,7 @@ const SUGGEST_ICONS = ['🌦️', '⏱️', '⚡', '💡'];
 Page({
   data: {
     tripId: null,
-    tripTitle: '贵阳 · 山城慢游',
+    tripTitle: '我的行程',
     trips: [],
     tripIndex: 0,
     suggestList: mock.suggestList.map((item, idx) => ({
@@ -33,7 +33,7 @@ Page({
   async initAssistant() {
     try {
       const [{ tid, title }, tripList] = await Promise.all([
-        resolveCurrentTrip(this.data.tripId, this.data.tripTitle),
+        resolveCurrentTrip(this.data.tripId, '我的行程'),
         api.trips.list().catch(() => [])
       ]);
 

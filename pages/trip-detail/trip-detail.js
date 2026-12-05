@@ -53,8 +53,17 @@ Page({
     this.orderDirty = false;
     this.loadedOnce = false;
 
-    // 兜底数据先上屏（离线也有内容），随后用接口数据覆盖
-    this.applyTrip(model.getMockTrip(tripId));
+    this.setData({
+      trip: {
+        id: tripId,
+        name: '正在读取行程…',
+        city: '',
+        rangeText: '请稍候',
+        cover: model.DEFAULT_COVER,
+        shareCode: '',
+        days: []
+      }
+    });
     this.fetchDays(tripId);
   },
 
@@ -79,6 +88,9 @@ Page({
       .catch((err) => {
         this.loadedOnce = true;
         this.setData({ offline: true });
+        if (!this.data.trip || !this.data.trip.days || !this.data.trip.days.length) {
+          this.applyTrip(model.getMockTrip(tripId));
+        }
         wx.showToast({
           title: (err && err.message) || '接口未连接，当前展示示例行程',
           icon: 'none'

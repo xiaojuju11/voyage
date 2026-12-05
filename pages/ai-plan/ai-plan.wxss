@@ -17,6 +17,29 @@
 }
 .intro__tip { font-size: 26rpx; color: var(--sub); line-height: 1.7; }
 
+.mode-tabs {
+  display: flex;
+  gap: 12rpx;
+  margin-bottom: 18rpx;
+  padding: 8rpx;
+  background: var(--paper-2);
+  border-radius: 14rpx;
+  border: 2rpx solid var(--line-hand);
+}
+.mode-tab {
+  flex: 1;
+  text-align: center;
+  padding: 12rpx 0;
+  font-size: 25rpx;
+  color: var(--sub);
+  border-radius: 10rpx;
+}
+.mode-tab.on {
+  background: var(--olive-soft);
+  color: var(--ink-green);
+  font-weight: 700;
+}
+
 .pref {
   width: 100%;
   box-sizing: border-box;

@@ -18,7 +18,7 @@ Page({
     mapReady: false,
     markers: [],
     polyline: [],
-    mapCenter: { lat: model.DEFAULT_ROUTE.lat, lng: model.DEFAULT_ROUTE.lng },
+    mapCenter: { lat: 30.67, lng: 104.06 },
     mapScale: 14,
     stops: [],
     legs: [],
@@ -34,12 +34,13 @@ Page({
     this.realPaths = {}; // 各模式的真实结果缓存，避免重复请求（禁止轮询）
     this.amapReady = false;
 
+    const hasCenter = !!(parsed.target.lat && parsed.target.lng);
     this.setData({
       from: parsed.from,
       to: parsed.to,
       paths: parsed.paths,
       active: parsed.paths[this.data.mode],
-      mapCenter: { lat: parsed.target.lat, lng: parsed.target.lng }
+      mapCenter: hasCenter ? { lat: parsed.target.lat, lng: parsed.target.lng } : { lat: 30.67, lng: 104.06 }
     });
     wx.setNavigationBarTitle({ title: '路线查询' });
 
@@ -111,6 +112,10 @@ Page({
     if (!this.amapReady || this.loading) return;
 
     const stops = this.data.stops || [];
+    if (stops.length < 2 && (!this.data.from || this.data.from === '出发地' || !this.data.to || this.data.to === '目的地')) {
+      this.setData({ note: '未指定起终点，请从行程安排进入路线页' });
+      return;
+    }
     if (stops.length >= 2) {
       this.setData({ loading: true });
       const pairs = leg && leg.key !== 'all'
@@ -294,14 +299,19 @@ Page({
 
     const pickedEnd = leg && stops[leg.toIdx];
     const ends = this.endpoints;
-    const latitude = (pickedEnd && pickedEnd.lat) || (ends && ends.to && ends.to.lat) || Number(this.target.lat) || model.DEFAULT_ROUTE.lat;
-    const longitude = (pickedEnd && pickedEnd.lng) || (ends && ends.to && ends.to.lng) || Number(this.target.lng) || model.DEFAULT_ROUTE.lng;
+    const latitude = (pickedEnd && pickedEnd.lat) || (ends && ends.to && ends.to.lat) || Number(this.target.lat) || 0;
+    const longitude = (pickedEnd && pickedEnd.lng) || (ends && ends.to && ends.to.lng) || Number(this.target.lng) || 0;
+    if (!latitude || !longitude) {
+      wx.showToast({ title: '当前地点暂无坐标，请先在日程中补充地点位置', icon: 'none' });
+      return;
+    }
 
+    const name = (pickedEnd && pickedEnd.name) || this.target.name || this.data.to;
     wx.openLocation({
       latitude,
       longitude,
-      name: (pickedEnd && pickedEnd.name) || this.target.name || this.data.to,
-      address: this.target.address || model.DEFAULT_ROUTE.address,
+      name,
+      address: this.target.address || this.city || name,
       scale: 18,
       fail: () => {
         wx.showToast({ title: '未获取到地图权限，请在真机预览', icon: 'none' });

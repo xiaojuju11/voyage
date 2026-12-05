@@ -24,7 +24,7 @@ Page({
 
   onLoad(options) {
     const id = options.id || options.spotId || '';
-    let name = options.name || (id ? '' : '甲秀楼');
+    let name = options.name || '';
     try {
       name = decodeURIComponent(name);
     } catch (error) {
