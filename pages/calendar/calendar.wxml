@@ -1,11 +1,11 @@
-<!-- 旅行日历（s02 · Owner: yzh）—— 只改本目录 -->
-<view class="page">
+<!-- 旅行日历（手账绘本风） -->
+<view class="page cal-page">
   <page-head variant="hand" title="旅行日历" left="/images/story/leaf.png" right="/images/story/sun.png" />
   <image class="hand-corner" src="/images/story/flower-corner.png" mode="aspectFit" />
 
   <view class="head">
     <view class="h1">{{monthText}}</view>
-    <view class="pill" hover-class="press" bindtap="toggleFilter">
+    <view class="pill {{filterOn ? 'on' : ''}}" hover-class="press" bindtap="toggleFilter">
       <view class="ic ic--filter"></view>
       <text>{{filterOn ? '仅行程日' : '筛选'}}</text>
     </view>
@@ -16,20 +16,25 @@
       <view class="cal__arrow" hover-class="press" bindtap="prevMonth">
         <view class="chev chev--l"></view>
       </view>
-      <view class="cal__month">{{month}}月</view>
+      <view class="cal__month">{{month}} 月</view>
       <view class="cal__arrow" hover-class="press" bindtap="nextMonth">
         <view class="chev"></view>
       </view>
     </view>
 
-    <view class="cal__grid">
+    <!-- 独立星期行：确保首尾圆角与 7 列等宽精准对齐 -->
+    <view class="cal__week">
       <view class="wd" wx:for="{{week}}" wx:key="*this">{{item}}</view>
+    </view>
+
+    <view class="cal__grid">
       <block wx:for="{{cells}}" wx:key="key">
         <view wx:if="{{item.empty}}" class="day day--empty"></view>
         <view
           wx:else
           class="day {{item.on ? 'on' : ''}} {{item.today ? 'today' : ''}} {{filterOn && !item.trip ? 'dim' : ''}}"
           data-index="{{index}}"
+          hover-class="day--hover"
           bindtap="onDay"
         >
           <view class="day__num">{{item.day}}</view>
@@ -39,14 +44,14 @@
     </view>
   </view>
 
-  <view class="link" wx:if="{{!isCurrentMonth}}" bindtap="backToMonth">回到本月 ›</view>
+  <view class="link" wx:if="{{!isCurrentMonth}}" hover-class="press" bindtap="backToMonth">回到本月 ›</view>
 
   <view class="dayinfo" wx:if="{{selectedShow}}">
     <view class="dayinfo__label">{{selectedLabel}}</view>
     <view class="dayinfo__detail">{{selectedDetail}}</view>
   </view>
 
-  <!-- 接口没连上时的轻提示，点一下重试 -->
+  <!-- 接口未连接轻提示 -->
   <view class="offtip" wx:if="{{offline}}" hover-class="press" bindtap="retry">
     <view class="offtip__dot"></view>
     <text class="offtip__text">接口未连接 · 点击重试</text>
@@ -64,18 +69,18 @@
     </scroll-view>
 
     <view class="tagbar">
-      <view class="pill">
+      <view class="pill pill--soft">
         <view class="ic ic--pin"></view>
         <text>{{trip.city}}</text>
       </view>
-      <view class="pill">
+      <view class="pill pill--soft">
         <view class="ic ic--train"></view>
         <text>{{trip.transport}}</text>
       </view>
     </view>
 
     <view class="tripcard" hover-class="press" bindtap="goTrip">
-      <view class="thumb"></view>
+      <image class="thumb" src="/images/story/trip-train.jpg" mode="aspectFill" />
       <view class="tripcard__main">
         <view class="tripcard__name">{{trip.name}}</view>
         <view class="tripcard__meta">{{trip.range}} · {{trip.days}}天</view>
@@ -84,8 +89,7 @@
     </view>
   </block>
 
-  <view class="hintlink" wx:else hover-class="press" bindtap="goCreate">
+  <view class="hintlink" wx:elif="{{!loading}}" hover-class="press" bindtap="goCreate">
     还没有行程，先去新建一个 ›
   </view>
-
 </view>

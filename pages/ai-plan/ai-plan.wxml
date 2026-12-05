@@ -1,17 +1,20 @@
-<!-- AI 排行程 —— 参考开源 travel-road-sage 的生成流程，视觉沿用旅行手账 -->
+<!-- AI 排行程 —— 手账绘本风 -->
 <view class="ai-page">
-  <page-head variant="tight"
+  <page-head
+    variant="tight"
     title="{{mode === 'quick' ? 'AI 生成攻略' : 'AI 排行程'}}"
     sub="{{mode === 'quick' ? '目的地 + 天数，直接出路线' : city + (range ? ' · ' + range : '')}}"
     left="/images/story/leaf.png"
-    right="/images/story/flower-border.png"
+    right="/images/story/sun.png"
   />
 
   <view class="intro">
+    <view class="tape"></view>
     <view class="mode-tabs">
       <view class="mode-tab {{mode === 'quick' ? 'on' : ''}}" data-mode="quick" bindtap="switchMode">自由选目的地</view>
       <view class="mode-tab {{mode === 'trip' ? 'on' : ''}}" data-mode="trip" bindtap="switchMode">按已有行程排程</view>
     </view>
+
     <block wx:if="{{mode === 'quick'}}">
       <view class="intro__tip">想去哪、待几天？AI 按天排出时间轴，确认后保存为新行程。</view>
       <view class="qrow">
@@ -24,30 +27,41 @@
           bindinput="onCity"
         />
         <view class="qdays">
-          <view class="qdays__btn" bindtap="onDaysDec">−</view>
+          <view class="qdays__btn {{days <= 1 ? 'is-dim' : ''}}" bindtap="onDaysDec">−</view>
           <text class="qdays__num">{{days}} 天</text>
-          <view class="qdays__btn" bindtap="onDaysInc">＋</view>
+          <view class="qdays__btn {{days >= 10 ? 'is-dim' : ''}}" bindtap="onDaysInc">＋</view>
         </view>
       </view>
       <picker class="qdate" mode="date" value="{{startDate}}" start="{{minDate}}" bindchange="onDate">
-        <view class="qdate__val">出发日期：{{startDate}}</view>
+        <view class="qdate__val">
+          <text class="qdate__text">出发日期：{{startDate}}</text>
+          <text class="qdate__arrow">▾</text>
+        </view>
       </picker>
-      <view class="tags" wx:if="{{cities.length}}">
-        <view
-          class="tag {{cityInput === item ? 'on' : ''}}"
-          wx:for="{{cities}}"
-          wx:key="*this"
-          data-city="{{item}}"
-          bindtap="pickCity"
-        >{{item}}</view>
+      <view wx:if="{{cities.length}}" class="tag-group">
+        <view class="tag-group__label">热门目的地</view>
+        <view class="tags">
+          <view
+            class="tag {{cityInput === item ? 'on' : ''}}"
+            wx:for="{{cities}}"
+            wx:key="*this"
+            data-city="{{item}}"
+            bindtap="pickCity"
+          >{{item}}</view>
+        </view>
       </view>
     </block>
+
     <block wx:else>
       <view class="intro__tip">说说这趟想怎么玩，AI 会按天排出时间轴，确认后再导入。</view>
       <picker wx:if="{{trips.length}}" class="qdate" mode="selector" range="{{tripNames}}" value="{{tripPickerIndex}}" bindchange="onTripPick">
-        <view class="qdate__val">目标行程：{{tripNames[tripPickerIndex]}}</view>
+        <view class="qdate__val">
+          <text class="qdate__text">目标行程：{{tripNames[tripPickerIndex]}}</text>
+          <text class="qdate__arrow">▾</text>
+        </view>
       </picker>
     </block>
+
     <textarea
       class="pref"
       value="{{preferences}}"
@@ -56,22 +70,33 @@
       placeholder-class="pref-ph"
       bindinput="onPref"
     ></textarea>
-    <view class="tags">
-      <view
-        class="tag {{item.on ? 'on' : ''}}"
-        wx:for="{{presets}}"
-        wx:key="text"
-        data-text="{{item.text}}"
-        bindtap="pickPreset"
-      >{{item.text}}</view>
+
+    <view class="tag-group">
+      <view class="tag-group__label">偏好灵感</view>
+      <view class="tags">
+        <view
+          class="tag {{item.on ? 'on' : ''}}"
+          wx:for="{{presets}}"
+          wx:key="text"
+          data-text="{{item.text}}"
+          bindtap="pickPreset"
+        >{{item.text}}</view>
+      </view>
     </view>
-    <button class="main-btn {{loading ? 'is-disabled' : ''}}" bindtap="generate" disabled="{{loading}}">
+
+    <button class="main-btn {{loading ? 'is-disabled' : ''}}" hover-class="btn--hover" bindtap="generate" disabled="{{loading}}">
       {{loading ? '正在生成…' : (generated ? '换一批' : (mode === 'quick' ? '生成路线' : '生成行程草稿'))}}
     </button>
-    <view class="src-hint" wx:if="{{source === 'guide' && generated}}">已按城市精选路线生成，可预览并调整</view>
-    <view class="src-hint" wx:if="{{source === 'amap' && generated}}">已结合高德真实地点生成，可导入后微调</view>
-    <view class="src-hint" wx:if="{{source === 'rule' && generated}}">已生成基础排程草稿，导入后可继续添加地点</view>
-    <view class="src-hint" wx:if="{{source === 'llm' && generated}}">已由 AI 大模型实时生成，可导入后手动微调</view>
+
+    <view class="src-hint" wx:if="{{source === 'guide' && generated}}">✦ 已按城市精选路线生成，可预览并调整</view>
+    <view class="src-hint" wx:if="{{source === 'amap' && generated}}">✦ 已结合高德真实地点生成，可导入后微调</view>
+    <view class="src-hint" wx:if="{{source === 'rule' && generated}}">✦ 已生成基础排程草稿，导入后可继续添加地点</view>
+    <view class="src-hint" wx:if="{{source === 'llm' && generated}}">✦ 已由 AI 大模型实时生成，可导入后手动微调</view>
+  </view>
+
+  <view class="gen-loading" wx:if="{{loading}}">
+    <view class="gen-loading__dot"></view>
+    <text class="gen-loading__text">正在为你手绘每日路线，请稍候…</text>
   </view>
 
   <view class="err" wx:if="{{error}}">{{error}}</view>
@@ -92,41 +117,52 @@
     <view class="day" wx:for="{{plan}}" wx:key="date" wx:for-item="day" wx:for-index="dayIdx">
       <view class="day__head">
         <view class="day__left">
+          <text class="day__badge">D{{dayIdx + 1}}</text>
           <text class="day__date">{{day.date}}</text>
           <text class="day__area" wx:if="{{day.area}}">{{day.area}}</text>
         </view>
-        <text class="day__count">{{day.items.length}} 个安排</text>
+        <text class="day__count">{{day.items.length}} 项</text>
       </view>
-      <view class="item" wx:for="{{day.items}}" wx:key="index" wx:for-item="it" wx:for-index="itemIdx">
-        <text class="item__time">{{it.time}}</text>
-        <view class="item__main">
-          <view class="item__top">
-            <view class="item__name">{{it.name}}</view>
-            <view
-              wx:if="{{editingPlan}}"
-              class="item__del"
-              data-day="{{dayIdx}}"
-              data-item="{{itemIdx}}"
-              bindtap="removePlanItem"
-            >移除</view>
+      <view class="day__list" wx:if="{{day.items.length}}">
+        <view class="item" wx:for="{{day.items}}" wx:key="index" wx:for-item="it" wx:for-index="itemIdx">
+          <view class="item__axis">
+            <view class="item__dot"></view>
           </view>
-          <view class="item__meta">{{it.category}}{{it.duration ? ' · ' + it.duration : ''}}{{it.note ? ' · ' + it.note : ''}}</view>
+          <text class="item__time">{{it.time}}</text>
+          <view class="item__main">
+            <view class="item__top">
+              <view class="item__name">{{it.name}}</view>
+              <view
+                wx:if="{{editingPlan}}"
+                class="item__del"
+                data-day="{{dayIdx}}"
+                data-item="{{itemIdx}}"
+                bindtap="removePlanItem"
+              >移除</view>
+            </view>
+            <view class="item__meta">
+              <text wx:if="{{it.category}}" class="item__cat">{{it.category}}</text>
+              <text class="item__meta-text">{{it.duration ? it.duration : ''}}{{it.duration && it.note ? ' · ' : ''}}{{it.note || ''}}</text>
+            </view>
+          </view>
         </view>
       </view>
-      <view class="day__empty" wx:if="{{!day.items.length}}">这一天还没排，可导入后手动添加</view>
+      <view class="day__empty" wx:else>这一天还没排，可导入后手动添加</view>
     </view>
 
     <view class="actions">
-      <button class="ghost-btn" bindtap="reset">重新填偏好</button>
+      <button class="ghost-btn" hover-class="ghost-btn--hover" bindtap="reset">重填偏好</button>
       <button
         wx:if="{{mode === 'quick'}}"
         class="main-btn {{saving ? 'is-disabled' : ''}}"
+        hover-class="btn--hover"
         bindtap="save"
         disabled="{{saving}}"
       >{{saving ? '正在保存…' : '保存为新行程'}}</button>
       <button
         wx:else
         class="main-btn {{applying ? 'is-disabled' : ''}}"
+        hover-class="btn--hover"
         bindtap="apply"
         disabled="{{applying}}"
       >{{applying ? '正在导入…' : '导入到行程'}}</button>

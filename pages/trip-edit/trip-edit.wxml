@@ -1,14 +1,17 @@
-<!-- 新建行程（s01 · Owner: yzh）—— 只改本目录 -->
-<view class="page">
-  <page-head variant="hand" title="{{isEdit ? '编辑行程' : '新建行程'}}" left="/images/story/ticket.png" right="/images/story/leaf.png" />
+<!-- 新建 / 编辑行程（手账绘本风） -->
+<view class="page trip-edit-page">
+  <page-head
+    variant="hand"
+    title="{{isEdit ? '编辑行程' : '新建行程'}}"
+    sub="{{isEdit ? '修改目的地、日期或总预算' : '记下目的地与出发日期，开启新篇章'}}"
+    left="/images/story/ticket.png"
+    right="/images/story/leaf.png"
+  />
   <image class="hand-corner" src="/images/story/water-corner.png" mode="aspectFit" />
 
-  <view class="head">
-    <view class="h1">行程信息</view>
-    <view class="subtitle">{{isEdit ? '修改目的地、日期或总预算' : '设置目的地和出发日期'}}</view>
-  </view>
-
   <view class="form">
+    <view class="tape"></view>
+
     <view class="frow">
       <view class="frow__l">
         <view class="ic ic--edit"></view>
@@ -18,7 +21,7 @@
         class="frow__input"
         value="{{form.name}}"
         maxlength="20"
-        placeholder="输入行程标题（留空按目的地命名）"
+        placeholder="留空按目的地命名"
         placeholder-class="ph"
         bindinput="onName"
       />
@@ -28,12 +31,13 @@
       <view class="frow__l">
         <view class="ic ic--pin"></view>
         <text>目的地</text>
+        <text class="frow__req">*</text>
       </view>
       <input
         class="frow__input"
         value="{{form.dest}}"
         maxlength="20"
-        placeholder="城市或景点"
+        placeholder="输入城市或目的地"
         placeholder-class="ph"
         bindinput="onDest"
         bindblur="onDestBlur"
@@ -41,7 +45,7 @@
     </view>
 
     <picker mode="date" value="{{form.startDate}}" start="{{minDate}}" bindchange="onStart">
-      <view class="frow">
+      <view class="frow" hover-class="frow--hover">
         <view class="frow__l">
           <view class="ic ic--cal"></view>
           <text>开始日期</text>
@@ -52,7 +56,7 @@
     </picker>
 
     <picker mode="date" value="{{form.endDate}}" start="{{form.startDate}}" bindchange="onEnd">
-      <view class="frow">
+      <view class="frow" hover-class="frow--hover">
         <view class="frow__l">
           <view class="ic ic--cal"></view>
           <text>结束日期</text>
@@ -63,7 +67,7 @@
     </picker>
 
     <picker mode="selector" range="{{transportOptions}}" value="{{transportIndex}}" bindchange="onTransport">
-      <view class="frow">
+      <view class="frow" hover-class="frow--hover">
         <view class="frow__l">
           <view class="ic ic--train"></view>
           <text>交通方式</text>
@@ -76,29 +80,35 @@
     <view class="frow frow--last">
       <view class="frow__l">
         <view class="ic ic--wallet"></view>
-        <text>总预算(¥)</text>
+        <text>总预算 (¥)</text>
       </view>
       <input
-        class="frow__input"
+        class="frow__input frow__input--num"
         type="digit"
         value="{{form.budget}}"
         maxlength="10"
-        placeholder="输入总预算金额（选填）"
+        placeholder="选填金额"
         placeholder-class="ph"
         bindinput="onBudget"
       />
     </view>
   </view>
 
-  <!-- 高德地理编码结果；key 未配置或地址查不到时整行不显示，不影响保存 -->
+  <!-- 高德地理编码结果；key 未配置或地址查不到时整行不显示 -->
   <view class="coord" wx:if="{{geocoding || coordText}}">
-    <text>{{geocoding ? '正在匹配坐标…' : coordText}}</text>
+    <view class="coord__dot"></view>
+    <text class="coord__text">{{geocoding ? '正在匹配目的地坐标…' : coordText}}</text>
   </view>
 
   <view class="summary">共 {{form.days}} 天 · {{startText}} — {{endText}}</view>
 
-  <button class="btn" hover-class="btn--hover" loading="{{submitting}}" bindtap="submit">
+  <button
+    class="btn"
+    hover-class="btn--hover"
+    loading="{{submitting}}"
+    disabled="{{submitting}}"
+    bindtap="submit"
+  >
     {{submitting ? (isEdit ? '保存中…' : '创建中…') : (isEdit ? '保存修改' : '创建行程')}}
   </button>
-
 </view>

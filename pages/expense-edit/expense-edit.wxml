@@ -3,9 +3,9 @@
   <page-head variant="tight"
     title="{{isEdit ? '编辑账目' : '记一笔'}}"
     sub="{{isEdit ? '修改金额、分摊或日期' : '记录旅途中的每一笔开销'}}"
-    left="/images/story/flower-border.png"
+    left="/images/story/leaf.png"
     right="/images/story/ticket.png"
-    right-width="108rpx"
+    right-width="104rpx"
     right-height="80rpx"
   />
 

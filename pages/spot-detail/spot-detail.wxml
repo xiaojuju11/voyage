@@ -1,24 +1,33 @@
 <view class="csh-page">
-  <page-head variant="wide"
+  <page-head
+    variant="wide"
     title="地点详情"
     sub="收藏夹里的小记号"
     left="/images/story/leaf.png"
-    right="/images/story/flower-border.png"
+    right="/images/story/camera.png"
   />
   <loading wx:if="{{loading}}" text="正在加载地点详情…" rows="{{2}}" />
-  <empty wx:elif="{{loadError}}" title="{{loadError}}" action-text="重试" action-primary bind:action="loadSpot">
+  <empty wx:elif="{{loadError}}" icon="pin" title="{{loadError}}" action-text="重试" action-primary bind:action="loadSpot">
     <view slot="actions" class="empty-actions">
       <button class="text-button" bindtap="goFavorites">返回上一页</button>
     </view>
   </empty>
   <block wx:elif="{{spot}}">
-    <image wx:if="{{spot.image}}" class="hero" src="{{spot.image}}" mode="aspectFill" />
+    <view wx:if="{{spot.image}}" class="hero-wrap">
+      <view class="tape"></view>
+      <image class="hero" src="{{spot.image}}" mode="aspectFill" />
+    </view>
     <view class="card spot-summary">
       <view class="spot-heading">
         <view class="spot-name">{{spot.name}}</view>
         <text class="pill">{{spot.category}}</text>
       </view>
-      <button wx:if="{{spot.source !== 'amap'}}" class="star-button" bindtap="toggleFavorite" disabled="{{favoriteBusy || (favoritesOffline && spot.source !== 'local')}}" aria-label="{{favorite ? '取消收藏' : '收藏地点'}}">
+      <button
+        class="star-button {{favorite ? 'is-on' : ''}}"
+        bindtap="toggleFavorite"
+        disabled="{{favoriteBusy || (favoritesOffline && spot.source !== 'local')}}"
+        aria-label="{{favorite ? '取消收藏' : '收藏地点'}}"
+      >
         <view class="icon {{favorite ? 'icon-star-filled' : 'icon-star'}}"></view>
       </button>
     </view>
@@ -28,11 +37,11 @@
       <view wx:if="{{spot.openingHours}}" class="info-row"><view class="icon icon-clock"></view><text class="info-label">开放时间</text><text class="info-value">{{spot.openingHours}}</text></view>
       <view wx:if="{{spot.ticketPrice}}" class="info-row"><view class="icon icon-ticket"></view><text class="info-label">参考票价</text><text class="info-value">{{spot.ticketPrice}}</text></view>
       <view wx:if="{{spot.rating}}" class="info-row"><view class="icon icon-star"></view><text class="info-label">评分</text><text class="info-value">{{spot.rating}}</text></view>
-      <view wx:if="{{spot.source === 'amap'}}" class="info-row"><text class="info-label">电话</text><text class="info-value">{{spot.phone || '暂无电话'}}</text></view>
-      <view wx:if="{{spot.source === 'amap' && mapAvailable}}" class="info-row"><text class="info-label">经纬度</text><text class="info-value">{{spot.longitude}}, {{spot.latitude}}</text></view>
+      <view wx:if="{{spot.source === 'amap'}}" class="info-row"><view class="icon icon-phone"></view><text class="info-label">电话</text><text class="info-value">{{spot.phone || '暂无电话'}}</text></view>
+      <view wx:if="{{spot.source === 'amap' && mapAvailable}}" class="info-row"><view class="icon icon-compass"></view><text class="info-label">经纬度</text><text class="info-value">{{spot.longitude}}, {{spot.latitude}}</text></view>
     </view>
     <button class="primary-button join-button" bindtap="openJoin"><text class="plus">＋</text>加入行程</button>
-    <button wx:if="{{mapAvailable}}" class="text-button" bindtap="viewMap">查看地图<view class="arrow"></view></button>
+    <button wx:if="{{mapAvailable}}" class="text-button map-button" bindtap="viewMap">查看地图<view class="arrow"></view></button>
   </block>
 </view>
 
@@ -42,14 +51,14 @@
     <button class="close-button" bindtap="closeJoin" disabled="{{submitting}}" aria-label="关闭加入行程"><view class="icon icon-close"></view></button>
     <view class="sheet-title">加入行程</view>
     <view class="sheet-subtitle">将「{{joinSpotName}}」加入指定日期</view>
-    <view wx:if="{{joinLoading}}" class="empty-description">正在读取行程…</view>
+    <loading wx:if="{{joinLoading}}" inline text="正在读取行程…" />
     <view wx:elif="{{joinError}}" class="empty-description">
       <view>{{joinError}}</view>
       <button class="text-button" bindtap="openJoin">重试</button>
     </view>
     <block wx:elif="{{trips.length}}">
       <picker mode="selector" range="{{tripNames}}" value="{{tripIndex}}" bindchange="changeTrip" disabled="{{submitting}}">
-        <view class="trip-option"><view class="icon icon-bag"></view><text>{{tripNames[tripIndex]}}</text><view class="arrow"></view></view>
+        <view class="trip-option"><view class="icon icon-bag"></view><text class="trip-option__text">{{tripNames[tripIndex]}}</text><view class="arrow"></view></view>
       </picker>
       <scroll-view class="day-list" scroll-y>
         <button wx:for="{{days}}" wx:key="id" class="day-option {{selectedDayId === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="selectDay" disabled="{{item.joined || submitting}}" aria-label="{{item.label}}{{item.joined ? '，已加入' : ''}}">

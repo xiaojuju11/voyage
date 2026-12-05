@@ -3,7 +3,7 @@
     title="费用分摊"
     sub="{{tripTitle}}"
     left="/images/story/leaf.png"
-    right="/images/story/flower-border.png"
+    right="/images/story/ticket.png"
   />
   <view wx:if="{{offline}}" class="offline-bar">
     <text class="offline-bar__text">后端未连接，暂无法同步结算方案 · 启动后端后可重试</text>
