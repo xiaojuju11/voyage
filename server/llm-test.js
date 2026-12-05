@@ -12,7 +12,9 @@
 const http = require('node:http');
 const path = require('node:path');
 const fs = require('node:fs');
+const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
+const config = require('./config');
 
 const FAKE_PORT = 3099;
 const APP_PORT = 3013;
@@ -152,11 +154,28 @@ async function call(base, p, body, token) {
       'source=' + (down.json.data && down.json.data.source));
     t('降级回复仍基于真实数据', /3200|1945|1255/.test((down.json.data || {}).answer || ''));
     t('降级时用户无感（仍有答案）', !!(down.json.data || {}).answer);
+
+    // 有效签名但用户已不存在（如数据库重置后旧缓存 token）→ 一律返回 401，而非 404/500
+    const body = Buffer.from(JSON.stringify({ uid: 999999, exp: Math.floor(Date.now() / 1000) + 3600 }))
+      .toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const sig = crypto.createHmac('sha256', config.JWT_SECRET).update(body).digest()
+      .toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const orphanToken = body + '.' + sig;
+    const orphanProf = await fetch(BASE + '/api/profile', { headers: { Authorization: 'Bearer ' + orphanToken } });
+    t('不存在用户 token 查资料返回 401', orphanProf.status === 401, 'status=' + orphanProf.status);
+    const orphanTrip = await call(BASE, '/api/trips', { title: '孤儿', city: '北京', start_date: '2026-10-01', end_date: '2026-10-02' }, orphanToken);
+    t('不存在用户 token 建行程返回 401（不爆 500 FK）', orphanTrip.status === 401, 'status=' + orphanTrip.status);
   }
 
-  app.kill();
+  await new Promise((resolve) => {
+    app.once('exit', resolve);
+    app.kill();
+    setTimeout(resolve, 600);
+  });
   await new Promise(r => fake.close(r));
-  try { fs.unlinkSync(TEST_DB); } catch (_) {}
+  for (const suffix of ['', '-wal', '-shm']) {
+    try { fs.unlinkSync(TEST_DB + suffix); } catch (_) {}
+  }
   console.log('\n===== 结果: ' + pass + ' 通过 / ' + failn + ' 失败 =====');
   process.exit(failn ? 1 : 0);
 })().catch(e => {

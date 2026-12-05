@@ -94,14 +94,15 @@ console.log('\n[6] 边界情况');
   const mixed = [
     { id: 10, name: '手输地点 A', lat: null, lng: null },
     SPOTS.jiaxiu,
+    { id: 12, name: '零坐标占位', lat: 0, lng: 0 },
     { id: 11, name: '手输地点 B' },
     SPOTS.qingyan,
     SPOTS.qianling
   ];
   const m = optimizeOrder(mixed);
-  const tail = m.order.slice(-2).map(x => x.id);
-  t('无坐标沉底且保持相对顺序', tail[0] === 10 && tail[1] === 11, tail.join(','));
-  t('skipped 统计正确', m.skipped === 2 && m.positioned === 3);
+  const tail = m.order.slice(-3).map(x => x.id);
+  t('无坐标与(0,0)沉底且保持相对顺序', tail[0] === 10 && tail[1] === 12 && tail[2] === 11, tail.join(','));
+  t('skipped 统计正确', m.skipped === 3 && m.positioned === 3);
 
   const none = optimizeOrder([{ id: 1, name: 'A' }, { id: 2, name: 'B' }]);
   t('全无坐标不报错', none.before === 0 && none.after === 0 && none.positioned === 0);

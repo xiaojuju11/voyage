@@ -18,7 +18,18 @@ const { AppError } = require('./errors');
 const { isoOf, parseISO, dayCount: dayCountBetween, todayStr } = require('../utils/date');
 
 const n = v => Number(v);
-const numOrNull = v => (v === undefined || v === null || v === '') ? null : Number(v);
+const numOrNull = v => {
+  if (v === undefined || v === null || v === '') return null;
+  const num = Number(v);
+  return Number.isFinite(num) ? num : null;
+};
+const sanitizeCoordPair = (rawLat, rawLng) => {
+  const lat = numOrNull(rawLat);
+  const lng = numOrNull(rawLng);
+  if (lat === null || lng === null || (lat === 0 && lng === 0)) return { lat: null, lng: null };
+  return { lat, lng };
+};
+const roundMoney = v => Math.round((Number(v) || 0) * 100) / 100;
 
 // ---------- 事务 ----------
 // 把「BEGIN → 执行 → COMMIT，出错 ROLLBACK」的样板收进一个函数，
@@ -38,7 +49,6 @@ function withTransaction(fn) {
 // ---------- 行程天数同步 ----------
 // 新建行程时必须按日期范围生成 trip_days，否则「当日计划」页会空白；
 // 改日期时同样要补新天、改已有天的日期；只有确定没有安排的空天才允许删掉，绝不误删用户数据。
-const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_DAYS = 60;
 
 function dayCount(startDate, endDate) {
@@ -53,7 +63,9 @@ function syncDays(tripId, startDate, endDate, prune) {
   const upsert = db.prepare(`INSERT INTO trip_days (trip_id, day_index, date) VALUES (?,?,?)
     ON CONFLICT(trip_id, day_index) DO UPDATE SET date=excluded.date`);
   for (let i = 1; i <= total; i += 1) {
-    upsert.run(tripId, i, isoOf(new Date(start.getTime() + (i - 1) * DAY_MS)));
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    d.setDate(d.getDate() + (i - 1));
+    upsert.run(tripId, i, isoOf(d));
   }
 
   // 日期范围缩短：只删「超出范围且没有任何安排」的天，有安排的天保留（避免级联丢数据）
@@ -504,9 +516,8 @@ async function addItem(ctx) {
   const b = ctx.body;
   const name = requiredText(b.name, '安排名称', 100);
   const day = assertDayOwner(ctx.params[0], ctx.userId);
-  let lat = numOrNull(b.lat);
-  let lng = numOrNull(b.lng);
-  if ((lat === null || lng === null || (lat === 0 && lng === 0)) && day.city) {
+  let { lat, lng } = sanitizeCoordPair(b.lat, b.lng);
+  if ((lat === null || lng === null) && day.city) {
     const geo = await tryGeocodeCoords(name, day.city);
     if (geo) { lat = geo.lat; lng = geo.lng; }
   }
@@ -522,9 +533,22 @@ async function updateItem(ctx) {
   const cur = assertDayItemOwner(id, ctx.userId); // 校验与取行合并成一次查询
   const b = ctx.body;
   const name = b.name === undefined ? cur.name : requiredText(b.name, '安排名称', 100);
-  let lat = b.lat === undefined ? cur.lat : numOrNull(b.lat);
-  let lng = b.lng === undefined ? cur.lng : numOrNull(b.lng);
-  if (b.name !== undefined && b.name !== cur.name && b.lat === undefined && b.lng === undefined) {
+  const hasIncomingCoords = b.lat !== undefined || b.lng !== undefined;
+  let lat = cur.lat;
+  let lng = cur.lng;
+  if (hasIncomingCoords) {
+    if (b.lat === null && b.lng === null) {
+      lat = null;
+      lng = null;
+    } else {
+      const cleaned = sanitizeCoordPair(b.lat === undefined ? cur.lat : b.lat, b.lng === undefined ? cur.lng : b.lng);
+      if (cleaned.lat !== null && cleaned.lng !== null) {
+        lat = cleaned.lat;
+        lng = cleaned.lng;
+      }
+    }
+  }
+  if (b.name !== undefined && b.name !== cur.name && !hasIncomingCoords) {
     const day = db.prepare('SELECT t.city FROM trip_days d JOIN trips t ON t.id=d.trip_id WHERE d.id=?').get(cur.day_id);
     if (day && day.city) {
       const geo = await tryGeocodeCoords(name, day.city);
@@ -671,15 +695,29 @@ function listFavorites(ctx) {
 function addFavorite(ctx) {
   const b = ctx.body;
   let spotId = numOrNull(b.spot_id);
-  // spot_id 若提供必须是真实存在的地点，防止收藏悬挂 id
-  if (spotId !== null && !db.prepare('SELECT 1 FROM spots WHERE id=?').get(spotId)) {
-    throw AppError.notFound('地点不存在');
+  if (spotId !== null) {
+    if (!Number.isInteger(spotId) || spotId <= 0 || !db.prepare('SELECT 1 FROM spots WHERE id=?').get(spotId)) {
+      throw AppError.notFound('地点不存在');
+    }
+  } else if (b.name) {
+    const name = requiredText(b.name, '地点名称', 100);
+    const city = String(b.city || '').trim().slice(0, 50);
+    const existing = db.prepare('SELECT id FROM spots WHERE name=? AND city=?').get(name, city);
+    if (existing) {
+      spotId = existing.id;
+    } else {
+      const rating = Number.isFinite(Number(b.rating)) && Number(b.rating) > 0 ? Number(b.rating) : 4.5;
+      const ins = db.prepare('INSERT INTO spots (name,city,category,address,hours,ticket,cover,rating) VALUES (?,?,?,?,?,?,?,?)')
+        .run(name, city, String(b.category || '景点').slice(0, 30), String(b.address || '').slice(0, 200),
+          String(b.hours || '').slice(0, 100), String(b.ticket || '').slice(0, 50), String(b.cover || '').slice(0, 500), rating);
+      spotId = Number(ins.lastInsertRowid);
+    }
+  } else {
+    throw AppError.badRequest('缺少地点 id 或名称');
   }
   // 同一地点不重复收藏
-  if (spotId !== null) {
-    const dup = db.prepare('SELECT id FROM favorites WHERE user_id=? AND spot_id=?').get(ctx.userId, spotId);
-    if (dup) throw AppError.conflict('该地点已收藏');
-  }
+  const dup = db.prepare('SELECT id FROM favorites WHERE user_id=? AND spot_id=?').get(ctx.userId, spotId);
+  if (dup) throw AppError.conflict('该地点已收藏');
   const r = db.prepare('INSERT INTO favorites (user_id,spot_id,city,note) VALUES (?,?,?,?)')
     .run(ctx.userId, spotId, b.city || '', b.note || '');
   return db.prepare('SELECT * FROM favorites WHERE id=?').get(Number(r.lastInsertRowid));
@@ -694,9 +732,9 @@ function removeFavorite(ctx) {
 // 预算汇总：按分类聚合支出，算出已花/剩余。getBudget 与 assistant 的行程上下文共用，
 // 避免两处各写一遍同样的聚合 SQL。
 function budgetSummary(trip) {
-  const rows = db.prepare('SELECT category, SUM(amount) total, COUNT(*) count FROM expenses WHERE trip_id=? GROUP BY category').all(trip.id);
-  const spent = rows.reduce((s, r) => s + r.total, 0);
-  return { budget: trip.budget, spent, remaining: trip.budget - spent, categories: rows };
+  const rows = db.prepare('SELECT category, ROUND(SUM(amount), 2) total, COUNT(*) count FROM expenses WHERE trip_id=? GROUP BY category').all(trip.id);
+  const spent = roundMoney(rows.reduce((s, r) => s + Number(r.total || 0), 0));
+  return { budget: trip.budget, spent, remaining: roundMoney(Number(trip.budget || 0) - spent), categories: rows };
 }
 
 function getBudget(ctx) {
@@ -924,7 +962,7 @@ function getSettlement(ctx) {
   const byUser = {};
   for (const r of rows) {
     byUser[r.user_id] = byUser[r.user_id] || { user_id: r.user_id, nickname: r.nickname, total: 0 };
-    byUser[r.user_id].total += r.share;
+    byUser[r.user_id].total = roundMoney(byUser[r.user_id].total + Number(r.share || 0));
   }
   return { details: rows, summary: Object.values(byUser) };
 }
@@ -996,6 +1034,8 @@ function addSplit(ctx) {
   const expense = assertExpenseOwner(expenseId, ctx.userId);
   const userId = n(b.user_id);
   if (!Number.isInteger(userId) || userId <= 0) throw AppError.badRequest('缺少有效的 user_id');
+  const allowed = tripMemberIds({ id: expense.trip_id, user_id: expense.user_id });
+  if (!allowed.has(userId)) throw AppError.badRequest('分摊人不在本次行程中');
   const amount = positiveAmount(b.amount);
   // trip_id 来自上面的归属校验结果，不信任客户端传值（防越权/串数据）
   db.prepare('INSERT INTO expense_splits (expense_id,user_id,amount) VALUES (?,?,?)')
@@ -1111,9 +1151,15 @@ function listNotes(ctx) {
 
 function addNote(ctx) {
   const b = ctx.body;
-  if (!b.title) throw AppError.badRequest('缺少 title');
+  const title = requiredText(b.title, '标题', 100);
+  let tripId = null;
+  if (b.trip_id !== undefined && b.trip_id !== null && b.trip_id !== '') {
+    tripId = n(b.trip_id);
+    if (!Number.isInteger(tripId) || tripId <= 0) throw AppError.badRequest('trip_id 无效');
+    assertTripOwner(tripId, ctx.userId);
+  }
   const r = db.prepare('INSERT INTO notes (user_id,trip_id,title,body,day) VALUES (?,?,?,?,?)')
-    .run(ctx.userId, b.trip_id ?? null, b.title, b.body || '', Math.max(1, Number(b.day) || 1));
+    .run(ctx.userId, tripId, title, String(b.body || '').slice(0, 2000), Math.max(1, Number(b.day) || 1));
   return db.prepare('SELECT * FROM notes WHERE id=?').get(Number(r.lastInsertRowid));
 }
 
@@ -1121,9 +1167,10 @@ function updateNote(ctx) {
   const b = ctx.body;
   const item = db.prepare('SELECT * FROM notes WHERE id=? AND user_id=?').get(n(ctx.params[0]), ctx.userId);
   if (!item) throw AppError.notFound('备忘录不存在');
+  const title = b.title === undefined ? item.title : requiredText(b.title, '标题', 100);
+  const body = b.body === undefined ? item.body : String(b.body || '').slice(0, 2000);
   db.prepare(`UPDATE notes SET title=?, body=?, day=?, updated_at=datetime('now') WHERE id=?`)
-    .run(b.title ?? item.title, b.body ?? item.body,
-      b.day === undefined ? item.day : Math.max(1, Number(b.day) || 1), item.id);
+    .run(title, body, b.day === undefined ? item.day : Math.max(1, Number(b.day) || 1), item.id);
   return db.prepare('SELECT * FROM notes WHERE id=?').get(item.id);
 }
 
@@ -1159,16 +1206,15 @@ function getStay(ctx) {
 function saveStay(ctx) {
   getTrip(ctx);
   const b = ctx.body;
-  const name = String(b.name || '').trim();
-  if (!name) throw AppError.badRequest('缺少 name');
+  const name = requiredText(b.name, '住宿名称', 100);
+  const { lat, lng } = sanitizeCoordPair(b.lat, b.lng);
   db.prepare(`INSERT INTO stays (trip_id, name, address, phone, note, lat, lng)
     VALUES (?,?,?,?,?,?,?)
     ON CONFLICT(trip_id) DO UPDATE SET
       name=excluded.name, address=excluded.address, phone=excluded.phone,
       note=excluded.note, lat=excluded.lat, lng=excluded.lng,
       updated_at=datetime('now')`)
-    .run(n(ctx.params[0]), name, b.address || '', b.phone || '', b.note || '',
-      numOrNull(b.lat), numOrNull(b.lng));
+    .run(n(ctx.params[0]), name, b.address || '', b.phone || '', b.note || '', lat, lng);
   return getStay(ctx);
 }
 
@@ -1505,7 +1551,10 @@ async function dispatch(req, res, pathname, query) {
       let userId = null;
       if (needAuth) {
         userId = userFromRequest({ headers: req.headers, query });
-        if (!userId) { fail(res, '未登录或 token 已过期', 401, 401); return true; }
+        if (!userId || !db.prepare('SELECT 1 FROM users WHERE id=?').get(userId)) {
+          fail(res, '未登录或 token 已过期', 401, 401);
+          return true;
+        }
       }
       const body = (method === 'POST' || method === 'PUT') ? await readBody(req) : {};
       const data = await handler({ params: match.slice(1), query, body, userId, req });

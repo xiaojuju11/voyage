@@ -106,7 +106,7 @@ function toCoord(v, max) {
   return num;
 }
 
-// 有坐标的点参与排序，没坐标（用户手输、没解析出经纬度）的原样沉到最后，
+// 有坐标的点参与排序，没坐标（用户手输、没解析出经纬度，或 (0, 0) 无效占位坐标）的原样沉到最后，
 // 保持它们彼此之间的相对顺序 —— 不能因为「算不出距离」就把用户的安排丢掉。
 // 第一个有坐标的点固定为出发点，只优化它之后的顺序。
 function optimizeOrder(items) {
@@ -117,7 +117,7 @@ function optimizeOrder(items) {
   list.forEach((it) => {
     const lat = toCoord(it && it.lat, 90);
     const lng = toCoord(it && it.lng, 180);
-    if (lat !== null && lng !== null) {
+    if (lat !== null && lng !== null && !(lat === 0 && lng === 0)) {
       withCoord.push({ ...it, lat, lng });
     } else {
       withoutCoord.push(it);

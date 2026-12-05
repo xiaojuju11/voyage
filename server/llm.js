@@ -119,18 +119,19 @@ const PLAN_SYSTEM = [
   'name 不超过 20 字，note 不超过 40 字；优先使用用户提供的候选地点，不要编造门票价格和营业时间。'
 ].join('\n');
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_PLAN_DAYS = 10;
 
 function dateList(startDate, endDate) {
   const start = parseISO(startDate);
   const end = parseISO(endDate);
   if (!start || !end) return [];
-  // 含头含尾、封顶 10 天；开始晚于结束时 dayCount ≤ 0，循环 0 次返回空
+  // 含头含尾、封顶 10 天；用日历 setDate 递推避免夏令时漂移
   const total = Math.min(dayCount(start, end), MAX_PLAN_DAYS);
   const out = [];
   for (let i = 0; i < total; i += 1) {
-    out.push(isoOf(new Date(start.getTime() + i * DAY_MS)));
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    d.setDate(d.getDate() + i);
+    out.push(isoOf(d));
   }
   return out;
 }

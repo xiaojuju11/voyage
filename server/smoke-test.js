@@ -408,19 +408,31 @@ async function call(method, path, body, token) {
   t('空清单项被拒', r.code !== 0 && /清单/.test(r.msg || ''), r.msg);
   r = await call('POST', `/api/trips`, { title: '日期倒置', city: '测试', start_date: '2026-09-10', end_date: '2026-09-01' }, token);
   t('结束早于开始被拒', r.code !== 0 && /结束日期/.test(r.msg || ''), r.msg);
+  r = await call('POST', '/api/notes', { title: '   ', body: '空白标题' }, token);
+  t('纯空格备忘录标题被拒', r.code === 400, 'code=' + r.code + ' ' + r.msg);
+  r = await call('POST', '/api/notes', { title: '非法行程备忘', trip_id: 999999 }, token);
+  t('备忘录引用不存在 trip_id 返回 404（不爆 500）', r.code === 404, 'code=' + r.code + ' ' + r.msg);
+  // POI 名称直接收藏（高德搜索详情场景）与重复收藏拦截
+  r = await call('POST', '/api/favorites', { name: '临时搜索景点', city: '贵阳', category: '景点', address: '测试路9号' }, token);
+  const poiFavId = r.data && r.data.id;
+  t('高德 POI 名称直接收藏', r.code === 0 && !!poiFavId);
+  if (poiFavId) await call('DELETE', `/api/favorites/${poiFavId}`, null, token);
   // 重复收藏拦截
   r = await call('POST', '/api/favorites', { spot_id: 1, city: '贵阳' }, token);
   t('重复收藏被拒（409 冲突）', r.code === 409 && /已收藏/.test(r.msg || ''), 'status=' + r.code + ' ' + r.msg);
-  // day_items 改删 + 手动排序保存：新增一条 → 改名 → 自定义排序 → 还原 → 删除，全程不留痕
+  // day_items 改删 + (0,0) 坐标保护 + 手动排序保存：全程不留痕
   r = await call('GET', `/api/trips/${tripId}/days`, null, token);
   const dayId = r.data[0].id;
   const origOrderIds = (r.data[0].items || []).map(x => x.id);
-  r = await call('POST', `/api/days/${dayId}/items`, { time: '20:00', name: '校验测试项', category: '其他' }, token);
+  r = await call('POST', `/api/days/${dayId}/items`, { time: '20:00', name: '校验测试项', category: '其他', lat: 26.598, lng: 106.693 }, token);
   const testItemId = r.data && r.data.id;
   t('安排新增', r.code === 0 && !!testItemId);
   if (testItemId) {
     r = await call('PUT', `/api/items/${testItemId}`, { name: '校验测试项-已改' }, token);
     t('安排改名', r.code === 0 && r.data.name === '校验测试项-已改');
+    r = await call('PUT', `/api/items/${testItemId}`, { note: '只改备注保留坐标', lat: 0, lng: 0 }, token);
+    t('编辑传 (0,0) 不覆盖已有真实坐标', r.code === 0 && r.data.lat === 26.598 && r.data.lng === 106.693,
+      `lat=${r.data && r.data.lat},lng=${r.data && r.data.lng}`);
     const flipped = [testItemId].concat(origOrderIds);
     r = await call('PUT', `/api/days/${dayId}/order`, { item_ids: flipped }, token);
     t('手动排序保存', r.code === 0 && r.data.items[0].id === testItemId);
@@ -430,6 +442,10 @@ async function call(method, path, body, token) {
     if (origOrderIds.length) await call('PUT', `/api/days/${dayId}/order`, { item_ids: origOrderIds }, token);
     t('安排删除', true);
   }
+  r = await call('POST', `/api/days/${dayId}/items`, { time: '21:00', name: '不存在零坐标占位地名XYZ', lat: 0, lng: 0 }, token);
+  const zeroItemId = r.data && r.data.id;
+  t('新增时 (0,0) 不按赤道坐标落库', r.code === 0 && !(r.data.lat === 0 && r.data.lng === 0));
+  if (zeroItemId) await call('DELETE', `/api/items/${zeroItemId}`, null, token);
   // 行程编辑更新预算并还原
   r = await call('GET', `/api/trips/${tripId}`, null, token);
   const origBudget = r.data && r.data.budget;
@@ -449,12 +465,14 @@ async function call(method, path, body, token) {
     'changed=' + (r.data && r.data.changed));
   r = await call('POST', '/api/days/999999/reorder', {}, token);
   t('不存在的天返回 404', r.code === 404, 'status=' + r.code);
-  // 账目编辑：新增 → 改金额 → 删除
+  // 账目编辑：新增 → 改金额 → 非成员分摊拦截 → 删除
   r = await call('POST', `/api/trips/${tripId}/expenses`, { category: '其他', amount: 30, note: '编辑测试' }, token);
   const testExp = r.data && r.data.id;
   if (testExp) {
     r = await call('PUT', `/api/expenses/${testExp}`, { amount: 45 }, token);
     t('账目改金额', r.code === 0 && r.data.amount === 45);
+    r = await call('POST', `/api/expenses/${testExp}/splits`, { user_id: 999999, amount: 10 }, token);
+    t('非成员分摊被拒 400（不爆 500 FK）', r.code === 400, 'code=' + r.code + ' ' + r.msg);
     await call('DELETE', `/api/expenses/${testExp}`, null, token);
   }
 
