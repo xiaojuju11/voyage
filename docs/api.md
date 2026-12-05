@@ -155,7 +155,7 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 
 ---
 
-## 3. 接口总览（63 个端点）
+## 3. 接口总览（69 个端点）
 
 | # | 方法 | 路径 | 需登录 | 用途 |
 |---|---|---|---|---|
@@ -173,55 +173,61 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 | 12 | DELETE | `/api/trips/:id` | 是 | 删除行程 |
 | 13 | GET | `/api/trips/:id/days` | 是 | 每日安排（含时间轴） |
 | 14 | GET | `/api/trips/:id/members` | 是 | 行程成员（分摊参与人） |
-| 15 | POST | `/api/trips/:id/share` | 是 | 开启只读分享 |
-| 16 | DELETE | `/api/trips/:id/share` | 是 | 关闭分享（旧链接立即失效） |
-| 17 | GET | `/api/trips/:id/stay` | 是 | 读取住宿 |
-| 18 | PUT | `/api/trips/:id/stay` | 是 | 保存住宿（UPSERT） |
-| 19 | DELETE | `/api/trips/:id/stay` | 是 | 删除住宿 |
-| 20 | GET | `/api/days/:id/items` | 是 | 某天时间轴条目 |
-| 21 | POST | `/api/days/:id/items` | 是 | 新增时间轴条目 |
-| 22 | POST | `/api/days/:id/reorder` | 是 | 一键优化当天路线顺序 |
-| 23 | PUT | `/api/items/:id` | 是 | 修改时间轴条目 |
-| 24 | DELETE | `/api/items/:id` | 是 | 删除时间轴条目 |
-| 25 | GET | `/api/spots` | 是 | 地点列表/搜索 |
-| 26 | GET | `/api/spots/:id` | 是 | 地点详情 |
-| 27 | POST | `/api/spots/import` | 是 | 从高德批量补充本城景点 |
-| 28 | GET | `/api/favorites` | 是 | 收藏列表 |
-| 29 | POST | `/api/favorites` | 是 | 加收藏 |
-| 30 | DELETE | `/api/favorites/:id` | 是 | 取消收藏 |
-| 31 | GET | `/api/trips/:id/budget` | 是 | 预算总览 |
-| 32 | GET | `/api/trips/:id/expenses` | 是 | 账目明细 |
-| 33 | POST | `/api/trips/:id/expenses` | 是 | 记一笔 |
-| 34 | GET | `/api/expenses/:id` | 是 | 账目详情（编辑回填） |
-| 35 | PUT | `/api/expenses/:id` | 是 | 修改账目 |
-| 36 | DELETE | `/api/expenses/:id` | 是 | 删除账目 |
-| 37 | GET | `/api/trips/:id/settlement` | 是 | 费用分摊汇总 |
-| 38 | GET | `/api/trips/:id/settlement/plan` | 是 | 结算方案（谁转给谁） |
-| 39 | POST | `/api/expenses/:id/splits` | 是 | 新增分摊 |
-| 40 | POST | `/api/expenses/:id/splits/auto` | 是 | 按方式自动重分摊 |
-| 41 | GET | `/api/trips/:id/checklist` | 是 | 出行清单 |
-| 42 | POST | `/api/trips/:id/checklist` | 是 | 新增清单项 |
-| 43 | POST | `/api/trips/:id/checklist/template` | 是 | 套用出行清单模板 |
-| 44 | PUT | `/api/checklist/:id` | 是 | 勾选/改清单项 |
-| 45 | DELETE | `/api/checklist/:id` | 是 | 删除清单项 |
-| 46 | GET | `/api/notes` | 是 | 备忘录列表 |
-| 47 | POST | `/api/notes` | 是 | 新增备忘录 |
-| 48 | PUT | `/api/notes/:id` | 是 | 修改备忘录 |
-| 49 | DELETE | `/api/notes/:id` | 是 | 删除备忘录 |
-| 50 | POST | `/api/assistant/chat` | 是 | AI 助手问答 |
-| 51 | GET | `/api/assistant/messages` | 是 | 助手对话记录 |
-| 52 | POST | `/api/trips/:id/ai-plan` | 是 | AI 生成行程草稿（预览） |
-| 53 | POST | `/api/trips/:id/ai-plan/apply` | 是 | 把草稿导入时间轴 |
-| 54 | POST | `/api/planner/quick` | 是 | 快速规划：城市+天数直接出路线（免建行程） |
-| 55 | GET | `/api/planner/cities` | 是 | 内置攻略城市列表 |
-| 56 | GET | `/api/amap/config` | 是 | 高德 key 可用性 |
-| 57 | GET | `/api/amap/search` | 是 | POI 关键词搜索 |
-| 58 | GET | `/api/amap/detail` | 是 | POI 详情 |
-| 59 | GET | `/api/amap/geocode` | 是 | 地址 → 坐标 |
-| 60 | GET | `/api/amap/regeo` | 是 | 坐标 → 地址 |
-| 61 | GET | `/api/amap/direction` | 是 | 路线规划 |
-| 62 | GET | `/api/amap/distance` | 是 | 距离矩阵 |
-| 63 | GET | `/api/amap/weather` | 是 | 城市天气（实况+4 天预报） |
+| 15 | POST | `/api/trips/:id/members` | 是 | 添加行程旅伴 |
+| 16 | DELETE | `/api/trips/:id/members/:uid` | 是 | 移除未记账旅伴 |
+| 17 | POST | `/api/trips/:id/share` | 是 | 开启只读分享 |
+| 18 | DELETE | `/api/trips/:id/share` | 是 | 关闭分享（旧链接立即失效） |
+| 19 | GET | `/api/trips/:id/stay` | 是 | 读取住宿 |
+| 20 | PUT | `/api/trips/:id/stay` | 是 | 保存住宿（UPSERT） |
+| 21 | DELETE | `/api/trips/:id/stay` | 是 | 删除住宿 |
+| 22 | GET | `/api/days/:id/items` | 是 | 某天时间轴条目 |
+| 23 | POST | `/api/days/:id/items` | 是 | 新增时间轴条目 |
+| 24 | PUT | `/api/days/:id/order` | 是 | 保存当天安排手动排序 |
+| 25 | POST | `/api/days/:id/reorder` | 是 | 一键优化当天路线顺序 |
+| 26 | PUT | `/api/items/:id` | 是 | 修改时间轴条目 |
+| 27 | DELETE | `/api/items/:id` | 是 | 删除时间轴条目 |
+| 28 | GET | `/api/spots` | 是 | 地点列表/搜索 |
+| 29 | GET | `/api/spots/:id` | 是 | 地点详情 |
+| 30 | POST | `/api/spots/import` | 是 | 从高德批量补充本城景点 |
+| 31 | GET | `/api/favorites` | 是 | 收藏列表 |
+| 32 | POST | `/api/favorites` | 是 | 加收藏 |
+| 33 | DELETE | `/api/favorites/:id` | 是 | 取消收藏 |
+| 34 | GET | `/api/trips/:id/budget` | 是 | 预算总览 |
+| 35 | GET | `/api/trips/:id/expenses` | 是 | 账目明细 |
+| 36 | POST | `/api/trips/:id/expenses` | 是 | 记一笔 |
+| 37 | GET | `/api/expenses/:id` | 是 | 账目详情（编辑回填） |
+| 38 | PUT | `/api/expenses/:id` | 是 | 修改账目 |
+| 39 | DELETE | `/api/expenses/:id` | 是 | 删除账目 |
+| 40 | GET | `/api/trips/:id/settlement` | 是 | 费用分摊汇总 |
+| 41 | GET | `/api/trips/:id/settlement/plan` | 是 | 结算方案（谁转给谁 + 已还款） |
+| 42 | POST | `/api/trips/:id/settlement/pay` | 是 | 登记还款（冲抵净额） |
+| 43 | DELETE | `/api/trips/:id/settlement/payments/:pid` | 是 | 撤销还款记录 |
+| 44 | POST | `/api/expenses/:id/splits` | 是 | 新增分摊 |
+| 45 | POST | `/api/expenses/:id/splits/auto` | 是 | 按方式自动重分摊 |
+| 46 | GET | `/api/trips/:id/checklist` | 是 | 出行清单 |
+| 47 | POST | `/api/trips/:id/checklist` | 是 | 新增清单项 |
+| 48 | POST | `/api/trips/:id/checklist/template` | 是 | 套用出行清单模板 |
+| 49 | PUT | `/api/checklist/:id` | 是 | 勾选/改清单项 |
+| 50 | DELETE | `/api/checklist/:id` | 是 | 删除清单项 |
+| 51 | GET | `/api/notes` | 是 | 备忘录列表 |
+| 52 | POST | `/api/notes` | 是 | 新增备忘录 |
+| 53 | PUT | `/api/notes/:id` | 是 | 修改备忘录 |
+| 54 | DELETE | `/api/notes/:id` | 是 | 删除备忘录 |
+| 55 | POST | `/api/assistant/chat` | 是 | AI 助手问答 |
+| 56 | GET | `/api/assistant/messages` | 是 | 助手对话记录（可选 `trip_id`） |
+| 57 | DELETE | `/api/assistant/messages` | 是 | 清空助手对话（可选 `trip_id`） |
+| 58 | POST | `/api/trips/:id/ai-plan` | 是 | AI 生成行程草稿（预览） |
+| 59 | POST | `/api/trips/:id/ai-plan/apply` | 是 | 把草稿导入时间轴 |
+| 60 | POST | `/api/planner/quick` | 是 | 快速规划：城市+天数直接出路线（免建行程） |
+| 61 | GET | `/api/planner/cities` | 是 | 内置攻略城市列表 |
+| 62 | GET | `/api/amap/config` | 是 | 高德 key 可用性 |
+| 63 | GET | `/api/amap/search` | 是 | POI 关键词搜索 |
+| 64 | GET | `/api/amap/detail` | 是 | POI 详情 |
+| 65 | GET | `/api/amap/geocode` | 是 | 地址 → 坐标 |
+| 66 | GET | `/api/amap/regeo` | 是 | 坐标 → 地址 |
+| 67 | GET | `/api/amap/direction` | 是 | 路线规划 |
+| 68 | GET | `/api/amap/distance` | 是 | 距离矩阵 |
+| 69 | GET | `/api/amap/weather` | 是 | 城市天气（实况+4 天预报） |
 
 ---
 
@@ -279,9 +285,9 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 
 **GET `/api/trips/:id`** → 单个行程；非本人或不存在 → `行程不存在`（400）。
 
-**PUT `/api/trips/:id`** — 部分字段更新，合并现有数据后按同一套规则校验。响应为更新后的行程。
+**PUT `/api/trips/:id`** — 部分字段更新，合并现有数据后按同一套规则校验；仅在 `start_date`/`end_date` 实际变化时同步重算 `trip_days`，不误删未改日期时的已有安排。响应为更新后的行程。
 
-**DELETE `/api/trips/:id`** → `{ "deleted": true }`；级联删除该行程下所有天数、账目、清单、住宿、分摊。
+**DELETE `/api/trips/:id`** → `{ "deleted": true }`；级联删除该行程下所有天数、账目、清单、住宿、旅伴、分摊与还款记录。
 
 **GET `/api/trips/:id/members`** → 本行程参与人：
 
@@ -290,7 +296,10 @@ api.post('/notes', { title: '提醒', body: '带伞' });
  { "id": 2, "nickname": "旅伴", "is_owner": false, "is_me": false }]
 ```
 
-范围是「本人 ∪ 付过款的人 ∪ 被分摊过的人」，不会暴露全站用户；记账页的分摊人选择器用的就是它。
+范围是「本人 ∪ `trip_members` 旅伴 ∪ 付过款的人 ∪ 被分摊过的人 ∪ 还款往来成员」，不会暴露全站用户；记账页的垫付人与分摊人选择器用的就是它。
+
+**POST `/api/trips/:id/members`** — 添加行程旅伴，请求体 `{ "nickname": "阿泽" }`（≤30 字）；重名返回 409。返回 `{ "member": { ... }, "members": [ ... ] }`。
+**DELETE `/api/trips/:id/members/:uid`** — 移除未涉及任何账目/分摊/还款的旅伴（行程创建者不可移除，已记账成员禁止移除返回 400）；返回更新后的 `members[]`。
 
 **GET `/api/trips/:id/days`** → 按 `day_index` 升序，每天对象含 `items[]`：
 
@@ -328,6 +337,8 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 **PUT `/api/items/:id`** — 部分更新（同上字段），校验归属。
 **DELETE `/api/items/:id`** → `{ "deleted": true }`，校验归属。
 
+**PUT `/api/days/:id/order`** — 保存当天安排的手动排序，请求体 `{ "item_ids": [3, 1, 2] }`（均为当天有效条目 id，漏传条目按原序追加末尾）；在事务内更新 `sort_order` 并返回 `{ "items": [ ... ] }`。
+
 **POST `/api/days/:id/reorder`** — 一键优化当天路线顺序，无请求体。
 
 用最近邻 + 2-opt 重排该天所有条目，**只改 `sort_order`，不改时间、名称、坐标**：
@@ -350,7 +361,7 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 `saved = max(0, before - after)`。当天不存在 → `当天不存在`（404）；非本人行程 → 403。
 算法实现见 `server/route-order.js`，单测 `node server/route-order.test.js`（30 项）。
 
-前端方法：`api.trips.addItem(dayId, data)` / `api.trips.updateItem(itemId, data)` / `api.trips.removeItem(itemId)` / `api.trips.reorderDay(dayId)`。
+前端方法：`api.trips.addItem(dayId, data)` / `api.trips.updateItem(itemId, data)` / `api.trips.removeItem(itemId)` / `api.trips.saveDayOrder(dayId, itemIds)` / `api.trips.reorderDay(dayId)`。
 
 ---
 
@@ -421,6 +432,7 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 | `amount` | 是 | **必须 > 0 且为有限数字**，保留 2 位小数 |
 | `note` | 否 | 备注 |
 | `spent_on` | 否 | `YYYY-MM-DD`，默认今天 |
+| `payer_id` | 否 | 实际垫付人 id（须为本行程成员），默认当前登录用户 |
 | `split_type` | 否 | `equal` 均摊 / `by_head` 按人头 / `by_share` 按份额 / `by_custom` 自定义金额 / `none` 付款人自付（默认 `none`） |
 | `participants` | 否 | 分摊人数组，`[{ "user_id": 1, "share": 3, "amount": 60 }]`；按份额看 `share`，自定义看 `amount` |
 | `participant_ids` + `participant_shares` / `participant_amounts` | 否 | 兼容写法：`participant_ids: [1,2]` 配 `participant_shares: { "1": 3, "2": 1 }` 或 `participant_amounts: { "1": 60, "2": 40 }` |
@@ -446,8 +458,7 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 }
 ```
 
-只回本人行程内的账目；`split_type` 为后端从已有分摊推断（`none`=无分摊，否则 `equal`），
-`participants[].share` 为金额占比，供编辑页还原勾选。
+只回本人行程内的账目；`split_type` 与 `participants[].share` 从账目持久化的 `split_type` / `split_meta` 精准还原（老数据无 `split_meta` 时退回 `equal` / `1`），连同 `payer_id` 供编辑页无损回填。
 
 **PUT `/api/expenses/:id`** — 部分更新（同上字段），校验归属；金额同样必须 > 0。
 金额变化时**联动重算分摊**：显式传 `split_type`+`participants` 时按新方式重算（`none` 清空旧分摊），
@@ -480,13 +491,20 @@ api.post('/notes', { title: '提醒', body: '带伞' });
   "transfers": [
     { "from": 2, "from_nickname": "旅伴", "to": 1, "to_nickname": "林川", "amount": 950 }
   ],
+  "payments": [
+    { "id": 1, "from_user_id": 2, "from_nickname": "旅伴", "to_user_id": 1, "to_nickname": "林川", "amount": 500, "note": "先还一半", "created_at": "..." }
+  ],
   "transfer_count": 1,
   "settled": false
 }
 ```
 
 - `net` 正数为应收、负数为应付；`settled=true` 表示已账平、无需转账。
-- 算法实现在 `server/settlement-calc.js`（纯函数、零依赖，含分摊方式与单元测试）。
+- `payments` 来自 `settlement_payments`：只冲抵成员 `net` 与待转方案，**不计入 `total_amount` 与消费预算**。
+- 算法实现在 `server/settlement-calc.js`（纯函数、零依赖，含分摊方式、还款冲抵与单元测试）。
+
+**POST `/api/trips/:id/settlement/pay`** — 登记一笔还款，请求体 `{ "from_user_id": 2, "to_user_id": 1, "amount": 500, "note": "先还一半" }`；要求双方为本行程内不同成员、金额 > 0，返回最新 `settlement/plan`。
+**DELETE `/api/trips/:id/settlement/payments/:pid`** — 撤销该行程下指定还款记录（不存在回 404），返回最新 `settlement/plan`。
 
 **POST `/api/expenses/:id/splits/auto`** 按方式重分摊（先清空旧分摊再写入，事务）
 
@@ -501,7 +519,7 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 - `trip_id` 由账目反查，不接受客户端传入。
 - 响应为更新后的完整 `settlement`。
 
-前端方法：`api.finance.addExpense` / `updateExpense` / `removeExpense` / `budget` / `expenses` / `settlement` / `settlementPlan` / `addSplit` / `autoSplit`。
+前端方法：`api.finance.addExpense` / `updateExpense` / `removeExpense` / `budget` / `expenses` / `settlement` / `settlementPlan` / `paySettlement` / `removeSettlementPayment` / `addSplit` / `autoSplit`。
 
 ---
 
@@ -563,7 +581,8 @@ api.post('/notes', { title: '提醒', body: '带伞' });
 
 **降级保证**：没配 key 直接走规则回复；配了但大模型报错或超过 `LLM_TIMEOUT`（默认 12 秒）时，服务端记录错误日志并自动回退，**用户侧无感、演示不会白屏**。用户提问与助手回答都会写入 `assistant_messages` 表。
 
-**GET `/api/assistant/messages`** → `[{ role: 'user'|'assistant', content, created_at }]`，按 id 升序。
+**GET `/api/assistant/messages`** → `[{ role: 'user'|'assistant', content, created_at }]`，按 id 升序；可选 query `trip_id` 按行程过滤（同时保留 `trip_id IS NULL` 通用记录）。
+**DELETE `/api/assistant/messages`** → `{ "deleted": 2 }`；可选 query `trip_id` 只清空指定行程对话，不传则清空本人全部历史。
 
 **配置示例**（兼容 OpenAI / DeepSeek / 通义 / 智谱 / 本地 Ollama）：
 ```bash
@@ -608,6 +627,7 @@ node server.js
 响应：`{ "created": 12 }`
 
 - 只接受落在本次行程日期内的 day，超出范围的直接跳过；每条 name 非空才写入。
+- 导入时对缺少坐标的条目自动并发调用高德地理编码补全 `lat`/`lng`（1.5 秒总预算内完成），使路线图即导即可画线。
 - 事务写入，失败整体回滚；重复导入会追加，不会覆盖已有安排。
 
 ---
@@ -757,24 +777,26 @@ node server.js
 
 ---
 
-## 5. 数据模型（12 张表）
+## 5. 数据模型（14 张表）
 
 | 表 | 关键字段 | 用途 |
 |---|---|---|
-| `users` | id, openid, nickname, avatar, created_at | 用户（微信 openid 登录） |
+| `users` | id, openid, nickname, avatar, created_at | 用户（微信 openid 登录 / 行程旅伴） |
 | `trips` | id, user_id, title, city, start_date, end_date, transport, cover, budget, status, lat, lng, **share_code** | 行程；`share_code` 非空表示开启了只读分享 |
 | `trip_days` | id, trip_id, day_index, date, weather, temp, route | 每日安排，`UNIQUE(trip_id, day_index)` |
 | `day_items` | id, day_id, time, name, category, note, duration, lat, lng, sort_order | 时间轴条目 |
 | `spots` | id, name, city, category, address, hours, ticket, cover, rating | 地点库 |
 | `favorites` | id, user_id, spot_id, city, note, created_at | 收藏 |
-| `expenses` | id, trip_id, category, amount, note, spent_on, payer_id | 账目 |
+| `expenses` | id, trip_id, category, amount, note, spent_on, payer_id, **split_type**, **split_meta** | 账目（持久化分摊模式与权重元数据） |
+| `trip_members` | id, trip_id, user_id, created_at | 行程旅伴关联，`UNIQUE(trip_id, user_id)` |
+| `settlement_payments` | id, trip_id, from_user_id, to_user_id, amount, note, created_at | 结算已还款记录（冲抵净额，不计入消费） |
 | `expense_splits` | id, expense_id, user_id, amount | 分摊明细 |
 | `checklists` | id, trip_id, text, done, sort_order | 出行清单 |
 | `notes` | id, user_id, trip_id, title, body, day, updated_at | 备忘录 |
 | `assistant_messages` | id, user_id, trip_id, role, content, created_at | 助手对话 |
 | `stays` | id, trip_id（唯一）, name, address, phone, note, lat, lng | 住宿 |
 
-表间通过 `user_id` / `trip_id` / `day_id` / `expense_id` 关联并级联删除（`ON DELETE CASCADE`，启动时执行 `PRAGMA foreign_keys = ON`）。建了 6 个索引（`idx_trips_user`、`idx_days_trip`、`idx_items_day`、`idx_expenses_trip`、`idx_fav_user`、`idx_trips_share`）。其中 `idx_trips_share` 是**部分唯一索引**（`WHERE share_code IS NOT NULL`）——SQLite 的 `ALTER TABLE` 加不了 `UNIQUE`，老库靠这个索引保证分享码不重复。旧库兼容通过 `migrate()` 显式补列（`trips.lat/lng`、`trips.share_code`、`notes.day`），不丢数据。
+表间通过 `user_id` / `trip_id` / `day_id` / `expense_id` 关联并级联删除（`ON DELETE CASCADE`，启动时执行 `PRAGMA foreign_keys = ON`）。建了 8 个索引（`idx_trips_user`、`idx_days_trip`、`idx_items_day`、`idx_expenses_trip`、`idx_fav_user`、`idx_members_trip`、`idx_payments_trip`、`idx_trips_share`）。其中 `idx_trips_share` 是**部分唯一索引**（`WHERE share_code IS NOT NULL`）——SQLite 的 `ALTER TABLE` 加不了 `UNIQUE`，老库靠这个索引保证分享码不重复。旧库兼容通过 `migrate()` 显式补列（`trips.lat/lng`、`trips.share_code`、`notes.day`、`expenses.split_type/split_meta`），不丢数据。
 
 ## 6. 种子数据（联调时实际看到的内容）
 
@@ -833,4 +855,4 @@ node server.js
 
 1. 群里提需求 → zxj 在 `server/routes.js` 加路由与 handler（含输入校验 + 归属校验）。
 2. zxj 在 `utils/api.js` 加封装方法（该文件其他人只读不改）。
-3. zxj 补 `server/smoke-test.js` 用例、更新本文档，跑通 39+ 项冒烟后通知使用方。
+3. zxj 补 `server/smoke-test.js` 用例、更新本文档，跑通 115 项冒烟后通知使用方。
