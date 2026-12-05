@@ -39,6 +39,7 @@ Page({
 
   onLoad(options) {
     const tripId = (options && options.tripId) || '';
+    this._rawTripId = tripId;
     this.setData({ presets: PRESET_TEXTS.map(text => ({ text, on: false })) });
     if (tripId) {
       this.setData({ mode: 'trip' });
@@ -50,6 +51,7 @@ Page({
   },
 
   async loadTrip(tripId) {
+    this.setData({ error: '' });
     try {
       const { tid } = await resolveCurrentTrip(tripId, '当前行程');
       if (!tid) throw new Error('还没有行程，先新建一个再来排');
@@ -57,10 +59,13 @@ Page({
       this.setData({
         tripId: String(tid),
         city: trip.city || '',
-        range: (trip.start_date || '') + ' 至 ' + (trip.end_date || '')
+        range: (trip.start_date || '') + ' 至 ' + (trip.end_date || ''),
+        error: ''
       });
+      return true;
     } catch (err) {
       this.setData({ error: (err && err.message) || '读取行程失败，请检查后端是否启动' });
+      return false;
     }
   },
 
@@ -130,7 +135,7 @@ Page({
     this.setData({ loading: false, error: (err && err.message) || '生成失败，请稍后重试' });
   },
 
-  generate() {
+  async generate() {
     if (this.data.loading) return;
 
     if (this.data.mode === 'quick') {
@@ -149,8 +154,11 @@ Page({
       return;
     }
 
+    if (!this.data.tripId && this._rawTripId) {
+      await this.loadTrip(this._rawTripId);
+    }
     if (!this.data.tripId) {
-      wx.showToast({ title: '没有可用行程', icon: 'none' });
+      if (!this.data.error) wx.showToast({ title: '没有可用行程', icon: 'none' });
       return;
     }
     this.setData({ loading: true, error: '', generated: false });

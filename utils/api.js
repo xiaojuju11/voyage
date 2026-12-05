@@ -32,6 +32,20 @@ function getToken() {
   try { return wx.getStorageSync('voyage_token') || ''; } catch (e) { return ''; }
 }
 
+function formatFailMsg(err) {
+  const msg = String((err && err.errMsg) || '');
+  if (msg.indexOf('url not in domain list') >= 0) {
+    return '域名未在白名单，请在开发者工具右上角「详情 → 本地设置」勾选「不校验合法域名」';
+  }
+  if (msg.indexOf('timeout') >= 0) {
+    return '请求超时，请检查网络或稍后重试';
+  }
+  if (!msg || msg.indexOf('request:fail') === 0) {
+    return '连不上后端服务（' + HOST + '），请确认已启动 server/server.js，或检查 utils/dev-host.local.js 中的本机 IP';
+  }
+  return msg;
+}
+
 function request(path, method = 'GET', data = {}) {
   const header = { 'Content-Type': 'application/json' };
   const token = getToken();
@@ -43,6 +57,7 @@ function request(path, method = 'GET', data = {}) {
       method,
       data,
       header,
+      timeout: 60000,
       success(res) {
         const body = res.data || {};
         if (res.statusCode === 401) {
@@ -57,7 +72,7 @@ function request(path, method = 'GET', data = {}) {
         }
       },
       fail(err) {
-        reject(new Error(err.errMsg || '网络请求失败'));
+        reject(new Error(formatFailMsg(err)));
       }
     });
   });
