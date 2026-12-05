@@ -32,7 +32,13 @@
   "condition": {},
   "simulatorPluginLibVersion": {},
   "packOptions": {
-    "ignore": [],
+    "ignore": [
+      { "value": "server", "type": "folder" },
+      { "value": "docs", "type": "folder" },
+      { "value": ".workbuddy", "type": "folder" },
+      { "value": ".git", "type": "folder" },
+      { "value": "README.md", "type": "file" }
+    ],
     "include": []
   },
   "editorSetting": {}
