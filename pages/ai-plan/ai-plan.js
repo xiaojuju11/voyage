@@ -26,6 +26,7 @@ Page({
     applying: false,
     saving: false,
     generated: false,
+    editingPlan: false,
     plan: [],
     planTitle: '',
     dayCount: 0,
@@ -161,6 +162,7 @@ Page({
       itemCount,
       source: (res && res.source) || '',
       generated: true,
+      editingPlan: false,
       loading: false
     });
     if (!itemCount) {
@@ -279,19 +281,28 @@ Page({
   },
 
   reset() {
-    this.setData({ plan: [], planTitle: '', generated: false, dayCount: 0, itemCount: 0, source: '' });
+    this.setData({ plan: [], planTitle: '', generated: false, editingPlan: false, dayCount: 0, itemCount: 0, source: '' });
+  },
+
+  toggleEditPlan() {
+    this.setData({ editingPlan: !this.data.editingPlan });
   },
 
   removePlanItem(e) {
     const dayIdx = Number(e.currentTarget.dataset.day);
     const itemIdx = Number(e.currentTarget.dataset.item);
+    let removedName = '';
     const plan = this.data.plan.map((d, i) => {
       if (i !== dayIdx) return d;
       const items = (d.items || []).slice();
-      items.splice(itemIdx, 1);
+      const removed = items.splice(itemIdx, 1)[0];
+      if (removed && removed.name) removedName = removed.name;
       return Object.assign({}, d, { items });
     });
     const itemCount = plan.reduce((s, d) => s + ((d.items || []).length), 0);
     this.setData({ plan, itemCount });
+    if (removedName) {
+      wx.showToast({ title: '已移除「' + removedName + '」', icon: 'none' });
+    }
   }
 });
