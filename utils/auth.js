@@ -26,26 +26,45 @@ function clear() {
   } catch (e) {}
 }
 
-// 静默登录：wx.login → code → 后端
-async function login() {
-  if (isLoggedIn()) return { token: getToken(), user: getUser(), cached: true };
+let inFlightLogin = null;
 
-  const code = await new Promise((resolve, reject) => {
-    wx.login({
-      success: res => (res.code ? resolve(res.code) : reject(new Error('wx.login 未返回 code'))),
-      fail: reject
+// 静默登录：并发调用共享同一个 Promise，避免冷启动多页并发重复 wx.login
+function login(options) {
+  const force = !!(options && options.force);
+  if (!force && isLoggedIn()) {
+    return Promise.resolve({ token: getToken(), user: getUser(), cached: true });
+  }
+  if (inFlightLogin) return inFlightLogin;
+
+  if (force) {
+    try { wx.removeStorageSync(TOKEN_KEY); } catch (e) {}
+  }
+
+  inFlightLogin = (async () => {
+    const code = await new Promise((resolve, reject) => {
+      wx.login({
+        success: res => (res.code ? resolve(res.code) : reject(new Error('wx.login 未返回 code'))),
+        fail: reject
+      });
     });
+
+    const data = await api.post('/auth/login', { code }, { skipAuth: true });
+    wx.setStorageSync(TOKEN_KEY, data.token);
+    wx.setStorageSync(USER_KEY, data.user);
+    const app = getApp();
+    if (app && app.globalData) {
+      app.globalData.token = data.token;
+      app.globalData.userInfo = data.user;
+      if (typeof app.userInfoReadyCallback === 'function') {
+        try { app.userInfoReadyCallback(data.user); } catch (e) {}
+      }
+    }
+    return { token: data.token, user: data.user, cached: false, mockMode: data.mockMode };
+  })().finally(() => {
+    inFlightLogin = null;
   });
 
-  const data = await api.post('/auth/login', { code });
-  wx.setStorageSync(TOKEN_KEY, data.token);
-  wx.setStorageSync(USER_KEY, data.user);
-  const app = getApp();
-  if (app && app.globalData) {
-    app.globalData.token = data.token;
-    app.globalData.userInfo = data.user;
-  }
-  return { token: data.token, user: data.user, cached: false, mockMode: data.mockMode };
+  return inFlightLogin;
 }
 
 // 退出登录
@@ -57,6 +76,8 @@ function logout() {
     app.globalData.userInfo = null;
   }
 }
+
+api.registerAuth(login);
 
 module.exports = {
   getToken, getUser, isLoggedIn, login, logout, clear, TOKEN_KEY, USER_KEY

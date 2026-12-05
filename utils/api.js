@@ -28,6 +28,11 @@ let DEV_HOST = '';
 try { DEV_HOST = require('./dev-host.local') || ''; } catch (e) { DEV_HOST = ''; }
 const HOST = USE_LOCAL ? (DEV_HOST || 'http://localhost:3000') : BASE_URL;
 
+let authHandler = null;
+function registerAuth(fn) {
+  authHandler = typeof fn === 'function' ? fn : null;
+}
+
 function getToken() {
   try { return wx.getStorageSync('voyage_token') || ''; } catch (e) { return ''; }
 }
@@ -46,10 +51,15 @@ function formatFailMsg(err) {
   return msg;
 }
 
-function request(path, method = 'GET', data = {}) {
+async function request(path, method = 'GET', data = {}, opts = {}) {
+  const skipAuth = !!opts.skipAuth || path === '/auth/login' || path.indexOf('/share/') === 0;
+  if (!skipAuth && !getToken() && authHandler) {
+    await authHandler({ force: false });
+  }
+
   const header = { 'Content-Type': 'application/json' };
   const token = getToken();
-  if (token) header.Authorization = 'Bearer ' + token;
+  if (token && !skipAuth) header.Authorization = 'Bearer ' + token;
 
   return new Promise((resolve, reject) => {
     wx.request({
@@ -61,31 +71,45 @@ function request(path, method = 'GET', data = {}) {
       success(res) {
         const body = res.data || {};
         if (res.statusCode === 401) {
-          // token 失效：清掉本地态，交给调用方处理
+          // token 失效：清掉本地态，若未重试过且已注册自动登录则刷新 token 后自动重放一次
           try { wx.removeStorageSync('voyage_token'); } catch (e) {}
-          return reject(new Error('登录已过期，请重新登录'));
+          if (!skipAuth && !opts._retried && authHandler) {
+            authHandler({ force: true })
+              .then(() => request(path, method, data, Object.assign({}, opts, { _retried: true })))
+              .then(resolve, reject);
+            return;
+          }
+          const err = new Error(body.message || '登录已过期，请重新登录');
+          err.status = 401;
+          err.code = body.code || 401;
+          return reject(err);
         }
         if (res.statusCode >= 200 && res.statusCode < 300 && body.code === 0) {
           resolve(body.data);
         } else {
-          reject(new Error(body.message || ('HTTP ' + res.statusCode)));
+          const err = new Error(body.message || ('HTTP ' + res.statusCode));
+          err.status = res.statusCode;
+          err.code = body.code;
+          reject(err);
         }
       },
       fail(err) {
-        reject(new Error(formatFailMsg(err)));
+        const e = new Error(formatFailMsg(err));
+        e.offline = true;
+        reject(e);
       }
     });
   });
 }
 
-const get = (path, data) => request(path, 'GET', data);
-const post = (path, data) => request(path, 'POST', data);
-const put = (path, data) => request(path, 'PUT', data);
-const del = (path, data) => request(path, 'DELETE', data);
+const get = (path, data, opts) => request(path, 'GET', data, opts);
+const post = (path, data, opts) => request(path, 'POST', data, opts);
+const put = (path, data, opts) => request(path, 'PUT', data, opts);
+const del = (path, data, opts) => request(path, 'DELETE', data, opts);
 
 // ---------- 业务接口方法（按 17 屏分组，队友直接调用） ----------
 const auth = {
-  login: code => post('/auth/login', { code }),
+  login: code => post('/auth/login', { code }, { skipAuth: true }),
   profile: () => get('/profile'),
   updateProfile: data => put('/profile', data)
 };
@@ -148,9 +172,9 @@ const finance = {
 
 // 只读分享快照（免登录）
 const share = {
-  get: code => get('/share/' + code),
+  get: code => get('/share/' + code, {}, { skipAuth: true }),
   // 海报二维码点阵：只回 0/1 矩阵，前端用 canvas 逐格画，不用拉网络图片
-  qr: code => get('/share/' + code + '/qr')
+  qr: code => get('/share/' + code + '/qr', {}, { skipAuth: true })
 };
 
 const checklist = {
@@ -201,6 +225,6 @@ const amap = {
 
 module.exports = {
   BASE_URL, HOST, USE_LOCAL,
-  get, post, put, del, request,
+  registerAuth, get, post, put, del, request,
   auth, trips, stays, spots, finance, share, checklist, notes, assistant, planner, amap
 };
