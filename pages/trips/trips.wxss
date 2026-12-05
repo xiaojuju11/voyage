@@ -1,48 +1,62 @@
 /* ===== 我的行程 · 手账绘本风 ===== */
-.page.trips { padding: 20rpx 28rpx 60rpx; }
+.page.trips {
+  padding: 16rpx 28rpx calc(196rpx + env(safe-area-inset-bottom));
+}
 
 /* 筛选胶囊 */
 .chips {
   display: flex;
   gap: 14rpx;
-  padding: 8rpx 8rpx 24rpx;
+  padding: 6rpx 8rpx 24rpx;
   flex-wrap: wrap;
 }
 .chip {
-  padding: 10rpx 26rpx;
+  padding: 12rpx 28rpx;
   border: 2rpx solid var(--line-hand);
   border-radius: 999rpx;
   background: var(--card);
   color: var(--sub);
   font-size: 24rpx;
+  font-weight: 500;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
 }
 .chip.on {
   background: var(--olive-soft);
   border-color: var(--olive-line);
   color: var(--ink-green);
   font-weight: 700;
+  box-shadow: 0 3rpx 0 rgba(78, 96, 56, 0.14);
 }
 
 /* 主行程卡 */
 .hero-card {
   position: relative;
-  margin: 0 8rpx;
-  border: 4rpx solid #C9D3AB;
-  border-radius: 20rpx;
+  margin: 6rpx 8rpx 0;
+  border: 3rpx solid #CDD9B3;
+  border-radius: 22rpx;
   overflow: hidden;
   background: var(--card);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-lg);
+  transition: transform 0.15s ease, opacity 0.15s ease;
 }
 .hero-card__img {
   width: 100%;
-  height: 320rpx;
+  height: 332rpx;
   display: block;
   background: var(--card-green);
 }
-.hero-card__body { padding: 20rpx 24rpx 24rpx; }
-.hero-card__top { display: flex; align-items: center; justify-content: space-between; }
+.hero-card__body {
+  padding: 22rpx 26rpx 26rpx;
+}
+.hero-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
 .pill {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   padding: 6rpx 20rpx;
   border-radius: 999rpx;
   background: var(--olive-soft);
@@ -50,139 +64,277 @@
   color: var(--ink-green);
   font-size: 22rpx;
   font-weight: 700;
+  line-height: 1.3;
 }
-.hero-card__days { font-size: 22rpx; color: var(--sub); }
+.hero-card__days {
+  font-size: 23rpx;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
 .hero-card__name {
-  margin-top: 12rpx;
+  margin-top: 14rpx;
   font-family: var(--font-hand);
   font-size: 40rpx;
   font-weight: 700;
   color: var(--ink-green);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.hero-card__meta { margin-top: 6rpx; font-size: 24rpx; color: var(--sub); }
+.hero-card__meta {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
 
 /* 分段标题 */
 .section {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  margin: 40rpx 8rpx 16rpx;
+  margin: 42rpx 8rpx 18rpx;
 }
 .section__title {
   font-family: var(--font-hand);
   font-size: 36rpx;
   font-weight: 700;
   color: var(--ink-green);
+  letter-spacing: 1rpx;
 }
-.section__count { font-size: 22rpx; color: var(--faint); }
+.section__count {
+  font-size: 23rpx;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 
-/* 行程小卡 */
+/* 行程列表小卡 */
 .trip-card {
   display: flex;
   align-items: center;
   gap: 18rpx;
-  margin: 0 8rpx 16rpx;
-  padding: 18rpx;
+  margin: 0 8rpx 18rpx;
+  padding: 20rpx;
   background: var(--card);
-  border: 2rpx solid var(--line);
-  border-radius: 16rpx;
+  border: 2rpx solid var(--line-soft);
+  border-radius: 20rpx;
   box-shadow: var(--shadow);
+  transition: transform 0.15s ease, opacity 0.15s ease;
 }
 .trip-card__thumb {
-  width: 112rpx; height: 112rpx;
-  border-radius: 12rpx;
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: 14rpx;
   flex: none;
   background: var(--card-green);
+  border: 2rpx solid var(--line-soft);
 }
-.trip-card__main { flex: 1; min-width: 0; }
+.trip-card__main {
+  flex: 1;
+  min-width: 0;
+}
 .trip-card__name {
   font-family: var(--font-hand);
-  font-size: 32rpx;
+  font-size: 33rpx;
   font-weight: 700;
   color: var(--ink-green);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.trip-card__meta { margin-top: 6rpx; font-size: 22rpx; color: var(--sub); }
-.trip-card__right { display: flex; align-items: center; gap: 10rpx; }
-.pill--soft { background: #F1F5E3; border-color: #D3C9AA; color: var(--sub); }
-.pill--upcoming { background: var(--olive-soft); border-color: var(--olive-line); color: var(--ink-green); }
+.trip-card__meta {
+  margin-top: 8rpx;
+  font-size: 23rpx;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+.trip-card__right {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  flex: none;
+}
+.pill--soft {
+  background: var(--card-green);
+  border-color: var(--line-hand);
+  color: var(--sub);
+  font-weight: 600;
+}
+.pill--upcoming {
+  background: var(--olive-soft);
+  border-color: var(--olive-line);
+  color: var(--ink-green);
+  font-weight: 700;
+}
 .chev {
-  width: 14rpx; height: 14rpx;
-  border-top: 3rpx solid #A79B74;
-  border-right: 3rpx solid #A79B74;
+  width: 14rpx;
+  height: 14rpx;
+  border-top: 3rpx solid var(--muted);
+  border-right: 3rpx solid var(--muted);
   transform: rotate(45deg);
 }
 
-/* 空态 */
-/* 空态改用 components/empty 组件，样式见该组件 wxss */
-
-/* 主按钮 */
+/* 主按钮与 AI 入口 */
 .btn {
-  margin: 28rpx 8rpx 0;
+  margin: 24rpx 8rpx 0;
   height: 96rpx;
-  line-height: 96rpx;
+  line-height: 92rpx;
   text-align: center;
-  background: var(--olive-soft);
-  border: 2rpx solid var(--olive-line);
+  background: var(--ink-green);
+  border: 2rpx solid var(--ink-green);
   border-radius: 999rpx;
-  box-shadow: 0 6rpx 0 rgba(99, 115, 73, 0.18);
+  box-shadow: var(--shadow-btn);
   font-family: var(--font-hand);
   font-size: 32rpx;
   font-weight: 700;
-  color: var(--ink-green);
+  letter-spacing: 2rpx;
+  color: var(--card);
+  box-sizing: border-box;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
 }
-.btn-hover { opacity: 0.9; transform: scale(0.985); }
-/* AI 入口：虚线描边的手账贴纸感，与实心的「新建行程」区分层级 */
+.btn-hover {
+  opacity: 0.92;
+  transform: translateY(3rpx);
+  box-shadow: 0 2rpx 0 rgba(30, 52, 31, 0.2);
+}
+/* AI 入口：暖白虚线手账卡，与主 CTA 拉开清晰层级 */
 .btn--ai {
-  margin-top: 24rpx;
-  background: transparent;
-  border: 2rpx dashed var(--line-hand);
+  margin-top: 30rpx;
+  height: 88rpx;
+  line-height: 84rpx;
+  background: var(--card);
+  border: 2rpx dashed var(--olive-line);
   box-shadow: none;
-  font-size: 28rpx;
+  font-size: 29rpx;
+  color: var(--olive);
 }
-.tip { text-align: center; margin-top: 20rpx; font-size: 22rpx; color: var(--faint); }
-
-/* 离线提示 */
-.offline {
-  display: flex; align-items: center; justify-content: space-between;
-  margin: 0 8rpx 16rpx; padding: 16rpx 22rpx;
-  background: #F6E6CE; border: 2rpx dashed #D9B98A; border-radius: 14rpx;
-}
-.offline__text { font-size: 22rpx; color: #9A6531; }
-.offline__btn { font-size: 22rpx; font-weight: 700; color: #8A6A2F; text-decoration: underline; }
-.card-hover { opacity: 0.94; }
 
 .share-entry {
-  margin-top: 22rpx;
+  margin: 22rpx 8rpx 0;
   text-align: center;
-  font-size: 24rpx;
+  font-size: 25rpx;
+  font-weight: 600;
   color: var(--olive);
-  padding: 12rpx;
+  padding: 16rpx 12rpx;
+  border-radius: 14rpx;
+  transition: opacity 0.14s ease;
 }
+.tip {
+  text-align: center;
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: var(--muted);
+}
+
+/* 离线提示条 */
+.offline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin: 0 8rpx 20rpx;
+  padding: 18rpx 24rpx;
+  background: var(--warning-bg);
+  border: 2rpx dashed var(--warning-line);
+  border-radius: 16rpx;
+}
+.offline__text {
+  flex: 1;
+  font-size: 23rpx;
+  line-height: 1.45;
+  color: var(--warning);
+}
+.offline__btn {
+  flex: none;
+  padding: 6rpx 22rpx;
+  border-radius: 999rpx;
+  background: var(--olive-soft);
+  border: 2rpx solid var(--olive-line);
+  font-family: var(--font-hand);
+  font-size: 24rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+}
+.card-hover {
+  opacity: 0.92;
+  transform: scale(0.985);
+}
+
+/* 分享码弹窗 */
 .mask {
-  position: fixed; left: 0; right: 0; top: 0; bottom: 0;
-  background: rgba(56, 87, 55, 0.42);
-  display: flex; align-items: center; justify-content: center;
-  z-index: 200; padding: 40rpx;
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--mask);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1200;
+  padding: 40rpx;
+  box-sizing: border-box;
 }
 .modal {
-  width: 100%; background: var(--card); border: 2rpx solid var(--line);
-  border-radius: 24rpx; padding: 36rpx 32rpx; box-sizing: border-box;
+  width: 100%;
+  max-width: 630rpx;
+  background: var(--card);
+  border: 2rpx solid var(--line);
+  border-radius: 26rpx;
+  padding: 38rpx 34rpx 34rpx;
+  box-sizing: border-box;
   box-shadow: var(--shadow-lg);
 }
 .modal__title {
-  font-family: var(--font-hand); font-size: 36rpx; font-weight: 700; color: var(--ink-green);
+  font-family: var(--font-hand);
+  font-size: 38rpx;
+  font-weight: 700;
+  color: var(--ink-green);
 }
-.modal__desc { margin-top: 8rpx; font-size: 24rpx; color: var(--sub); }
+.modal__desc {
+  margin-top: 10rpx;
+  font-size: 25rpx;
+  line-height: 1.6;
+  color: var(--sub);
+}
 .modal__input {
-  margin-top: 24rpx; height: 84rpx; padding: 0 24rpx;
-  background: var(--card-green); border: 2rpx solid var(--line); border-radius: 14rpx;
-  font-size: 28rpx; color: var(--text);
+  margin-top: 24rpx;
+  height: 88rpx;
+  padding: 0 24rpx;
+  background: var(--paper-2);
+  border: 2rpx solid var(--line);
+  border-radius: 14rpx;
+  font-size: 28rpx;
+  color: var(--text);
+  box-sizing: border-box;
 }
-.modal__actions { display: flex; gap: 18rpx; margin-top: 28rpx; }
+.modal__actions {
+  display: flex;
+  gap: 18rpx;
+  margin-top: 30rpx;
+}
 .modal__btn {
-  flex: 1; height: 80rpx; line-height: 80rpx; text-align: center;
-  border-radius: 999rpx; font-size: 28rpx; font-weight: 700;
+  flex: 1;
+  height: 84rpx;
+  line-height: 80rpx;
+  text-align: center;
+  border-radius: 999rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+  box-sizing: border-box;
+  transition: transform 0.14s ease, opacity 0.14s ease;
 }
-.modal__btn--cancel { background: var(--paper-2); border: 2rpx solid var(--line-hand); color: var(--sub); }
-.modal__btn--ok { background: var(--olive-soft); border: 2rpx solid var(--olive-line); color: var(--ink-green); font-family: var(--font-hand); }
+.modal__btn--cancel {
+  background: var(--paper-2);
+  border: 2rpx solid var(--line-hand);
+  color: var(--sub);
+}
+.modal__btn--ok {
+  background: var(--ink-green);
+  border: 2rpx solid var(--ink-green);
+  color: var(--card);
+  font-family: var(--font-hand);
+  box-shadow: 0 4rpx 0 rgba(30, 52, 31, 0.22);
+}

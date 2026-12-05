@@ -1,7 +1,8 @@
-/* 只读分享页 —— 手账纸卡风，与其余页面共用 app.wxss 的变量 */
+/* ===== 只读分享页 · 手账绘本风 ===== */
+
 .sh-page {
   min-height: 100vh;
-  padding: 0 24rpx 60rpx;
+  padding: 16rpx 28rpx calc(72rpx + env(safe-area-inset-bottom));
   background: var(--paper);
   box-sizing: border-box;
 }
@@ -12,16 +13,16 @@
   display: flex;
   align-items: center;
   gap: 16rpx;
-  margin: 8rpx 8rpx 26rpx;
-  padding: 22rpx 24rpx;
+  margin: 8rpx 0 26rpx;
+  padding: 24rpx 26rpx;
   background: var(--card-green);
   border: 2rpx solid var(--olive-line);
   border-radius: 22rpx;
   box-shadow: var(--shadow);
 }
 .sh-banner__ic {
-  width: 68rpx;
-  height: 68rpx;
+  width: 66rpx;
+  height: 66rpx;
   flex: none;
 }
 .sh-banner__main {
@@ -30,48 +31,58 @@
 }
 .sh-banner__owner {
   font-family: var(--font-hand);
-  font-size: 28rpx;
+  font-size: 31rpx;
   font-weight: 700;
   color: var(--ink-green);
 }
 .sh-banner__meta {
-  margin-top: 4rpx;
-  font-size: 22rpx;
+  margin-top: 6rpx;
+  font-size: 23rpx;
   color: var(--sub);
+  font-variant-numeric: tabular-nums;
 }
 .sh-badge {
   flex: none;
-  padding: 6rpx 18rpx;
+  padding: 6rpx 20rpx;
   border-radius: 999rpx;
   border: 2rpx dashed var(--olive-line);
   background: var(--card-warm);
-  font-size: 20rpx;
+  font-size: 21rpx;
+  font-weight: 700;
   color: var(--olive);
   letter-spacing: 1rpx;
 }
 
-/* 每天一张纸卡 */
+/* 每天一张手账纸卡 */
 .sh-day {
-  margin: 0 8rpx 22rpx;
-  padding: 22rpx 24rpx 18rpx;
-  background: var(--card-warm);
-  border: 2rpx dashed var(--line-hand);
-  border-radius: 22rpx;
+  margin: 0 0 22rpx;
+  padding: 24rpx 26rpx 20rpx;
+  background: var(--card);
+  border: 2rpx solid var(--line-soft);
+  border-radius: 20rpx;
+  box-shadow: var(--shadow);
 }
 .sh-day__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 12rpx;
 }
 .sh-day__label {
-  font-family: var(--font-hand);
-  font-size: 30rpx;
+  flex: none;
+  padding: 4rpx 16rpx;
+  border-radius: 999rpx;
+  background: var(--ink-green);
+  color: var(--card);
+  font-family: var(--font-serif);
+  font-size: 22rpx;
   font-weight: 700;
-  color: var(--ink-green);
 }
 .sh-day__date {
-  font-size: 24rpx;
-  color: var(--text);
+  font-family: var(--font-hand);
+  font-size: 29rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+  font-variant-numeric: tabular-nums;
 }
 .sh-day__weather {
   margin-left: auto;
@@ -79,16 +90,20 @@
   color: var(--sub);
 }
 .sh-day__route {
-  margin-top: 8rpx;
-  padding-left: 2rpx;
+  margin-top: 12rpx;
+  padding: 10rpx 16rpx;
+  border-radius: 12rpx;
+  background: var(--paper-2);
   font-size: 22rpx;
-  color: var(--muted);
+  color: var(--sub);
   line-height: 1.5;
 }
 .sh-day__empty {
-  margin-top: 16rpx;
-  font-size: 23rpx;
+  margin-top: 18rpx;
+  padding: 14rpx 0;
+  font-size: 24rpx;
   color: var(--muted);
+  text-align: center;
 }
 
 /* 单条安排 */
@@ -96,99 +111,110 @@
   display: flex;
   align-items: flex-start;
   gap: 16rpx;
-  margin-top: 16rpx;
-  padding-top: 16rpx;
+  margin-top: 18rpx;
+  padding-top: 18rpx;
   border-top: 2rpx dashed var(--line-soft);
 }
 .sh-plan__time {
   flex: none;
-  width: 96rpx;
-  font-size: 23rpx;
+  width: 92rpx;
+  font-family: var(--font-serif);
+  font-size: 24rpx;
   font-weight: 700;
   color: var(--olive);
   padding-top: 2rpx;
+  font-variant-numeric: tabular-nums;
 }
 .sh-plan__main {
   flex: 1;
   min-width: 0;
 }
 .sh-plan__name {
-  font-size: 27rpx;
+  font-size: 28rpx;
   font-weight: 700;
-  color: var(--text);
+  color: var(--ink-green);
   line-height: 1.4;
 }
 .sh-plan__note {
-  margin-top: 4rpx;
-  font-size: 22rpx;
+  margin-top: 6rpx;
+  font-size: 23rpx;
   color: var(--sub);
-  line-height: 1.5;
+  line-height: 1.55;
 }
 .sh-plan__cat {
   flex: none;
-  padding: 4rpx 14rpx;
+  padding: 4rpx 16rpx;
   border-radius: 999rpx;
-  background: var(--olive-soft);
-  font-size: 20rpx;
+  background: var(--card-green);
+  border: 2rpx solid var(--line-soft);
+  font-size: 21rpx;
+  font-weight: 600;
   color: var(--ink-green);
 }
 
-/* 底部号召 */
-.sh-cta {
-  margin: 20rpx 8rpx 0;
-  padding: 26rpx 0;
-  text-align: center;
-  border-radius: 999rpx;
-  background: var(--olive-soft);
-  border: 2rpx solid var(--olive-line);
-  font-family: var(--font-hand);
-  font-size: 29rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-  box-shadow: 0 6rpx 0 rgba(99, 115, 73, 0.16);
-}
-.sh-cta--hover {
-  opacity: 0.9;
-  transform: translateY(2rpx);
-}
-
-/* 生成海报：次要入口，虚线框 + 米白底，把实心主 CTA 让出来 */
+/* 生成海报：次要入口，虚线暖白卡 */
 .sh-poster {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12rpx;
-  margin: 34rpx 8rpx 0;
-  padding: 24rpx 0;
+  margin: 34rpx 0 0;
+  height: 90rpx;
   border-radius: 999rpx;
-  background: var(--card-warm);
+  background: var(--card);
   border: 2rpx dashed var(--olive-line);
   font-family: var(--font-hand);
-  font-size: 28rpx;
+  font-size: 29rpx;
   font-weight: 700;
   color: var(--ink-green);
+  transition: transform 0.14s ease, opacity 0.14s ease;
 }
-
 .sh-poster--hover {
-  opacity: 0.9;
+  opacity: 0.88;
+  transform: scale(0.985);
+}
+.sh-poster__ic {
+  width: 38rpx;
+  height: 38rpx;
 }
 
-.sh-poster__ic {
-  width: 40rpx;
-  height: 40rpx;
-}
-.sh-foot {
-  margin-top: 20rpx;
+/* 底部主号召 */
+.sh-cta {
+  margin: 22rpx 0 0;
+  height: 96rpx;
+  line-height: 92rpx;
   text-align: center;
-  font-size: 21rpx;
+  border-radius: 999rpx;
+  background: var(--ink-green);
+  border: 2rpx solid var(--ink-green);
+  font-family: var(--font-hand);
+  font-size: 32rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+  color: var(--card);
+  box-shadow: var(--shadow-btn);
+  box-sizing: border-box;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+}
+.sh-cta--hover {
+  opacity: 0.92;
+  transform: translateY(3rpx);
+  box-shadow: 0 2rpx 0 rgba(30, 52, 31, 0.2);
+}
+
+.sh-foot {
+  margin-top: 24rpx;
+  text-align: center;
+  font-size: 22rpx;
   color: var(--muted);
   letter-spacing: 2rpx;
 }
 
-/* 错误态的次要按钮 */
+/* 错误态次要按钮 */
 .sh-link {
   margin-top: 20rpx;
-  font-size: 24rpx;
+  font-size: 25rpx;
+  font-weight: 600;
   color: var(--olive);
   text-decoration: underline;
 }

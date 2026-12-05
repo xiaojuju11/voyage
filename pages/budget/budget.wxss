@@ -1,31 +1,41 @@
+/* ===== 旅行账本 · 手账绘本风 ===== */
+
 .page-wrap {
-  background-color: #FAF5E5;
-  padding: 24rpx 24rpx calc(48rpx + env(safe-area-inset-bottom));
+  background: var(--paper);
+  padding: 16rpx 28rpx calc(68rpx + env(safe-area-inset-bottom));
   min-height: 100vh;
   box-sizing: border-box;
+  position: relative;
 }
 
+.hand-corner {
+  display: none;
+}
+
+/* 顶部行程切换条 */
 .trip-bar {
-  background: #FFFFFF;
-  border-radius: 32rpx;
-  padding: 26rpx 32rpx;
+  background: var(--card);
+  border: 2rpx solid var(--line-soft);
+  border-radius: 20rpx;
+  padding: 22rpx 28rpx;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  box-shadow: 0 8rpx 24rpx rgba(85, 74, 48, 0.07);
+  gap: 16rpx;
+  box-shadow: var(--shadow);
 }
-
 .trip-bar__title {
-  font-size: 30rpx;
+  font-family: var(--font-hand);
+  font-size: 32rpx;
   font-weight: 700;
-  color: #1B2735;
+  color: var(--ink-green);
 }
-
 .offline-tag {
-  padding: 6rpx 16rpx;
+  padding: 6rpx 18rpx;
   border-radius: 999rpx;
-  background: #FFF4E5;
-  color: #B26214;
+  background: var(--warning-bg);
+  border: 2rpx dashed var(--warning-line);
+  color: var(--warning);
   font-size: 22rpx;
   font-weight: 600;
 }
@@ -33,24 +43,30 @@
   font-size: 24rpx;
   color: var(--olive);
   font-weight: 700;
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  background: var(--card-green);
+  border: 2rpx solid var(--olive-line);
 }
 
+/* 总支出数字区 */
 .big-amount {
   text-align: center;
-  padding: 40rpx 24rpx 32rpx;
+  padding: 36rpx 24rpx 32rpx;
 }
-
 .money {
-  font-size: 84rpx;
-  font-weight: 800;
-  color: #637349;
+  font-family: var(--font-serif);
+  font-size: 80rpx;
+  font-weight: 700;
+  color: var(--ink-green);
   line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
-
 .cap {
   font-size: 24rpx;
-  color: #5C6B7A;
-  margin-top: 10rpx;
+  color: var(--sub);
+  margin-top: 12rpx;
+  font-variant-numeric: tabular-nums;
 }
 
 .progress-wrap {
@@ -58,411 +74,346 @@
   align-items: center;
   justify-content: center;
   gap: 16rpx;
-  margin-top: 20rpx;
-  padding: 0 40rpx;
+  margin-top: 22rpx;
+  padding: 0 36rpx;
 }
-
 .progress-track {
   flex: 1;
-  height: 12rpx;
+  height: 14rpx;
   border-radius: 999rpx;
-  background: #DCE7B5;
+  background: var(--paper-2);
+  border: 2rpx solid var(--line-soft);
   overflow: hidden;
 }
-
 .progress-fill {
   height: 100%;
   border-radius: 999rpx;
-  background: linear-gradient(90deg, #7A8F5C 0%, #637349 100%);
+  background: linear-gradient(90deg, #8DA669 0%, #566B3E 100%);
   transition: width 0.3s ease;
 }
-
 .progress-fill.is-over {
-  background: #D14343;
+  background: var(--danger);
 }
-
 .progress-text {
   font-size: 22rpx;
-  font-weight: 600;
-  color: #5C6B7A;
+  font-weight: 700;
+  color: var(--olive);
+  font-variant-numeric: tabular-nums;
 }
 
+/* 通用手账纸卡 */
 .card {
-  background: #FFFFFF;
-  border-radius: 32rpx;
-  padding: 32rpx;
-  box-shadow: 0 8rpx 24rpx rgba(85, 74, 48, 0.07);
+  background: var(--card);
+  border: 2rpx solid var(--line-soft);
+  border-radius: 20rpx;
+  padding: 28rpx 28rpx;
+  box-shadow: var(--shadow);
+  box-sizing: border-box;
 }
 
+/* 三列预算汇总 */
 .split3 {
   display: flex;
   text-align: center;
-  padding: 8rpx 0 28rpx;
+  padding: 6rpx 0 26rpx;
 }
-
 .split3-item {
   flex: 1;
-  border-right: 1rpx solid #E4ECF4;
+  min-width: 0;
+  border-right: 2rpx dashed var(--line-soft);
 }
-
 .split3-item:last-child {
   border-right: none;
 }
-
 .split3-label {
   display: block;
   font-size: 22rpx;
-  color: #5C6B7A;
+  color: var(--sub);
   margin-bottom: 10rpx;
 }
-
 .split3-val {
   display: block;
-  font-size: 34rpx;
+  font-family: var(--font-serif);
+  font-size: 32rpx;
   font-weight: 700;
-  color: #1B2735;
+  color: var(--ink-green);
+  font-variant-numeric: tabular-nums;
 }
-
 .split3-val.is-primary {
-  color: #637349;
+  color: var(--olive);
 }
-
 .split3-val.is-danger {
-  color: #D14343;
+  color: var(--danger);
 }
 
+/* 分摊入口条 */
 .receive-block {
-  background: #F1F5E3;
-  border-radius: 24rpx;
-  padding: 24rpx 28rpx;
+  background: var(--card-green);
+  border: 2rpx solid var(--olive-line);
+  border-radius: 16rpx;
+  padding: 22rpx 24rpx;
   display: flex;
   align-items: center;
-  font-size: 28rpx;
+  font-family: var(--font-hand);
+  font-size: 29rpx;
   font-weight: 700;
-  color: #1B2735;
+  color: var(--ink-green);
+  transition: transform 0.14s ease, opacity 0.14s ease;
 }
-
 .receive-money {
   margin-left: auto;
-  margin-right: 12rpx;
-  font-size: 26rpx;
-  color: #637349;
+  margin-right: 10rpx;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--olive);
 }
-
 .arrow {
-  color: #8A9AAA;
+  color: var(--muted);
   font-size: 32rpx;
+  line-height: 1;
 }
 
+/* 分类统计 2 列纸卡 */
 .stat-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 20rpx;
-  margin-top: 24rpx;
+  gap: 16rpx;
+  margin-top: 22rpx;
 }
-
 .stat-card {
-  width: calc(50% - 10rpx);
+  width: calc(50% - 8rpx);
   box-sizing: border-box;
-  background: #FFFFFF;
-  border-radius: 28rpx;
-  padding: 24rpx;
+  background: var(--card);
+  border: 2rpx solid var(--line-soft);
+  border-radius: 18rpx;
+  padding: 22rpx 20rpx;
   display: flex;
   align-items: center;
-  gap: 18rpx;
-  box-shadow: 0 8rpx 24rpx rgba(85, 74, 48, 0.07);
+  gap: 16rpx;
+  box-shadow: var(--shadow);
 }
-
 .cat-badge {
-  width: 68rpx;
-  height: 68rpx;
-  border-radius: 20rpx;
-  background: #F1F5E3;
+  width: 66rpx;
+  height: 66rpx;
+  border-radius: 16rpx;
+  background: var(--card-green);
+  border: 2rpx solid var(--line-soft);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 34rpx;
+  font-size: 32rpx;
   flex-shrink: 0;
 }
-
 .stat-info {
+  flex: 1;
   min-width: 0;
 }
-
 .muted-small {
   font-size: 22rpx;
-  color: #5C6B7A;
+  color: var(--sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-
 .cat-money {
+  font-family: var(--font-serif);
   font-size: 30rpx;
   font-weight: 700;
-  color: #1B2735;
+  color: var(--ink-green);
   margin-top: 4rpx;
+  font-variant-numeric: tabular-nums;
 }
 
+/* 记账明细卡 */
 .bill-card {
-  margin-top: 24rpx;
+  margin-top: 22rpx;
 }
-
 .bill-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12rpx;
+  gap: 12rpx;
+  margin-bottom: 14rpx;
 }
-
 .bill-title {
-  font-size: 30rpx;
+  font-family: var(--font-hand);
+  font-size: 34rpx;
   font-weight: 700;
+  color: var(--ink-green);
 }
-
 .bill-tip {
-  font-size: 22rpx;
+  font-size: 21rpx;
   color: var(--muted);
   margin-left: auto;
-  margin-right: 16rpx;
+  margin-right: 8rpx;
 }
 
-.bill-row--hover { background: rgba(99,115,73,.06); }
-
-.bill-count {
-  font-size: 24rpx;
-  color: #8A9AAA;
+/* 列表 / 按天切换 */
+.view-switch {
+  display: flex;
+  align-items: center;
+  padding: 4rpx;
+  background: var(--paper-2);
+  border: 2rpx solid var(--line-hand);
+  border-radius: 999rpx;
 }
-
-/* 空态改用 components/empty 组件，样式见该组件 wxss */
+.view-switch__item {
+  padding: 6rpx 22rpx;
+  font-size: 22rpx;
+  color: var(--sub);
+  border-radius: 999rpx;
+  line-height: 1.4;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.view-switch__item.on {
+  background: var(--olive-soft);
+  color: var(--ink-green);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 2rpx var(--olive-line);
+}
 
 .bill-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 22rpx 0;
-  border-bottom: 1rpx solid #E4ECF4;
+  gap: 16rpx;
+  padding: 22rpx 8rpx;
+  border-bottom: 2rpx dashed var(--line-soft);
+  border-radius: 12rpx;
+  transition: background 0.14s ease;
 }
-
 .bill-row:last-child {
   border-bottom: none;
+}
+.bill-row--hover {
+  background: var(--card-green);
+}
+.bill-row--nested {
+  padding-left: 12rpx;
 }
 
 .bill-left {
   display: flex;
   align-items: center;
-  gap: 20rpx;
+  gap: 18rpx;
+  flex: 1;
+  min-width: 0;
 }
-
 .bill-icon {
   width: 64rpx;
   height: 64rpx;
-  border-radius: 18rpx;
-  background: #F1F5E3;
+  border-radius: 16rpx;
+  background: var(--card-green);
+  border: 2rpx solid var(--line-soft);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 30rpx;
+  flex-shrink: 0;
 }
-
 .bill-name {
   font-size: 28rpx;
   font-weight: 600;
-  color: #1B2735;
+  color: var(--ink-green);
 }
-
 .bill-meta {
   font-size: 22rpx;
-  color: #8A9AAA;
+  color: var(--sub);
   margin-top: 4rpx;
 }
-
 .bill-money {
+  font-family: var(--font-serif);
   font-size: 30rpx;
   font-weight: 700;
-  color: #1B2735;
+  color: var(--ink-green);
+  flex: none;
+  font-variant-numeric: tabular-nums;
 }
 
-.main-btn {
-  width: 100%;
-  height: 104rpx;
-  line-height: 104rpx;
-  background: linear-gradient(135deg, #4F6B3F 0%, #637349 100%);
-  color: #FFFFFF;
-  border-radius: 999rpx;
-  border: none;
-  margin-top: 32rpx;
-  font-size: 32rpx;
-  font-weight: 700;
-  box-shadow: 0 16rpx 36rpx rgba(99, 115, 73, 0.18);
+/* 按天分组 */
+.day-group {
+  padding-top: 20rpx;
 }
-
-.main-btn::after {
-  border: none;
+.day-group + .day-group {
+  border-top: 2rpx dashed var(--line-hand);
+  margin-top: 8rpx;
 }
-
-.main-btn:active {
-  opacity: 0.9;
+.day-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
 }
-
-/* ============================================================
-   手账绘本风覆盖（追加，压过上方旧样式；不改结构/绑定）
-   ============================================================ */
-.page-wrap, .csh-page, .page { background: var(--paper); }
-.csh-page { padding: 20rpx 28rpx 60rpx; box-sizing: border-box; }
-
-/* 卡片：暖白纸 + 细描边 + 小圆角 */
-.card, .v-card, .trip-bar, .money-card, .setting-card {
-  background: var(--card) !important;
-  border: 2rpx solid var(--line) !important;
-  border-radius: 16rpx !important;
-  box-shadow: var(--shadow) !important;
+.day-head__left {
+  display: flex;
+  align-items: baseline;
+  gap: 12rpx;
 }
-
-/* 标题：楷体深绿 */
-.h1, .h2, .title, .section-title, .trip-bar__title, .hand-title,
-.head-title, .hero-title, .category-title, .stat-title {
-  font-family: var(--font-hand) !important;
-  color: var(--ink-green) !important;
-  font-weight: 700 !important;
-}
-
-/* 胶囊选中态 */
-.seg-item.on, .seg.on, .chip.on, .filter-chip.on, .pill.on {
-  background: var(--olive-soft) !important;
-  border-color: var(--olive-line) !important;
-  color: var(--ink-green) !important;
-}
-.pill { border: 2rpx solid var(--line-hand) !important; }
-
-/* 按钮：淡绿纸片 */
-.btn, .primary-button, .confirm-button, .add-btn, .submit-btn,
-.action-btn, .bottom-btn, .save-btn {
-  background: var(--olive-soft) !important;
-  color: var(--ink-green) !important;
-  border: 2rpx solid var(--olive-line) !important;
-  border-radius: 999rpx !important;
-  box-shadow: 0 6rpx 0 rgba(99, 115, 73, 0.18) !important;
-  font-family: var(--font-hand) !important;
-  font-weight: 700 !important;
-}
-
-/* 虚线分隔 */
-.dash-line, .divider { border-top: 2rpx dashed var(--line-hand) !important; }
-
-/* 次级文字 */
-.muted, .subtitle, .hint, .small { color: var(--sub) !important; }
-
-/* 账本：进度条深绿、金额深绿 */
-.bar i, .progress i, .budget-bar { background: var(--olive) !important; }
-.amount, .money, .total-amount, .stat-amount { color: var(--ink-green) !important; font-weight: 700 !important; }
-
-/* 手账风页头 */
-
-/* ===== 手账风深度覆盖：预算/账本 ===== */
-.page-wrap { background: var(--paper) !important; }
-.trip-bar, .card, .bill-card {
-  background: var(--card) !important;
-  border: 2rpx solid var(--line) !important;
-  border-radius: 16rpx !important;
-  box-shadow: var(--shadow) !important;
-}
-.big-amount, .money, .bill-money, .cat-money {
-  color: var(--ink-green) !important;
-  font-weight: 700 !important;
-}
-.progress-track { background: #E8E8D5 !important; border-radius: 999rpx !important; }
-.progress-fill { background: var(--olive) !important; border-radius: 999rpx !important; }
-.progress-fill.is-over { background: var(--danger) !important; }
-.main-btn {
-  background: var(--olive-soft) !important;
-  color: var(--ink-green) !important;
-  border: 2rpx solid var(--olive-line) !important;
-  border-radius: 999rpx !important;
-  box-shadow: 0 6rpx 0 rgba(99,115,73,.18) !important;
-  font-family: var(--font-hand) !important;
-  font-weight: 700 !important;
-}
-.bill-icon, .cat-badge { background: var(--card-green) !important; color: var(--ink-green) !important; }
-.bill-title, .bill-name { color: var(--ink) !important; }
-.muted-small, .bill-meta, .progress-text { color: var(--sub) !important; }
-
-/* ===== 阶段一深化：页角 / 胶带 / 空态 / 输入框 ===== */
-.hand-corner {
-  position: fixed; right: 8rpx; bottom: 190rpx;
-  width: 170rpx; height: 170rpx; opacity: .45; pointer-events: none;
-}
-.section-title, .h1, .h2, .card-title {
-  font-family: var(--font-hand) !important; color: var(--ink-green) !important; font-weight: 700 !important;
-}
-.card { border: 2rpx solid var(--line) !important; border-radius: 18rpx !important; box-shadow: var(--shadow) !important; }
-.chat-input, .sheet__input, .form-input {
-  background: var(--card-green) !important;
-  border: 2rpx dashed var(--olive-line) !important; border-radius: 14rpx !important;
-  color: var(--ink) !important;
-}
-.bubble-bot { background: var(--card-green) !important; border: 2rpx solid var(--line) !important; border-radius: 18rpx !important; }
-.bubble-user { background: var(--olive-soft) !important; border-radius: 18rpx !important; color: var(--ink-green) !important; }
-.send-btn, .primary-button, .confirm-button {
-  background: var(--olive-soft) !important; color: var(--ink-green) !important;
-  border: 2rpx solid var(--olive-line) !important; border-radius: 999rpx !important;
-  font-family: var(--font-hand) !important; font-weight: 700 !important;
-}
-
-/* ===== 列表 / 按天 切换（借鉴 travelbook 的账本日历） ===== */
-.view-switch {
-  display: flex; align-items: center;
-  padding: 4rpx;
-  background: var(--card-green, #F2EDDC);
-  border: 2rpx solid var(--line, #DCD3B4);
-  border-radius: 999rpx;
-}
-.view-switch__item {
-  padding: 8rpx 22rpx;
-  font-size: 22rpx;
-  color: var(--sub, #7A7157);
-  border-radius: 999rpx;
-  line-height: 1.4;
-}
-.view-switch__item.on {
-  background: var(--olive-soft, #E7EBD5);
-  color: var(--ink-green, #385737);
-  font-weight: 700;
-  box-shadow: 0 2rpx 0 rgba(99, 115, 73, .18);
-}
-
-.day-group { padding-top: 22rpx; }
-.day-group + .day-group { border-top: 2rpx dashed var(--line-soft, #E7DFC4); margin-top: 6rpx; }
-.day-head { display: flex; align-items: baseline; justify-content: space-between; }
-.day-head__left { display: flex; align-items: baseline; gap: 12rpx; }
 .day-date {
-  font-family: var(--font-hand, Georgia, serif);
-  font-size: 28rpx; font-weight: 700; color: var(--ink-green, #385737);
+  font-family: var(--font-hand);
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--ink-green);
 }
-.day-count { font-size: 20rpx; color: var(--muted, #A79B74); }
-.day-total { font-family: Georgia, serif; font-size: 30rpx; font-weight: 700; color: var(--ink-green, #385737); }
-
+.day-count {
+  font-size: 21rpx;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.day-total {
+  font-family: var(--font-serif);
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+  font-variant-numeric: tabular-nums;
+}
 .day-bar {
-  height: 10rpx; margin: 12rpx 0 4rpx;
-  background: var(--card-green, #F2EDDC);
-  border-radius: 999rpx; overflow: hidden;
+  height: 10rpx;
+  margin: 12rpx 0 6rpx;
+  background: var(--paper-2);
+  border-radius: 999rpx;
+  overflow: hidden;
 }
 .day-bar__fill {
   height: 100%;
-  background: linear-gradient(90deg, #C9D3AB, #8FA06B);
+  background: linear-gradient(90deg, #B5C891 0%, #6D8450 100%);
   border-radius: 999rpx;
-  transition: width .3s ease;
+  transition: width 0.3s ease;
 }
 
-.bill-row--nested { padding-left: 8rpx; }
-
-/* 分页「加载更多」——手账风：虚线分隔，点击态轻微下沉 */
+/* 加载更多 */
 .bill-more {
-  margin-top: 8rpx;
-  padding: 22rpx 0;
+  margin-top: 10rpx;
+  padding: 22rpx 0 8rpx;
   text-align: center;
   font-family: var(--font-hand);
-  font-size: 26rpx;
-  color: var(--ink-green);
+  font-size: 27rpx;
+  font-weight: 700;
+  color: var(--olive);
   border-top: 2rpx dashed var(--line-soft);
 }
 .bill-more.is-loading {
   color: var(--muted);
+}
+
+/* 记一笔主按钮 */
+.main-btn {
+  width: 100%;
+  height: 96rpx;
+  line-height: 92rpx;
+  background: var(--ink-green);
+  color: var(--card);
+  border: 2rpx solid var(--ink-green);
+  border-radius: 999rpx;
+  margin-top: 32rpx;
+  font-family: var(--font-hand);
+  font-size: 32rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+  box-shadow: var(--shadow-btn);
+  box-sizing: border-box;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+}
+.main-btn::after {
+  border: none;
 }

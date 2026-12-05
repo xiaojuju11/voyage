@@ -1,310 +1,344 @@
-.page-wrap {
-  background: #FAF5E5;
-  padding: 24rpx 24rpx calc(48rpx + env(safe-area-inset-bottom));
+/* ===== 费用分摊与结算 · 手账绘本风 ===== */
+
+.st-page {
+  background: var(--paper);
   min-height: 100vh;
+  padding: 16rpx 28rpx calc(72rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
 }
 
-.trip-bar {
-  background: #FFFFFF;
-  border-radius: 32rpx;
-  padding: 26rpx 32rpx;
+/* 顶部伙伴插画 + 叠层总额便签 */
+.st-hero {
+  position: relative;
+  margin-top: 10rpx;
+}
+.st-hero__img {
+  display: block;
+  width: 100%;
+  height: 276rpx;
+  border: 3rpx solid #CDD9B3;
+  border-radius: 22rpx;
+  background: var(--card-green);
+  box-shadow: var(--shadow);
+  box-sizing: border-box;
+}
+.st-total {
+  position: absolute;
+  left: 22rpx;
+  right: 22rpx;
+  bottom: -34rpx;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 24rpx;
-  box-shadow: 0 8rpx 24rpx rgba(85, 74, 48, 0.07);
+  padding: 22rpx 30rpx;
+  background: var(--card-yellow);
+  border: 2rpx solid #DEC792;
+  border-radius: 18rpx;
+  box-shadow: var(--shadow-lg);
 }
-
-.trip-bar__title {
+.st-total__label {
+  font-family: var(--font-hand);
   font-size: 30rpx;
   font-weight: 700;
-  color: #1B2735;
+  color: #7A5C24;
+}
+.st-total__money {
+  font-family: var(--font-serif);
+  font-size: 48rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+  font-variant-numeric: tabular-nums;
 }
 
-.offline-tag {
-  padding: 6rpx 16rpx;
-  border-radius: 999rpx;
-  background: #FFF4E5;
-  color: #B26214;
+/* 卡片分组：仅首张卡预留叠层便签高度，后续卡片保持 24rpx 舒适呼吸感 */
+.st-card {
+  margin-top: 24rpx;
+  padding: 28rpx 28rpx;
+  background: var(--card);
+  border: 2rpx solid var(--line-soft);
+  border-radius: 20rpx;
+  box-shadow: var(--shadow);
+  box-sizing: border-box;
+}
+.st-plan {
+  margin-top: 62rpx;
+}
+.st-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  padding-bottom: 18rpx;
+  border-bottom: 2rpx dashed var(--line-soft);
+}
+.st-card__title {
+  font-family: var(--font-hand);
+  font-size: 36rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+}
+.st-card__meta {
   font-size: 22rpx;
-  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
-
-.card {
-  background: #FFFFFF;
-  border-radius: 32rpx;
-  padding: 32rpx;
-  box-shadow: 0 8rpx 24rpx rgba(85, 74, 48, 0.07);
-  margin-bottom: 24rpx;
+.st-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
 }
-
-.muted-label {
-  font-size: 24rpx;
-  color: #5C6B7A;
+.st-copy {
+  padding: 8rpx 22rpx;
+  border-radius: 999rpx;
+  background: var(--card-green);
+  border: 2rpx solid var(--olive-line);
+  color: var(--ink-green);
+  font-size: 22rpx;
   font-weight: 700;
+  transition: transform 0.12s ease, opacity 0.12s ease;
 }
 
-.money {
-  font-size: 72rpx;
-  font-weight: 800;
-  color: #637349;
-  margin-top: 10rpx;
-  line-height: 1.15;
-}
-
-.receive-sub {
-  font-size: 24rpx;
-  color: #8A9AAA;
-  margin-top: 10rpx;
-}
-
-.transfer-title {
-  font-size: 30rpx;
-  font-weight: 700;
-  margin-bottom: 16rpx;
-  color: #1B2735;
-}
-
-.summary-row,
-.transfer-row {
+/* 结算转账行 */
+.st-plan__row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20rpx 0;
-  border-bottom: 1rpx solid #E4ECF4;
-  font-size: 28rpx;
+  gap: 12rpx;
+  padding: 22rpx 0;
+  border-bottom: 2rpx dashed var(--line-soft);
 }
-
-.summary-row:last-child,
-.transfer-row:last-child {
+.st-plan__row:last-child {
   border-bottom: none;
 }
-
-.user-cell {
+.st-plan__people {
   display: flex;
   align-items: center;
-  gap: 18rpx;
+  gap: 8rpx;
+  min-width: 0;
+  flex: 1;
+}
+.st-plan__avatar {
+  width: 54rpx;
+  height: 54rpx;
+  flex: none;
+  border-radius: 50%;
+  background: var(--olive-soft);
+  color: var(--ink-green);
+  font-family: var(--font-hand);
+  font-size: 25rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2rpx solid var(--olive-line);
+}
+.st-plan__avatar.is-to {
+  background: var(--card-yellow);
+  border-color: #DEC792;
+  color: #7A5C24;
+}
+.st-plan__name {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--text);
+  max-width: 136rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-plan__arrow {
+  font-size: 24rpx;
+  color: var(--muted);
+  margin: 0 2rpx;
+  flex: none;
+}
+.st-plan__right {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  flex: none;
+}
+.st-plan__money {
+  font-family: var(--font-serif);
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+  font-variant-numeric: tabular-nums;
+}
+.st-pay-btn {
+  padding: 10rpx 22rpx;
+  border-radius: 999rpx;
+  background: var(--ink-green);
+  border: 2rpx solid var(--ink-green);
+  color: var(--card);
+  font-size: 22rpx;
+  font-weight: 700;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+.st-plan__note {
+  margin-top: 16rpx;
+  padding-top: 14rpx;
+  border-top: 2rpx dashed var(--line-soft);
+  font-size: 22rpx;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.st-plan__done {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14rpx;
+  padding: 36rpx 0 20rpx;
+  font-family: var(--font-hand);
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--success);
+}
+.st-plan__done-icon {
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+  background: var(--success-bg);
+  border: 2rpx solid var(--olive-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26rpx;
+  font-weight: 700;
 }
 
-.avatar-dot {
-  width: 56rpx;
-  height: 56rpx;
-  border-radius: 999rpx;
-  background: #DCE7B5;
-  color: #637349;
-  font-size: 26rpx;
+/* 按成员汇总 */
+.st-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20rpx;
+  padding-top: 20rpx;
+}
+.st-member {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  flex: 1 1 260rpx;
+  min-width: 240rpx;
+  padding: 16rpx 18rpx;
+  background: var(--paper-2);
+  border: 2rpx solid var(--line-soft);
+  border-radius: 16rpx;
+  box-sizing: border-box;
+}
+.st-member__avatar {
+  width: 72rpx;
+  height: 72rpx;
+  flex: none;
+  border-radius: 50%;
+  background: var(--olive-soft);
+  border: 2rpx solid var(--olive-line);
+  color: var(--ink-green);
+  font-family: var(--font-hand);
+  font-size: 30rpx;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-
-.user-name,
-.detail-name {
+.st-member__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+.st-member__name {
+  font-size: 23rpx;
+  color: var(--sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.st-member__net {
+  font-family: var(--font-serif);
   font-size: 28rpx;
-  font-weight: 600;
-  color: #1B2735;
-}
-
-.detail-meta {
-  font-size: 22rpx;
-  color: #8A9AAA;
-  margin-top: 4rpx;
-}
-
-.t-money {
-  font-size: 30rpx;
   font-weight: 700;
-  color: #637349;
+  font-variant-numeric: tabular-nums;
+}
+.st-member__net.is-in {
+  color: var(--danger);
+}
+.st-member__net.is-out {
+  color: var(--success);
+}
+.st-member__net.is-even {
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 23rpx;
+  font-weight: 500;
 }
 
-.empty-tip {
-  text-align: center;
-  padding: 32rpx 0;
-  color: #8A9AAA;
-  font-size: 26rpx;
-}
-
-.total-tip {
-  text-align: center;
-  font-size: 24rpx;
-  color: #5C6B7A;
-  margin-top: 16rpx;
-}
-
-/* ============================================================
-   手账绘本风覆盖（追加，压过上方旧样式；不改结构/绑定）
-   ============================================================ */
-.page-wrap, .csh-page, .page { background: var(--paper); }
-.csh-page { padding: 20rpx 28rpx 60rpx; box-sizing: border-box; }
-
-/* 卡片：暖白纸 + 细描边 + 小圆角 */
-.card, .v-card, .trip-bar, .money-card, .setting-card {
-  background: var(--card) !important;
-  border: 2rpx solid var(--line) !important;
-  border-radius: 16rpx !important;
-  box-shadow: var(--shadow) !important;
-}
-
-/* 标题：楷体深绿 */
-.h1, .h2, .title, .section-title, .trip-bar__title, .hand-title,
-.head-title, .hero-title, .category-title, .stat-title {
-  font-family: var(--font-hand) !important;
-  color: var(--ink-green) !important;
-  font-weight: 700 !important;
-}
-
-/* 胶囊选中态 */
-.seg-item.on, .seg.on, .chip.on, .filter-chip.on, .pill.on {
-  background: var(--olive-soft) !important;
-  border-color: var(--olive-line) !important;
-  color: var(--ink-green) !important;
-}
-.pill { border: 2rpx solid var(--line-hand) !important; }
-
-/* 按钮：淡绿纸片 */
-.btn, .primary-button, .confirm-button, .add-btn, .submit-btn,
-.action-btn, .bottom-btn, .save-btn {
-  background: var(--olive-soft) !important;
-  color: var(--ink-green) !important;
-  border: 2rpx solid var(--olive-line) !important;
-  border-radius: 999rpx !important;
-  box-shadow: 0 6rpx 0 rgba(99, 115, 73, 0.18) !important;
-  font-family: var(--font-hand) !important;
-  font-weight: 700 !important;
-}
-
-/* 虚线分隔 */
-.dash-line, .divider { border-top: 2rpx dashed var(--line-hand) !important; }
-
-/* 次级文字 */
-.muted, .subtitle, .hint, .small { color: var(--sub) !important; }
-
-/* 分摊：金额深绿 */
-.split-amount, .settle-amount { color: var(--ink-green) !important; font-weight: 700 !important; }
-
-/* ===== 手账风深度覆盖：费用分摊 ===== */
-.page-wrap { background: var(--paper) !important; }
-.trip-bar, .card, .receive-card, .transfer-card {
-  background: var(--card) !important;
-  border: 2rpx solid var(--line) !important;
-  border-radius: 16rpx !important;
-  box-shadow: var(--shadow) !important;
-}
-.trip-bar__title, .transfer-title { color: var(--ink-green) !important; font-family: var(--font-hand) !important; }
-.money, .t-money { color: var(--ink-green) !important; font-weight: 700 !important; }
-.detail-name, .user-name { color: var(--ink) !important; }
-.detail-meta, .muted-label, .receive-sub, .total-tip { color: var(--sub) !important; }
-.avatar-dot { background: var(--olive-soft) !important; color: var(--ink-green) !important; }
-.transfer-row, .summary-row { border-bottom: 2rpx dashed var(--line) !important; }
-
-/* ===== 阶段一：费用分摊结构重排（s13） ===== */
-.st-page { background: var(--paper) !important; min-height: 100vh; padding: 20rpx 28rpx 80rpx; }
-.st-offline { text-align: center; font-size: 22rpx; color: var(--muted); margin-bottom: 12rpx; }
-
-.st-hero { position: relative; margin-top: 16rpx; }
-.st-hero__img {
-  display: block; width: 100%; height: 280rpx;
-  border: 4rpx solid #C9D3AB; border-radius: 18rpx;
-  background: var(--card-green); box-shadow: var(--shadow);
-}
-.st-total {
-  position: absolute; left: 24rpx; right: 24rpx; bottom: -30rpx;
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 24rpx 30rpx;
-  background: #FFF6DC; border: 2rpx solid var(--line-hand); border-radius: 12rpx;
-  box-shadow: 0 8rpx 24rpx rgba(56,87,55,.16);
-}
-.st-total__label { font-size: 28rpx; color: var(--sub); }
-.st-total__money { font-family: Georgia, serif; font-size: 52rpx; font-weight: 700; color: var(--ink-green); }
-
-.st-card {
-  margin-top: 60rpx; padding: 28rpx;
-  background: var(--card); border: 2rpx solid var(--line); border-radius: 18rpx;
-  box-shadow: var(--shadow);
-}
-.st-card:first-of-type { margin-top: 68rpx; }
-.st-card__head { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 20rpx; }
-.st-card__title { font-family: var(--font-hand); font-size: 36rpx; font-weight: 700; color: var(--ink-green); }
-.st-card__meta { font-size: 22rpx; color: var(--muted); }
-
-.st-members { display: flex; flex-wrap: wrap; gap: 24rpx; padding: 8rpx 0 4rpx; }
-.st-member { display: flex; align-items: center; gap: 16rpx; flex: 1; min-width: 220rpx; }
-.st-member__avatar {
-  width: 80rpx; height: 80rpx; flex: none; border-radius: 50%;
-  background: var(--olive-soft); border: 3rpx solid #fff;
-  color: var(--ink-green); font-size: 32rpx; font-weight: 700;
-  display: flex; align-items: center; justify-content: center;
-}
-.st-member__info { display: flex; flex-direction: column; gap: 4rpx; }
-.st-member__name { font-size: 24rpx; color: var(--sub); }
-.st-member__money { font-family: Georgia, serif; font-size: 36rpx; font-weight: 700; color: var(--ink-green); }
-.st-members::after { content: ''; display: block; width: 100%; border-top: 2rpx dashed var(--line-soft); margin-top: 16rpx; }
-
-/* 空态改用 components/empty 组件，样式见该组件 wxss */
+/* 还款与分摊明细行 */
 .st-detail {
-  display: flex; align-items: center; justify-content: space-between; gap: 16rpx;
-  padding: 22rpx 0; border-bottom: 2rpx dashed var(--line-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 22rpx 0;
+  border-bottom: 2rpx dashed var(--line-soft);
 }
-.st-detail:last-child { border-bottom: none; }
-.st-detail__name { font-size: 28rpx; color: var(--text); font-weight: 600; }
-.st-detail__meta { font-size: 22rpx; color: var(--muted); margin-top: 6rpx; }
-.st-detail__money { font-family: Georgia, serif; font-size: 32rpx; font-weight: 700; color: var(--ink-green); flex: none; }
+.st-detail:last-child {
+  border-bottom: none;
+  padding-bottom: 4rpx;
+}
+.st-detail__main {
+  flex: 1;
+  min-width: 0;
+}
+.st-detail__name {
+  font-size: 27rpx;
+  color: var(--ink-green);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.st-detail__meta {
+  font-size: 22rpx;
+  color: var(--sub);
+  margin-top: 6rpx;
+  font-variant-numeric: tabular-nums;
+}
+.st-detail__money {
+  font-family: var(--font-serif);
+  font-size: 31rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.st-pay__right {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  flex: none;
+}
+.st-undo {
+  font-size: 23rpx;
+  font-weight: 600;
+  color: var(--danger);
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  background: var(--danger-bg);
+  border: 2rpx solid var(--danger-line);
+}
 
-.st-foot { text-align: center; font-size: 24rpx; color: var(--sub); margin-top: 28rpx; }
-.st-footer { display: block; width: 260rpx; height: 70rpx; margin: 24rpx auto 0; opacity: .9; }
-
-/* ===== 结算方案卡片（借鉴开源 travel-expense-split 的债务看板） ===== */
-.st-plan { margin-top: 60rpx; }
-.st-plan__row {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 22rpx 0; border-bottom: 2rpx dashed var(--line-soft);
+.st-foot {
+  text-align: center;
+  font-size: 23rpx;
+  color: var(--muted);
+  margin-top: 28rpx;
+  font-variant-numeric: tabular-nums;
 }
-.st-plan__row:last-child { border-bottom: none; }
-.st-plan__people { display: flex; align-items: center; gap: 10rpx; min-width: 0; }
-.st-plan__avatar {
-  width: 56rpx; height: 56rpx; flex: none; border-radius: 50%;
-  background: var(--olive-soft); color: var(--ink-green);
-  font-size: 26rpx; font-weight: 700;
-  display: flex; align-items: center; justify-content: center;
-  border: 2rpx solid #fff;
+.st-footer {
+  display: block;
+  width: 260rpx;
+  height: 70rpx;
+  margin: 24rpx auto 0;
+  opacity: 0.9;
 }
-.st-plan__avatar.is-to { background: #FFF1C9; color: #8A6A1F; }
-.st-plan__name { font-size: 26rpx; color: var(--text); max-width: 150rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.st-plan__arrow { font-size: 26rpx; color: var(--muted); margin: 0 4rpx; }
-.st-plan__money {
-  font-family: Georgia, serif; font-size: 34rpx; font-weight: 700;
-  color: var(--ink-green); flex: none; margin-left: 12rpx;
-}
-.st-plan__note { margin-top: 18rpx; font-size: 22rpx; color: var(--muted); line-height: 1.6; }
-.st-plan__done {
-  display: flex; align-items: center; justify-content: center; gap: 12rpx;
-  padding: 36rpx 0; font-size: 28rpx; color: var(--ink-green);
-}
-.st-plan__done-icon {
-  width: 48rpx; height: 48rpx; border-radius: 50%;
-  background: var(--olive-soft); border: 2rpx solid var(--olive-line);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 26rpx; font-weight: 700;
-}
-
-/* 成员净额 */
-.st-member__net { font-family: Georgia, serif; font-size: 28rpx; font-weight: 700; }
-.st-member__net.is-in { color: #B23A2E; }
-.st-member__net.is-out { color: var(--ink-green); }
-.st-member__net.is-even { color: var(--muted); font-family: inherit; font-size: 24rpx; font-weight: 400; }
-.st-card__actions { display: flex; align-items: center; gap: 14rpx; }
-.st-copy {
-  padding: 6rpx 18rpx; border-radius: 999rpx;
-  background: var(--card-green); border: 2rpx solid var(--olive-line);
-  color: var(--ink-green); font-size: 22rpx; font-weight: 700;
-}
-.st-plan__right { display: flex; align-items: center; gap: 12rpx; flex: none; margin-left: 12rpx; }
-.st-pay-btn {
-  padding: 8rpx 18rpx; border-radius: 999rpx;
-  background: var(--olive-soft); border: 2rpx solid var(--olive-line);
-  color: var(--ink-green); font-size: 22rpx; font-weight: 700;
-}
-.st-pay__right { display: flex; align-items: center; gap: 16rpx; flex: none; }
-.st-undo { font-size: 24rpx; color: #b04a3a; padding: 6rpx 10rpx; }

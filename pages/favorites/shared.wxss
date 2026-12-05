@@ -1,42 +1,57 @@
-/* csh 页面共享样式，仅供本模块四个页面引用。 */
+/* 共享手账模块样式（favorites / spot-detail / about 引用） */
 .csh-page {
   min-height: 100vh;
-  padding: 16rpx 40rpx 48rpx;
+  padding: 16rpx 28rpx calc(64rpx + env(safe-area-inset-bottom));
+  background: var(--paper);
   box-sizing: border-box;
 }
+
 .csh-tab-page {
-  padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(196rpx + env(safe-area-inset-bottom));
 }
+
 .card {
   background: var(--card);
-  border-radius: 36rpx;
-  padding: 32rpx;
+  border: 2rpx solid var(--line-soft);
+  border-radius: 20rpx;
+  padding: 28rpx 30rpx;
   box-shadow: var(--shadow);
+  box-sizing: border-box;
 }
+
 .card + .card {
-  margin-top: 24rpx;
+  margin-top: 22rpx;
 }
+
 .title {
-  font-size: 48rpx;
-  font-weight: 800;
-  line-height: 1.4;
+  font-family: var(--font-hand);
+  font-size: 40rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+  line-height: 1.3;
 }
+
 .muted {
   color: var(--sub);
 }
+
 .small {
   font-size: 24rpx;
 }
+
 .pill {
   display: inline-flex;
   align-items: center;
-  padding: 10rpx 22rpx;
+  padding: 6rpx 20rpx;
   border-radius: 999rpx;
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-size: 24rpx;
-  font-weight: 600;
+  background: var(--olive-soft);
+  border: 2rpx solid var(--olive-line);
+  color: var(--ink-green);
+  font-size: 22rpx;
+  font-weight: 700;
+  line-height: 1.3;
 }
+
 button {
   min-width: 0;
   margin: 0;
@@ -48,102 +63,94 @@ button {
   background: transparent;
   color: inherit;
 }
+
 button::after {
   border: 0;
 }
+
 button.primary-button {
   width: 100%;
-  min-height: 108rpx;
-  padding: 24rpx;
+  min-height: 96rpx;
+  padding: 22rpx 28rpx;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12rpx;
-  background: var(--primary);
-  color: #fff;
+  background: var(--ink-green);
+  color: var(--card);
+  border: 2rpx solid var(--ink-green);
   border-radius: 999rpx;
+  font-family: var(--font-hand);
   font-size: 32rpx;
   font-weight: 700;
-  box-shadow: 0 16rpx 36rpx rgba(99, 115, 73, 0.18);
+  letter-spacing: 2rpx;
+  box-shadow: var(--shadow-btn);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
 }
+
 button.primary-button[disabled] {
-  background: var(--primary-soft);
-  color: var(--sub);
+  background: var(--paper-2);
+  border-color: var(--line-hand);
+  color: var(--muted);
   box-shadow: none;
+  opacity: 0.72;
+  transform: none;
 }
-button.primary-button:active {
-  opacity: .85;
-}
+
 .arrow {
   width: 14rpx;
   height: 14rpx;
-  border-top: 3rpx solid #A79B74;
-  border-right: 3rpx solid #A79B74;
+  border-top: 3rpx solid var(--muted);
+  border-right: 3rpx solid var(--muted);
   transform: rotate(45deg);
   flex-shrink: 0;
   margin-left: 12rpx;
 }
+
 .icon {
   display: inline-block;
-  width: 40rpx;
-  height: 40rpx;
+  width: 38rpx;
+  height: 38rpx;
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center;
   flex-shrink: 0;
 }
+
 .info-row {
-  min-height: 100rpx;
+  min-height: 96rpx;
+  padding: 18rpx 0;
+  box-sizing: border-box;
   display: flex;
-  align-items: center;
-  gap: 18rpx;
-  border-bottom: 1rpx solid var(--line);
-  font-size: 28rpx;
+  align-items: flex-start;
+  gap: 16rpx;
+  border-bottom: 2rpx dashed var(--line-soft);
+  font-size: 27rpx;
+  line-height: 1.5;
 }
+
 .info-row:last-child {
   border-bottom: 0;
 }
+
 .info-label {
   font-weight: 600;
+  color: var(--sub);
   flex-shrink: 0;
+  padding-top: 2rpx;
 }
+
 .info-value {
-  margin-left: auto;
+  flex: 1;
+  min-width: 0;
   text-align: right;
-  color: #34455A;
+  color: var(--ink-green);
+  font-weight: 500;
   overflow-wrap: break-word;
 }
-.empty {
-  text-align: center;
-  padding: 72rpx 32rpx;
-}
-.empty-icon {
-  width: 104rpx;
-  height: 104rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--primary-soft);
-  border-radius: 32rpx;
-  margin: 0 auto 28rpx;
-}
-.empty-icon .icon {
-  width: 52rpx;
-  height: 52rpx;
-}
-.empty-title {
-  font-size: 34rpx;
-  font-weight: 700;
-}
-.empty-description {
-  color: var(--sub);
-  font-size: 26rpx;
-  margin-top: 12rpx;
-}
-.empty .primary-button {
-  margin-top: 36rpx;
-}
+
+/* 弹层公共基线（手账暖纸风格） */
 .overlay {
   position: fixed;
   top: 0;
@@ -151,49 +158,64 @@ button.primary-button:active {
   left: 0;
   right: 0;
   z-index: 2000;
-  background: rgba(24,36,52,.42);
+  background: var(--mask);
 }
+
 .sheet {
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
   max-height: 85vh;
-  background: #fff;
-  border-radius: 52rpx 52rpx 0 0;
-  padding: 20rpx 40rpx calc(40rpx + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: var(--card);
+  border-top: 4rpx solid var(--olive-line);
+  border-radius: 32rpx 32rpx 0 0;
+  padding: 20rpx 36rpx calc(40rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
+  box-shadow: 0 -10rpx 36rpx rgba(47, 78, 48, 0.16);
 }
+
 .grabber {
-  width: 76rpx;
+  width: 80rpx;
   height: 8rpx;
-  border-radius: 99rpx;
-  background: #D7E2ED;
-  margin: 0 auto 28rpx;
+  border-radius: 999rpx;
+  background: var(--olive-line);
+  margin: 0 auto 24rpx;
 }
+
 .sheet-title {
+  font-family: var(--font-hand);
   font-size: 40rpx;
-  font-weight: 800;
-  padding-right: 72rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+  padding-right: 76rpx;
 }
+
 .sheet-subtitle {
-  font-size: 26rpx;
+  font-size: 25rpx;
   color: var(--sub);
-  margin: 10rpx 0 32rpx;
+  margin: 8rpx 0 28rpx;
+  line-height: 1.5;
 }
+
 button.close-button {
   position: absolute;
-  right: 20rpx;
-  top: 28rpx;
-  width: 88rpx;
-  height: 88rpx;
+  right: 18rpx;
+  top: 24rpx;
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: background 0.14s ease;
 }
+
 .data-note {
   font-size: 22rpx;
-  color: var(--sub);
+  color: var(--muted);
   text-align: center;
   margin-top: 24rpx;
+  line-height: 1.5;
 }

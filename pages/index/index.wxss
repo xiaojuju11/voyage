@@ -1,15 +1,20 @@
 /* ===== Voyage 首页 · 手账绘本风 ===== */
 
 .page.home {
-  padding: 20rpx 28rpx 60rpx;
+  padding: 16rpx 28rpx calc(196rpx + env(safe-area-inset-bottom));
 }
 
 /* 品牌头 */
-.brand { padding: 6rpx 8rpx 16rpx; }
+.brand {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 8rpx 8rpx 12rpx;
+}
 .brand__word {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: var(--font-serif);
   font-style: italic;
-  font-size: 52rpx;
+  font-size: 54rpx;
   font-weight: 700;
   color: var(--ink-green);
   line-height: 1;
@@ -20,220 +25,327 @@
 .offtip {
   display: flex;
   align-items: center;
-  margin: 0 8rpx 16rpx;
+  margin: 4rpx 8rpx 18rpx;
   padding: 16rpx 22rpx;
-  border-radius: 14rpx;
-  background: #F6E6CE;
-  border: 2rpx dashed #D9B98A;
+  border-radius: 16rpx;
+  background: var(--warning-bg);
+  border: 2rpx dashed var(--warning-line);
+  transition: transform 0.14s ease, opacity 0.14s ease;
 }
 .offtip__dot {
   flex: none;
-  width: 12rpx; height: 12rpx;
+  width: 12rpx;
+  height: 12rpx;
   margin-right: 12rpx;
   border-radius: 50%;
-  background: #B98432;
+  background: var(--warning);
 }
-.offtip__text { font-size: 22rpx; line-height: 1.4; color: #9A6531; }
+.offtip__text {
+  font-size: 23rpx;
+  line-height: 1.45;
+  color: var(--warning);
+  font-weight: 500;
+}
 
-/* 行程标题 */
+/* 行程标题（居中对齐，左右绘本叶/日对称呼应） */
 .hero-title {
   display: flex;
   align-items: center;
-  gap: 12rpx;
-  padding: 8rpx 8rpx 20rpx;
+  gap: 14rpx;
+  padding: 8rpx 8rpx 22rpx;
 }
-.hero-title__leaf { width: 56rpx; height: 56rpx; flex: none; }
-.hero-title__sun { width: 60rpx; height: 60rpx; flex: none; }
-.hero-title__main { flex: 1; min-width: 0; }
+.hero-title__leaf {
+  width: 56rpx;
+  height: 56rpx;
+  flex: none;
+  opacity: 0.94;
+}
+.hero-title__sun {
+  width: 60rpx;
+  height: 60rpx;
+  flex: none;
+  opacity: 0.94;
+}
+.hero-title__main {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
 .hero-title__name {
   font-family: var(--font-hand);
-  font-size: 42rpx;
+  font-size: 44rpx;
   font-weight: 700;
   color: var(--ink-green);
-  line-height: 1.2;
+  line-height: 1.24;
+  letter-spacing: 2rpx;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .hero-title__date {
-  margin-top: 6rpx;
-  text-align: center;
-  font-size: 22rpx;
+  margin-top: 8rpx;
+  font-size: 23rpx;
   letter-spacing: 2rpx;
   color: var(--sub);
+  font-variant-numeric: tabular-nums;
 }
 
-/* 插画横幅 */
+/* 插画横幅：相纸手账相框 */
 .hero {
   position: relative;
   margin: 0 8rpx;
-  border: 4rpx solid #E7DFC4;
-  border-radius: 20rpx;
+  border: 4rpx solid #DFE6C9;
+  border-radius: 22rpx;
   overflow: hidden;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-lg);
   background: var(--card-green);
+  transition: transform 0.16s ease, opacity 0.16s ease;
 }
-.hero__art { width: 100%; display: block; }
-.hero--ghost { opacity: 0.7; }
+.hero::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 128rpx;
+  background: linear-gradient(180deg, rgba(47, 78, 48, 0) 0%, rgba(42, 56, 38, 0.28) 100%);
+  pointer-events: none;
+}
+.hero__art {
+  width: 100%;
+  display: block;
+}
+.hero--ghost {
+  opacity: 0.72;
+}
 .hero__badge {
   position: absolute;
-  left: 18rpx;
-  bottom: 18rpx;
-  padding: 10rpx 22rpx;
-  background: rgba(255, 253, 245, 0.94);
-  border: 2rpx solid #D3C9AA;
-  border-radius: 999rpx;
-  font-size: 22rpx;
-  font-weight: 700;
-  color: var(--ink);
-}
-.hero__cta {
-  position: absolute;
-  right: 18rpx;
-  bottom: 18rpx;
+  left: 20rpx;
+  bottom: 20rpx;
+  z-index: 2;
   padding: 10rpx 24rpx;
-  background: var(--olive-soft);
-  border: 2rpx solid var(--olive-line);
+  background: rgba(255, 253, 245, 0.95);
+  border: 2rpx solid var(--line-hand);
   border-radius: 999rpx;
   font-size: 22rpx;
   font-weight: 700;
   color: var(--ink-green);
+  box-shadow: 0 4rpx 12rpx rgba(47, 78, 48, 0.12);
+}
+.hero__cta {
+  position: absolute;
+  right: 20rpx;
+  bottom: 20rpx;
+  z-index: 2;
+  padding: 10rpx 26rpx;
+  background: var(--ink-green);
+  border: 2rpx solid rgba(255, 253, 245, 0.36);
+  border-radius: 999rpx;
+  font-family: var(--font-hand);
+  font-size: 24rpx;
+  font-weight: 700;
+  color: var(--card);
+  box-shadow: 0 4rpx 14rpx rgba(30, 52, 31, 0.28);
 }
 
 /* 无行程占位 */
 .hero-placeholder {
   position: relative;
   margin: 0 8rpx;
-  border: 4rpx dashed #D3C9AA;
-  border-radius: 20rpx;
+  border: 3rpx dashed var(--line-hand);
+  border-radius: 22rpx;
   overflow: hidden;
-  background: var(--card-green);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  transition: transform 0.16s ease, opacity 0.16s ease;
 }
-.hero-placeholder__art { width: 100%; display: block; opacity: 0.85; }
+.hero-placeholder__art {
+  width: 100%;
+  display: block;
+  opacity: 0.9;
+}
 .hero-placeholder__text {
-  padding: 18rpx 24rpx;
+  padding: 22rpx 24rpx;
   font-family: var(--font-hand);
-  font-size: 28rpx;
+  font-size: 30rpx;
+  font-weight: 700;
   color: var(--ink-green);
   text-align: center;
+  background: var(--card-warm);
+  border-top: 2rpx dashed var(--line-soft);
 }
 
-/* 当日路线 */
+/* 当日路线卡 */
 .route-card {
   display: flex;
   align-items: center;
-  gap: 16rpx;
-  margin: 22rpx 8rpx 0;
-  padding: 18rpx 22rpx;
+  gap: 18rpx;
+  margin: 24rpx 8rpx 0;
+  padding: 22rpx 24rpx;
   background: var(--card);
-  border: 2rpx solid var(--line);
-  border-radius: 16rpx;
+  border: 2rpx solid var(--line-soft);
+  border-radius: 20rpx;
   box-shadow: var(--shadow);
+  transition: transform 0.15s ease, opacity 0.15s ease;
 }
-.route-card__sign { width: 56rpx; height: 56rpx; flex: none; }
-.route-card__sign image { width: 100%; height: 100%; }
-.route-card__main { flex: 1; min-width: 0; }
-.route-card__label { font-size: 22rpx; color: var(--sub); }
+.route-card__sign {
+  width: 60rpx;
+  height: 60rpx;
+  flex: none;
+  padding: 6rpx;
+  box-sizing: border-box;
+  border-radius: 14rpx;
+  background: var(--card-green);
+}
+.route-card__sign image {
+  width: 100%;
+  height: 100%;
+}
+.route-card__main {
+  flex: 1;
+  min-width: 0;
+}
+.route-card__label {
+  font-size: 22rpx;
+  color: var(--muted);
+  letter-spacing: 1rpx;
+}
 .route-card__value {
   margin-top: 4rpx;
   font-family: var(--font-hand);
-  font-size: 30rpx;
+  font-size: 31rpx;
   color: var(--ink-green);
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.route-card__days { font-size: 22rpx; color: var(--ink-green); white-space: nowrap; }
+.route-card__days {
+  flex: none;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  background: var(--card-green);
+  border: 2rpx solid var(--olive-line);
+  font-size: 22rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 
 /* 章节标题 */
 .section {
   display: flex;
   align-items: center;
-  gap: 12rpx;
-  margin: 42rpx 8rpx 20rpx;
+  gap: 10rpx;
+  margin: 44rpx 8rpx 20rpx;
 }
 .section__title {
   font-family: var(--font-hand);
-  font-size: 40rpx;
+  font-size: 38rpx;
   font-weight: 700;
   color: var(--ink-green);
+  letter-spacing: 2rpx;
 }
-.section__leaf { width: 48rpx; height: 48rpx; }
-.section__leaf image { width: 100%; height: 100%; }
+.section__leaf {
+  width: 44rpx;
+  height: 44rpx;
+  opacity: 0.9;
+}
+.section__leaf image {
+  width: 100%;
+  height: 100%;
+}
 
-/* 工具卡 4 宫格 */
-.entries { display: flex; flex-wrap: wrap; gap: 16rpx; padding: 0 8rpx; }
+/* 旅行工具 4 宫格 */
+.entries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18rpx;
+  padding: 0 8rpx;
+}
 .entry {
-  width: calc(50% - 8rpx);
+  width: calc(50% - 9rpx);
   box-sizing: border-box;
-  padding: 20rpx 24rpx 16rpx;
+  padding: 20rpx 20rpx 18rpx;
   background: var(--card);
-  border: 2rpx solid var(--line);
-  border-radius: 16rpx;
+  border: 2rpx solid var(--line-soft);
+  border-radius: 20rpx;
   box-shadow: var(--shadow);
   position: relative;
   overflow: hidden;
+  transition: transform 0.15s ease, opacity 0.15s ease;
 }
 .entry__pic {
   width: 100%;
-  height: 120rpx;
+  height: 124rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12rpx;
+  border-radius: 14rpx;
   background: var(--card-green);
 }
-.entry__pic image { width: 112rpx; height: 112rpx; }
-.entry--1 .entry__pic { background: #E8EEDC; }
-.entry--2 .entry__pic { background: #F6E7D2; }
-.entry--3 .entry__pic { background: #E6EBE4; }
+.entry__pic image {
+  width: 108rpx;
+  height: 108rpx;
+}
+.entry--1 .entry__pic { background: #E9F0DF; }
+.entry--2 .entry__pic { background: #F7EAD4; }
+.entry--3 .entry__pic { background: #E6EFEA; }
 .entry__title {
   margin-top: 14rpx;
   text-align: center;
   font-family: var(--font-hand);
-  font-size: 30rpx;
+  font-size: 31rpx;
   font-weight: 700;
   color: var(--ink-green);
+  letter-spacing: 1rpx;
 }
 
 /* 今日提醒便签 */
 .tipcard {
   position: relative;
-  margin: 30rpx 8rpx 0;
-  padding: 28rpx 32rpx;
+  margin: 34rpx 8rpx 0;
+  padding: 32rpx 32rpx 28rpx;
   background: var(--card-yellow);
-  border: 2rpx solid var(--line);
-  border-radius: 14rpx;
+  border: 2rpx solid #E2D1A4;
+  border-radius: 20rpx;
   box-shadow: var(--shadow);
 }
 .tipcard__title {
   font-family: var(--font-hand);
-  font-size: 30rpx;
+  font-size: 32rpx;
   font-weight: 700;
-  color: #8A6A2F;
+  color: #7D5D24;
+  letter-spacing: 1rpx;
 }
 .tipcard__text {
-  margin-top: 10rpx;
+  margin-top: 12rpx;
   font-size: 26rpx;
-  color: #6B5B3A;
-  line-height: 1.7;
-  max-width: 78%;
+  color: #5E4E30;
+  line-height: 1.72;
+  padding-right: 104rpx;
 }
 .tipcard__flower {
   position: absolute;
-  right: 10rpx;
-  bottom: 6rpx;
-  width: 120rpx;
-  height: 120rpx;
+  right: 12rpx;
+  bottom: 8rpx;
+  width: 112rpx;
+  height: 112rpx;
+  opacity: 0.92;
+  pointer-events: none;
 }
 
 /* 通用小元件 */
 .chev {
   flex: none;
-  width: 14rpx; height: 14rpx;
-  border-top: 3rpx solid #A79B74;
-  border-right: 3rpx solid #A79B74;
+  width: 14rpx;
+  height: 14rpx;
+  border-top: 3rpx solid var(--muted);
+  border-right: 3rpx solid var(--muted);
   transform: rotate(45deg);
 }
-.press { opacity: 0.92; transform: scale(0.985); }
+.press {
+  opacity: 0.9;
+  transform: scale(0.982);
+}

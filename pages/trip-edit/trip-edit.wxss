@@ -1,274 +1,206 @@
-/* ===== 新建行程 s01 · Owner: yzh =====
-   浅蓝底表单卡 + 54px 胶囊主按钮，主色 #637349 */
+/* ===== 新建 / 编辑行程 · 手账绘本风 ===== */
 
-.page {
+.trip-edit-page {
   min-height: 100vh;
-  padding: 24rpx 40rpx 80rpx;
+  padding: 16rpx 28rpx calc(72rpx + env(safe-area-inset-bottom));
+  background: var(--paper);
   box-sizing: border-box;
+  position: relative;
 }
 
-/* 线性图标底座（具体图形见文件末尾） */
+.hand-corner {
+  position: fixed;
+  right: 8rpx;
+  bottom: calc(20rpx + env(safe-area-inset-bottom));
+  width: 152rpx;
+  height: 152rpx;
+  opacity: 0.34;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 线性图标底座 */
 .ic {
   flex: none;
-  width: 40rpx;
-  height: 40rpx;
+  width: 36rpx;
+  height: 36rpx;
   background-size: 100% 100%;
   background-repeat: no-repeat;
 }
 
-.head {
-  padding: 8rpx 0 28rpx;
-}
-.h1 {
-  font-size: 48rpx;
-  font-weight: 800;
-  letter-spacing: -1rpx;
-  color: var(--text);
-}
-.subtitle {
-  margin-top: 8rpx;
-  font-size: 26rpx;
-  color: var(--sub);
-}
-
-/* 表单卡 */
+/* 暖白手账表单卡 */
 .form {
-  padding: 0 32rpx;
-  background: var(--primary-tint);
-  border-radius: 36rpx;
-  box-shadow: 0 16rpx 48rpx rgba(85, 74, 48, 0.07);
+  position: relative;
+  z-index: 1;
+  margin-top: 14rpx;
+  padding: 12rpx 30rpx;
+  background: var(--card);
+  border: 2rpx solid var(--line-soft);
+  border-radius: 22rpx;
+  box-shadow: var(--shadow);
 }
 .form picker {
   display: block;
 }
+
 .frow {
   display: flex;
   align-items: center;
   min-height: 104rpx;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 2rpx dashed var(--line-soft);
+  transition: background 0.14s ease;
 }
 .frow--last {
   border-bottom: 0;
 }
+.frow--hover {
+  background: var(--card-green);
+  margin: 0 -16rpx;
+  padding: 0 16rpx;
+  border-radius: 12rpx;
+}
+
 .frow__l {
   flex: none;
   display: flex;
   align-items: center;
   font-size: 28rpx;
   font-weight: 600;
-  color: var(--text);
-}
-.frow__l .ic {
-  width: 36rpx;
-  height: 36rpx;
+  color: var(--ink-green);
 }
 .frow__l text {
-  margin-left: 16rpx;
+  margin-left: 14rpx;
 }
+.frow__req {
+  margin-left: 6rpx !important;
+  color: var(--danger);
+  font-size: 26rpx;
+  font-weight: 700;
+}
+
 .frow__input {
   flex: 1;
   min-width: 0;
-  margin-left: 24rpx;
+  height: 68rpx;
+  margin-left: 20rpx;
+  padding: 0 18rpx;
   text-align: right;
   font-size: 28rpx;
-  color: #34455A;
+  color: var(--text);
+  background: var(--paper-2);
+  border-radius: 12rpx;
+  box-sizing: border-box;
+}
+.frow__input--num {
+  font-variant-numeric: tabular-nums;
 }
 .frow__v {
   margin-left: auto;
   font-size: 28rpx;
-  color: #34455A;
+  font-weight: 600;
+  color: var(--ink-green);
+  font-variant-numeric: tabular-nums;
 }
 .ph {
   color: var(--muted);
+  font-weight: 400;
 }
 
+/* 地理编码反馈小贴纸 */
+.coord {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: 20rpx;
+  padding: 16rpx 22rpx;
+  background: var(--card-green);
+  border: 2rpx dashed var(--olive-line);
+  border-radius: 14rpx;
+}
+.coord__dot {
+  flex: none;
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: var(--olive);
+}
+.coord__text {
+  flex: 1;
+  font-size: 23rpx;
+  line-height: 1.5;
+  color: var(--ink-green);
+}
+
+/* 出行日期便签条 */
 .summary {
-  margin: 20rpx 4rpx 0;
+  position: relative;
+  z-index: 1;
+  margin: 22rpx 0 0;
+  padding: 18rpx 24rpx;
   text-align: center;
-  font-size: 24rpx;
-  color: var(--sub);
+  font-size: 25rpx;
+  font-weight: 600;
+  color: #7A5C24;
+  background: var(--card-yellow);
+  border: 2rpx dashed #DEC792;
+  border-radius: 16rpx;
+  font-variant-numeric: tabular-nums;
 }
 
-/* 54px 胶囊主按钮 */
+/* 主按钮 */
 .btn {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 108rpx;
-  margin: 32rpx 0 0;
+  width: 100%;
+  height: 96rpx;
+  margin: 34rpx 0 0;
   padding: 0;
-  border: 0;
   border-radius: 999rpx;
-  background: var(--primary);
-  color: #fff;
+  background: var(--ink-green);
+  border: 2rpx solid var(--ink-green);
+  color: var(--card);
+  font-family: var(--font-hand);
   font-size: 32rpx;
   font-weight: 700;
+  letter-spacing: 2rpx;
   line-height: 1;
-  letter-spacing: 1rpx;
-  box-shadow: 0 16rpx 36rpx rgba(99, 115, 73, 0.18);
+  box-shadow: var(--shadow-btn);
+  box-sizing: border-box;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
 }
 .btn::after {
   border: 0;
 }
 .btn--hover {
-  background: var(--primary-dark);
+  transform: translateY(3rpx);
+  box-shadow: 0 2rpx 0 rgba(30, 52, 31, 0.2);
+  opacity: 0.92;
+}
+.btn[disabled] {
+  opacity: 0.56;
+  box-shadow: none;
+  transform: none;
 }
 
 /* 通用小元件 */
 .chev {
   flex: none;
-  width: 16rpx;
-  height: 16rpx;
+  width: 14rpx;
+  height: 14rpx;
   margin-left: 14rpx;
-  border-top: 3rpx solid #A79B74;
-  border-right: 3rpx solid #A79B74;
+  border-top: 3rpx solid var(--muted);
+  border-right: 3rpx solid var(--muted);
   transform: rotate(45deg);
 }
 
-/* ===== line icons: base64 SVG (blue #637349 / white #FFFFFF) ===== */
-.ic--edit { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzg1NzM3IiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCAyMGgxNk01IDE2bDktOSAzIDMtOSA5SDV6Ii8+PC9zdmc+"); }
-.ic--pin { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzg1NzM3IiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgMjFzNy02LjIgNy0xMWE3IDcgMCAxIDAtMTQgMGMwIDQuOCA3IDExIDcgMTF6Ii8+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMCIgcj0iMi41Ii8+PC9zdmc+"); }
-.ic--cal { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzg1NzM3IiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cmVjdCB4PSIzIiB5PSI1IiB3aWR0aD0iMTgiIGhlaWdodD0iMTYiIHJ4PSIzIi8+PHBhdGggZD0iTTggM3Y0TTE2IDN2NE0zIDEwaDE4Ii8+PC9zdmc+"); }
-.ic--train { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzg1NzM3IiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cmVjdCB4PSI1IiB5PSIzIiB3aWR0aD0iMTQiIGhlaWdodD0iMTQiIHJ4PSIzIi8+PHBhdGggZD0iTTUgMTBoMTRNOCAyMWwyLTRNMTYgMjFsLTItNCIvPjwvc3ZnPg=="); }
-.ic--wallet { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzg1NzM3IiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cmVjdCB4PSIzIiB5PSI1IiB3aWR0aD0iMTgiIGhlaWdodD0iMTQiIHJ4PSIzIi8+PHBhdGggZD0iTTMgMTBoMThoLTFtLTMgNGgyIi8+PC9zdmc+"); }
-
-/* ---- 高德地理编码结果（yzh） ---- */
-.coord {
-  margin: 16rpx 4rpx 0;
-  font-size: 24rpx;
-  line-height: 1.5;
-  color: var(--sub);
-}
-
-
-/* ============================================================
-   手账绘本风覆盖（追加，压过上方旧样式；不改结构/绑定）
-   ============================================================ */
-.page-wrap, .csh-page, .page { background: var(--paper); }
-.csh-page { padding: 20rpx 28rpx 60rpx; box-sizing: border-box; }
-
-/* 卡片：暖白纸 + 细描边 + 小圆角 */
-.card, .v-card, .trip-bar, .money-card, .setting-card {
-  background: var(--card) !important;
-  border: 2rpx solid var(--line) !important;
-  border-radius: 16rpx !important;
-  box-shadow: var(--shadow) !important;
-}
-
-/* 标题：楷体深绿 */
-.h1, .h2, .title, .section-title, .trip-bar__title, .hand-title,
-.head-title, .hero-title, .category-title, .stat-title {
-  font-family: var(--font-hand) !important;
-  color: var(--ink-green) !important;
-  font-weight: 700 !important;
-}
-
-/* 胶囊选中态 */
-.seg-item.on, .seg.on, .chip.on, .filter-chip.on, .pill.on {
-  background: var(--olive-soft) !important;
-  border-color: var(--olive-line) !important;
-  color: var(--ink-green) !important;
-}
-.pill { border: 2rpx solid var(--line-hand) !important; }
-
-/* 按钮：淡绿纸片 */
-.btn, .primary-button, .confirm-button, .add-btn, .submit-btn,
-.action-btn, .bottom-btn, .save-btn {
-  background: var(--olive-soft) !important;
-  color: var(--ink-green) !important;
-  border: 2rpx solid var(--olive-line) !important;
-  border-radius: 999rpx !important;
-  box-shadow: 0 6rpx 0 rgba(99, 115, 73, 0.18) !important;
-  font-family: var(--font-hand) !important;
-  font-weight: 700 !important;
-}
-
-/* 虚线分隔 */
-.dash-line, .divider { border-top: 2rpx dashed var(--line-hand) !important; }
-
-/* 次级文字 */
-.muted, .subtitle, .hint, .small { color: var(--sub) !important; }
-
-/* 新建行程：输入框纸底 */
-.input, .form-input, .field-input { background: var(--card-green) !important; border: 2rpx solid var(--line) !important; border-radius: 12rpx !important; }
-
-
-/* ============================================================
-   手账绘本风覆盖（追加，压过上方旧样式；不改结构/绑定）
-   ============================================================ */
-.page-wrap, .csh-page, .page { background: var(--paper); }
-.csh-page { padding: 20rpx 28rpx 60rpx; box-sizing: border-box; }
-
-/* 卡片：暖白纸 + 细描边 + 小圆角 */
-.card, .v-card, .trip-bar, .money-card, .setting-card {
-  background: var(--card) !important;
-  border: 2rpx solid var(--line) !important;
-  border-radius: 16rpx !important;
-  box-shadow: var(--shadow) !important;
-}
-
-/* 标题：楷体深绿 */
-.h1, .h2, .title, .section-title, .trip-bar__title, .hand-title,
-.head-title, .hero-title, .category-title, .stat-title {
-  font-family: var(--font-hand) !important;
-  color: var(--ink-green) !important;
-  font-weight: 700 !important;
-}
-
-/* 胶囊选中态 */
-.seg-item.on, .seg.on, .chip.on, .filter-chip.on, .pill.on {
-  background: var(--olive-soft) !important;
-  border-color: var(--olive-line) !important;
-  color: var(--ink-green) !important;
-}
-.pill { border: 2rpx solid var(--line-hand) !important; }
-
-/* 按钮：淡绿纸片 */
-.action-btn, .bottom-btn, .save-btn {
-  background: var(--olive-soft) !important;
-  color: var(--ink-green) !important;
-  border: 2rpx solid var(--olive-line) !important;
-  border-radius: 999rpx !important;
-  box-shadow: 0 6rpx 0 rgba(99, 115, 73, 0.18) !important;
-  font-family: var(--font-hand) !important;
-  font-weight: 700 !important;
-}
-
-/* 虚线分隔 */
-.dash-line, .divider { border-top: 2rpx dashed var(--line-hand) !important; }
-
-/* 次级文字 */
-.muted, .subtitle, .hint, .small { color: var(--sub) !important; }
-
-/* 新建行程：输入框纸底 */
-.input, .form-input, .field-input { background: var(--card-green) !important; border: 2rpx solid var(--line) !important; border-radius: 12rpx !important; }
-
-/* 手账风页头 */
-
-/* ===== 阶段一深化：页角 / 空态 / 弹层（阶段一：前端完成） ===== */
-.hand-corner {
-  position: fixed; right: 8rpx; bottom: 190rpx;
-  width: 170rpx; height: 170rpx; opacity: .45; pointer-events: none;
-}
-.empty--hand { padding: 20rpx 0 10rpx; }
-.empty-illust {
-  display: block; width: 220rpx; height: 220rpx;
-  margin: 24rpx auto 6rpx; opacity: .9;
-}
-.mask { background: rgba(56, 87, 55, .38) !important; }
-.sheet {
-  background: var(--card) !important;
-  border: 2rpx solid var(--line); border-bottom: none;
-  border-radius: 28rpx 28rpx 0 0 !important;
-  box-shadow: 0 -8rpx 30rpx rgba(56, 87, 55, .14) !important;
-}
-.sheet__title { font-family: var(--font-hand) !important; color: var(--ink-green) !important; }
-.sheet__sub { color: var(--sub) !important; }
-.sheet__input, .sheet__textarea {
-  background: var(--card-green) !important;
-  border: 2rpx dashed var(--olive-line) !important; border-radius: 14rpx !important;
-}
-.grabber {
-  width: 84rpx !important; height: 8rpx !important;
-  background: var(--olive-line) !important; border-radius: 999rpx !important;
-}
+/* ===== 松墨绿线性图标 ===== */
+.ic--edit { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkY0RTMwIiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCAyMGgxNk01IDE2bDktOSAzIDMtOSA5SDV6Ii8+PC9zdmc+"); }
+.ic--pin { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkY0RTMwIiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgMjFzNy02LjIgNy0xMWE3IDcgMCAxIDAtMTQgMGMwIDQuOCA3IDExIDcgMTF6Ii8+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMCIgcj0iMi41Ii8+PC9zdmc+"); }
+.ic--cal { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkY0RTMwIiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cmVjdCB4PSIzIiB5PSI1IiB3aWR0aD0iMTgiIGhlaWdodD0iMTYiIHJ4PSIzIi8+PHBhdGggZD0iTTggM3Y0TTE2IDN2NE0zIDEwaDE4Ii8+PC9zdmc+"); }
+.ic--train { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkY0RTMwIiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cmVjdCB4PSI1IiB5PSIzIiB3aWR0aD0iMTQiIGhlaWdodD0iMTQiIHJ4PSIzIi8+PHBhdGggZD0iTTUgMTBoMTRNOCAyMWwyLTRNMTYgMjFsLTItNCIvPjwvc3ZnPg=="); }
+.ic--wallet { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkY0RTMwIiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cmVjdCB4PSIzIiB5PSI1IiB3aWR0aD0iMTgiIGhlaWdodD0iMTQiIHJ4PSIzIi8+PHBhdGggZD0iTTMgMTBoMThoLTFtLTMgNGgyIi8+PC9zdmc+"); }
