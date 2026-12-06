@@ -26,7 +26,34 @@ if (typeof console !== 'undefined' && !USE_LOCAL && /example\.com/.test(BASE_URL
 // 没有该文件时回退到 localhost，模拟器照常可用。
 let DEV_HOST = '';
 try { DEV_HOST = require('./dev-host.local') || ''; } catch (e) { DEV_HOST = ''; }
-const HOST = USE_LOCAL ? (DEV_HOST || 'http://localhost:3000') : BASE_URL;
+
+function isDevtools() {
+  try {
+    const info = typeof wx !== 'undefined' && (
+      typeof wx.getDeviceInfo === 'function'
+        ? wx.getDeviceInfo()
+        : (typeof wx.getSystemInfoSync === 'function' ? wx.getSystemInfoSync() : null)
+    );
+    return !!(info && info.platform === 'devtools');
+  } catch (e) {
+    return false;
+  }
+}
+
+function uniqueHosts(list) {
+  const out = [];
+  list.forEach((h) => {
+    const s = String(h || '').trim().replace(/\/+$/, '');
+    if (s && out.indexOf(s) < 0) out.push(s);
+  });
+  return out;
+}
+
+const LOCAL_CANDIDATES = USE_LOCAL
+  ? uniqueHosts(isDevtools() ? ['http://localhost:3000', DEV_HOST] : [DEV_HOST, 'http://localhost:3000'])
+  : [BASE_URL];
+let activeHost = LOCAL_CANDIDATES[0] || BASE_URL;
+const HOST = activeHost;
 
 let authHandler = null;
 function registerAuth(fn) {
@@ -37,7 +64,7 @@ function getToken() {
   try { return wx.getStorageSync('voyage_token') || ''; } catch (e) { return ''; }
 }
 
-function formatFailMsg(err) {
+function formatFailMsg(err, targetHost) {
   const msg = String((err && err.errMsg) || '');
   if (msg.indexOf('url not in domain list') >= 0) {
     return '域名未在白名单，请在开发者工具右上角「详情 → 本地设置」勾选「不校验合法域名」';
@@ -46,7 +73,7 @@ function formatFailMsg(err) {
     return '请求超时，请检查网络或稍后重试';
   }
   if (!msg || msg.indexOf('request:fail') === 0) {
-    return '连不上后端服务（' + HOST + '），请确认已启动 server/server.js，或检查 utils/dev-host.local.js 中的本机 IP';
+    return '连不上后端服务（' + (targetHost || activeHost) + '），请确认已启动 server/server.js，或检查 utils/dev-host.local.js 中的本机 IP';
   }
   return msg;
 }
@@ -60,15 +87,19 @@ async function request(path, method = 'GET', data = {}, opts = {}) {
   const header = { 'Content-Type': 'application/json' };
   const token = getToken();
   if (token && !skipAuth) header.Authorization = 'Bearer ' + token;
+  const targetHost = opts._host || activeHost;
+  const isLongTask = path.indexOf('/ai-plan') >= 0 || path.indexOf('/planner/') === 0 || path.indexOf('/assistant/chat') >= 0;
+  const timeout = typeof opts.timeout === 'number' ? opts.timeout : (isLongTask ? 60000 : 10000);
 
   return new Promise((resolve, reject) => {
     wx.request({
-      url: HOST + '/api' + path,
+      url: targetHost + '/api' + path,
       method,
       data,
       header,
-      timeout: 60000,
+      timeout,
       success(res) {
+        if (USE_LOCAL && targetHost !== activeHost) activeHost = targetHost;
         const body = res.data || {};
         if (res.statusCode === 401) {
           // token 失效：清掉本地态，若未重试过且已注册自动登录则刷新 token 后自动重放一次
@@ -94,7 +125,15 @@ async function request(path, method = 'GET', data = {}, opts = {}) {
         }
       },
       fail(err) {
-        const e = new Error(formatFailMsg(err));
+        if (USE_LOCAL && !opts._hostRetried && LOCAL_CANDIDATES.length > 1) {
+          const fallbackHost = LOCAL_CANDIDATES.find(h => h !== targetHost);
+          if (fallbackHost) {
+            request(path, method, data, Object.assign({}, opts, { _host: fallbackHost, _hostRetried: true }))
+              .then(resolve, reject);
+            return;
+          }
+        }
+        const e = new Error(formatFailMsg(err, targetHost));
         e.offline = true;
         reject(e);
       }
