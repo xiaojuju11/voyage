@@ -2,6 +2,7 @@
 // 数据来源：GET /api/trips（api.trips.list），离线仅读本机已缓存的真实行程，绝不展示写死假行程。
 
 const api = require('../../utils/api.js');
+const nav = require('../../utils/nav.js');
 const model = require('./model.js');
 const CACHE_KEY = 'voyage.trips.cache';
 
@@ -33,7 +34,7 @@ Page({
     filters: FILTERS,
     heroTrip: null,
     listTrips: [],
-    filtered: [],
+    hasFiltered: false,
     totalCount: 0,
     summary: '',
     loading: true,
@@ -46,7 +47,7 @@ Page({
   onLoad() {
     const cached = readCache();
     if (cached.length) {
-      this.renderList(model.normalizeTrips(cached));
+      this.setData(this.buildListPatch(model.normalizeTrips(cached), { loading: false }));
     }
   },
 
@@ -67,23 +68,27 @@ Page({
       .list()
       .then((list) => {
         const rows = Array.isArray(list) ? list : [];
-        writeCache(rows);
         const app = getApp();
         if (app && app.globalData && app.globalData.currentTripId != null) {
           const stillExists = rows.some(r => String(r.id) === String(app.globalData.currentTripId));
           if (!stillExists) app.globalData.currentTripId = rows.length ? rows[0].id : null;
         }
-        this.setData({ offline: false, errorMsg: '', loading: false });
-        this.renderList(model.normalizeTrips(rows));
+        const patch = this.buildListPatch(model.normalizeTrips(rows), {
+          offline: false,
+          errorMsg: '',
+          loading: false
+        });
+        this.setData(patch);
+        writeCache(rows);
       })
       .catch((err) => {
         const cached = readCache();
-        this.renderList(model.normalizeTrips(cached));
-        this.setData({
+        const patch = this.buildListPatch(model.normalizeTrips(cached), {
           loading: false,
           offline: true,
           errorMsg: (err && err.message) || '接口未连接，暂无法同步行程'
         });
+        this.setData(patch);
       })
       .then(() => {
         if (fromPull) wx.stopPullDownRefresh();
@@ -95,50 +100,50 @@ Page({
     this.fetchTrips();
   },
 
-  renderList(trips) {
+  buildListPatch(trips, extra) {
     this.allTrips = trips;
     const ongoing = trips.filter((item) => item.filter === 'ongoing').length;
-    this.setData({
+    const filterPatch = this.buildFilterPatch(this.data.filter);
+    return Object.assign({
       totalCount: trips.length,
       summary: trips.length
         ? '共 ' + trips.length + ' 段旅程' + (ongoing ? ' · ' + ongoing + ' 段进行中' : '')
         : '还没有行程，先新建一段旅程'
-    });
-    this.applyFilter(this.data.filter);
+    }, filterPatch, extra || {});
   },
 
-  applyFilter(key) {
+  buildFilterPatch(key) {
     const all = this.allTrips || [];
     const filtered = key === 'all' ? all.slice() : all.filter((item) => item.filter === key);
-    this.setData({
+    return {
       filter: key,
-      filtered,
+      hasFiltered: filtered.length > 0,
       heroTrip: filtered.length ? filtered[0] : null,
       listTrips: filtered.length > 1 ? filtered.slice(1) : []
-    });
+    };
   },
 
   // ---------- 交互 ----------
   onFilter(e) {
     const key = e.currentTarget.dataset.key;
     if (key === this.data.filter) return;
-    this.applyFilter(key);
+    this.setData(this.buildFilterPatch(key));
   },
 
   openTrip(e) {
     const id = e.currentTarget.dataset.id;
     const app = getApp();
     if (app && app.globalData) app.globalData.currentTripId = id;
-    wx.navigateTo({ url: '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(id) });
+    nav.navigateTo({ url: '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(id) });
   },
 
   goCreate() {
-    wx.navigateTo({ url: '/pages/trip-edit/trip-edit' });
+    nav.navigateTo({ url: '/pages/trip-edit/trip-edit' });
   },
 
   // AI 快速生成攻略：不传 tripId，进「目的地 + 天数」快速模式
   goAiPlan() {
-    wx.navigateTo({ url: '/pages/ai-plan/ai-plan' });
+    nav.navigateTo({ url: '/pages/ai-plan/ai-plan' });
   },
 
   openSharePrompt() {
@@ -162,7 +167,7 @@ Page({
       return;
     }
     this.setData({ sharePrompt: false });
-    wx.navigateTo({ url: '/pages/share/share?code=' + matched[1] });
+    nav.navigateTo({ url: '/pages/share/share?code=' + matched[1] });
   },
 
   noop() {}

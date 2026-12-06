@@ -86,7 +86,7 @@ button.primary-button {
   font-weight: 700;
   letter-spacing: 2rpx;
   box-shadow: var(--shadow-btn);
-  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 
 button.primary-button[disabled] {
@@ -209,7 +209,7 @@ button.close-button {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.14s ease;
+  transition: background 0.08s ease-out;
 }
 
 .data-note {

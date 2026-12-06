@@ -1,5 +1,6 @@
 const mock = require('./mock.js');
 const api = require('../../utils/api.js');
+const nav = require('../../utils/nav.js');
 const { groupByDay } = require('../../utils/ledger.js');
 const { resolveCurrentTrip } = require('../../utils/trip.js');
 
@@ -76,7 +77,7 @@ Page({
   },
 
   goCreate() {
-    wx.navigateTo({ url: '/pages/trip-edit/trip-edit' });
+    nav.navigateTo({ url: '/pages/trip-edit/trip-edit' });
   },
 
   goExpenseEdit() {
@@ -84,7 +85,7 @@ Page({
       wx.showToast({ title: '请先新建一段行程', icon: 'none' });
       return;
     }
-    wx.navigateTo({ url: '/pages/expense-edit/expense-edit?tripId=' + encodeURIComponent(this.data.tripId) });
+    nav.navigateTo({ url: '/pages/expense-edit/expense-edit?tripId=' + encodeURIComponent(this.data.tripId) });
   },
 
   goSettlement() {
@@ -92,7 +93,7 @@ Page({
       wx.showToast({ title: '请先新建一段行程', icon: 'none' });
       return;
     }
-    wx.navigateTo({ url: '/pages/settlement/settlement?tripId=' + encodeURIComponent(this.data.tripId) });
+    nav.navigateTo({ url: '/pages/settlement/settlement?tripId=' + encodeURIComponent(this.data.tripId) });
   },
 
   // 点击账目进入编辑（金额/分摊/日期可改，也可删除）
@@ -105,11 +106,16 @@ Page({
     if (!id) return;
     const q = '?expenseId=' + encodeURIComponent(id)
       + (this.data.tripId ? '&tripId=' + this.data.tripId : '');
-    wx.navigateTo({ url: '/pages/expense-edit/expense-edit' + q });
+    nav.navigateTo({ url: '/pages/expense-edit/expense-edit' + q });
   },
 
   onLoad(options) {
-    if (options && options.tripId) {
+    const app = getApp();
+    const tid = (options && options.tripId) || (app && app.globalData && app.globalData.currentTripId) || null;
+    const cached = tid ? readBudgetCache(tid) : null;
+    if (cached) {
+      this.setData(Object.assign({ tripId: tid, noTrip: false, loading: false }, cached));
+    } else if (options && options.tripId) {
       this.setData({ tripId: options.tripId });
     }
   },
@@ -130,7 +136,7 @@ Page({
 
   goSetBudget() {
     if (this.data.offline || !this.data.tripId) return;
-    wx.navigateTo({ url: '/pages/trip-edit/trip-edit?tripId=' + encodeURIComponent(this.data.tripId) });
+    nav.navigateTo({ url: '/pages/trip-edit/trip-edit?tripId=' + encodeURIComponent(this.data.tripId) });
   },
 
   retry() {
@@ -164,7 +170,9 @@ Page({
   },
 
   async loadBudgetData() {
-    this.setData({ loading: true });
+    if (!this.loadedOnce && !this.data.billList.length && !this.data.budget) {
+      this.setData({ loading: true });
+    }
     try {
       const { tid, title, trips: rawTrips } = await resolveCurrentTrip(this.data.tripId);
       const trips = Array.isArray(rawTrips) ? rawTrips : [];
@@ -233,6 +241,7 @@ Page({
         dayGroups: groupByDay(billList)
       };
       writeBudgetCache(tid, state);
+      this.loadedOnce = true;
 
       this.setData({
         ...state,

@@ -17,6 +17,7 @@
   opacity: 0.34;
   pointer-events: none;
   z-index: 0;
+  transform: translateZ(0);
 }
 
 .ic {
@@ -38,7 +39,7 @@
   border: 2rpx solid var(--line-soft);
   border-radius: 20rpx;
   box-shadow: var(--shadow);
-  transition: transform 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .tripbar__main {
   flex: 1;
@@ -120,7 +121,7 @@
   color: var(--sub);
   font-size: 24rpx;
   font-weight: 600;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  transition: background 0.1s ease-out, border-color 0.1s ease-out, transform 0.08s ease-out;
 }
 .chip.on {
   background: var(--olive-soft);
@@ -141,7 +142,7 @@
   border: 2rpx solid var(--line-soft);
   border-radius: 20rpx;
   box-shadow: var(--shadow);
-  transition: transform 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .note__ic {
   width: 72rpx;
@@ -200,7 +201,7 @@
   line-height: 1;
   box-shadow: var(--shadow-btn);
   box-sizing: border-box;
-  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .btn::after {
   border: 0;
@@ -245,7 +246,7 @@
   border-radius: 32rpx 32rpx 0 0;
   box-shadow: 0 -10rpx 36rpx rgba(47, 78, 48, 0.18);
   transform: translateY(110%);
-  transition: transform 0.24s ease, bottom 0.2s ease;
+  transition: transform 0.2s ease-out;
   box-sizing: border-box;
 }
 .sheet.show {

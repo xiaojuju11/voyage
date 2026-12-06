@@ -17,6 +17,7 @@
   opacity: 0.34;
   pointer-events: none;
   z-index: 0;
+  transform: translateZ(0);
 }
 
 /* 线性图标底座 */
@@ -57,7 +58,7 @@
   font-size: 24rpx;
   font-weight: 600;
   white-space: nowrap;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background 0.1s ease-out, border-color 0.1s ease-out, color 0.1s ease-out;
 }
 .pill.on {
   background: var(--olive-soft);
@@ -122,7 +123,7 @@
   height: 58rpx;
   border-radius: 14rpx;
   background: var(--paper-2);
-  transition: opacity 0.14s ease, transform 0.12s ease;
+  transition: opacity 0.08s ease-out, transform 0.08s ease-out;
 }
 
 /* 星期表头（独立 7 列 Grid） */
@@ -159,7 +160,7 @@
   font-size: 27rpx;
   color: var(--text);
   font-variant-numeric: tabular-nums;
-  transition: background 0.14s ease, transform 0.12s ease;
+  transition: background 0.08s ease-out, transform 0.08s ease-out;
 }
 .day--empty {
   visibility: hidden;
@@ -320,7 +321,7 @@
   border: 2rpx solid var(--line-soft);
   border-radius: 20rpx;
   box-shadow: var(--shadow);
-  transition: transform 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .thumb {
   flex: none;

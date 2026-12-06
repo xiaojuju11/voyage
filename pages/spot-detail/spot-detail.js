@@ -1,4 +1,6 @@
 const model = require('../favorites/model');
+const local = require('../favorites/local');
+const nav = require('../../utils/nav');
 
 Page({
   data: {
@@ -31,6 +33,16 @@ Page({
       // 来自其他页面的名称也可能已经解码。
     }
     this.spotQuery = { id, name, source: options.source };
+    if (options.source !== 'amap') {
+      const cached = local.getSpot(id, name);
+      if (cached) {
+        this.setData({
+          spot: cached,
+          mapAvailable: model.hasCoordinates(cached),
+          loading: false
+        });
+      }
+    }
   },
 
   onShow() {
@@ -51,7 +63,11 @@ Page({
   async loadSpot() {
     const request = {};
     this.spotRequest = request;
-    this.setData({ loading: true, loadError: '' });
+    if (!this.data.spot) {
+      this.setData({ loading: true, loadError: '' });
+    } else if (this.data.loadError) {
+      this.setData({ loadError: '' });
+    }
     try {
       const spot = await model.getSpot(this.spotQuery);
       let favoriteId = '';
@@ -83,10 +99,10 @@ Page({
 
   goFavorites() {
     if (getCurrentPages().length > 1) {
-      wx.navigateBack({ delta: 1 });
+      nav.navigateBack({ delta: 1 });
       return;
     }
-    wx.switchTab({ url: '/pages/favorites/favorites' });
+    nav.switchTab({ url: '/pages/favorites/favorites' });
   },
 
   async toggleFavorite() {

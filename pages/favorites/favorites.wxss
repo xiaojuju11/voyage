@@ -12,6 +12,7 @@
   opacity: 0.36;
   pointer-events: none;
   z-index: 0;
+  transform: translateZ(0);
 }
 
 .favorites-heading {
@@ -96,7 +97,7 @@ button.inline-button {
   color: var(--ink-green);
   font-size: 24rpx;
   font-weight: 700;
-  transition: transform 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 button.search-button {
   height: 76rpx;
@@ -131,7 +132,10 @@ button.discovery-result {
   text-align: left;
   padding: 20rpx 6rpx;
   border-top: 2rpx dashed var(--line-soft);
-  transition: background 0.14s ease;
+  transition: background 0.08s ease-out;
+}
+.discovery-result--hover {
+  background: var(--card-green);
 }
 button.discovery-result:first-of-type {
   border-top: none;
@@ -180,7 +184,13 @@ button.discovery-result:first-of-type {
   overflow: hidden;
   box-shadow: var(--shadow);
   margin-bottom: 24rpx;
-  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.spot-main--hover {
+  opacity: 0.9;
+}
+.press {
+  opacity: 0.86;
+  transform: scale(0.97);
 }
 
 button.spot-main {
@@ -239,7 +249,7 @@ button.favorite-button {
   background: rgba(255, 253, 245, 0.94);
   border: 2rpx solid var(--olive-line);
   box-shadow: 0 6rpx 16rpx rgba(47, 78, 48, 0.14);
-  transition: transform 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 button.favorite-button[disabled] {
   opacity: 0.5;

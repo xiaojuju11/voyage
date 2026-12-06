@@ -2,6 +2,7 @@
 // 数据来源：GET /api/trips + /days + /checklist + /amap/weather（接口优先）；
 // 后端未连接时只读本机已缓存的真实行程数据，绝不展示写死假行程或假提醒。
 const api = require('../../utils/api.js');
+const nav = require('../../utils/nav.js');
 const { isoOf, parseISO, midnight, daysBetween, dateText } = require('../../utils/date.js');
 const { pickActiveTrip } = require('../../utils/trip.js');
 const CACHE_KEY = 'voyage.home.cache';
@@ -137,6 +138,30 @@ Page({
     tip: '正在同步行程动态…'
   },
 
+  onLoad() {
+    this.weatherCooldownUntil = 0;
+    const cached = readHomeCache();
+    const cachedTrip = cached && cached.rawTrip ? buildModel(cached.rawTrip) : null;
+    if (cachedTrip) {
+      if (cached.routeInfo) this.routeInfo = cached.routeInfo;
+      this.setData({
+        trip: {
+          id: cachedTrip.id,
+          name: cachedTrip.name,
+          range: cachedTrip.range,
+          days: cachedTrip.days,
+          badge: cachedTrip.badge,
+          cover: cachedTrip.cover
+        },
+        hasTrip: true,
+        routeLabel: cached.routeLabel || '日程安排',
+        routeText: cached.routeText || '',
+        tip: cached.tip || '正在同步行程动态…',
+        loading: false
+      });
+    }
+  },
+
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 0 });
@@ -145,19 +170,20 @@ Page({
   },
 
   fetchTrip() {
-    this.setData({ loading: true });
+    if (!this.data.hasTrip) {
+      this.setData({ loading: true });
+    }
 
     api.trips.list()
       .then(async (list) => {
         const rows = Array.isArray(list) ? list : [];
-        try { wx.setStorageSync('voyage.trips.cache', rows); } catch (e) {}
         const picked = pickTrip(rows);
         const trip = buildModel(picked);
         if (!trip) {
           const app = getApp();
           if (app && app.globalData) app.globalData.currentTripId = null;
           this.routeInfo = null;
-          writeHomeCache(null);
+          this.activeWeatherReq = null;
           this.setData({
             trip: null,
             hasTrip: false,
@@ -168,20 +194,21 @@ Page({
             loading: false,
             tip: '还没有行程，点击上方新建旅程或让 AI 帮你规划路线。'
           });
+          try { wx.setStorageSync('voyage.trips.cache', rows); } catch (e) {}
+          writeHomeCache(null);
           return;
         }
 
         const app = getApp();
         if (app && app.globalData && trip.id !== undefined) app.globalData.currentTripId = trip.id;
 
-        const [days, weatherRes, checklist] = await Promise.all([
+        const [days, checklist] = await Promise.all([
           api.trips.days(trip.id).catch(() => []),
-          trip.city ? api.amap.weather(trip.city).catch(() => null) : Promise.resolve(null),
           api.checklist.list(trip.id).catch(() => [])
         ]);
 
-        const details = buildDynamicDetails(trip, days, weatherRes, checklist);
-        this.routeInfo = {
+        const details = buildDynamicDetails(trip, days, null, checklist);
+        const routeInfo = {
           tripId: trip.id,
           city: trip.city || '',
           dayId: details.targetDayId,
@@ -189,6 +216,7 @@ Page({
           to: details.toName,
           hasRoute: details.hasRoute
         };
+        this.routeInfo = routeInfo;
         const viewTrip = {
           id: trip.id,
           name: trip.name,
@@ -197,12 +225,6 @@ Page({
           badge: trip.badge,
           cover: trip.cover
         };
-        writeHomeCache({
-          rawTrip: picked,
-          routeLabel: details.routeLabel,
-          routeText: details.routeText,
-          tip: details.tip
-        });
 
         this.setData({
           trip: viewTrip,
@@ -214,6 +236,38 @@ Page({
           errorMsg: '',
           loading: false
         });
+        try { wx.setStorageSync('voyage.trips.cache', rows); } catch (e) {}
+        writeHomeCache({
+          rawTrip: picked,
+          routeLabel: details.routeLabel,
+          routeText: details.routeText,
+          tip: details.tip,
+          routeInfo
+        });
+
+        // 天气作为异步增强项后台拉取，不阻塞首页首屏与切 Tab 流畅度
+        if (trip.city && Date.now() >= (this.weatherCooldownUntil || 0)) {
+          const reqToken = {};
+          this.activeWeatherReq = reqToken;
+          api.amap.weather(trip.city)
+            .then((weatherRes) => {
+              if (this.activeWeatherReq !== reqToken || !weatherRes) return;
+              const nextDetails = buildDynamicDetails(trip, days, weatherRes, checklist);
+              if (nextDetails.tip && nextDetails.tip !== this.data.tip) {
+                this.setData({ tip: nextDetails.tip });
+                writeHomeCache({
+                  rawTrip: picked,
+                  routeLabel: nextDetails.routeLabel,
+                  routeText: nextDetails.routeText,
+                  tip: nextDetails.tip,
+                  routeInfo
+                });
+              }
+            })
+            .catch(() => {
+              this.weatherCooldownUntil = Date.now() + 60000;
+            });
+        }
       })
       .catch((err) => {
         const cached = readHomeCache();
@@ -243,7 +297,7 @@ Page({
   },
 
   goCreate() {
-    wx.navigateTo({ url: '/pages/trip-edit/trip-edit' });
+    nav.navigateTo({ url: '/pages/trip-edit/trip-edit' });
   },
 
   goPage(e) {
@@ -254,7 +308,7 @@ Page({
     const tid = this.data.trip && this.data.trip.id;
     const needsTrip = path === '/pages/checklist/checklist' || path === '/pages/notes/notes';
     const url = needsTrip && tid ? (path + '?tripId=' + encodeURIComponent(tid)) : path;
-    wx.navigateTo({ url });
+    nav.navigateTo({ url });
   },
 
   goRoute() {
@@ -267,14 +321,14 @@ Page({
         'to=' + encodeURIComponent(info.to || ''),
         'city=' + encodeURIComponent(info.city || '')
       ].join('&');
-      wx.navigateTo({ url: '/pages/route/route?' + q });
+      nav.navigateTo({ url: '/pages/route/route?' + q });
       return;
     }
     this.goDetail();
   },
 
   goTrips() {
-    wx.switchTab({ url: '/pages/trips/trips' });
+    nav.switchTab({ url: '/pages/trips/trips' });
   },
 
   goDetail() {
@@ -282,7 +336,7 @@ Page({
     if (trip && trip.id !== undefined && trip.id !== null) {
       const app = getApp();
       if (app && app.globalData) app.globalData.currentTripId = trip.id;
-      wx.navigateTo({ url: '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(trip.id) });
+      nav.navigateTo({ url: '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(trip.id) });
       return;
     }
     this.goTrips();

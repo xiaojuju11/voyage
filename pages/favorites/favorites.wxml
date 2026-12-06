@@ -9,25 +9,25 @@
     <view wx:if="{{searchAvailable}}" class="search-fields">
       <input class="search-input" value="{{keyword}}" placeholder="搜索地点" confirm-type="search" bindinput="setKeyword" bindconfirm="searchPlaces" aria-label="地点关键词" />
       <input class="search-input city-input" value="{{city}}" placeholder="城市（选填）" confirm-type="search" bindinput="setCity" bindconfirm="searchPlaces" aria-label="城市（选填）" />
-      <button class="inline-button search-button" bindtap="searchPlaces" disabled="{{!keyword}}">搜索</button>
+      <button class="inline-button search-button" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="searchPlaces" disabled="{{!keyword}}">搜索</button>
     </view>
     <view class="discovery-actions">
       <text wx:if="{{!searchAvailable && !checkingSearch}}" class="small muted">地点搜索暂不可用</text>
-      <button wx:if="{{searchAvailable}}" class="inline-button" bindtap="importCitySpots" disabled="{{importing}}">
+      <button wx:if="{{searchAvailable}}" class="inline-button" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="importCitySpots" disabled="{{importing}}">
         {{importing ? '补充中…' : '补充本城景点'}}
       </button>
-      <button class="inline-button" bindtap="browseSpots">浏览地点库</button>
+      <button class="inline-button" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="browseSpots">浏览地点库</button>
     </view>
   </view>
   <view wx:if="{{discoveryTitle}}" class="card discovery">
     <view class="discovery-actions">
       <text class="section-title">{{discoveryTitle}}</text>
-      <button class="inline-button" bindtap="closeDiscovery">收起</button>
+      <button class="inline-button" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="closeDiscovery">收起</button>
     </view>
     <view wx:if="{{discoveryLoading}}" class="small muted">正在查找地点…</view>
     <view wx:elif="{{discoveryError}}" class="small muted">{{discoveryError}}</view>
     <view wx:elif="{{!discoverySpots.length}}" class="small muted">暂无匹配地点</view>
-    <button wx:for="{{discoverySpots}}" wx:key="id" class="discovery-result" data-id="{{item.id}}" data-source="{{item.source}}" data-name="{{item.name}}" bindtap="openSpot">
+    <button wx:for="{{discoverySpots}}" wx:key="id" class="discovery-result" hover-class="discovery-result--hover" hover-start-time="10" hover-stay-time="60" data-id="{{item.id}}" data-source="{{item.source}}" data-name="{{item.name}}" bindtap="openSpot">
       <view class="result-text">
         <view class="result-name">{{item.name}}</view>
         <view class="small muted">{{item.city}}{{item.city && item.address ? ' · ' : ''}}{{item.address}}</view>
@@ -49,7 +49,7 @@
       <button class="inline-button" bindtap="loadFavorites">重试</button>
     </view>
     <view wx:for="{{spots}}" wx:key="favoriteId" class="spot-card">
-      <button class="spot-main" data-id="{{item.id}}" data-source="{{item.source}}" data-name="{{item.name}}" bindtap="openSpot" disabled="{{!item.id}}" aria-label="{{item.id ? '查看' + item.name + '详情' : item.name}}">
+      <button class="spot-main" hover-class="spot-main--hover" hover-start-time="10" hover-stay-time="60" data-id="{{item.id}}" data-source="{{item.source}}" data-name="{{item.name}}" bindtap="openSpot" disabled="{{!item.id}}" aria-label="{{item.id ? '查看' + item.name + '详情' : item.name}}">
         <image wx:if="{{item.image}}" class="spot-cover" src="{{item.image}}" mode="aspectFill" />
         <view class="spot-body">
           <view class="spot-name">{{item.name}}</view>
@@ -57,7 +57,7 @@
           <view class="spot-footer"><text class="pill">{{item.category}}</text><view class="arrow"></view></view>
         </view>
       </button>
-      <button class="favorite-button" data-id="{{item.favoriteId}}" bindtap="removeFavorite" disabled="{{!!busyId}}" aria-label="取消收藏{{item.name}}">
+      <button class="favorite-button" hover-class="press" hover-start-time="10" hover-stay-time="60" data-id="{{item.favoriteId}}" bindtap="removeFavorite" disabled="{{!!busyId}}" aria-label="取消收藏{{item.name}}">
         <view class="icon icon-star-filled"></view>
       </button>
     </view>

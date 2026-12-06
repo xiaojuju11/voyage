@@ -30,7 +30,7 @@
   border-radius: 16rpx;
   background: var(--warning-bg);
   border: 2rpx dashed var(--warning-line);
-  transition: transform 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .offtip__dot {
   flex: none;
@@ -99,7 +99,7 @@
   overflow: hidden;
   box-shadow: var(--shadow-lg);
   background: var(--card-green);
-  transition: transform 0.16s ease, opacity 0.16s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .hero::after {
   content: '';
@@ -157,7 +157,7 @@
   overflow: hidden;
   background: var(--card);
   box-shadow: var(--shadow);
-  transition: transform 0.16s ease, opacity 0.16s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .hero-placeholder__art {
   width: 100%;
@@ -186,7 +186,7 @@
   border: 2rpx solid var(--line-soft);
   border-radius: 20rpx;
   box-shadow: var(--shadow);
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .route-card__sign {
   width: 60rpx;
@@ -257,46 +257,47 @@
   height: 100%;
 }
 
-/* 旅行工具 4 宫格 */
+/* 旅行工具 2×2 四宫格 */
 .entries {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18rpx;
   padding: 0 8rpx;
 }
 .entry {
-  width: calc(50% - 9rpx);
+  width: 100%;
+  min-width: 0;
   box-sizing: border-box;
-  padding: 20rpx 20rpx 18rpx;
+  padding: 18rpx 18rpx 20rpx;
   background: var(--card);
   border: 2rpx solid var(--line-soft);
-  border-radius: 20rpx;
+  border-radius: 22rpx;
   box-shadow: var(--shadow);
   position: relative;
   overflow: hidden;
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .entry__pic {
   width: 100%;
-  height: 124rpx;
+  height: 120rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 14rpx;
-  background: var(--card-green);
+  border-radius: 16rpx;
+  background: #EAF1E0;
 }
 .entry__pic image {
-  width: 108rpx;
-  height: 108rpx;
+  width: 94rpx;
+  height: 94rpx;
 }
-.entry--1 .entry__pic { background: #E9F0DF; }
-.entry--2 .entry__pic { background: #F7EAD4; }
-.entry--3 .entry__pic { background: #E6EFEA; }
+.entry--1 .entry__pic { background: #E4EFE9; }
+.entry--2 .entry__pic { background: #F7EBD6; }
+.entry--3 .entry__pic { background: #EFE9DA; }
 .entry__title {
   margin-top: 14rpx;
   text-align: center;
   font-family: var(--font-hand);
-  font-size: 31rpx;
+  font-size: 30rpx;
   font-weight: 700;
   color: var(--ink-green);
   letter-spacing: 1rpx;

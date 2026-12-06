@@ -24,6 +24,8 @@
     data-id="{{heroTrip.id}}"
     bindtap="openTrip"
     hover-class="card-hover"
+    hover-start-time="10"
+    hover-stay-time="60"
   >
     <view class="tape tape--left"></view>
     <image class="hero-card__img" src="{{heroTrip.cover}}" mode="aspectFill" />
@@ -50,6 +52,8 @@
       data-id="{{item.id}}"
       bindtap="openTrip"
       hover-class="card-hover"
+      hover-start-time="10"
+      hover-stay-time="60"
     >
       <image class="trip-card__thumb" src="{{item.cover}}" mode="aspectFill" />
       <view class="trip-card__main">
@@ -63,18 +67,18 @@
     </view>
   </block>
 
-  <loading wx:if="{{loading && !filtered.length}}" rows="{{3}}" text="正在读取行程…" />
+  <loading wx:if="{{loading && !hasFiltered}}" rows="{{3}}" text="正在读取行程…" />
 
   <empty
-    wx:elif="{{!filtered.length}}"
+    wx:elif="{{!hasFiltered}}"
     image="/images/story/hero-river.jpg"
     title="{{filter === 'all' ? '还没有行程' : '这个分类下还没有行程'}}"
     desc="{{filter === 'all' ? '用 AI 快速生成路线，或手动新建一段旅程' : '换个筛选条件，或者新建一段旅程'}}"
   />
 
-  <view class="btn btn--ai" bindtap="goAiPlan" hover-class="btn-hover">✦ AI 帮我排行程</view>
-  <view class="btn" bindtap="goCreate" hover-class="btn-hover">＋ 新建行程</view>
-  <view class="share-entry" bindtap="openSharePrompt" hover-class="card-hover">输入分享码查看好友行程 ›</view>
+  <view class="btn btn--ai" bindtap="goAiPlan" hover-class="btn-hover" hover-start-time="10" hover-stay-time="60">✦ AI 帮我排行程</view>
+  <view class="btn" bindtap="goCreate" hover-class="btn-hover" hover-start-time="10" hover-stay-time="60">＋ 新建行程</view>
+  <view class="share-entry" bindtap="openSharePrompt" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">输入分享码查看好友行程 ›</view>
   <view class="tip">{{offline ? '后端未连接 · 点击上方重试' : (totalCount ? '共 ' + totalCount + ' 段旅程' : '开启你的第一段旅程')}}</view>
   <image class="footer-deco" src="/images/story/stream-border.png" mode="widthFix" />
 </view>

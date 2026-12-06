@@ -1,5 +1,7 @@
 // Voyage 自定义底部导航：首页 / 行程 / 收藏 / 我的
 // 页面在 onShow 里通过 this.getTabBar().setData({ selected: N }) 同步高亮。
+const nav = require('../utils/nav');
+
 Component({
   data: {
     selected: 0,
@@ -37,7 +39,7 @@ Component({
     switchTab(e) {
       const { path, index } = e.currentTarget.dataset;
       if (index === this.data.selected) return;
-      wx.switchTab({ url: path });
+      nav.switchTab({ url: path });
     }
   }
 });

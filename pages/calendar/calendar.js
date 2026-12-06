@@ -2,6 +2,7 @@
 // 只改 pages/calendar/**。
 // 行程来源：GET /api/trips（接口优先），失败回落本地缓存 yzh.trips；色带按接口的日期字段渲染。
 const api = require('../../utils/api.js');
+const nav = require('../../utils/nav.js');
 const { parseISO, midnight, daysBetween } = require('../../utils/date.js');
 const { pickActiveTrip } = require('../../utils/trip.js');
 const CACHE_KEY = 'voyage.trips.cache';
@@ -77,8 +78,13 @@ Page({
     this.tripStart = null;
     this.tripEnd = null;
     this.jumped = false;
+    const cached = readCachedTrips();
+    if (cached.length) {
+      this.setData(this.buildTripsPatch(cached, { loading: false }));
+      return;
+    }
     const now = new Date();
-    this.renderMonth(now.getFullYear(), now.getMonth() + 1);
+    this.setData(this.buildMonthPatch(now.getFullYear(), now.getMonth() + 1));
   },
 
   onShow() {
@@ -87,25 +93,27 @@ Page({
 
   // 接口优先：GET /api/trips 全量，日历同时标记所有行程并支持切换查看
   fetchTrips() {
-    this.setData({ loading: true });
+    if (!this.allTrips.length) {
+      this.setData({ loading: true });
+    }
     api.trips.list()
       .then((list) => {
         const rows = Array.isArray(list) ? list : [];
+        const patch = this.buildTripsPatch(rows, { offline: false, errorMsg: '', loading: false });
+        this.setData(patch);
         writeCachedTrips(rows);
-        this.setData({ offline: false, errorMsg: '', loading: false });
-        this.applyTrips(rows);
       })
       .catch((err) => {
-        this.setData({
+        const patch = this.buildTripsPatch(readCachedTrips(), {
           offline: true,
           errorMsg: (err && err.message) || '接口未连接',
           loading: false
         });
-        this.applyTrips(readCachedTrips());
+        this.setData(patch);
       });
   },
 
-  applyTrips(rawList) {
+  buildTripsPatch(rawList, extra) {
     const models = (rawList || []).map(tripModel).filter(Boolean);
     this.allTrips = models;
     if (!models.length) {
@@ -114,10 +122,13 @@ Page({
       this.tripStart = null;
       this.tripEnd = null;
       this.jumped = false;
-      this.setData({ hasTrip: false, tripList: [], activeTripIndex: 0, trip: { id: '', name: '', range: '', days: 0, city: '', transport: '' } });
       const now = new Date();
-      this.renderMonth(this.data.year || now.getFullYear(), this.data.month || now.getMonth() + 1);
-      return;
+      return Object.assign({
+        hasTrip: false,
+        tripList: [],
+        activeTripIndex: 0,
+        trip: { id: '', name: '', range: '', days: 0, city: '', transport: '' }
+      }, this.buildMonthPatch(this.data.year || now.getFullYear(), this.data.month || now.getMonth() + 1), extra || {});
     }
 
     const picked = pickTrip(rawList);
@@ -125,7 +136,6 @@ Page({
     const active = models[activeIdx];
     this.tripStart = active.start;
     this.tripEnd = active.end;
-    this.setData({ hasTrip: true, tripList: models, activeTripIndex: activeIdx, trip: active });
 
     let year = this.data.year || new Date().getFullYear();
     let month = this.data.month || new Date().getMonth() + 1;
@@ -134,7 +144,12 @@ Page({
       month = active.start.getMonth() + 1;
       this.jumped = true;
     }
-    this.renderMonth(year, month);
+    return Object.assign({
+      hasTrip: true,
+      tripList: models,
+      activeTripIndex: activeIdx,
+      trip: active
+    }, this.buildMonthPatch(year, month), extra || {});
   },
 
   switchCalTrip(e) {
@@ -143,12 +158,14 @@ Page({
     if (!target) return;
     this.tripStart = target.start;
     this.tripEnd = target.end;
-    this.setData({ activeTripIndex: idx, trip: target, selectedShow: false });
-    this.renderMonth(target.start.getFullYear(), target.start.getMonth() + 1);
+    this.setData(Object.assign(
+      { activeTripIndex: idx, trip: target, selectedShow: false },
+      this.buildMonthPatch(target.start.getFullYear(), target.start.getMonth() + 1)
+    ));
   },
 
   // 生成某个月的日历格子，标记全部行程区间
-  renderMonth(year, month) {
+  buildMonthPatch(year, month) {
     const trips = this.allTrips || [];
     const cells = [];
     const offset = new Date(year, month - 1, 1).getDay();
@@ -173,13 +190,13 @@ Page({
     }
 
     const now = new Date();
-    this.setData({
+    return {
       year: year,
       month: month,
       monthText: year + '年' + month + '月',
       cells: cells,
       isCurrentMonth: year === now.getFullYear() && month === now.getMonth() + 1
-    });
+    };
   },
 
   prevMonth() {
@@ -189,8 +206,7 @@ Page({
       month = 12;
       year -= 1;
     }
-    this.clearSelected();
-    this.renderMonth(year, month);
+    this.setData(Object.assign({ selectedShow: false }, this.buildMonthPatch(year, month)));
   },
 
   nextMonth() {
@@ -200,18 +216,15 @@ Page({
       month = 1;
       year += 1;
     }
-    this.clearSelected();
-    this.renderMonth(year, month);
+    this.setData(Object.assign({ selectedShow: false }, this.buildMonthPatch(year, month)));
   },
 
   backToMonth() {
     const now = new Date();
-    this.clearSelected();
-    this.renderMonth(now.getFullYear(), now.getMonth() + 1);
-  },
-
-  clearSelected() {
-    this.setData({ selectedShow: false });
+    this.setData(Object.assign(
+      { selectedShow: false },
+      this.buildMonthPatch(now.getFullYear(), now.getMonth() + 1)
+    ));
   },
 
   onDay(e) {
@@ -222,21 +235,22 @@ Page({
     const date = new Date(this.data.year, this.data.month - 1, cell.day);
     const matched = (this.allTrips || []).filter(t => date >= t.start && date <= t.end);
     let detail = '这一天暂无行程记录';
+    const patch = {
+      selectedShow: true,
+      selectedLabel: this.data.month + '月' + cell.day + '日 星期' + WEEK[date.getDay()]
+    };
     if (matched.length) {
       detail = matched.map(t => t.name + ' · 第' + (daysBetween(t.start, date) + 1) + '天').join('；');
       const firstIdx = this.allTrips.findIndex(t => t === matched[0]);
       if (firstIdx >= 0 && firstIdx !== this.data.activeTripIndex) {
         this.tripStart = matched[0].start;
         this.tripEnd = matched[0].end;
-        this.setData({ activeTripIndex: firstIdx, trip: matched[0] });
+        patch.activeTripIndex = firstIdx;
+        patch.trip = matched[0];
       }
     }
-
-    this.setData({
-      selectedShow: true,
-      selectedLabel: this.data.month + '月' + cell.day + '日 星期' + WEEK[date.getDay()],
-      selectedDetail: detail
-    });
+    patch.selectedDetail = detail;
+    this.setData(patch);
   },
 
   toggleFilter() {
@@ -248,7 +262,7 @@ Page({
   },
 
   goCreate() {
-    wx.navigateTo({ url: '/pages/trip-edit/trip-edit' });
+    nav.navigateTo({ url: '/pages/trip-edit/trip-edit' });
   },
 
   goTrip() {
@@ -262,9 +276,9 @@ Page({
     const pages = getCurrentPages();
     const prev = pages.length >= 2 ? pages[pages.length - 2] : null;
     if (prev && prev.route === 'pages/trip-detail/trip-detail' && String(prev.tripId || '') === String(id)) {
-      wx.navigateBack({ delta: 1 });
+      nav.navigateBack({ delta: 1 });
       return;
     }
-    wx.navigateTo({ url: '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(id) });
+    nav.navigateTo({ url: '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(id) });
   }
 });

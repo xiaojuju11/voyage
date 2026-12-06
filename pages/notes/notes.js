@@ -2,6 +2,7 @@
 // 备忘读写全走接口：GET /api/notes，POST 新增，PUT 更新，DELETE 删除；
 // 离线仅回落本机已缓存的真实数据，不再预置任何写死示例备忘。
 const api = require('../../utils/api.js');
+const nav = require('../../utils/nav.js');
 const { parseISO, midnight, daysBetween } = require('../../utils/date.js');
 const THEME = require('../../utils/theme.js');
 const TRIPS_CACHE_KEY = 'voyage.trips.cache';
@@ -85,7 +86,6 @@ Page({
     tripIndex: 0,
     hasTrip: false,
     dayOptions: [1, 2],
-    notes: [],
     visibleNotes: [],
     filter: 0,
     sheetShow: false,
@@ -105,7 +105,20 @@ Page({
     wx.onKeyboardHeightChange(this.kbHandler);
     this.online = false;
     this.tripId = (options && options.tripId) ? String(options.tripId) : '';
-    this.notes = [];
+    const app = getApp();
+    if (!this.tripId && app && app.globalData && app.globalData.currentTripId) {
+      this.tripId = String(app.globalData.currentTripId);
+    }
+    const cachedNotes = readCachedNotes();
+    const cachedTrips = readCachedTrips();
+    this.notes = cachedNotes.map(function (n) { return normalizeNote(n, 1); });
+    if (cachedTrips.length || this.notes.length) {
+      this.setData(Object.assign(
+        this.buildTripsPatch(cachedTrips),
+        this.buildRefreshPatch(),
+        { loading: false }
+      ));
+    }
   },
 
   onUnload() {
@@ -120,7 +133,7 @@ Page({
     this.fetchNotes();
   },
 
-  applyTripsState(trips) {
+  buildTripsPatch(trips) {
     const list = Array.isArray(trips) ? trips : [];
     const picked = (this.tripId && list.find(t => String(t.id) === this.tripId)) || list[0] || null;
     if (picked && picked.id !== undefined) {
@@ -129,57 +142,57 @@ Page({
       if (app && app.globalData) app.globalData.currentTripId = picked.id;
       const m = tripModel(picked);
       const tripIndex = Math.max(0, list.findIndex(t => String(t.id) === this.tripId));
-      this.setData({
+      return {
         trips: list,
         tripNames: list.map(t => t.title || t.city || '未命名行程'),
         tripIndex,
         hasTrip: true,
         trip: m,
         dayOptions: makeDayOptions(m.days)
-      });
-    } else {
-      const app = getApp();
-      if (app && app.globalData) app.globalData.currentTripId = null;
-      this.tripId = '';
-      this.setData({
-        trips: [],
-        tripNames: [],
-        tripIndex: 0,
-        hasTrip: false,
-        trip: { name: '还没有行程', range: '', days: 0 },
-        dayOptions: [1, 2, 3]
-      });
+      };
     }
+    const app = getApp();
+    if (app && app.globalData) app.globalData.currentTripId = null;
+    this.tripId = '';
+    return {
+      trips: [],
+      tripNames: [],
+      tripIndex: 0,
+      hasTrip: false,
+      trip: { name: '还没有行程', range: '', days: 0 },
+      dayOptions: [1, 2, 3]
+    };
   },
 
   // 接口优先：同步拉取当前行程信息（动态计算第 1~N 天）与备忘列表
   fetchNotes() {
-    this.setData({ loading: true });
+    if (!this.notes.length && !this.data.hasTrip) {
+      this.setData({ loading: true });
+    }
     Promise.all([api.notes.list(), api.trips.list().catch(() => null)])
       .then(([list, trips]) => {
         this.online = true;
+        const tripList = Array.isArray(trips) ? trips : readCachedTrips();
         if (Array.isArray(trips)) {
           try { wx.setStorageSync(TRIPS_CACHE_KEY, trips); } catch (e) {}
-          this.applyTripsState(trips);
-        } else {
-          this.applyTripsState(readCachedTrips());
         }
         const rows = Array.isArray(list) ? list : [];
-        writeCachedNotes(rows);
         this.notes = rows.map(function (n) { return normalizeNote(n, 1); });
-        this.setData({ offline: false, errorMsg: '', loading: false });
-        this.refresh();
+        this.setData(Object.assign(
+          this.buildTripsPatch(tripList),
+          this.buildRefreshPatch(),
+          { offline: false, errorMsg: '', loading: false }
+        ));
+        writeCachedNotes(rows);
       })
       .catch((err) => {
         this.online = false;
-        this.applyTripsState(readCachedTrips());
         this.notes = readCachedNotes().map(function (n) { return normalizeNote(n, 1); });
-        this.setData({
-          offline: true,
-          errorMsg: (err && err.message) || '接口未连接',
-          loading: false
-        });
-        this.refresh();
+        this.setData(Object.assign(
+          this.buildTripsPatch(readCachedTrips()),
+          this.buildRefreshPatch(),
+          { offline: true, errorMsg: (err && err.message) || '接口未连接', loading: false }
+        ));
       });
   },
 
@@ -191,21 +204,20 @@ Page({
     const app = getApp();
     if (app && app.globalData) app.globalData.currentTripId = picked.id;
     const m = tripModel(picked);
-    this.setData({
+    this.setData(Object.assign({
       tripIndex: idx,
       trip: m,
       dayOptions: makeDayOptions(m.days),
       filter: 0
-    });
-    this.refresh();
+    }, this.buildRefreshPatch(0)));
   },
 
   retry() {
     this.fetchNotes();
   },
 
-  refresh() {
-    const filter = this.data.filter;
+  buildRefreshPatch(filterOverride) {
+    const filter = filterOverride !== undefined ? filterOverride : this.data.filter;
     const tid = this.tripId;
     const byTrip = tid
       ? this.notes.filter(n => !n.tripId || n.tripId === tid)
@@ -213,7 +225,11 @@ Page({
     const visibleNotes = filter === 0
       ? byTrip
       : byTrip.filter(function (n) { return n.day === filter; });
-    this.setData({ notes: byTrip, visibleNotes: visibleNotes });
+    return { visibleNotes: visibleNotes };
+  },
+
+  refresh() {
+    this.setData(this.buildRefreshPatch());
   },
 
   saveLocal() {
@@ -227,8 +243,9 @@ Page({
   },
 
   onFilter(e) {
-    this.setData({ filter: Number(e.currentTarget.dataset.d) });
-    this.refresh();
+    const filter = Number(e.currentTarget.dataset.d);
+    if (filter === this.data.filter) return;
+    this.setData(Object.assign({ filter: filter }, this.buildRefreshPatch(filter)));
   },
 
   openAdd() {
@@ -289,9 +306,8 @@ Page({
               : n;
           })
         : [{ id: 'n' + Date.now(), tripId: this.tripId || '', title: title, content: content, day: day, icon: iconOf(title, content) }].concat(this.notes);
+      this.setData(Object.assign({ sheetShow: false, editingId: '' }, this.buildRefreshPatch()));
       this.saveLocal();
-      this.setData({ sheetShow: false, editingId: '' });
-      this.refresh();
       wx.showToast({ title: '接口未连接，已存本地缓存', icon: 'none' });
       return;
     }
@@ -302,9 +318,8 @@ Page({
     this.setData({ saving: true });
 
     const afterSave = () => {
+      this.setData(Object.assign({ sheetShow: false, editingId: '', saving: false }, this.buildRefreshPatch()));
       this.saveLocal();
-      this.setData({ sheetShow: false, editingId: '', saving: false });
-      this.refresh();
     };
 
     const fail = (err) => {
@@ -355,8 +370,7 @@ Page({
 
         const removeLocal = () => {
           this.notes = this.notes.filter(function (n) { return String(n.id) !== id; });
-          this.setData({ sheetShow: false, editingId: '' });
-          this.refresh();
+          this.setData(Object.assign({ sheetShow: false, editingId: '' }, this.buildRefreshPatch()));
         };
 
         if (!this.online) {
@@ -378,7 +392,7 @@ Page({
   },
 
   goCreate() {
-    wx.navigateTo({ url: '/pages/trip-edit/trip-edit' });
+    nav.navigateTo({ url: '/pages/trip-edit/trip-edit' });
   },
 
   goTrip() {
@@ -389,9 +403,9 @@ Page({
     const pages = getCurrentPages();
     const prev = pages.length >= 2 ? pages[pages.length - 2] : null;
     if (prev && prev.route === 'pages/trip-detail/trip-detail' && String(prev.tripId || '') === String(this.tripId)) {
-      wx.navigateBack({ delta: 1 });
+      nav.navigateBack({ delta: 1 });
       return;
     }
-    wx.navigateTo({ url: '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(this.tripId) });
+    nav.navigateTo({ url: '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(this.tripId) });
   }
 });

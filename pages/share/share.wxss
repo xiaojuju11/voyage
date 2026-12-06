@@ -167,7 +167,7 @@
   font-size: 29rpx;
   font-weight: 700;
   color: var(--ink-green);
-  transition: transform 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .sh-poster--hover {
   opacity: 0.88;
@@ -194,7 +194,7 @@
   color: var(--card);
   box-shadow: var(--shadow-btn);
   box-sizing: border-box;
-  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .sh-cta--hover {
   opacity: 0.92;

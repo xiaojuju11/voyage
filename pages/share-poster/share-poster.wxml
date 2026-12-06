@@ -31,16 +31,18 @@
   </view>
 
   <view wx:if="{{stage === 'ready'}}" class="ps-actions">
-    <view class="ps-btn ps-btn--ghost" hover-class="ps-btn--hover" bindtap="preview">预览</view>
+    <view class="ps-btn ps-btn--ghost" hover-class="ps-btn--hover" hover-start-time="10" hover-stay-time="60" bindtap="preview">预览</view>
     <view
       class="ps-btn ps-btn--main {{saving ? 'is-disabled' : ''}}"
       hover-class="ps-btn--hover"
+      hover-start-time="10"
+      hover-stay-time="60"
       bindtap="save"
     >{{saving ? '正在保存…' : '保存到相册'}}</view>
   </view>
 
   <view wx:if="{{stage === 'error'}}" class="ps-actions">
-    <view class="ps-btn ps-btn--main" hover-class="ps-btn--hover" bindtap="retry">重新生成</view>
+    <view class="ps-btn ps-btn--main" hover-class="ps-btn--hover" hover-start-time="10" hover-stay-time="60" bindtap="retry">重新生成</view>
   </view>
 
   <view wx:if="{{stage === 'ready'}}" class="ps-tip">

@@ -74,7 +74,7 @@
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: 1rpx;
-  transition: transform 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .emp__btn.is-primary {
   background: var(--ink-green, #2F4E30);

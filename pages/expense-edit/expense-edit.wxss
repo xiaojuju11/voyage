@@ -172,7 +172,7 @@
   border: 2rpx solid var(--line-hand);
   border-radius: 999rpx;
   color: var(--sub);
-  transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+  transition: background 0.1s ease-out, border-color 0.1s ease-out, transform 0.08s ease-out;
 }
 .eb-tag.on {
   background: var(--olive-soft);
@@ -247,7 +247,7 @@
   font-size: 30rpx;
   font-weight: 700;
   box-sizing: border-box;
-  transition: transform 0.12s ease;
+  transition: transform 0.08s ease-out;
 }
 .eb-step__num {
   min-width: 86rpx;
@@ -343,7 +343,7 @@
   font-weight: 700;
   letter-spacing: 2rpx;
   box-sizing: border-box;
-  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .eb-save::after {
   border: none;
@@ -366,7 +366,7 @@
   border-radius: 999rpx;
   background: var(--danger-bg);
   box-sizing: border-box;
-  transition: opacity 0.14s ease, transform 0.14s ease;
+  transition: opacity 0.08s ease-out, transform 0.08s ease-out;
 }
 .eb-delete--hover {
   opacity: 0.8;
@@ -446,7 +446,7 @@
   border: 2rpx solid var(--line-hand);
   color: var(--sub);
   box-sizing: border-box;
-  transition: transform 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .eb-modal__btn.is-ok {
   background: var(--ink-green);

@@ -4,6 +4,7 @@
 
 const api = require('../../utils/api.js');
 const auth = require('../../utils/auth.js');
+const nav = require('../../utils/nav.js');
 
 // 首屏可能早于 App 的静默登录，登录完成后再拉一次实时资料。
 function onLoginReady(callback) {
@@ -47,7 +48,16 @@ Page({
     const windowInfo = wx.getWindowInfo();
     const capsule = wx.getMenuButtonBoundingClientRect();
     const navigationBottom = Math.max(windowInfo.statusBarHeight + 44, capsule.bottom + 12);
-    this.setData({ topInset: navigationBottom });
+    const cachedUser = auth.getUser();
+    const u = cachedUser || {};
+    const nickname = u.nickname || '旅行者';
+    this.setData({
+      topInset: navigationBottom,
+      nickname,
+      avatarUrl: u.avatar || '',
+      avatarText: nickname.slice(0, 1),
+      userStatus: auth.getToken() ? '微信已登录' : '暂未登录'
+    });
   },
 
   onShow() {
@@ -67,11 +77,17 @@ Page({
         api.trips.list().catch(() => null),
         api.spots.favorites({ limit: 1 }).catch(() => null)
       ]);
-      this.applyUser(user);
-      const patch = {};
+      const u = user || {};
+      const nickname = u.nickname || '旅行者';
+      const patch = {
+        nickname,
+        avatarUrl: u.avatar || '',
+        avatarText: nickname.slice(0, 1),
+        userStatus: auth.getToken() ? '微信已登录' : '暂未登录'
+      };
       if (Array.isArray(trips)) patch.tripCount = trips.length;
       if (favs && typeof favs.total === 'number') patch.favCount = favs.total;
-      if (Object.keys(patch).length) this.setData(patch);
+      this.setData(patch);
     } catch (e) {
       this.applyUser(auth.getUser());
     }
@@ -144,23 +160,23 @@ Page({
   },
 
   goTrips() {
-    wx.switchTab({ url: '/pages/trips/trips' });
+    nav.switchTab({ url: '/pages/trips/trips' });
   },
 
   goFavorites() {
-    wx.switchTab({ url: '/pages/favorites/favorites' });
+    nav.switchTab({ url: '/pages/favorites/favorites' });
   },
 
   goBudget() {
-    wx.navigateTo({ url: '/pages/budget/budget' });
+    nav.navigateTo({ url: '/pages/budget/budget' });
   },
 
   goAssistant() {
-    wx.navigateTo({ url: '/pages/assistant/assistant' });
+    nav.navigateTo({ url: '/pages/assistant/assistant' });
   },
 
   goAbout() {
-    wx.navigateTo({ url: '/pages/about/about' });
+    nav.navigateTo({ url: '/pages/about/about' });
   },
 
   openClear() {

@@ -74,7 +74,7 @@
     </view>
   </view>
 
-  <view class="btn" bindtap="openNavigation" hover-class="btn-hover">
+  <view class="btn" bindtap="openNavigation" hover-class="btn-hover" hover-start-time="10" hover-stay-time="60">
     <image class="btn__ic" src="/pages/trips/assets/icons/route.png" mode="aspectFit" />
     <text>打开地图导航</text>
   </view>

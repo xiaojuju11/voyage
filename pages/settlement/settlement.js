@@ -1,4 +1,5 @@
 const api = require('../../utils/api.js');
+const nav = require('../../utils/nav.js');
 const { resolveCurrentTrip } = require('../../utils/trip.js');
 const THEME = require('../../utils/theme.js');
 
@@ -50,7 +51,12 @@ Page({
   },
 
   onLoad(options) {
-    if (options && options.tripId) {
+    const app = getApp();
+    const tid = (options && options.tripId) || (app && app.globalData && app.globalData.currentTripId) || null;
+    const cached = tid ? readSettlementCache(tid) : null;
+    if (cached) {
+      this.setData(Object.assign({ tripId: tid, noTrip: false, loading: false }, cached));
+    } else if (options && options.tripId) {
       this.setData({ tripId: options.tripId });
     }
   },
@@ -60,7 +66,7 @@ Page({
   },
 
   goCreate() {
-    wx.navigateTo({ url: '/pages/trip-edit/trip-edit' });
+    nav.navigateTo({ url: '/pages/trip-edit/trip-edit' });
   },
 
   goExpenseEdit() {
@@ -68,7 +74,7 @@ Page({
       this.goCreate();
       return;
     }
-    wx.navigateTo({ url: '/pages/expense-edit/expense-edit?tripId=' + encodeURIComponent(this.data.tripId) });
+    nav.navigateTo({ url: '/pages/expense-edit/expense-edit?tripId=' + encodeURIComponent(this.data.tripId) });
   },
 
   retry() {
@@ -125,6 +131,7 @@ Page({
       : summary.reduce((sum, item) => sum + item.total, 0);
 
     this.lastRes = res;
+    this.loadedOnce = true;
     const state = {
       tripId: tid,
       tripTitle: title,
@@ -221,7 +228,9 @@ Page({
   },
 
   async loadSettlement() {
-    this.setData({ loading: true });
+    if (!this.loadedOnce && !this.data.summary.length && !this.data.details.length) {
+      this.setData({ loading: true });
+    }
     try {
       const { tid, title } = await resolveCurrentTrip(this.data.tripId);
       if (!tid) {

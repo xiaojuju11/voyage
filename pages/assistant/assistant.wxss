@@ -104,7 +104,7 @@
   align-items: center;
   gap: 18rpx;
   box-shadow: var(--shadow);
-  transition: transform 0.14s ease, background 0.14s ease;
+  transition: transform 0.08s ease-out, background 0.08s ease-out;
 }
 .icon-box {
   width: 68rpx;
@@ -241,7 +241,7 @@
   margin: 0;
   box-shadow: 0 4rpx 0 rgba(30, 52, 31, 0.22);
   box-sizing: border-box;
-  transition: transform 0.12s ease, opacity 0.12s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .send-btn::after {
   border: none;

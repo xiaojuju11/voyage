@@ -134,5 +134,5 @@ button::after { border: none; }
   font-family: var(--font-hand);
   font-size: 25rpx;
   font-weight: 700;
-  transition: opacity 0.14s ease, transform 0.14s ease;
+  transition: opacity 0.08s ease-out, transform 0.08s ease-out;
 }

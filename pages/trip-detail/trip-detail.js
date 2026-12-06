@@ -3,6 +3,7 @@
 // 离线仅读取本机缓存的真实行程数据；无行程或未连接且无缓存时展示引导态/重试态，绝不展示写死假行程。
 
 const api = require('../../utils/api.js');
+const nav = require('../../utils/nav.js');
 const { resolveCurrentTrip, invalidateTripCaches } = require('../../utils/trip.js');
 const THEME = require('../../utils/theme.js');
 const model = require('./model.js');
@@ -76,6 +77,16 @@ Page({
     this.orderDirty = false;
     this.loadedOnce = false;
     this.routeCache = {};
+    this.weatherCooldownUntil = 0;
+    this.routeCooldownUntil = 0;
+
+    if (this.tripId) {
+      const cached = model.readTripCache(this.tripId);
+      if (cached) {
+        const trip = model.buildTrip(this.tripId, cached.rawTrip, cached.rawDays);
+        this.applyTrip(trip, 0, { loading: false, noTrip: false, loadError: '' });
+      }
+    }
 
     this.initLoad();
   },
@@ -125,10 +136,15 @@ Page({
         const rawDays = Array.isArray(result[1]) ? result[1] : [];
         if (!rawTrip) throw new Error('行程不存在');
 
-        model.writeTripCache(tripId, rawTrip, rawDays);
         const trip = model.buildTrip(tripId, rawTrip, rawDays);
-        this.setData({ loading: false, noTrip: false, loadError: '', offline: false, weatherLive: false });
-        this.applyTrip(trip, this.data.dayIndex);
+        this.applyTrip(trip, this.data.dayIndex, {
+          loading: false,
+          noTrip: false,
+          loadError: '',
+          offline: false,
+          weatherLive: false
+        });
+        model.writeTripCache(tripId, rawTrip, rawDays);
         this.loadStay(trip);
         this.loadWeather(trip);
         this.loadDayRouteMeta(this.data.dayIndex);
@@ -147,8 +163,7 @@ Page({
         const cached = model.readTripCache(tripId);
         if (cached) {
           const trip = model.buildTrip(tripId, cached.rawTrip, cached.rawDays);
-          this.setData({ loading: false, noTrip: false, loadError: '', offline: true });
-          this.applyTrip(trip, this.data.dayIndex);
+          this.applyTrip(trip, this.data.dayIndex, { loading: false, noTrip: false, loadError: '', offline: true });
           wx.showToast({
             title: (err && err.message) || '接口未连接，当前展示本地缓存',
             icon: 'none'
@@ -171,16 +186,16 @@ Page({
   },
 
   goCreate() {
-    wx.navigateTo({ url: '/pages/trip-edit/trip-edit' });
+    nav.navigateTo({ url: '/pages/trip-edit/trip-edit' });
   },
 
   goTrips() {
-    wx.switchTab({ url: '/pages/trips/trips' });
+    nav.switchTab({ url: '/pages/trips/trips' });
   },
 
   // 用高德天气覆盖行程对应日期的天气：基于最新 this.data.trip 合并，避免覆盖并发加载的路线耗时
   loadWeather(trip) {
-    if (!trip || !trip.city) return;
+    if (!trip || !trip.city || Date.now() < (this.weatherCooldownUntil || 0)) return;
     const reqTripId = String(trip.id);
     api.amap.weather(trip.city)
       .then((res) => {
@@ -215,7 +230,9 @@ Page({
           currentDay: days[idx] || this.data.currentDay
         });
       })
-      .catch(() => { /* 天气是增强项，失败静默 */ });
+      .catch(() => {
+        this.weatherCooldownUntil = Date.now() + 60000;
+      });
   },
 
   // 按当前选中天数动态计算高德驾车距离与耗时
@@ -232,6 +249,7 @@ Page({
       this.applyDayRouteMeta(index, this.routeCache[sig]);
       return;
     }
+    if (Date.now() < (this.routeCooldownUntil || 0)) return;
 
     const pairs = stops.slice(0, -1).map((s, i) => [s, stops[i + 1]]).slice(0, 5);
     Promise.all(
@@ -249,14 +267,19 @@ Page({
         totalSec += Number(path.duration || 0);
         totalMeters += Number(path.distance || 0);
       });
-      if (!valid) return;
+      if (!valid) {
+        this.routeCooldownUntil = Date.now() + 60000;
+        return;
+      }
       const meta = {
         duration: formatDurationText(totalSec),
         distance: formatDistanceText(totalMeters)
       };
       this.routeCache[sig] = meta;
       this.applyDayRouteMeta(index, meta);
-    }).catch(() => {});
+    }).catch(() => {
+      this.routeCooldownUntil = Date.now() + 60000;
+    });
   },
 
   applyDayRouteMeta(index, meta) {
@@ -279,7 +302,7 @@ Page({
     return { nights, text: nights > 0 ? '共 ' + nights + ' 晚' : '当日住宿' };
   },
 
-  applyTrip(trip, keepIndex) {
+  applyTrip(trip, keepIndex, extra) {
     const city = trip.city || '';
     const span = this.staySpanOf(trip.days);
     const cached = model.readStayCache(trip.id, model.defaultStay(city, span.nights));
@@ -287,7 +310,7 @@ Page({
     const index = total ? Math.min(Math.max(Number(keepIndex) || 0, 0), total - 1) : 0;
     const day = trip.days[index] || emptyDay();
 
-    this.setData({
+    this.setData(Object.assign({
       trip,
       dayIndex: index,
       currentDay: day,
@@ -297,7 +320,7 @@ Page({
       shareCode: trip.shareCode || '',
       stay: cached,
       staySpanText: span.text
-    });
+    }, extra || {}));
     wx.setNavigationBarTitle({ title: trip.name });
   },
 
@@ -443,7 +466,7 @@ Page({
   onPlan(e) {
     if (this.data.editing) return;
     const name = e.currentTarget.dataset.name;
-    wx.navigateTo({ url: '/pages/spot-detail/spot-detail?name=' + encodeURIComponent(name) });
+    nav.navigateTo({ url: '/pages/spot-detail/spot-detail?name=' + encodeURIComponent(name) });
   },
 
   // ---------- 天气弹层 s06 ----------
@@ -666,7 +689,7 @@ Page({
   // ---------- 跨页跳转 ----------
   openAiPlan() {
     const id = this.tripId || '';
-    wx.navigateTo({
+    nav.navigateTo({
       url: '/pages/ai-plan/ai-plan' + (id ? '?tripId=' + id : '')
     });
   },
@@ -693,28 +716,28 @@ Page({
       'lng=' + lng
     ].join('&');
 
-    wx.navigateTo({ url: '/pages/route/route?' + query });
+    nav.navigateTo({ url: '/pages/route/route?' + query });
   },
 
   goBudget() {
     const q = this.tripId && !this.data.offline ? '?tripId=' + encodeURIComponent(this.tripId) : '';
-    wx.navigateTo({ url: '/pages/budget/budget' + q });
+    nav.navigateTo({ url: '/pages/budget/budget' + q });
   },
 
   goAssistant() {
     this.setData({ sheet: '' });
     const q = this.tripId && !this.data.offline ? '?tripId=' + encodeURIComponent(this.tripId) : '';
-    wx.navigateTo({ url: '/pages/assistant/assistant' + q });
+    nav.navigateTo({ url: '/pages/assistant/assistant' + q });
   },
 
   goChecklist() {
     const q = this.tripId ? '?tripId=' + encodeURIComponent(this.tripId) : '';
-    wx.navigateTo({ url: '/pages/checklist/checklist' + q });
+    nav.navigateTo({ url: '/pages/checklist/checklist' + q });
   },
 
   goNotes() {
     const q = this.tripId ? '?tripId=' + encodeURIComponent(this.tripId) : '';
-    wx.navigateTo({ url: '/pages/notes/notes' + q });
+    nav.navigateTo({ url: '/pages/notes/notes' + q });
   },
 
   editTrip() {
@@ -722,7 +745,7 @@ Page({
       wx.showToast({ title: '离线状态暂不可编辑行程', icon: 'none' });
       return;
     }
-    wx.navigateTo({ url: '/pages/trip-edit/trip-edit?tripId=' + encodeURIComponent(this.tripId) });
+    nav.navigateTo({ url: '/pages/trip-edit/trip-edit?tripId=' + encodeURIComponent(this.tripId) });
   },
 
   // ---------- 只读分享 ----------
@@ -797,7 +820,7 @@ Page({
       wx.hideLoading();
     }
 
-    wx.navigateTo({ url: '/pages/share-poster/share-poster?code=' + code });
+    nav.navigateTo({ url: '/pages/share-poster/share-poster?code=' + code });
   },
 
   // 删除行程：级联删掉 days/items/账目/清单等（后端 ON DELETE CASCADE），二次确认

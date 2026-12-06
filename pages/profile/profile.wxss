@@ -81,7 +81,7 @@ button::after {
   box-shadow: var(--shadow);
   position: relative;
   z-index: 2;
-  transition: transform 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .avatar {
   width: 78rpx;
@@ -143,7 +143,7 @@ button::after {
   font-size: 23rpx;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  transition: transform 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 
 /* 菜单分组卡 */
@@ -171,7 +171,14 @@ button.menu-row {
   color: var(--text);
   text-align: left;
   position: relative;
-  transition: background 0.14s ease;
+  transition: background 0.08s ease-out;
+}
+.menu-row--hover {
+  background: var(--card-green);
+}
+.press {
+  opacity: 0.9;
+  transform: scale(0.985);
 }
 button.menu-row::before {
   content: '';
@@ -277,7 +284,7 @@ button.menu-row:last-child::before {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  transition: transform 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 button.cancel-button {
   background: var(--paper-2);

@@ -3,7 +3,7 @@
   <page-head variant="hand" title="出行清单" left="/images/story/backpack.png" right="/images/story/leaf.png" />
   <image class="hand-corner" src="/images/story/flower-corner.png" mode="aspectFit" />
 
-  <view class="tripbar" hover-class="press" bindtap="goTrip">
+  <view class="tripbar" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goTrip">
     <view class="ic ic--bag"></view>
     <view class="tripbar__main">
       <view class="tripbar__name">{{trip.name}}</view>
@@ -13,7 +13,7 @@
   </view>
 
   <!-- 接口没连上时的轻提示，点一下重试 -->
-  <view class="offtip" wx:if="{{offline}}" hover-class="press" bindtap="retry">
+  <view class="offtip" wx:if="{{offline}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="retry">
     <view class="offtip__dot"></view>
     <text class="offtip__text">接口未连接 · 点击重试</text>
   </view>
@@ -21,7 +21,7 @@
   <view class="progress-card">
     <view class="progress__head">
       <view class="progress__title">准备进度</view>
-      <view class="progress__count">已完成 {{doneCount}} / {{items.length}}</view>
+      <view class="progress__count">已完成 {{doneCount}} / {{totalCount}}</view>
     </view>
     <view class="progress">
       <view class="progress__bar" style="width: {{percent}}%"></view>
@@ -34,12 +34,12 @@
     <picker wx:if="{{trips.length > 1}}" style="margin-left: auto;" mode="selector" range="{{tripNames}}" value="{{tripIndex}}" bindchange="onTripPick">
       <view class="tpl-link">切换行程 ▾</view>
     </picker>
-    <view class="tpl-link {{templating ? 'is-busy' : ''}}" style="margin-left: {{trips.length > 1 ? '20rpx' : 'auto'}};" wx:if="{{hasTrip}}" hover-class="press" bindtap="applyTemplate">
+    <view class="tpl-link {{templating ? 'is-busy' : ''}}" style="margin-left: {{trips.length > 1 ? '20rpx' : 'auto'}};" wx:if="{{hasTrip}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="applyTemplate">
       {{templating ? '套用中…' : '套用模板'}}
     </view>
   </view>
 
-  <view class="hintlink" wx:if="{{!hasTrip && !loading}}" hover-class="press" bindtap="goCreate">
+  <view class="hintlink" wx:if="{{!hasTrip && !loading}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goCreate">
     还没有行程，先新建一个 ›
   </view>
 
@@ -66,7 +66,7 @@
     />
   </view>
 
-  <button class="btn" hover-class="btn--hover" bindtap="openAdd">
+  <button class="btn" hover-class="btn--hover" hover-start-time="10" hover-stay-time="60" bindtap="openAdd">
     <view class="ic ic--plus-w"></view>
     <text>添加事项</text>
   </button>
@@ -87,7 +87,7 @@
       bindinput="onNewText"
       bindconfirm="saveNew"
     />
-    <button class="btn" hover-class="btn--hover" bindtap="saveNew">保存</button>
+    <button class="btn" hover-class="btn--hover" hover-start-time="10" hover-stay-time="60" bindtap="saveNew">保存</button>
   </view>
 
 </view>

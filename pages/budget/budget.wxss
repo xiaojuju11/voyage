@@ -158,7 +158,7 @@
   font-size: 29rpx;
   font-weight: 700;
   color: var(--ink-green);
-  transition: transform 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .receive-money {
   margin-left: auto;
@@ -176,13 +176,14 @@
 
 /* 分类统计 2 列纸卡 */
 .stat-grid {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16rpx;
   margin-top: 22rpx;
 }
 .stat-card {
-  width: calc(50% - 8rpx);
+  width: 100%;
+  min-width: 0;
   box-sizing: border-box;
   background: var(--card);
   border: 2rpx solid var(--line-soft);
@@ -264,7 +265,7 @@
   color: var(--sub);
   border-radius: 999rpx;
   line-height: 1.4;
-  transition: background 0.14s ease, color 0.14s ease;
+  transition: background 0.1s ease-out, color 0.1s ease-out;
 }
 .view-switch__item.on {
   background: var(--olive-soft);
@@ -281,7 +282,7 @@
   padding: 22rpx 8rpx;
   border-bottom: 2rpx dashed var(--line-soft);
   border-radius: 12rpx;
-  transition: background 0.14s ease;
+  transition: background 0.08s ease-out;
 }
 .bill-row:last-child {
   border-bottom: none;
@@ -412,7 +413,7 @@
   letter-spacing: 2rpx;
   box-shadow: var(--shadow-btn);
   box-sizing: border-box;
-  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .main-btn::after {
   border: none;

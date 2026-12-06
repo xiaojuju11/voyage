@@ -76,7 +76,7 @@
   font-weight: 700;
   letter-spacing: 2rpx;
   box-sizing: border-box;
-  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .ps-btn--main {
   background: var(--ink-green);

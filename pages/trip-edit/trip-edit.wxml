@@ -45,7 +45,7 @@
     </view>
 
     <picker mode="date" value="{{form.startDate}}" start="{{minDate}}" bindchange="onStart">
-      <view class="frow" hover-class="frow--hover">
+      <view class="frow" hover-class="frow--hover" hover-start-time="10" hover-stay-time="60">
         <view class="frow__l">
           <view class="ic ic--cal"></view>
           <text>开始日期</text>
@@ -56,7 +56,7 @@
     </picker>
 
     <picker mode="date" value="{{form.endDate}}" start="{{form.startDate}}" bindchange="onEnd">
-      <view class="frow" hover-class="frow--hover">
+      <view class="frow" hover-class="frow--hover" hover-start-time="10" hover-stay-time="60">
         <view class="frow__l">
           <view class="ic ic--cal"></view>
           <text>结束日期</text>
@@ -67,7 +67,7 @@
     </picker>
 
     <picker mode="selector" range="{{transportOptions}}" value="{{transportIndex}}" bindchange="onTransport">
-      <view class="frow" hover-class="frow--hover">
+      <view class="frow" hover-class="frow--hover" hover-start-time="10" hover-stay-time="60">
         <view class="frow__l">
           <view class="ic ic--train"></view>
           <text>交通方式</text>
@@ -105,6 +105,8 @@
   <button
     class="btn"
     hover-class="btn--hover"
+    hover-start-time="10"
+    hover-stay-time="60"
     loading="{{submitting}}"
     disabled="{{submitting}}"
     bindtap="submit"

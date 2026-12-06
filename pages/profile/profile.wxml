@@ -3,7 +3,7 @@
   <view class="hand-title">我的旅行手账</view>
   <view class="card profile-card">
     <image class="profile-cover" src="/images/story/profile-frog.jpg" mode="aspectFill" />
-    <view class="profile-row" bindtap="openEditProfile">
+    <view class="profile-row" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="openEditProfile">
       <image wx:if="{{avatarUrl}}" class="avatar" src="{{avatarUrl}}" mode="aspectFill" binderror="avatarFailed" />
       <view wx:else class="avatar">{{avatarText}}</view>
       <view class="user-details">
@@ -12,17 +12,17 @@
       </view>
     </view>
     <view wx:if="{{tripCount !== null || favCount !== null}}" class="profile-stats">
-      <text class="stat-pill" bindtap="goTrips">{{tripCount !== null ? tripCount : 0}} 段行程</text>
-      <text class="stat-pill" bindtap="goFavorites">{{favCount !== null ? favCount : 0}} 个收藏</text>
+      <text class="stat-pill" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goTrips">{{tripCount !== null ? tripCount : 0}} 段行程</text>
+      <text class="stat-pill" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goFavorites">{{favCount !== null ? favCount : 0}} 个收藏</text>
     </view>
   </view>
   <view class="list-card">
-    <button class="menu-row" bindtap="goBudget"><view class="icon icon-wallet"></view><text>旅行账本</text><view class="arrow"></view></button>
-    <button class="menu-row" bindtap="goAssistant"><view class="icon icon-spark"></view><text>AI 旅行助手</text><view class="arrow"></view></button>
+    <button class="menu-row" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="goBudget"><view class="icon icon-wallet"></view><text>旅行账本</text><view class="arrow"></view></button>
+    <button class="menu-row" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="goAssistant"><view class="icon icon-spark"></view><text>AI 旅行助手</text><view class="arrow"></view></button>
   </view>
   <view class="list-card settings-card">
-    <button class="menu-row" bindtap="openClear"><view class="icon icon-trash"></view><text>清除缓存</text><view class="arrow"></view></button>
-    <button class="menu-row" bindtap="goAbout"><view class="icon icon-info"></view><text>关于 Voyage</text><view class="arrow"></view></button>
+    <button class="menu-row" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="openClear"><view class="icon icon-trash"></view><text>清除缓存</text><view class="arrow"></view></button>
+    <button class="menu-row" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="goAbout"><view class="icon icon-info"></view><text>关于 Voyage</text><view class="arrow"></view></button>
   </view>
   <image class="footer-deco" src="/images/story/water-corner.png" mode="widthFix" />
 </view>

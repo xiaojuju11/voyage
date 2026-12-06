@@ -110,7 +110,7 @@ Page({
       });
       const payerIdx = Math.max(0, members.findIndex(m => String(m.id) === String(e.payer_id)));
       const catIndex = Math.max(0, this.data.catList.indexOf(e.category));
-      this.setData({
+      this.setData(Object.assign({
         form: {
           money: money(e.amount),
           name,
@@ -123,7 +123,7 @@ Page({
         splitType: mode.type,
         splitHint: mode.hint,
         members
-      }, () => this.recalc());
+      }, this.calcPatch(members, money(e.amount))));
     } catch (err) {
       wx.showToast({ title: '加载账目详情失败', icon: 'none' });
     }
@@ -134,12 +134,12 @@ Page({
     try {
       const tid = await this.resolveTripId();
       if (!tid) {
-        this.setData({
+        this.setData(Object.assign({
           tripId: null,
           members: [],
           payerIndex: 0,
           membersLoaded: false
-        }, () => this.recalc());
+        }, this.calcPatch([], this.data.form.money)));
         return;
       }
       const list = await api.trips.members(tid);
@@ -153,10 +153,16 @@ Page({
       }));
       writeMembersCache(tid, members);
       const payerIdx = Math.max(0, members.findIndex(m => m.me));
-      this.setData({ tripId: tid, members, payerIndex: payerIdx, membersLoaded: true }, () => {
-        if (this.data.expenseId) this.loadExpenseForEdit(this.data.expenseId);
-        else this.recalc();
-      });
+      if (this.data.expenseId) {
+        this.setData({ tripId: tid, members, payerIndex: payerIdx, membersLoaded: true }, () => {
+          this.loadExpenseForEdit(this.data.expenseId);
+        });
+      } else {
+        this.setData(Object.assign(
+          { tripId: tid, members, payerIndex: payerIdx, membersLoaded: true },
+          this.calcPatch(members, this.data.form.money)
+        ));
+      }
     } catch (err) {
       const app = getApp();
       const tid = this.data.tripId || (app && app.globalData && app.globalData.currentTripId);
@@ -164,13 +170,20 @@ Page({
       const me = auth.getUser();
       const selfName = (me && me.nickname) || '我';
       const members = cached || [{ id: (me && me.id) || 1, name: selfName, me: true, selected: true, share: 1, amount: '' }];
-      this.setData({ members, payerIndex: 0, membersLoaded: false }, () => this.recalc());
+      this.setData(Object.assign(
+        { members, payerIndex: 0, membersLoaded: false },
+        this.calcPatch(members, this.data.form.money)
+      ));
     }
   },
 
   onMoneyInput(e) {
     // 只重算合计与差额，不覆盖用户已手填的金额（要重分可点「按人数平分」）
-    this.setData({ 'form.money': e.detail.value }, () => this.recalc());
+    const val = e.detail.value;
+    this.setData(Object.assign(
+      { 'form.money': val },
+      this.calcPatch(this.data.members, val)
+    ));
   },
   onNameInput(e) { this.setData({ 'form.name': e.detail.value }); },
   onRemarkInput(e) { this.setData({ 'form.remark': e.detail.value }); },
@@ -213,7 +226,10 @@ Page({
           amount: prev ? prev.amount : ''
         };
       });
-      this.setData({ members, memberPrompt: false, addingMember: false }, () => this.recalc());
+      this.setData(Object.assign(
+        { members, memberPrompt: false, addingMember: false },
+        this.calcPatch(members, this.data.form.money)
+      ));
       writeMembersCache(this.data.tripId, members);
       wx.showToast({ title: '已添加「' + nickname + '」', icon: 'success' });
     } catch (err) {
@@ -230,10 +246,18 @@ Page({
     if (mode.type !== 'none' && members.length && !members.some(m => m.selected)) {
       members = members.map(m => Object.assign({}, m, { selected: true }));
     }
-    this.setData({ splitIndex: idx, splitType: mode.type, splitHint: mode.hint, members }, () => {
-      if (mode.type === 'by_custom') this.fillEven(true);
-      else this.recalc();
-    });
+    if (mode.type === 'by_custom') {
+      const filled = this.buildEvenMembers(members, this.data.form.money);
+      this.setData(Object.assign(
+        { splitIndex: idx, splitType: mode.type, splitHint: mode.hint, members: filled },
+        this.calcPatch(filled, this.data.form.money)
+      ));
+      return;
+    }
+    this.setData(Object.assign(
+      { splitIndex: idx, splitType: mode.type, splitHint: mode.hint, members },
+      this.calcPatch(members, this.data.form.money)
+    ));
   },
 
   toggleSelect(e) {
@@ -245,7 +269,7 @@ Page({
     const members = this.data.members.map(item =>
       item.id === id ? Object.assign({}, item, { selected: !item.selected }) : item
     );
-    this.setData({ members }, () => this.recalc());
+    this.setData(Object.assign({ members }, this.calcPatch(members, this.data.form.money)));
   },
 
   // 份额加减：最低 1 份，最高 99 份
@@ -257,7 +281,7 @@ Page({
       const next = Math.min(99, Math.max(1, Number(item.share || 1) + delta));
       return Object.assign({}, item, { share: next });
     });
-    this.setData({ members }, () => this.recalc());
+    this.setData(Object.assign({ members }, this.calcPatch(members, this.data.form.money)));
   },
 
   onAmountInput(e) {
@@ -266,45 +290,44 @@ Page({
     const members = this.data.members.map(item =>
       item.id === id ? Object.assign({}, item, { amount: value }) : item
     );
-    this.setData({ members }, () => this.recalc());
+    this.setData(Object.assign({ members }, this.calcPatch(members, this.data.form.money)));
   },
 
-  // 把当前金额平摊给已勾选成员（自定义模式下的快捷填充；silent=true 时不提示）
-  fillEven(silent) {
-    const total = toCents(this.data.form.money);
-    const picked = this.data.members.filter(m => m.selected);
-    if (!total || !picked.length) {
-      this.recalc();
-      return;
-    }
+  buildEvenMembers(rawMembers, moneyVal) {
+    const total = toCents(moneyVal);
+    const picked = rawMembers.filter(m => m.selected);
+    if (!total || !picked.length) return rawMembers;
     const base = Math.floor(total / picked.length);
     let left = total - base * picked.length;
-    const members = this.data.members.map(item => {
+    return rawMembers.map(item => {
       if (!item.selected) return item;
       const extra = left > 0 ? 1 : 0;
       if (left > 0) left -= 1;
       return Object.assign({}, item, { amount: money(fromCents(base + extra)) });
     });
-    this.setData({ members }, () => {
-      this.recalc();
-      if (!silent) wx.showToast({ title: '已按人数平分', icon: 'none' });
-    });
   },
 
-  // 重新计算勾选成员、份额合计、自定义金额合计与差额
-  recalc() {
-    const picked = this.data.members.filter(m => m.selected);
+  // 把当前金额平摊给已勾选成员（自定义模式下的快捷填充；silent=true 时不提示）
+  fillEven(silent) {
+    const members = this.buildEvenMembers(this.data.members, this.data.form.money);
+    this.setData(Object.assign({ members }, this.calcPatch(members, this.data.form.money)));
+    if (!silent) wx.showToast({ title: '已按人数平分', icon: 'none' });
+  },
+
+  // 同步计算勾选成员、份额合计、自定义金额合计与差额，避免二次 setData
+  calcPatch(members, moneyValue) {
+    const picked = (members || []).filter(m => m.selected);
     const shareTotal = picked.reduce((s, m) => s + (Number(m.share) || 0), 0);
     const customCents = picked.reduce((s, m) => s + toCents(m.amount), 0);
-    const totalCents = toCents(this.data.form.money);
+    const totalCents = toCents(moneyValue);
     const perShare = shareTotal > 0 ? money(fromCents(totalCents / shareTotal)) : '0.00';
-    this.setData({
+    return {
       picked,
       shareTotal,
       perShare,
       customTotal: money(fromCents(customCents)),
       customOk: totalCents > 0 && customCents === totalCents
-    });
+    };
   },
 
   // 按钮点击统一入口：需要提示，不用事件对象参与判断

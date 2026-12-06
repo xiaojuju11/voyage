@@ -84,7 +84,7 @@
       </view>
     </view>
 
-    <button class="main-btn {{loading ? 'is-disabled' : ''}}" hover-class="btn--hover" bindtap="generate" disabled="{{loading}}">
+    <button class="main-btn {{loading ? 'is-disabled' : ''}}" hover-class="btn--hover" hover-start-time="10" hover-stay-time="60" bindtap="generate" disabled="{{loading}}">
       {{loading ? '正在生成…' : (generated ? '换一批' : (mode === 'quick' ? '生成路线' : '生成行程草稿'))}}
     </button>
 
@@ -151,11 +151,13 @@
     </view>
 
     <view class="actions">
-      <button class="ghost-btn" hover-class="ghost-btn--hover" bindtap="reset">重填偏好</button>
+      <button class="ghost-btn" hover-class="ghost-btn--hover" hover-start-time="10" hover-stay-time="60" bindtap="reset">重填偏好</button>
       <button
         wx:if="{{mode === 'quick'}}"
         class="main-btn {{saving ? 'is-disabled' : ''}}"
         hover-class="btn--hover"
+        hover-start-time="10"
+        hover-stay-time="60"
         bindtap="save"
         disabled="{{saving}}"
       >{{saving ? '正在保存…' : '保存为新行程'}}</button>
@@ -163,6 +165,8 @@
         wx:else
         class="main-btn {{applying ? 'is-disabled' : ''}}"
         hover-class="btn--hover"
+        hover-start-time="10"
+        hover-stay-time="60"
         bindtap="apply"
         disabled="{{applying}}"
       >{{applying ? '正在导入…' : '导入到行程'}}</button>

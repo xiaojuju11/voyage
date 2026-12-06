@@ -82,7 +82,7 @@
 
     <!-- 列表视图 -->
     <block wx:if="{{viewMode === 'list'}}">
-      <view wx:for="{{billList}}" wx:key="id" class="bill-row" data-id="{{item.id}}" bindtap="editBill" hover-class="bill-row--hover">
+      <view wx:for="{{billList}}" wx:key="id" class="bill-row" data-id="{{item.id}}" bindtap="editBill" hover-class="bill-row--hover" hover-start-time="10" hover-stay-time="60">
         <view class="bill-left">
           <view class="bill-icon">{{item.icon}}</view>
           <view>
@@ -107,7 +107,7 @@
         <view class="day-bar">
           <view class="day-bar__fill" style="width: {{group.pct}}%;"></view>
         </view>
-        <view wx:for="{{group.items}}" wx:key="id" class="bill-row bill-row--nested" data-id="{{item.id}}" bindtap="editBill" hover-class="bill-row--hover">
+        <view wx:for="{{group.items}}" wx:key="id" class="bill-row bill-row--nested" data-id="{{item.id}}" bindtap="editBill" hover-class="bill-row--hover" hover-start-time="10" hover-stay-time="60">
           <view class="bill-left">
             <view class="bill-icon">{{item.icon}}</view>
             <view>

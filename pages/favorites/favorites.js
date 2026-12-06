@@ -1,5 +1,7 @@
 const model = require('./model');
+const local = require('./local');
 const api = require('../../utils/api');
+const nav = require('../../utils/nav');
 const THEME = require('../../utils/theme');
 
 Page({
@@ -20,6 +22,13 @@ Page({
     importing: false
   },
 
+  onLoad() {
+    const cached = local.readFavoritesCache();
+    if (cached.length) {
+      this.setData({ spots: cached, loading: false });
+    }
+  },
+
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 2 });
@@ -29,7 +38,7 @@ Page({
       this.checkSearch();
     });
     this.loadFavorites();
-    this.checkSearch();
+    if (!this.searchChecked) this.checkSearch();
   },
 
   onHide() {
@@ -44,15 +53,19 @@ Page({
   async loadFavorites() {
     const request = {};
     this.favoritesRequest = request;
-    this.setData({ loading: true, loadError: '' });
+    if (!this.data.spots.length) {
+      this.setData({ loading: true, loadError: '' });
+    } else if (this.data.loadError) {
+      this.setData({ loadError: '' });
+    }
     try {
       const { spots, offline } = await model.getFavorites();
       if (!this.unloaded && this.favoritesRequest === request) {
-        this.setData({ spots, offline, loading: false });
+        this.setData({ spots, offline, loading: false, loadError: '' });
       }
     } catch (error) {
       if (!this.unloaded && this.favoritesRequest === request) {
-        this.setData({ loadError: '收藏读取失败，请重试', loading: false });
+        this.setData({ loadError: this.data.spots.length ? '' : '收藏读取失败，请重试', loading: false });
       }
     }
   },
@@ -63,6 +76,7 @@ Page({
     let configured = false;
     try {
       configured = (await api.amap.config()).configured === true;
+      this.searchChecked = true;
     } catch (error) {
       // 地点库和收藏读取不依赖高德代理。
     }
@@ -151,7 +165,7 @@ Page({
   openSpot(event) {
     const { id, source, name } = event.currentTarget.dataset;
     if (!id) return;
-    wx.navigateTo({
+    nav.navigateTo({
       url: '/pages/spot-detail/spot-detail?id=' + encodeURIComponent(id) +
         '&source=' + encodeURIComponent(source) + '&name=' + encodeURIComponent(name)
     });

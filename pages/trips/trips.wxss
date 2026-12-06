@@ -18,7 +18,7 @@
   color: var(--sub);
   font-size: 24rpx;
   font-weight: 500;
-  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+  transition: background 0.1s ease-out, border-color 0.1s ease-out, color 0.1s ease-out, transform 0.08s ease-out;
 }
 .chip.on {
   background: var(--olive-soft);
@@ -37,7 +37,7 @@
   overflow: hidden;
   background: var(--card);
   box-shadow: var(--shadow-lg);
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .hero-card__img {
   width: 100%;
@@ -120,7 +120,7 @@
   border: 2rpx solid var(--line-soft);
   border-radius: 20rpx;
   box-shadow: var(--shadow);
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .trip-card__thumb {
   width: 112rpx;
@@ -192,7 +192,7 @@
   letter-spacing: 2rpx;
   color: var(--card);
   box-sizing: border-box;
-  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .btn-hover {
   opacity: 0.92;
@@ -219,7 +219,7 @@
   color: var(--olive);
   padding: 16rpx 12rpx;
   border-radius: 14rpx;
-  transition: opacity 0.14s ease;
+  transition: opacity 0.08s ease-out;
 }
 .tip {
   text-align: center;
@@ -324,7 +324,7 @@
   font-size: 28rpx;
   font-weight: 700;
   box-sizing: border-box;
-  transition: transform 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .modal__btn--cancel {
   background: var(--paper-2);

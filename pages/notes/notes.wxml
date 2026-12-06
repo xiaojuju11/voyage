@@ -3,7 +3,7 @@
   <page-head variant="hand" title="旅行备忘录" left="/images/story/notebook.png" right="/images/story/rabbit.png" />
   <image class="hand-corner" src="/images/story/water-corner.png" mode="aspectFit" />
 
-  <view class="tripbar" hover-class="press" bindtap="goTrip">
+  <view class="tripbar" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goTrip">
     <view class="ic ic--bag"></view>
     <view class="tripbar__main">
       <view class="tripbar__name">{{trip.name}}</view>
@@ -17,12 +17,12 @@
   </picker>
 
   <!-- 接口没连上时的轻提示，点一下重试 -->
-  <view class="offtip" wx:if="{{offline}}" hover-class="press" bindtap="retry">
+  <view class="offtip" wx:if="{{offline}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="retry">
     <view class="offtip__dot"></view>
     <text class="offtip__text">接口未连接 · 点击重试</text>
   </view>
 
-  <view class="hintlink" wx:if="{{!hasTrip && !loading}}" hover-class="press" bindtap="goCreate">
+  <view class="hintlink" wx:if="{{!hasTrip && !loading}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goCreate">
     还没有行程，先新建一个 ›
   </view>
 
@@ -37,7 +37,7 @@
     >第{{item}}天</view>
   </view>
 
-  <view class="note" wx:for="{{visibleNotes}}" wx:key="id" data-id="{{item.id}}" hover-class="press" bindtap="openNote">
+  <view class="note" wx:for="{{visibleNotes}}" wx:key="id" data-id="{{item.id}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="openNote">
     <view class="note__ic ic ic--{{item.icon}}"></view>
     <view class="note__main">
       <view class="note__title">{{item.title}}</view>
@@ -55,7 +55,7 @@
     desc="点下方「新建备忘」记下这一天的提醒和想法"
   />
 
-  <button class="btn" hover-class="btn--hover" bindtap="openAdd">
+  <button class="btn" hover-class="btn--hover" hover-start-time="10" hover-stay-time="60" bindtap="openAdd">
     <view class="ic ic--plus-w"></view>
     <text>新建备忘</text>
   </button>
@@ -93,7 +93,7 @@
       >第{{item}}天</view>
     </view>
 
-    <button class="btn" hover-class="btn--hover" bindtap="saveNote">保存</button>
+    <button class="btn" hover-class="btn--hover" hover-start-time="10" hover-stay-time="60" bindtap="saveNote">保存</button>
     <view class="danger" wx:if="{{editingId}}" bindtap="deleteNote">删除这条备忘</view>
   </view>
 

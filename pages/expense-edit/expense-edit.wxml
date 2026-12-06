@@ -125,7 +125,7 @@
         <text class="{{customOk ? 'eb-sub__ok' : (form.money ? 'eb-sub__bad' : '')}}">
           合计 ¥{{customTotal}} / 金额 ¥{{form.money || '0.00'}}{{customOk ? ' ✓' : ''}}
         </text>
-        <view class="eb-sub__fill" hover-class="eb-sub__fill--hover" bindtap="onFillEven">按人数平分</view>
+        <view class="eb-sub__fill" hover-class="eb-sub__fill--hover" hover-start-time="10" hover-stay-time="60" bindtap="onFillEven">按人数平分</view>
       </view>
     </view>
 
@@ -133,7 +133,7 @@
   </view>
 
   <button class="eb-save" disabled="{{saving}}" bindtap="saveBill">{{saving ? '保存中...' : (isEdit ? '保存修改' : '保存账单')}}</button>
-  <view wx:if="{{isEdit}}" class="eb-delete" hover-class="eb-delete--hover" bindtap="deleteBill">{{deleting ? '删除中…' : '删除这笔账目'}}</view>
+  <view wx:if="{{isEdit}}" class="eb-delete" hover-class="eb-delete--hover" hover-start-time="10" hover-stay-time="60" bindtap="deleteBill">{{deleting ? '删除中…' : '删除这笔账目'}}</view>
   <image class="eb-footer" src="/images/story/stationery.png" mode="aspectFit" />
 
   <view wx:if="{{memberPrompt}}" class="eb-mask" bindtap="closeAddMember" catchtouchmove="noop">

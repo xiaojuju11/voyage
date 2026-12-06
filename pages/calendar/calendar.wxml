@@ -5,7 +5,7 @@
 
   <view class="head">
     <view class="h1">{{monthText}}</view>
-    <view class="pill {{filterOn ? 'on' : ''}}" hover-class="press" bindtap="toggleFilter">
+    <view class="pill {{filterOn ? 'on' : ''}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="toggleFilter">
       <view class="ic ic--filter"></view>
       <text>{{filterOn ? '仅行程日' : '筛选'}}</text>
     </view>
@@ -13,11 +13,11 @@
 
   <view class="cal">
     <view class="cal__head">
-      <view class="cal__arrow" hover-class="press" bindtap="prevMonth">
+      <view class="cal__arrow" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="prevMonth">
         <view class="chev chev--l"></view>
       </view>
       <view class="cal__month">{{month}} 月</view>
-      <view class="cal__arrow" hover-class="press" bindtap="nextMonth">
+      <view class="cal__arrow" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="nextMonth">
         <view class="chev"></view>
       </view>
     </view>
@@ -35,6 +35,8 @@
           class="day {{item.on ? 'on' : ''}} {{item.today ? 'today' : ''}} {{filterOn && !item.trip ? 'dim' : ''}}"
           data-index="{{index}}"
           hover-class="day--hover"
+          hover-start-time="0"
+          hover-stay-time="50"
           bindtap="onDay"
         >
           <view class="day__num">{{item.day}}</view>
@@ -44,7 +46,7 @@
     </view>
   </view>
 
-  <view class="link" wx:if="{{!isCurrentMonth}}" hover-class="press" bindtap="backToMonth">回到本月 ›</view>
+  <view class="link" wx:if="{{!isCurrentMonth}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="backToMonth">回到本月 ›</view>
 
   <view class="dayinfo" wx:if="{{selectedShow}}">
     <view class="dayinfo__label">{{selectedLabel}}</view>
@@ -52,7 +54,7 @@
   </view>
 
   <!-- 接口未连接轻提示 -->
-  <view class="offtip" wx:if="{{offline}}" hover-class="press" bindtap="retry">
+  <view class="offtip" wx:if="{{offline}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="retry">
     <view class="offtip__dot"></view>
     <text class="offtip__text">接口未连接 · 点击重试</text>
   </view>
@@ -79,7 +81,7 @@
       </view>
     </view>
 
-    <view class="tripcard" hover-class="press" bindtap="goTrip">
+    <view class="tripcard" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goTrip">
       <image class="thumb" src="/images/story/trip-train.jpg" mode="aspectFill" />
       <view class="tripcard__main">
         <view class="tripcard__name">{{trip.name}}</view>
@@ -89,7 +91,7 @@
     </view>
   </block>
 
-  <view class="hintlink" wx:elif="{{!loading}}" hover-class="press" bindtap="goCreate">
+  <view class="hintlink" wx:elif="{{!loading}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goCreate">
     还没有行程，先去新建一个 ›
   </view>
 </view>

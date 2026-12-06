@@ -8,7 +8,7 @@
   </view>
 
   <!-- 接口没连上时的轻提示，点一下重试 -->
-  <view class="offtip" wx:if="{{offline}}" hover-class="press" bindtap="retry">
+  <view class="offtip" wx:if="{{offline}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="retry">
     <view class="offtip__dot"></view>
     <text class="offtip__text">手账暂未同步：{{errorMsg}} · 点击重试</text>
   </view>
@@ -24,7 +24,7 @@
   </view>
 
   <!-- 插画横幅：有行程时显示行程插画 + 状态胶囊 + 查看按钮 -->
-  <view class="hero" wx:if="{{hasTrip}}" hover-class="press" bindtap="goDetail">
+  <view class="hero" wx:if="{{hasTrip}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goDetail">
     <image class="hero__art" src="{{trip.cover || '/images/story/hero-river.jpg'}}" mode="widthFix" />
     <view class="hero__badge">{{trip.badge}}</view>
     <view class="hero__cta">查看行程 ›</view>
@@ -37,13 +37,13 @@
   </view>
 
   <!-- 无行程：引导新建 -->
-  <view class="hero-placeholder" wx:else hover-class="press" bindtap="goCreate">
+  <view class="hero-placeholder" wx:else hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goCreate">
     <image class="hero-placeholder__art" src="/images/story/picnic.jpg" mode="widthFix" />
     <view class="hero-placeholder__text">还没有行程 · 新建一个，开始规划 ›</view>
   </view>
 
   <!-- 当日路线（有行程时显示，点击直达路线地图或当日计划） -->
-  <view class="route-card" wx:if="{{hasTrip}}" hover-class="press" bindtap="goRoute">
+  <view class="route-card" wx:if="{{hasTrip}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goRoute">
     <view class="route-card__sign"><image src="/images/story/signpost.png" mode="aspectFit" /></view>
     <view class="route-card__main">
       <view class="route-card__label">{{routeLabel}}</view>
@@ -66,6 +66,8 @@
       wx:key="path"
       data-path="{{item.path}}"
       hover-class="press"
+      hover-start-time="10"
+      hover-stay-time="60"
       bindtap="goPage"
     >
       <view class="entry__pic">

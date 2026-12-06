@@ -95,7 +95,7 @@
   color: var(--ink-green);
   font-size: 22rpx;
   font-weight: 700;
-  transition: transform 0.12s ease, opacity 0.12s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 
 /* 结算转账行 */
@@ -173,7 +173,7 @@
   color: var(--card);
   font-size: 22rpx;
   font-weight: 700;
-  transition: transform 0.12s ease, opacity 0.12s ease;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .st-plan__note {
   margin-top: 16rpx;
