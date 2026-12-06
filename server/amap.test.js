@@ -1,0 +1,132 @@
+// 高德代理错误归一化与缓存单测 —— 运行：node --no-warnings server/amap.test.js
+const assert = require('node:assert');
+const cfg = require('./config');
+const amap = require('./amap');
+const { AppError } = require('./errors');
+
+let pass = 0;
+let fail = 0;
+
+async function t(name, fn) {
+  try {
+    await fn();
+    pass += 1;
+    console.log('  ✓', name);
+  } catch (err) {
+    fail += 1;
+    console.log('  ✗', name, '→', err && err.message ? err.message : err);
+  }
+}
+
+(async () => {
+  const origKey = cfg.AMAP_KEY;
+  const origFetch = global.fetch;
+
+  try {
+    console.log('\n[1] 未配置 Key 校验');
+    await t('AMAP_KEY 为空时抛出 503 AppError', async () => {
+      cfg.AMAP_KEY = '';
+      assert.strictEqual(amap.keyConfigured(), false);
+      await assert.rejects(
+        () => amap.search({ query: { keyword: '甲秀楼', city: '贵阳' } }),
+        (err) => err instanceof AppError && err.status === 503 && /未配置/.test(err.message)
+      );
+    });
+
+    cfg.AMAP_KEY = 'unit-test-amap-key';
+    assert.strictEqual(amap.keyConfigured(), true);
+
+    console.log('\n[2] 外部网络与上游异常归类为 502 AppError');
+    await t('fetch 网络断连（TypeError: fetch failed）转为 502 友好提示', async () => {
+      global.fetch = async () => { throw new TypeError('fetch failed'); };
+      await assert.rejects(
+        () => amap.search({ query: { keyword: '断网测试', city: '贵阳' } }),
+        (err) => err instanceof AppError && err.status === 502 && /连接失败/.test(err.message)
+      );
+      await assert.rejects(
+        () => amap.weather({ query: { city: '断网测试城市' } }),
+        (err) => err instanceof AppError && err.status === 502 && /连接失败/.test(err.message)
+      );
+    });
+
+    await t('fetch AbortError 超时转为 502 超时提示', async () => {
+      global.fetch = async () => {
+        const e = new Error('aborted');
+        e.name = 'AbortError';
+        throw e;
+      };
+      await assert.rejects(
+        () => amap.search({ query: { keyword: '超时测试', city: '贵阳' } }),
+        (err) => err instanceof AppError && err.status === 502 && /超时/.test(err.message)
+      );
+    });
+
+    await t('响应体非合法 JSON（SyntaxError）转为 502 连接失败', async () => {
+      global.fetch = async () => ({
+        ok: true,
+        status: 200,
+        json: async () => { throw new SyntaxError('Unexpected token <'); }
+      });
+      await assert.rejects(
+        () => amap.search({ query: { keyword: '非JSON测试', city: '贵阳' } }),
+        (err) => err instanceof AppError && err.status === 502 && /连接失败/.test(err.message)
+      );
+    });
+
+    await t('上游 HTTP 非 2xx 或高德 status!=1 保持 502 AppError', async () => {
+      global.fetch = async () => ({ ok: false, status: 504, json: async () => ({}) });
+      await assert.rejects(
+        () => amap.search({ query: { keyword: 'HTTP错误测试', city: '贵阳' } }),
+        (err) => err instanceof AppError && err.status === 502 && /504/.test(err.message)
+      );
+
+      global.fetch = async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ status: '0', info: 'INVALID_USER_KEY' })
+      });
+      await assert.rejects(
+        () => amap.search({ query: { keyword: '业务码错误测试', city: '贵阳' } }),
+        (err) => err instanceof AppError && err.status === 502 && err.message === 'INVALID_USER_KEY'
+      );
+    });
+
+    console.log('\n[3] 正常返回格式化与内存缓存');
+    await t('POI 搜索返回归一化结果且命中内存缓存', async () => {
+      let calls = 0;
+      global.fetch = async () => {
+        calls += 1;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            status: '1',
+            count: '1',
+            pois: [{
+              id: 'B001',
+              name: '测试景区',
+              address: '测试路 1 号',
+              cityname: '贵阳市',
+              adcode: '520102',
+              typename: '风景名胜',
+              location: '106.719,26.571'
+            }]
+          })
+        };
+      };
+      const first = await amap.search({ query: { keyword: '正常缓存测试', city: '贵阳' } });
+      const second = await amap.search({ query: { keyword: '正常缓存测试', city: '贵阳' } });
+      assert.strictEqual(calls, 1);
+      assert.strictEqual(first.count, 1);
+      assert.strictEqual(first.list[0].name, '测试景区');
+      assert.deepStrictEqual(first.list[0].location, { lng: 106.719, lat: 26.571 });
+      assert.strictEqual(second.list[0].id, 'B001');
+    });
+
+    console.log(`\n结果：通过 ${pass} 项，失败 ${fail} 项\n`);
+    if (fail > 0) process.exit(1);
+  } finally {
+    cfg.AMAP_KEY = origKey;
+    global.fetch = origFetch;
+  }
+})();

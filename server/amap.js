@@ -99,8 +99,10 @@ async function call(path, params) {
     cache.set(cacheKey, { time: Date.now(), value: json });
     return json;
   } catch (err) {
+    if (err instanceof AppError) throw err;
     if (err && err.name === 'AbortError') throw new AppError('高德服务请求超时（8 秒）', 502);
-    throw err;
+    // 网络断连、DNS 失败或响应体非 JSON 等外部异常统一归为 502，避免当作 500 内部错误
+    throw new AppError('高德服务连接失败，请检查网络', 502);
   } finally {
     clearTimeout(timer);
   }

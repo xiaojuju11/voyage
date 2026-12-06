@@ -272,8 +272,9 @@ async function call(method, path, body, token) {
   if (r.code === 0) {
     t('补充本城景点入库', r.data.scanned >= 0, '扫描 ' + r.data.scanned + ' 条，新增 ' + r.data.added + ' 条');
   } else {
-    // 接口报错可能有两种原因：key 未配，或配了 key 但网络/高德超时。两者都要有明确文案、不白屏。
-    t('高德不可用时导入明确报错', !!(r.msg && r.msg.length), r.msg);
+    // 接口报错可能有两种原因：key 未配，或配了 key 但网络/高德超时。两者都要返回明确的 502/503 文案，不能报 500 内部错误。
+    t('高德不可用时导入明确报错',
+      r.code !== 500 && !!(r.msg && r.msg.length) && !/服务器内部错误/.test(r.msg), r.msg);
   }
 
   console.log('\n[10] 助手（真实 LLM 优先，失败降级规则）');
@@ -370,8 +371,9 @@ async function call(method, path, body, token) {
     t('城市天气预报', r.data.casts.length > 0,
       r.data.casts[0].date + ' ' + r.data.casts[0].dayWeather + ' ' + r.data.casts[0].dayTemp + '℃');
   } else {
-    // 同上：key 未配或高德超时都算合理降级，只要求有明确文案
-    t('高德不可用时天气接口明确报错', !!(r.msg && r.msg.length), r.msg);
+    // 同上：key 未配或高德断网/超时都算合理降级，要求返回明确的 502/503 文案而非 500 内部错误
+    t('高德不可用时天气接口明确报错',
+      r.code !== 500 && !!(r.msg && r.msg.length) && !/服务器内部错误/.test(r.msg), r.msg);
   }
 
   console.log('\n[13] 住宿接口（s08）');
