@@ -362,8 +362,14 @@ async function call(method, path, body, token) {
     t('未配置 key 时明确报错', r.code !== 0 && /未配置/.test(r.msg || ''), r.msg);
   } else {
     r = await call('GET', '/api/amap/search?keyword=' + encodeURIComponent('甲秀楼') + '&city=' + encodeURIComponent('贵阳'), null, token);
-    t('已配置 key 时能拿到真实 POI', r.code === 0 && ((r.data && r.data.list) || []).length > 0,
-      '首个=' + (r.data && r.data.list && r.data.list[0] && r.data.list[0].name));
+    if (r.code === 0) {
+      t('已配置 key 时能拿到真实 POI', ((r.data && r.data.list) || []).length > 0,
+        '首个=' + (r.data && r.data.list && r.data.list[0] && r.data.list[0].name));
+    } else {
+      // 网络受限/高德超时时应明确返回 502 友好提示，而非 500 内部错误
+      t('高德不可用时 POI 搜索明确报错',
+        r.code === 502 && !!(r.msg && r.msg.length) && !/服务器内部错误/.test(r.msg), r.msg);
+    }
   }
 
   r = await call('GET', '/api/amap/weather?city=' + encodeURIComponent('贵阳'), null, token);

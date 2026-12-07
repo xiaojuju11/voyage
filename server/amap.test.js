@@ -38,18 +38,31 @@ async function t(name, fn) {
 
     console.log('\n[2] 外部网络与上游异常归类为 502 AppError');
     await t('fetch 网络断连（TypeError: fetch failed）转为 502 友好提示', async () => {
+      amap.resetBreaker();
       global.fetch = async () => { throw new TypeError('fetch failed'); };
       await assert.rejects(
         () => amap.search({ query: { keyword: '断网测试', city: '贵阳' } }),
         (err) => err instanceof AppError && err.status === 502 && /连接失败/.test(err.message)
       );
+      amap.resetBreaker();
       await assert.rejects(
         () => amap.weather({ query: { city: '断网测试城市' } }),
         (err) => err instanceof AppError && err.status === 502 && /连接失败/.test(err.message)
       );
     });
 
+    await t('熔断冷却期内快速失败，不再重复请求上游', async () => {
+      let called = 0;
+      global.fetch = async () => { called += 1; return { ok: true, status: 200, json: async () => ({ status: '1' }) }; };
+      await assert.rejects(
+        () => amap.search({ query: { keyword: '熔断测试', city: '贵阳' } }),
+        (err) => err instanceof AppError && err.status === 502 && /暂时不可用/.test(err.message)
+      );
+      assert.strictEqual(called, 0);
+    });
+
     await t('fetch AbortError 超时转为 502 超时提示', async () => {
+      amap.resetBreaker();
       global.fetch = async () => {
         const e = new Error('aborted');
         e.name = 'AbortError';
@@ -62,6 +75,7 @@ async function t(name, fn) {
     });
 
     await t('响应体非合法 JSON（SyntaxError）转为 502 连接失败', async () => {
+      amap.resetBreaker();
       global.fetch = async () => ({
         ok: true,
         status: 200,
@@ -74,12 +88,14 @@ async function t(name, fn) {
     });
 
     await t('上游 HTTP 非 2xx 或高德 status!=1 保持 502 AppError', async () => {
+      amap.resetBreaker();
       global.fetch = async () => ({ ok: false, status: 504, json: async () => ({}) });
       await assert.rejects(
         () => amap.search({ query: { keyword: 'HTTP错误测试', city: '贵阳' } }),
         (err) => err instanceof AppError && err.status === 502 && /504/.test(err.message)
       );
 
+      amap.resetBreaker();
       global.fetch = async () => ({
         ok: true,
         status: 200,
@@ -93,6 +109,7 @@ async function t(name, fn) {
 
     console.log('\n[3] 正常返回格式化与内存缓存');
     await t('POI 搜索返回归一化结果且命中内存缓存', async () => {
+      amap.resetBreaker();
       let calls = 0;
       global.fetch = async () => {
         calls += 1;

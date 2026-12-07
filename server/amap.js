@@ -19,7 +19,10 @@ const PLACEHOLDER = 'Please apply for your own key at the 高德开放平台 and
 const AMAP_BASE = 'https://restapi.amap.com';
 const CACHE_TTL = 5 * 60 * 1000;   // 5 分钟内存缓存，降低 key 的 QPS 消耗
 const CACHE_MAX = 200;
-const REQUEST_TIMEOUT = 8000;
+const REQUEST_TIMEOUT = 3000;
+// 熔断：网络层失败（超时/断连）后，在冷却期内直接快速失败，避免每个请求都白等超时、堵死客户端连接池
+const BREAKER_COOLDOWN = 30 * 1000;
+let breakerUntil = 0;
 
 const cache = new Map();
 
@@ -88,6 +91,10 @@ async function call(path, params) {
   const cached = cache.get(cacheKey);
   if (cached && Date.now() - cached.time < CACHE_TTL) return cached.value;
 
+  if (Date.now() < breakerUntil) {
+    throw new AppError('高德服务暂时不可用（网络不通，稍后自动重试）', 502);
+  }
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
   try {
@@ -100,7 +107,8 @@ async function call(path, params) {
     return json;
   } catch (err) {
     if (err instanceof AppError) throw err;
-    if (err && err.name === 'AbortError') throw new AppError('高德服务请求超时（8 秒）', 502);
+    breakerUntil = Date.now() + BREAKER_COOLDOWN;
+    if (err && err.name === 'AbortError') throw new AppError('高德服务请求超时（' + REQUEST_TIMEOUT / 1000 + ' 秒）', 502);
     // 网络断连、DNS 失败或响应体非 JSON 等外部异常统一归为 502，避免当作 500 内部错误
     throw new AppError('高德服务连接失败，请检查网络', 502);
   } finally {
@@ -229,6 +237,10 @@ async function weather(ctx) {
   };
 }
 
+function resetBreaker() {
+  breakerUntil = 0;
+}
+
 module.exports = {
-  config, search, detail, geocode, regeo, direction, distance, weather, keyConfigured
+  config, search, detail, geocode, regeo, direction, distance, weather, keyConfigured, resetBreaker
 };
