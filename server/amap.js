@@ -71,7 +71,9 @@ function normalizePath(p) {
       instruction: s.instruction || '',
       distance: Number(s.distance || 0),
       duration: Number(s.duration || 0),
-      path: s.path || ''
+      // 高德 driving/walking 的折线字段是 polyline（extensions=all 才返回）；
+      // 兼容个别接口版本返回的 path，统一归一为 path，页面 model 只认这一个字段
+      path: s.polyline || s.path || ''
     }))
   };
 }
@@ -184,7 +186,8 @@ async function direction(ctx) {
   const origin = ctx.query.origin;
   const destination = ctx.query.destination;
   if (!origin || !destination) throw AppError.badRequest('缺少 origin / destination（格式：经度,纬度）');
-  const json = await call('/v3/direction/' + mode, { origin, destination });
+  // extensions=all 才会返回 steps[].polyline 折线点，否则页面 <map> 的 polyline 画不出线路（全链路测试发现）
+  const json = await call('/v3/direction/' + mode, { origin, destination, extensions: 'all' });
   return { mode, paths: (((json.route || {}).paths) || []).map(normalizePath) };
 }
 

@@ -289,6 +289,7 @@
 .entry__pic image {
   width: 94rpx;
   height: 94rpx;
+  mix-blend-mode: multiply;
 }
 .entry--1 .entry__pic { background: #E4EFE9; }
 .entry--2 .entry__pic { background: #F7EBD6; }

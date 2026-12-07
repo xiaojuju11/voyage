@@ -1,8 +1,8 @@
 # Voyage 后端接口文档
 
-> Owner：zxj ｜ 状态：**已实现并跑通（39/39 冒烟测试通过）**
-> 更新时间：2026-12-03
-> 本文与 `server/routes.js`（53 条业务路由）+ `server/server.js`（2 个系统端点）严格对应，共 **55 个 HTTP 端点**。
+> Owner：zxj ｜ 状态：**已实现并跑通（124/124 冒烟 + 18/18 全链路测试通过）**
+> 更新时间：2026-12-07
+> 本文与 `server/routes.js`（67 条业务路由）+ `server/server.js`（2 个系统端点）严格对应，共 **69 个 HTTP 端点**。
 > 小程序端不需要自己发 `wx.request`，统一用 `utils/api.js` 封装好的方法；本文说明每个方法打到的接口、参数、返回与错误。
 
 ---
@@ -855,4 +855,24 @@ node server.js
 
 1. 群里提需求 → zxj 在 `server/routes.js` 加路由与 handler（含输入校验 + 归属校验）。
 2. zxj 在 `utils/api.js` 加封装方法（该文件其他人只读不改）。
-3. zxj 补 `server/smoke-test.js` 用例、更新本文档，跑通 115 项冒烟后通知使用方。
+3. zxj 补 `server/smoke-test.js` 用例、更新本文档，跑通 124 项冒烟后通知使用方。
+
+---
+
+## 11. 测试清单
+
+全部零依赖，Node ≥ 22.5 直接跑：
+
+| 命令 | 覆盖 | 当前结果 |
+|---|---|---|
+| `node server/run-smoke.js` | 全部 HTTP 接口、鉴权、分享、二维码、熔断 | 124 通过 |
+| `node server/chain-test.js` | **全链路**：模拟 wx 环境加载真实 `utils/api.js` → 后端 → 高德 → 页面 model 格式化（需后端已启动在 3000 且配 `AMAP_KEY`） | 18 通过 |
+| `node server/llm-test.js` | 大模型问答真实/降级两条分支（本地假服务） | 17 通过 |
+| `node server/settlement-calc.test.js` | 结算算法 8 项 | 8 通过 |
+| `node server/ledger.test.js` | 账本 5 项 | 5 通过 |
+| `node server/date-utils.test.js` | 日期工具 11 项 | 11 通过 |
+| `node server/route-order.test.js` | 路线优化 30 项 | 30 通过 |
+| `node server/qrcode.test.js` | 二维码 17 项 | 17 通过 |
+| `node server/city-guides.test.js` | 城市攻略库 22 项 | 22 通过 |
+
+> `chain-test.js` 是唯一覆盖「前端封装 → 后端 → 第三方 API → 页面数据层」的测试。它曾发现两个冒烟测试查不到的真实缺陷：高德路线缺少 `extensions=all`、折线字段名为 `polyline` 而非 `path`（导致地图无线路），两条均已修复并加入断言。
