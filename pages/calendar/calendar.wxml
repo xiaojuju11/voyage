@@ -56,7 +56,7 @@
   <!-- 接口未连接轻提示 -->
   <view class="offtip" wx:if="{{offline}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="retry">
     <view class="offtip__dot"></view>
-    <text class="offtip__text">接口未连接 · 点击重试</text>
+    <text class="offtip__text">{{errorMsg || '接口未连接'}} · 点击重试</text>
   </view>
 
   <block wx:if="{{hasTrip}}">

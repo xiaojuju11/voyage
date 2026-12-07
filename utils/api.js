@@ -50,7 +50,9 @@ function uniqueHosts(list) {
 }
 
 const LOCAL_CANDIDATES = USE_LOCAL
-  ? uniqueHosts(isDevtools() ? ['http://localhost:3000', DEV_HOST] : [DEV_HOST, 'http://localhost:3000'])
+  ? uniqueHosts(isDevtools()
+    ? ['http://localhost:3000', 'http://127.0.0.1:3000', DEV_HOST]
+    : [DEV_HOST, 'http://localhost:3000', 'http://127.0.0.1:3000'])
   : [BASE_URL];
 let activeHost = LOCAL_CANDIDATES[0] || BASE_URL;
 const HOST = activeHost;
@@ -87,6 +89,7 @@ async function request(path, method = 'GET', data = {}, opts = {}) {
   const header = { 'Content-Type': 'application/json' };
   const token = getToken();
   if (token && !skipAuth) header.Authorization = 'Bearer ' + token;
+  const triedHosts = Array.isArray(opts._triedHosts) ? opts._triedHosts : [];
   const targetHost = opts._host || activeHost;
   const isLongTask = path.indexOf('/ai-plan') >= 0 || path.indexOf('/planner/') === 0 || path.indexOf('/assistant/chat') >= 0;
   const timeout = typeof opts.timeout === 'number' ? opts.timeout : (isLongTask ? 60000 : 10000);
@@ -125,15 +128,17 @@ async function request(path, method = 'GET', data = {}, opts = {}) {
         }
       },
       fail(err) {
-        if (USE_LOCAL && !opts._hostRetried && LOCAL_CANDIDATES.length > 1) {
-          const fallbackHost = LOCAL_CANDIDATES.find(h => h !== targetHost);
+        const nextTried = triedHosts.concat(targetHost);
+        if (USE_LOCAL && LOCAL_CANDIDATES.length > 1) {
+          const fallbackHost = LOCAL_CANDIDATES.find(h => nextTried.indexOf(h) < 0);
           if (fallbackHost) {
-            request(path, method, data, Object.assign({}, opts, { _host: fallbackHost, _hostRetried: true }))
+            request(path, method, data, Object.assign({}, opts, { _host: fallbackHost, _triedHosts: nextTried }))
               .then(resolve, reject);
             return;
           }
         }
-        const e = new Error(formatFailMsg(err, targetHost));
+        const hostLabel = USE_LOCAL && nextTried.length > 1 ? nextTried.join(' / ') : targetHost;
+        const e = new Error(formatFailMsg(err, hostLabel));
         e.offline = true;
         reject(e);
       }
