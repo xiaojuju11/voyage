@@ -51,7 +51,7 @@ function uniqueHosts(list) {
 
 const LOCAL_CANDIDATES = USE_LOCAL
   ? uniqueHosts(isDevtools()
-    ? ['http://localhost:3000', 'http://127.0.0.1:3000', DEV_HOST]
+    ? ['http://localhost:3000', 'http://127.0.0.1:3000']
     : [DEV_HOST, 'http://localhost:3000', 'http://127.0.0.1:3000'])
   : [BASE_URL];
 let activeHost = LOCAL_CANDIDATES[0] || BASE_URL;
@@ -92,7 +92,9 @@ async function request(path, method = 'GET', data = {}, opts = {}) {
   const triedHosts = Array.isArray(opts._triedHosts) ? opts._triedHosts : [];
   const targetHost = opts._host || activeHost;
   const isLongTask = path.indexOf('/ai-plan') >= 0 || path.indexOf('/planner/') === 0 || path.indexOf('/assistant/chat') >= 0;
-  const timeout = typeof opts.timeout === 'number' ? opts.timeout : (isLongTask ? 60000 : 10000);
+  // 高德代理后端 3 秒超时，前端 6 秒兜底，避免死等占满并发连接
+  const defaultTimeout = isLongTask ? 60000 : (path.indexOf('/amap/') === 0 ? 6000 : 10000);
+  const timeout = typeof opts.timeout === 'number' ? opts.timeout : defaultTimeout;
 
   return new Promise((resolve, reject) => {
     wx.request({

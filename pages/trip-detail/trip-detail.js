@@ -3,6 +3,7 @@
 // 离线仅读取本机缓存的真实行程数据；无行程或未连接且无缓存时展示引导态/重试态，绝不展示写死假行程。
 
 const api = require('../../utils/api.js');
+const { mapLimit } = require('../../utils/pool.js');
 const nav = require('../../utils/nav.js');
 const { resolveCurrentTrip, invalidateTripCaches } = require('../../utils/trip.js');
 const THEME = require('../../utils/theme.js');
@@ -252,10 +253,8 @@ Page({
     if (Date.now() < (this.routeCooldownUntil || 0)) return;
 
     const pairs = stops.slice(0, -1).map((s, i) => [s, stops[i + 1]]).slice(0, 5);
-    Promise.all(
-      pairs.map(([a, b]) =>
-        api.amap.direction(a.lng + ',' + a.lat, b.lng + ',' + b.lat, 'driving').catch(() => null)
-      )
+    mapLimit(pairs, 2, ([a, b]) =>
+      api.amap.direction(a.lng + ',' + a.lat, b.lng + ',' + b.lat, 'driving').catch(() => null)
     ).then((results) => {
       let totalSec = 0;
       let totalMeters = 0;

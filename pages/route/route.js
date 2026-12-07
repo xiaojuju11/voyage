@@ -2,6 +2,7 @@
 // 真实路线：自动读取当前行程当天的全部站点，缺失坐标时自动通过高德地理编码补齐，再按驾车/步行请求真实路线。
 
 const api = require('../../utils/api.js');
+const { mapLimit } = require('../../utils/pool.js');
 const { resolveCurrentTrip } = require('../../utils/trip.js');
 const model = require('./model.js');
 const THEME = require('../../utils/theme.js');
@@ -130,20 +131,18 @@ Page({
   async resolveMissingStopCoords() {
     if (!this.amapReady || !this.rawStops.length) return;
     let updated = false;
-    await Promise.all(
-      this.rawStops.map(async (s) => {
-        if (s.lat && s.lng) return;
-        try {
-          const res = await api.amap.geocode(s.name, this.city || '');
-          const loc = res && res.location;
-          if (loc && Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lng))) {
-            s.lat = Number(loc.lat);
-            s.lng = Number(loc.lng);
-            updated = true;
-          }
-        } catch (e) {}
-      })
-    );
+    await mapLimit(this.rawStops, 2, async (s) => {
+      if (s.lat && s.lng) return;
+      try {
+        const res = await api.amap.geocode(s.name, this.city || '');
+        const loc = res && res.location;
+        if (loc && Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lng))) {
+          s.lat = Number(loc.lat);
+          s.lng = Number(loc.lng);
+          updated = true;
+        }
+      } catch (e) {}
+    });
     if (updated) this.applyStopsState();
   },
 
@@ -188,10 +187,8 @@ Page({
         ? [[stops[leg.fromIdx], stops[leg.toIdx]]]
         : stops.slice(0, -1).map((s, i) => [s, stops[i + 1]]).slice(0, 7);
 
-      Promise.all(
-        pairs.map(([a, b]) =>
-          api.amap.direction(model.formatCoord(a), model.formatCoord(b), apiMode).then(data => model.parseDirection(data))
-        )
+      mapLimit(pairs, 2, ([a, b]) =>
+        api.amap.direction(model.formatCoord(a), model.formatCoord(b), apiMode).then(data => model.parseDirection(data))
       )
         .then((segs) => {
           let totalSec = 0;
