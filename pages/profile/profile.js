@@ -6,23 +6,6 @@ const api = require('../../utils/api.js');
 const auth = require('../../utils/auth.js');
 const nav = require('../../utils/nav.js');
 
-// 首屏可能早于 App 的静默登录，登录完成后再拉一次实时资料。
-function onLoginReady(callback) {
-  if (auth.getToken()) return () => {};
-  const app = getApp();
-  const previous = app.userInfoReadyCallback;
-  function ready(user) {
-    unsubscribe();
-    if (previous) previous.call(app, user);
-    callback();
-  }
-  function unsubscribe() {
-    if (app.userInfoReadyCallback === ready) app.userInfoReadyCallback = previous;
-  }
-  app.userInfoReadyCallback = ready;
-  return unsubscribe;
-}
-
 // 只清临时缓存前缀，不动 token / user 与各模块业务数据。
 function isTransientKey(key) {
   return /^voyage\..*\.cache(?:\.|$)/.test(key);
@@ -64,7 +47,6 @@ Page({
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 3 });
     }
-    this.stopLoginListener = onLoginReady(() => this.refreshUser());
     this.refreshUser();
   },
 
@@ -105,14 +87,11 @@ Page({
   },
 
   onHide() {
-    if (this.stopLoginListener) this.stopLoginListener();
     this.closeClear();
     this.closeEditProfile();
   },
 
-  onUnload() {
-    if (this.stopLoginListener) this.stopLoginListener();
-  },
+  onUnload() {},
 
   openEditProfile() {
     if (!auth.getToken()) {

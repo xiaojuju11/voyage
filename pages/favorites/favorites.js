@@ -33,20 +33,13 @@ Page({
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 2 });
     }
-    this.stopLoginListener = model.onLoginReady(() => {
-      this.loadFavorites();
-      this.checkSearch();
-    });
     this.loadFavorites();
     if (!this.searchChecked) this.checkSearch();
   },
 
-  onHide() {
-    if (this.stopLoginListener) this.stopLoginListener();
-  },
+  onHide() {},
 
   onUnload() {
-    this.onHide();
     this.unloaded = true;
   },
 

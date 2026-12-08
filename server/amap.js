@@ -19,12 +19,15 @@ const PLACEHOLDER = 'Please apply for your own key at the 高德开放平台 and
 const AMAP_BASE = 'https://restapi.amap.com';
 const CACHE_TTL = 5 * 60 * 1000;   // 5 分钟内存缓存，降低 key 的 QPS 消耗
 const CACHE_MAX = 200;
+const ADCODE_TTL = 24 * 60 * 60 * 1000; // 城市 adcode 几乎不变，缓存 24 小时减少一次串行 geocode
 const REQUEST_TIMEOUT = 3000;
 // 熔断：网络层失败（超时/断连）后，在冷却期内直接快速失败，避免每个请求都白等超时、堵死客户端连接池
 const BREAKER_COOLDOWN = 30 * 1000;
 let breakerUntil = 0;
 
 const cache = new Map();
+const inFlight = new Map();
+const adcodeCache = new Map();
 
 function keyConfigured() {
   const k = cfg.AMAP_KEY;
@@ -93,29 +96,38 @@ async function call(path, params) {
   const cached = cache.get(cacheKey);
   if (cached && Date.now() - cached.time < CACHE_TTL) return cached.value;
 
+  if (inFlight.has(cacheKey)) return inFlight.get(cacheKey);
+
   if (Date.now() < breakerUntil) {
     throw new AppError('高德服务暂时不可用（网络不通，稍后自动重试）', 502);
   }
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
-  try {
-    const response = await fetch(url, { signal: controller.signal });
-    if (!response.ok) throw new AppError('高德服务 HTTP ' + response.status, 502);
-    const json = await response.json();
-    if (String(json.status) !== '1') throw new AppError(json.info || '高德接口返回异常', 502);
-    if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
-    cache.set(cacheKey, { time: Date.now(), value: json });
-    return json;
-  } catch (err) {
-    if (err instanceof AppError) throw err;
-    breakerUntil = Date.now() + BREAKER_COOLDOWN;
-    if (err && err.name === 'AbortError') throw new AppError('高德服务请求超时（' + REQUEST_TIMEOUT / 1000 + ' 秒）', 502);
-    // 网络断连、DNS 失败或响应体非 JSON 等外部异常统一归为 502，避免当作 500 内部错误
-    throw new AppError('高德服务连接失败，请检查网络', 502);
-  } finally {
-    clearTimeout(timer);
-  }
+  const task = (async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) throw new AppError('高德服务 HTTP ' + response.status, 502);
+      const json = await response.json();
+      if (String(json.status) !== '1') throw new AppError(json.info || '高德接口返回异常', 502);
+      breakerUntil = 0;
+      if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
+      cache.set(cacheKey, { time: Date.now(), value: json });
+      return json;
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      breakerUntil = Date.now() + BREAKER_COOLDOWN;
+      if (err && err.name === 'AbortError') throw new AppError('高德服务请求超时（' + REQUEST_TIMEOUT / 1000 + ' 秒）', 502);
+      // 网络断连、DNS 失败或响应体非 JSON 等外部异常统一归为 502，避免当作 500 内部错误
+      throw new AppError('高德服务连接失败，请检查网络', 502);
+    } finally {
+      clearTimeout(timer);
+      inFlight.delete(cacheKey);
+    }
+  })();
+
+  inFlight.set(cacheKey, task);
+  return task;
 }
 
 // ---------- 供 routes.js 注册的 handler ----------
@@ -216,17 +228,24 @@ async function weather(ctx) {
   const city = String(ctx.query.city || '').trim();
   if (!city) throw AppError.badRequest('缺少 city');
 
-  const geo = await call('/v3/geocode/geo', { address: city });
-  const g = (geo.geocodes || [])[0];
-  if (!g || !g.adcode) throw AppError.notFound('未找到该城市的天气信息');
+  const cachedAdcode = adcodeCache.get(city);
+  let adcode = cachedAdcode && Date.now() - cachedAdcode.time < ADCODE_TTL ? cachedAdcode.adcode : '';
+  if (!adcode) {
+    const geo = await call('/v3/geocode/geo', { address: city });
+    const g = (geo.geocodes || [])[0];
+    if (!g || !g.adcode) throw AppError.notFound('未找到该城市的天气信息');
+    adcode = g.adcode;
+    if (adcodeCache.size >= CACHE_MAX) adcodeCache.delete(adcodeCache.keys().next().value);
+    adcodeCache.set(city, { time: Date.now(), adcode });
+  }
 
-  const json = await call('/v3/weather/weatherInfo', { city: g.adcode, extensions: 'all' });
+  const json = await call('/v3/weather/weatherInfo', { city: adcode, extensions: 'all' });
   const fc = (json.forecasts || [])[0];
   if (!fc) throw AppError.notFound('该城市暂无天气数据');
 
   return {
     city: fc.city || city,
-    adcode: g.adcode,
+    adcode,
     updated: fc.reporttime || '',
     casts: (fc.casts || []).map(c => ({
       date: c.date,
@@ -242,6 +261,9 @@ async function weather(ctx) {
 
 function resetBreaker() {
   breakerUntil = 0;
+  cache.clear();
+  inFlight.clear();
+  adcodeCache.clear();
 }
 
 module.exports = {

@@ -1,25 +1,10 @@
 const api = require('../../utils/api');
 const auth = require('../../utils/auth');
 const { invalidateTripCaches } = require('../../utils/trip');
+const { mapLimit } = require('../../utils/pool');
 const local = require('./local');
 
 const pickList = res => (Array.isArray(res) ? res : (res && res.list) || []);
-
-function onLoginReady(callback) {
-  if (auth.getToken()) return () => {};
-  const app = getApp();
-  const previous = app.userInfoReadyCallback;
-  function ready(user) {
-    unsubscribe();
-    if (previous) previous.call(app, user);
-    callback();
-  }
-  function unsubscribe() {
-    if (app.userInfoReadyCallback === ready) app.userInfoReadyCallback = previous;
-  }
-  app.userInfoReadyCallback = ready;
-  return unsubscribe;
-}
 
 async function ensureToken() {
   if (auth.getToken()) return true;
@@ -172,7 +157,7 @@ async function getTripChoices(spot) {
   try {
     if (!(await ensureToken())) throw new Error('请登录后读取行程');
     const rows = await api.trips.list();
-    const trips = await Promise.all(rows.map(async trip => {
+    const trips = await mapLimit(rows, 3, async trip => {
       const days = await api.trips.days(trip.id);
       return {
         id: String(trip.id),
@@ -183,7 +168,7 @@ async function getTripChoices(spot) {
           joined: alreadyJoined(day, spot)
         }))
       };
-    }));
+    });
     local.writeTripsCache(trips);
     return { trips, offline: false };
   } catch (error) {
@@ -211,6 +196,6 @@ async function joinTrip(spot, tripId, dayId, offline) {
 }
 
 module.exports = {
-  onLoginReady, getFavorites, setFavorite, listSpots, getSpot, searchPlaces,
+  getFavorites, setFavorite, listSpots, getSpot, searchPlaces,
   hasCoordinates, getTripChoices, joinTrip, clearCache: local.clearCache
 };

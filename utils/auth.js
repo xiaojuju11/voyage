@@ -70,6 +70,7 @@ function login(options) {
 // 退出登录
 function logout() {
   clear();
+  if (typeof api.clearCache === 'function') api.clearCache();
   const app = getApp();
   if (app && app.globalData) {
     app.globalData.token = null;

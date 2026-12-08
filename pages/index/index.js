@@ -226,16 +226,35 @@ Page({
           cover: trip.cover
         };
 
-        this.setData({
-          trip: viewTrip,
-          hasTrip: true,
-          routeLabel: details.routeLabel,
-          routeText: details.routeText,
-          tip: details.tip,
-          offline: false,
-          errorMsg: '',
-          loading: false
-        });
+        const cur = this.data;
+        const sameTrip = cur.trip &&
+          String(cur.trip.id) === String(viewTrip.id) &&
+          cur.trip.name === viewTrip.name &&
+          cur.trip.range === viewTrip.range &&
+          cur.trip.days === viewTrip.days &&
+          cur.trip.badge === viewTrip.badge &&
+          cur.trip.cover === viewTrip.cover;
+        const sameView = sameTrip &&
+          cur.hasTrip === true &&
+          cur.routeLabel === details.routeLabel &&
+          cur.routeText === details.routeText &&
+          cur.tip === details.tip &&
+          cur.offline === false &&
+          cur.errorMsg === '' &&
+          cur.loading === false;
+
+        if (!sameView) {
+          this.setData({
+            trip: viewTrip,
+            hasTrip: true,
+            routeLabel: details.routeLabel,
+            routeText: details.routeText,
+            tip: details.tip,
+            offline: false,
+            errorMsg: '',
+            loading: false
+          });
+        }
         try { wx.setStorageSync('voyage.trips.cache', rows); } catch (e) {}
         writeHomeCache({
           rawTrip: picked,

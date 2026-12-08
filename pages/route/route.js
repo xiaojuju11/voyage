@@ -53,8 +53,11 @@ Page({
   },
 
   async initStopsAndMap() {
-    await this.loadDayStops();
-    await this.checkAmap();
+    const [, conf] = await Promise.all([
+      this.loadDayStops(),
+      api.amap.config().catch(() => null)
+    ]);
+    await this.applyAmapConfig(conf);
   },
 
   // 加载当前天全部站点；未传 tripId/dayId 时自动解析当前行程第一天
@@ -147,36 +150,43 @@ Page({
   },
 
   // ---------- 高德能力是否可用 ----------
-  async checkAmap() {
-    try {
-      const conf = await api.amap.config();
-      if (!conf || !conf.configured) {
-        this.amapReady = false;
-        this.setData({ note: '未配置地图服务，仅展示站点顺序' });
-        return;
-      }
-      this.amapReady = true;
-      await this.resolveMissingStopCoords();
-      this.setData({ note: '高德实时路线' });
-      this.loadDirection(this.data.mode);
-    } catch (e) {
+  async applyAmapConfig(conf) {
+    if (!conf) {
       this.amapReady = false;
       this.setData({ note: '后端未连接，暂无法加载实时路线' });
+      return;
     }
+    if (!conf.configured) {
+      this.amapReady = false;
+      this.setData({ note: '未配置地图服务，仅展示站点顺序' });
+      return;
+    }
+    this.amapReady = true;
+    await this.resolveMissingStopCoords();
+    this.setData({ note: '高德实时路线' });
+    this.loadDirection(this.data.mode);
   },
 
   // ---------- 真实路线 ----------
   loadDirection(mode) {
     const leg = this.data.legs[this.data.legIndex];
+    const stops = this.data.stops || [];
     const cacheKey = mode + ':' + (leg ? leg.key : 'single');
     if (this.realPaths[cacheKey]) {
-      this.applyReal(mode, this.realPaths[cacheKey]);
+      const cached = this.realPaths[cacheKey];
+      if (stops.length >= 2) {
+        const activeStops = leg && leg.key !== 'all'
+          ? [stops[leg.fromIdx], stops[leg.toIdx]]
+          : stops;
+        this.applyMultiReal(mode, cached, activeStops);
+      } else {
+        this.applyReal(mode, cached);
+      }
       return;
     }
     if (!this.amapReady || this.loading) return;
 
     const apiMode = API_MODE[mode] || 'driving';
-    const stops = this.data.stops || [];
     if (stops.length < 2 && (!this.data.from || !this.data.to)) {
       this.setData({ note: '当天安排不足 2 个可用地点，暂无法规划路线' });
       return;
@@ -263,17 +273,16 @@ Page({
   onLeg(e) {
     const idx = Number(e.currentTarget.dataset.index);
     if (idx === this.data.legIndex) return;
-    this.setData({ legIndex: idx });
+    const patch = { legIndex: idx };
     const stops = this.data.stops || [];
     const leg = this.data.legs[idx];
     if (stops.length >= 2 && leg) {
       const sub = leg.key === 'all' ? stops : [stops[leg.fromIdx], stops[leg.toIdx]];
-      this.setData({
-        from: sub[0].name,
-        to: sub[sub.length - 1].name,
-        markers: model.buildStopMarkers(sub)
-      });
+      patch.from = sub[0].name;
+      patch.to = sub[sub.length - 1].name;
+      patch.markers = model.buildStopMarkers(sub);
     }
+    this.setData(patch);
     if (this.amapReady) this.loadDirection(this.data.mode);
   },
 

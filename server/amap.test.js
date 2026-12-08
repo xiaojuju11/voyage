@@ -140,6 +140,63 @@ async function t(name, fn) {
       assert.strictEqual(second.list[0].id, 'B001');
     });
 
+    await t('并发相同查询自动合并为一次上游请求（in-flight 去重）', async () => {
+      amap.resetBreaker();
+      let calls = 0;
+      global.fetch = async () => {
+        calls += 1;
+        await new Promise(r => setTimeout(r, 20));
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ status: '1', count: '1', pois: [{ id: 'B002', name: '并发测试' }] })
+        };
+      };
+      const [a, b, c] = await Promise.all([
+        amap.search({ query: { keyword: '并发去重', city: '贵阳' } }),
+        amap.search({ query: { keyword: '并发去重', city: '贵阳' } }),
+        amap.search({ query: { keyword: '并发去重', city: '贵阳' } })
+      ]);
+      assert.strictEqual(calls, 1);
+      assert.strictEqual(a.list[0].id, 'B002');
+      assert.strictEqual(b.list[0].id, 'B002');
+      assert.strictEqual(c.list[0].id, 'B002');
+    });
+
+    await t('weather 复用 adcode 缓存且返回未来天气预报', async () => {
+      amap.resetBreaker();
+      let geoCalls = 0;
+      let weatherCalls = 0;
+      global.fetch = async (url) => {
+        const u = String(url);
+        if (u.indexOf('/v3/geocode/geo') >= 0) {
+          geoCalls += 1;
+          return { ok: true, status: 200, json: async () => ({ status: '1', geocodes: [{ adcode: '520100' }] }) };
+        }
+        weatherCalls += 1;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            status: '1',
+            forecasts: [{
+              city: '贵阳市',
+              reporttime: '2026-12-08 12:00:00',
+              casts: [{ date: '2026-12-08', week: '2', dayweather: '晴', nightweather: '多云', daytemp: '16', nighttemp: '8' }]
+            }]
+          })
+        };
+      };
+      const [w1, w2] = await Promise.all([
+        amap.weather({ query: { city: '贵阳' } }),
+        amap.weather({ query: { city: '贵阳' } })
+      ]);
+      assert.strictEqual(geoCalls, 1);
+      assert.strictEqual(weatherCalls, 1);
+      assert.strictEqual(w1.adcode, '520100');
+      assert.strictEqual(w2.casts[0].dayWeather, '晴');
+    });
+
     console.log(`\n结果：通过 ${pass} 项，失败 ${fail} 项\n`);
     if (fail > 0) process.exit(1);
   } finally {

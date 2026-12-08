@@ -46,17 +46,14 @@ Page({
   },
 
   onShow() {
-    this.stopLoginListener = model.onLoginReady(() => this.loadSpot());
     this.loadSpot();
   },
 
   onHide() {
-    if (this.stopLoginListener) this.stopLoginListener();
     this.closeJoin();
   },
 
   onUnload() {
-    if (this.stopLoginListener) this.stopLoginListener();
     this.unloaded = true;
   },
 

@@ -57,6 +57,21 @@ const LOCAL_CANDIDATES = USE_LOCAL
 let activeHost = LOCAL_CANDIDATES[0] || BASE_URL;
 const HOST = activeHost;
 
+const inFlightGets = new Map();
+const getCache = new Map();
+const GET_CACHE_MAX = 80;
+
+function stableQueryKey(path, data, skipAuth) {
+  if (!data || typeof data !== 'object') return (skipAuth ? 'pub:' : '') + path;
+  const keys = Object.keys(data).filter(k => data[k] !== undefined && data[k] !== null && data[k] !== '').sort();
+  if (!keys.length) return (skipAuth ? 'pub:' : '') + path;
+  return (skipAuth ? 'pub:' : '') + path + '?' + keys.map(k => k + '=' + String(data[k])).join('&');
+}
+
+function clearCache() {
+  getCache.clear();
+}
+
 let authHandler = null;
 function registerAuth(fn) {
   authHandler = typeof fn === 'function' ? fn : null;
@@ -81,71 +96,103 @@ function formatFailMsg(err, targetHost) {
 }
 
 async function request(path, method = 'GET', data = {}, opts = {}) {
+  const upperMethod = String(method || 'GET').toUpperCase();
   const skipAuth = !!opts.skipAuth || path === '/auth/login' || path.indexOf('/share/') === 0;
-  if (!skipAuth && !getToken() && authHandler) {
-    await authHandler({ force: false });
+  const canUseGetOpt = upperMethod === 'GET' && !opts._retried && !opts._host && !opts.noCache;
+  const cacheKey = canUseGetOpt ? stableQueryKey(path, data, skipAuth) : '';
+  const cacheTtl = typeof opts.cacheTtl === 'number' ? opts.cacheTtl : 0;
+
+  if (canUseGetOpt && cacheTtl > 0) {
+    const hit = getCache.get(cacheKey);
+    if (hit && Date.now() - hit.time < cacheTtl) return hit.value;
+  }
+  if (canUseGetOpt && inFlightGets.has(cacheKey)) {
+    return inFlightGets.get(cacheKey);
   }
 
-  const header = { 'Content-Type': 'application/json' };
-  const token = getToken();
-  if (token && !skipAuth) header.Authorization = 'Bearer ' + token;
-  const triedHosts = Array.isArray(opts._triedHosts) ? opts._triedHosts : [];
-  const targetHost = opts._host || activeHost;
-  const isLongTask = path.indexOf('/ai-plan') >= 0 || path.indexOf('/planner/') === 0 || path.indexOf('/assistant/chat') >= 0;
-  // 高德代理后端 3 秒超时，前端 6 秒兜底，避免死等占满并发连接
-  const defaultTimeout = isLongTask ? 60000 : (path.indexOf('/amap/') === 0 ? 6000 : 10000);
-  const timeout = typeof opts.timeout === 'number' ? opts.timeout : defaultTimeout;
+  const exec = async () => {
+    if (!skipAuth && !getToken() && authHandler) {
+      await authHandler({ force: false });
+    }
 
-  return new Promise((resolve, reject) => {
-    wx.request({
-      url: targetHost + '/api' + path,
-      method,
-      data,
-      header,
-      timeout,
-      success(res) {
-        if (USE_LOCAL && targetHost !== activeHost) activeHost = targetHost;
-        const body = res.data || {};
-        if (res.statusCode === 401) {
-          // token 失效：清掉本地态，若未重试过且已注册自动登录则刷新 token 后自动重放一次
-          try { wx.removeStorageSync('voyage_token'); } catch (e) {}
-          if (!skipAuth && !opts._retried && authHandler) {
-            authHandler({ force: true })
-              .then(() => request(path, method, data, Object.assign({}, opts, { _retried: true })))
-              .then(resolve, reject);
-            return;
+    const header = { 'Content-Type': 'application/json' };
+    const token = getToken();
+    if (token && !skipAuth) header.Authorization = 'Bearer ' + token;
+    const triedHosts = Array.isArray(opts._triedHosts) ? opts._triedHosts : [];
+    const targetHost = opts._host || activeHost;
+    const isLongTask = path.indexOf('/ai-plan') >= 0 || path.indexOf('/planner/') === 0 || path.indexOf('/assistant/chat') >= 0;
+    // 高德代理后端 3 秒超时，前端 6 秒兜底，避免死等占满并发连接
+    const defaultTimeout = isLongTask ? 60000 : (path.indexOf('/amap/') === 0 ? 6000 : 10000);
+    const timeout = typeof opts.timeout === 'number' ? opts.timeout : defaultTimeout;
+
+    return new Promise((resolve, reject) => {
+      wx.request({
+        url: targetHost + '/api' + path,
+        method: upperMethod,
+        data,
+        header,
+        timeout,
+        success(res) {
+          if (USE_LOCAL && targetHost !== activeHost) activeHost = targetHost;
+          const body = res.data || {};
+          if (res.statusCode === 401) {
+            // token 失效：清掉本地态与内存缓存，若未重试过且已注册自动登录则刷新 token 后自动重放一次
+            try { wx.removeStorageSync('voyage_token'); } catch (e) {}
+            clearCache();
+            if (!skipAuth && !opts._retried && authHandler) {
+              authHandler({ force: true })
+                .then(() => request(path, upperMethod, data, Object.assign({}, opts, { _retried: true })))
+                .then(resolve, reject);
+              return;
+            }
+            const err = new Error(body.message || '登录已过期，请重新登录');
+            err.status = 401;
+            err.code = body.code || 401;
+            return reject(err);
           }
-          const err = new Error(body.message || '登录已过期，请重新登录');
-          err.status = 401;
-          err.code = body.code || 401;
-          return reject(err);
-        }
-        if (res.statusCode >= 200 && res.statusCode < 300 && body.code === 0) {
-          resolve(body.data);
-        } else {
-          const err = new Error(body.message || ('HTTP ' + res.statusCode));
-          err.status = res.statusCode;
-          err.code = body.code;
-          reject(err);
-        }
-      },
-      fail(err) {
-        const nextTried = triedHosts.concat(targetHost);
-        if (USE_LOCAL && LOCAL_CANDIDATES.length > 1) {
-          const fallbackHost = LOCAL_CANDIDATES.find(h => nextTried.indexOf(h) < 0);
-          if (fallbackHost) {
-            request(path, method, data, Object.assign({}, opts, { _host: fallbackHost, _triedHosts: nextTried }))
-              .then(resolve, reject);
-            return;
+          if (res.statusCode >= 200 && res.statusCode < 300 && body.code === 0) {
+            if (canUseGetOpt && cacheTtl > 0) {
+              if (getCache.size >= GET_CACHE_MAX) getCache.delete(getCache.keys().next().value);
+              getCache.set(cacheKey, { time: Date.now(), value: body.data });
+            } else if (upperMethod !== 'GET' && !skipAuth) {
+              // 写操作后清理非静态 GET 缓存，确保随后读取到最新服务端状态
+              for (const k of getCache.keys()) {
+                if (k.indexOf('/amap/') !== 0 && k.indexOf('/planner/cities') !== 0) getCache.delete(k);
+              }
+            }
+            resolve(body.data);
+          } else {
+            const err = new Error(body.message || ('HTTP ' + res.statusCode));
+            err.status = res.statusCode;
+            err.code = body.code;
+            reject(err);
           }
+        },
+        fail(err) {
+          const nextTried = triedHosts.concat(targetHost);
+          if (USE_LOCAL && LOCAL_CANDIDATES.length > 1) {
+            const fallbackHost = LOCAL_CANDIDATES.find(h => nextTried.indexOf(h) < 0);
+            if (fallbackHost) {
+              request(path, upperMethod, data, Object.assign({}, opts, { _host: fallbackHost, _triedHosts: nextTried }))
+                .then(resolve, reject);
+              return;
+            }
+          }
+          const hostLabel = USE_LOCAL && nextTried.length > 1 ? nextTried.join(' / ') : targetHost;
+          const e = new Error(formatFailMsg(err, hostLabel));
+          e.offline = true;
+          reject(e);
         }
-        const hostLabel = USE_LOCAL && nextTried.length > 1 ? nextTried.join(' / ') : targetHost;
-        const e = new Error(formatFailMsg(err, hostLabel));
-        e.offline = true;
-        reject(e);
-      }
+      });
     });
+  };
+
+  if (!canUseGetOpt) return exec();
+  const promise = exec().finally(() => {
+    inFlightGets.delete(cacheKey);
   });
+  inFlightGets.set(cacheKey, promise);
+  return promise;
 }
 
 const get = (path, data, opts) => request(path, 'GET', data, opts);
@@ -251,14 +298,14 @@ const planner = {
   generate: (tripId, preferences) => post('/trips/' + tripId + '/ai-plan', { preferences }),
   apply: (tripId, days) => post('/trips/' + tripId + '/ai-plan/apply', { days }),
   quick: data => post('/planner/quick', data),
-  cities: () => get('/planner/cities')
+  cities: () => get('/planner/cities', undefined, { cacheTtl: 300000 })
 };
 
 // 高德地图代理（Owner: zxj）—— 只调我们自己的后端，key 永远不出现在小程序里。
 // 坐标统一用「经度,纬度」字符串；高德与微信 map 组件同为 GCJ-02，无需转换。
 // 未配置 key 时 config.configured 为 false，页面应走本地兜底。
 const amap = {
-  config: () => get('/amap/config'),
+  config: () => get('/amap/config', undefined, { cacheTtl: 60000 }),
   search: (keyword, city, page) => get('/amap/search', { keyword, city, page }),
   detail: id => get('/amap/detail', { id }),
   geocode: (address, city) => get('/amap/geocode', { address, city }),
@@ -266,11 +313,11 @@ const amap = {
   direction: (origin, destination, mode) => get('/amap/direction', { origin, destination, mode }),
   distance: (origins, destination, mode) => get('/amap/distance', { origins, destination, mode }),
   // 城市天气：返回未来 4 天预报（含日期、白天/夜间天气、气温、风力）
-  weather: city => get('/amap/weather', { city })
+  weather: city => get('/amap/weather', { city }, { cacheTtl: 180000 })
 };
 
 module.exports = {
   BASE_URL, HOST, USE_LOCAL,
-  registerAuth, get, post, put, del, request,
+  registerAuth, clearCache, get, post, put, del, request,
   auth, trips, stays, spots, finance, share, checklist, notes, assistant, planner, amap
 };
