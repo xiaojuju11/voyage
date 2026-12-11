@@ -185,23 +185,24 @@ function updateProfile(ctx) {
 
 // 本行程的参与人：本人 ∪ 行程成员表 ∪ 付过款的人 ∪ 被分摊过的人 ∪ 结算还款人。
 // 记账选分摊人、结算展示都靠它，避免把全站用户都暴露出来。
-function tripMemberIds(trip) {
-  const ids = new Set([trip.user_id]);
+// 只依赖 tripId 与 ownerId 两个值，调用方不必为它专门构造 { id, user_id } 临时对象。
+function tripMemberIds(tripId, ownerId) {
+  const ids = new Set([ownerId]);
   db.prepare('SELECT user_id FROM trip_members WHERE trip_id=?')
-    .all(trip.id).forEach(r => ids.add(r.user_id));
+    .all(tripId).forEach(r => ids.add(r.user_id));
   db.prepare('SELECT DISTINCT payer_id FROM expenses WHERE trip_id=? AND payer_id IS NOT NULL')
-    .all(trip.id).forEach(r => ids.add(r.payer_id));
+    .all(tripId).forEach(r => ids.add(r.payer_id));
   db.prepare(`SELECT DISTINCT s.user_id FROM expense_splits s
-    JOIN expenses e ON e.id=s.expense_id WHERE e.trip_id=?`).all(trip.id)
+    JOIN expenses e ON e.id=s.expense_id WHERE e.trip_id=?`).all(tripId)
     .forEach(r => ids.add(r.user_id));
   db.prepare('SELECT from_user_id, to_user_id FROM settlement_payments WHERE trip_id=?')
-    .all(trip.id).forEach(r => { ids.add(r.from_user_id); ids.add(r.to_user_id); });
+    .all(tripId).forEach(r => { ids.add(r.from_user_id); ids.add(r.to_user_id); });
   return ids;
 }
 
 function listMembers(ctx) {
   const trip = getTrip(ctx);
-  const ids = [...tripMemberIds(trip)];
+  const ids = [...tripMemberIds(trip.id, trip.user_id)];
   const rows = ids.length
     ? db.prepare(`SELECT id, nickname FROM users WHERE id IN (${ids.map(() => '?').join(',')}) ORDER BY id`).all(...ids)
     : [];
@@ -217,7 +218,7 @@ function listMembers(ctx) {
 function addMember(ctx) {
   const trip = getTrip(ctx);
   const nickname = requiredText(ctx.body.nickname, '旅伴昵称', 30);
-  const existingIds = [...tripMemberIds(trip)];
+  const existingIds = [...tripMemberIds(trip.id, trip.user_id)];
   const dup = existingIds.length && db.prepare(
     `SELECT id FROM users WHERE id IN (${existingIds.map(() => '?').join(',')}) AND nickname=?`
   ).get(...existingIds, nickname);
@@ -824,7 +825,7 @@ function addExpense(ctx) {
   const tripId = n(ctx.params[0]);
   const splitType = String(b.split_type || 'none');
   const participants = normalizeParticipants(b);
-  const allowed = tripMemberIds({ id: tripId, user_id: owned.user_id });
+  const allowed = tripMemberIds(tripId, owned.user_id);
   const payerId = b.payer_id != null && b.payer_id !== '' ? n(b.payer_id) : ctx.userId;
   if (!allowed.has(payerId)) throw AppError.badRequest('付款人不在本次行程中');
   participants.forEach(p => {
@@ -893,7 +894,7 @@ function updateExpense(ctx) {
   const amount = b.amount === undefined ? cur.amount : positiveAmount(b.amount);
   const spentOn = b.spent_on === undefined ? cur.spent_on : validDate(b.spent_on, '消费日期');
 
-  const allowed = tripMemberIds({ id: cur.trip_id, user_id: cur.user_id });
+  const allowed = tripMemberIds(cur.trip_id, cur.user_id);
   const payerId = b.payer_id != null && b.payer_id !== '' ? n(b.payer_id) : cur.payer_id;
   if (payerId != null && !allowed.has(payerId)) throw AppError.badRequest('付款人不在本次行程中');
 
@@ -1009,8 +1010,8 @@ function autoSplit(ctx) {
   const list = normalizeParticipants(b);
   if (!list.length) throw AppError.badRequest('请至少选择一位分摊人');
 
-  const trip = db.prepare('SELECT id, user_id FROM trips WHERE id=?').get(expense.trip_id);
-  const allowed = tripMemberIds(trip);
+  // expense 来自上面的归属校验，已带 trip_id 与 user_id，不必再查一次 trips
+  const allowed = tripMemberIds(expense.trip_id, expense.user_id);
   list.forEach(p => {
     if (!allowed.has(p.user_id)) throw AppError.badRequest('分摊人不在本次行程中');
   });
@@ -1034,7 +1035,7 @@ function addSplit(ctx) {
   const expense = assertExpenseOwner(expenseId, ctx.userId);
   const userId = n(b.user_id);
   if (!Number.isInteger(userId) || userId <= 0) throw AppError.badRequest('缺少有效的 user_id');
-  const allowed = tripMemberIds({ id: expense.trip_id, user_id: expense.user_id });
+  const allowed = tripMemberIds(expense.trip_id, expense.user_id);
   if (!allowed.has(userId)) throw AppError.badRequest('分摊人不在本次行程中');
   const amount = positiveAmount(b.amount);
   // trip_id 来自上面的归属校验结果，不信任客户端传值（防越权/串数据）
@@ -1059,7 +1060,7 @@ function addSettlementPayment(ctx) {
   if (!Number.isInteger(fromId) || !Number.isInteger(toId) || fromId <= 0 || toId <= 0 || fromId === toId) {
     throw AppError.badRequest('付款人与收款人必须为不同的有效成员');
   }
-  const allowed = tripMemberIds({ id: tripId, user_id: owned.user_id });
+  const allowed = tripMemberIds(tripId, owned.user_id);
   if (!allowed.has(fromId) || !allowed.has(toId)) {
     throw AppError.badRequest('成员不在本次行程中');
   }

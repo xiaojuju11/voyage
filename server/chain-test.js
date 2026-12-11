@@ -110,7 +110,8 @@ async function t(name, fn) {
     assert.match(c.date, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(c.dayWeather && Number.isFinite(c.dayTemp) && Number.isFinite(c.nightTemp));
     const tip = weather.city + ' ' + c.date + ' ' + c.dayWeather + '（' + c.nightTemp + '~' + c.dayTemp + '℃）';
-    assert.match(tip, /贵阳市.*多云|贵阳市.*晴|贵阳市.*雨/);
+    // 只校验文案结构，不锁死具体天气现象（晴/阴/雨会每天变，锁死会让测试每天随机失败）
+    assert.match(tip, /^贵阳市 \d{4}-\d{2}-\d{2} \S+（-?\d+~-?\d+℃）$/);
     console.log('     页面文案示例:', tip);
   });
 
