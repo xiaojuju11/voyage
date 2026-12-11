@@ -29,6 +29,7 @@ function pickActiveTrip(list) {
 
 // 写操作（新建/修改/删除行程、变更日程/成员/账目）后统一清理关联本地缓存，防止多页读到过期数据
 function invalidateTripCaches(tripId) {
+  if (typeof api.clearCache === 'function') api.clearCache(false);
   const keys = [HOME_CACHE_KEY, TRIPS_CACHE_KEY];
   if (tripId !== undefined && tripId !== null && tripId !== '') {
     const tid = String(tripId);
@@ -67,7 +68,10 @@ async function resolveCurrentTrip(preferredId, defaultTitle, options) {
   // 列表请求失败时向上抛出，由调用页自己的 catch 统一处理离线缓存
   const rawList = await api.trips.list();
   const trips = Array.isArray(rawList) ? rawList : [];
-  try { wx.setStorageSync(TRIPS_CACHE_KEY, trips); } catch (e) {}
+  try {
+    if (typeof wx.setStorage === 'function') wx.setStorage({ key: TRIPS_CACHE_KEY, data: trips });
+    else wx.setStorageSync(TRIPS_CACHE_KEY, trips);
+  } catch (e) {}
 
   if (!trips.length) {
     if (app && app.globalData) app.globalData.currentTripId = null;

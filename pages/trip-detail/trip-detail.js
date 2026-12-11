@@ -84,6 +84,7 @@ Page({
     if (this.tripId) {
       const cached = model.readTripCache(this.tripId);
       if (cached) {
+        this._lastTripSig = JSON.stringify([cached.rawTrip, cached.rawDays || []]);
         const trip = model.buildTrip(this.tripId, cached.rawTrip, cached.rawDays);
         this.applyTrip(trip, 0, { loading: false, noTrip: false, loadError: '' });
       }
@@ -137,15 +138,21 @@ Page({
         const rawDays = Array.isArray(result[1]) ? result[1] : [];
         if (!rawTrip) throw new Error('行程不存在');
 
-        const trip = model.buildTrip(tripId, rawTrip, rawDays);
-        this.applyTrip(trip, this.data.dayIndex, {
-          loading: false,
-          noTrip: false,
-          loadError: '',
-          offline: false,
-          weatherLive: false
-        });
-        model.writeTripCache(tripId, rawTrip, rawDays);
+        const sig = JSON.stringify([rawTrip, rawDays]);
+        const needHydrate = sig !== this._lastTripSig || this.data.loading || this.data.offline || this.data.noTrip || this.data.loadError;
+        let trip = this.data.trip;
+        if (needHydrate) {
+          this._lastTripSig = sig;
+          trip = model.buildTrip(tripId, rawTrip, rawDays);
+          this.applyTrip(trip, this.data.dayIndex, {
+            loading: false,
+            noTrip: false,
+            loadError: '',
+            offline: false,
+            weatherLive: false
+          });
+          model.writeTripCache(tripId, rawTrip, rawDays);
+        }
         this.loadStay(trip);
         this.loadWeather(trip);
         this.loadDayRouteMeta(this.data.dayIndex);
@@ -181,6 +188,9 @@ Page({
   },
 
   retry() {
+    if (typeof api.clearCache === 'function') api.clearCache(true);
+    this.weatherCooldownUntil = 0;
+    this.routeCooldownUntil = 0;
     this.setData({ offline: false, loadError: '' });
     if (this.tripId) this.fetchDays(this.tripId);
     else this.initLoad();
@@ -284,13 +294,13 @@ Page({
   applyDayRouteMeta(index, meta) {
     const trip = this.data.trip;
     if (!trip || !trip.days || !trip.days[index]) return;
-    const days = trip.days.slice();
-    const day = days[index];
+    const day = trip.days[index];
     const nextRoute = Object.assign({}, day.route, meta);
-    days[index] = Object.assign({}, day, { route: nextRoute });
-    const patch = { 'trip.days': days };
+    const patch = {
+      ['trip.days[' + index + '].route']: nextRoute
+    };
     if (this.data.dayIndex === index) {
-      patch.currentDay = days[index];
+      patch['currentDay.route'] = nextRoute;
     }
     this.setData(patch);
   },
@@ -327,6 +337,8 @@ Page({
   loadStay(trip) {
     const span = this.staySpanOf(trip.days);
     model.fetchStay(trip.id, trip.city, span.nights).then((stay) => {
+      const cur = this.data.stay || {};
+      if (cur.name === stay.name && cur.meta === stay.meta) return;
       this.setData({ stay });
     });
   },

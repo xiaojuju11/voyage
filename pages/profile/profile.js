@@ -69,7 +69,9 @@ Page({
       };
       if (Array.isArray(trips)) patch.tripCount = trips.length;
       if (favs && typeof favs.total === 'number') patch.favCount = favs.total;
-      this.setData(patch);
+      const cur = this.data;
+      const changed = Object.keys(patch).some(k => cur[k] !== patch[k]);
+      if (changed) this.setData(patch);
     } catch (e) {
       this.applyUser(auth.getUser());
     }

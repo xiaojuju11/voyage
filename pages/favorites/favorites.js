@@ -25,6 +25,7 @@ Page({
   onLoad() {
     const cached = local.readFavoritesCache();
     if (cached.length) {
+      this._lastFavSig = JSON.stringify(cached);
       this.setData({ spots: cached, loading: false });
     }
   },
@@ -54,7 +55,11 @@ Page({
     try {
       const { spots, offline } = await model.getFavorites();
       if (!this.unloaded && this.favoritesRequest === request) {
-        this.setData({ spots, offline, loading: false, loadError: '' });
+        const sig = JSON.stringify(spots);
+        if (sig !== this._lastFavSig || offline !== this.data.offline || this.data.loading || this.data.loadError) {
+          this._lastFavSig = sig;
+          this.setData({ spots, offline, loading: false, loadError: '' });
+        }
       }
     } catch (error) {
       if (!this.unloaded && this.favoritesRequest === request) {

@@ -14,8 +14,10 @@ function readArray(key) {
 }
 
 function writeArray(key, list) {
+  const data = Array.isArray(list) ? list : [];
   try {
-    wx.setStorageSync(key, Array.isArray(list) ? list : []);
+    if (typeof wx.setStorage === 'function') wx.setStorage({ key, data });
+    else wx.setStorageSync(key, data);
   } catch (e) {}
 }
 

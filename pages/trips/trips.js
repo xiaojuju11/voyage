@@ -23,8 +23,10 @@ function readCache() {
 }
 
 function writeCache(list) {
+  const data = Array.isArray(list) ? list : [];
   try {
-    wx.setStorageSync(CACHE_KEY, Array.isArray(list) ? list : []);
+    if (typeof wx.setStorage === 'function') wx.setStorage({ key: CACHE_KEY, data });
+    else wx.setStorageSync(CACHE_KEY, data);
   } catch (e) {}
 }
 
@@ -47,6 +49,7 @@ Page({
   onLoad() {
     const cached = readCache();
     if (cached.length) {
+      this._lastSig = JSON.stringify(cached);
       this.setData(this.buildListPatch(model.normalizeTrips(cached), { loading: false }));
     }
   },
@@ -64,6 +67,7 @@ Page({
 
   // ---------- 数据 ----------
   fetchTrips(fromPull) {
+    if (fromPull && typeof api.clearCache === 'function') api.clearCache(false);
     api.trips
       .list()
       .then((list) => {
@@ -73,13 +77,17 @@ Page({
           const stillExists = rows.some(r => String(r.id) === String(app.globalData.currentTripId));
           if (!stillExists) app.globalData.currentTripId = rows.length ? rows[0].id : null;
         }
-        const patch = this.buildListPatch(model.normalizeTrips(rows), {
-          offline: false,
-          errorMsg: '',
-          loading: false
-        });
-        this.setData(patch);
-        writeCache(rows);
+        const sig = JSON.stringify(rows);
+        if (sig !== this._lastSig || this.data.offline || this.data.loading || this.data.errorMsg) {
+          this._lastSig = sig;
+          const patch = this.buildListPatch(model.normalizeTrips(rows), {
+            offline: false,
+            errorMsg: '',
+            loading: false
+          });
+          this.setData(patch);
+          writeCache(rows);
+        }
       })
       .catch((err) => {
         const cached = readCache();
@@ -96,6 +104,7 @@ Page({
   },
 
   retry() {
+    if (typeof api.clearCache === 'function') api.clearCache(false);
     this.setData({ offline: false, errorMsg: '' });
     this.fetchTrips();
   },

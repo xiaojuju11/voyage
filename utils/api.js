@@ -60,6 +60,8 @@ const HOST = activeHost;
 const inFlightGets = new Map();
 const getCache = new Map();
 const GET_CACHE_MAX = 80;
+// 短时热点缓存：Tab 切来切去或刚返回上一页时 2.5 秒内复用内存结果，写操作立即失效
+const HOT_GET_TTL = 2500;
 
 function stableQueryKey(path, data, skipAuth) {
   if (!data || typeof data !== 'object') return (skipAuth ? 'pub:' : '') + path;
@@ -68,8 +70,14 @@ function stableQueryKey(path, data, skipAuth) {
   return (skipAuth ? 'pub:' : '') + path + '?' + keys.map(k => k + '=' + String(data[k])).join('&');
 }
 
-function clearCache() {
-  getCache.clear();
+function clearCache(includeStatic) {
+  if (includeStatic) {
+    getCache.clear();
+    return;
+  }
+  for (const k of getCache.keys()) {
+    if (k.indexOf('/amap/') !== 0 && k.indexOf('/planner/cities') !== 0) getCache.delete(k);
+  }
 }
 
 let authHandler = null;
@@ -100,7 +108,7 @@ async function request(path, method = 'GET', data = {}, opts = {}) {
   const skipAuth = !!opts.skipAuth || path === '/auth/login' || path.indexOf('/share/') === 0;
   const canUseGetOpt = upperMethod === 'GET' && !opts._retried && !opts._host && !opts.noCache;
   const cacheKey = canUseGetOpt ? stableQueryKey(path, data, skipAuth) : '';
-  const cacheTtl = typeof opts.cacheTtl === 'number' ? opts.cacheTtl : 0;
+  const cacheTtl = typeof opts.cacheTtl === 'number' ? opts.cacheTtl : (canUseGetOpt && !skipAuth ? HOT_GET_TTL : 0);
 
   if (canUseGetOpt && cacheTtl > 0) {
     const hit = getCache.get(cacheKey);
@@ -138,7 +146,7 @@ async function request(path, method = 'GET', data = {}, opts = {}) {
           if (res.statusCode === 401) {
             // token 失效：清掉本地态与内存缓存，若未重试过且已注册自动登录则刷新 token 后自动重放一次
             try { wx.removeStorageSync('voyage_token'); } catch (e) {}
-            clearCache();
+            clearCache(true);
             if (!skipAuth && !opts._retried && authHandler) {
               authHandler({ force: true })
                 .then(() => request(path, upperMethod, data, Object.assign({}, opts, { _retried: true })))
@@ -156,9 +164,7 @@ async function request(path, method = 'GET', data = {}, opts = {}) {
               getCache.set(cacheKey, { time: Date.now(), value: body.data });
             } else if (upperMethod !== 'GET' && !skipAuth) {
               // 写操作后清理非静态 GET 缓存，确保随后读取到最新服务端状态
-              for (const k of getCache.keys()) {
-                if (k.indexOf('/amap/') !== 0 && k.indexOf('/planner/cities') !== 0) getCache.delete(k);
-              }
+              clearCache(false);
             }
             resolve(body.data);
           } else {

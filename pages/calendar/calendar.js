@@ -27,8 +27,10 @@ function readCachedTrips() {
 }
 
 function writeCachedTrips(list) {
+  const data = Array.isArray(list) ? list : [];
   try {
-    wx.setStorageSync(CACHE_KEY, Array.isArray(list) ? list : []);
+    if (typeof wx.setStorage === 'function') wx.setStorage({ key: CACHE_KEY, data });
+    else wx.setStorageSync(CACHE_KEY, data);
   } catch (e) {}
 }
 
@@ -80,6 +82,7 @@ Page({
     this.jumped = false;
     const cached = readCachedTrips();
     if (cached.length) {
+      this._lastCalSig = JSON.stringify(cached);
       this.setData(this.buildTripsPatch(cached, { loading: false }));
       return;
     }
@@ -99,9 +102,13 @@ Page({
     api.trips.list()
       .then((list) => {
         const rows = Array.isArray(list) ? list : [];
-        const patch = this.buildTripsPatch(rows, { offline: false, errorMsg: '', loading: false });
-        this.setData(patch);
-        writeCachedTrips(rows);
+        const sig = JSON.stringify(rows);
+        if (sig !== this._lastCalSig || this.data.offline || this.data.loading || this.data.errorMsg) {
+          this._lastCalSig = sig;
+          const patch = this.buildTripsPatch(rows, { offline: false, errorMsg: '', loading: false });
+          this.setData(patch);
+          writeCachedTrips(rows);
+        }
       })
       .catch((err) => {
         const patch = this.buildTripsPatch(readCachedTrips(), {

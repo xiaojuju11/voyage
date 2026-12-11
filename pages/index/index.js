@@ -32,10 +32,15 @@ function readHomeCache() {
   }
 }
 
-function writeHomeCache(data) {
+function writeStorageAsync(key, data) {
   try {
-    wx.setStorageSync(CACHE_KEY, data);
+    if (typeof wx.setStorage === 'function') wx.setStorage({ key, data });
+    else wx.setStorageSync(key, data);
   } catch (e) {}
+}
+
+function writeHomeCache(data) {
+  writeStorageAsync(CACHE_KEY, data);
 }
 
 function buildModel(raw) {
@@ -194,7 +199,7 @@ Page({
             loading: false,
             tip: '还没有行程，点击上方新建旅程或让 AI 帮你规划路线。'
           });
-          try { wx.setStorageSync('voyage.trips.cache', rows); } catch (e) {}
+          writeStorageAsync('voyage.trips.cache', rows);
           writeHomeCache(null);
           return;
         }
@@ -255,14 +260,16 @@ Page({
             loading: false
           });
         }
-        try { wx.setStorageSync('voyage.trips.cache', rows); } catch (e) {}
-        writeHomeCache({
-          rawTrip: picked,
-          routeLabel: details.routeLabel,
-          routeText: details.routeText,
-          tip: details.tip,
-          routeInfo
-        });
+        if (!sameView) {
+          writeStorageAsync('voyage.trips.cache', rows);
+          writeHomeCache({
+            rawTrip: picked,
+            routeLabel: details.routeLabel,
+            routeText: details.routeText,
+            tip: details.tip,
+            routeInfo
+          });
+        }
 
         // 天气作为异步增强项后台拉取，不阻塞首页首屏与切 Tab 流畅度
         if (trip.city && Date.now() >= (this.weatherCooldownUntil || 0)) {
@@ -312,6 +319,8 @@ Page({
   },
 
   retry() {
+    if (typeof api.clearCache === 'function') api.clearCache(true);
+    this.weatherCooldownUntil = 0;
     this.fetchTrip();
   },
 

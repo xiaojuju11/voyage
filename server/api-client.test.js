@@ -64,11 +64,23 @@ async function t(name, fn) {
     assert.strictEqual(r2.configured, true);
   });
 
+  await t('2.5 秒内重复 GET 命中热点缓存，noCache 可强制穿透', async () => {
+    api.clearCache(true);
+    const before = networkCalls.length;
+    await api.trips.list();
+    await api.trips.list();
+    assert.strictEqual(networkCalls.length - before, 1);
+
+    await api.get('/trips', undefined, { noCache: true });
+    assert.strictEqual(networkCalls.length - before, 2);
+  });
+
   await t('写操作清理非静态 GET 缓存，但保留静态 amap.config 缓存', async () => {
+    await api.amap.config();
     const beforeCached = networkCalls.length;
     await api.get('/trips', undefined, { cacheTtl: 60000 });
     await api.get('/trips', undefined, { cacheTtl: 60000 });
-    assert.strictEqual(networkCalls.length - beforeCached, 1);
+    assert.strictEqual(networkCalls.length - beforeCached, 0);
 
     await api.trips.create({ title: '新行程' });
     const afterWrite = networkCalls.length;

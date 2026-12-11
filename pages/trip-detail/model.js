@@ -55,11 +55,14 @@ function readTripCache(tripId) {
 
 function writeTripCache(tripId, rawTrip, rawDays) {
   if (!tripId || !rawTrip) return;
+  const key = TRIP_CACHE_PREFIX + tripId;
+  const data = {
+    rawTrip,
+    rawDays: Array.isArray(rawDays) ? rawDays : []
+  };
   try {
-    wx.setStorageSync(TRIP_CACHE_PREFIX + tripId, {
-      rawTrip,
-      rawDays: Array.isArray(rawDays) ? rawDays : []
-    });
+    if (typeof wx.setStorage === 'function') wx.setStorage({ key, data });
+    else wx.setStorageSync(key, data);
   } catch (e) {}
 }
 
