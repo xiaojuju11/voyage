@@ -202,6 +202,8 @@ function migrate() {
   const notes = db.prepare('PRAGMA table_info(notes)').all().map(c => c.name);
   if (!notes.includes('day')) db.exec('ALTER TABLE notes ADD COLUMN day INTEGER DEFAULT 1');
   const expenses = db.prepare('PRAGMA table_info(expenses)').all().map(c => c.name);
+  if (!expenses.includes('request_id')) db.exec('ALTER TABLE expenses ADD COLUMN request_id TEXT');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_expense_request ON expenses(trip_id, request_id)');
   if (!expenses.includes('split_type')) db.exec("ALTER TABLE expenses ADD COLUMN split_type TEXT DEFAULT 'none'");
   if (!expenses.includes('split_meta')) db.exec("ALTER TABLE expenses ADD COLUMN split_meta TEXT DEFAULT ''");
 }
@@ -248,6 +250,7 @@ function reset() {
     DROP TABLE IF EXISTS users;
   `);
   init();
+  migrate();
   seed();
   console.log('[db] 已重建并写入种子数据:', DB_PATH);
 }

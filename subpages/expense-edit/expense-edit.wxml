@@ -9,6 +9,9 @@
     right-height="80rpx"
   />
 
+  <loading wx:if="{{loading}}" rows="{{4}}" text="正在读取账目…" />
+  <empty wx:elif="{{loadError}}" title="{{loadError}}" action-text="重试" bind:action="retry" />
+  <block wx:else>
   <!-- 封面横幅 + 叠层金额卡 -->
   <view class="eb-hero">
     <image class="eb-hero__img" src="/images/story/picnic.jpg" mode="aspectFill" />
@@ -131,7 +134,7 @@
     <view wx:if="{{!membersLoaded}}" class="eb-part__offline">暂未读取到行程旅伴（请先创建行程或连接后端）</view>
   </view>
 
-  <button class="eb-save" disabled="{{saving}}" bindtap="saveBill">{{saving ? '保存中...' : (isEdit ? '保存修改' : '保存账单')}}</button>
+  <button class="eb-save" disabled="{{saving || deleting || addingMember}}" bindtap="saveBill">{{saving ? '保存中...' : (isEdit ? '保存修改' : '保存账单')}}</button>
   <view wx:if="{{isEdit}}" class="eb-delete" hover-class="eb-delete--hover" hover-start-time="10" hover-stay-time="60" bindtap="deleteBill">{{deleting ? '删除中…' : '删除这笔账目'}}</view>
 
   <view wx:if="{{memberPrompt}}" class="eb-mask" bindtap="closeAddMember" catchtouchmove="noop">
@@ -154,4 +157,5 @@
       </view>
     </view>
   </view>
+  </block>
 </view>

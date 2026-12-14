@@ -13,8 +13,9 @@
     <view class="offline-bar__btn" bindtap="retry">重试</view>
   </view>
 
+  <loading wx:if="{{loading}}" rows="{{3}}" text="正在读取账本…" />
   <empty
-    wx:if="{{noTrip}}"
+    wx:elif="{{noTrip}}"
     title="还没有行程"
     desc="先新建一段旅程，再开始记账和规划预算"
     action-text="去新建行程"
@@ -29,7 +30,7 @@
     <view class="cap">实际支出 · 共 {{billCount}} 笔</view>
     <view class="progress-wrap" wx:if="{{budget > 0}}">
       <view class="progress-track">
-        <view class="progress-fill {{overBudget ? 'is-over' : ''}}" style="width: {{progressPct}}%;"></view>
+        <view class="progress-fill {{overBudget ? 'is-over' : ''}}" style="width: {{progressPct > 100 ? 100 : progressPct}}%;"></view>
       </view>
       <text class="progress-text">已用 {{progressPct}}%</text>
     </view>
@@ -47,7 +48,7 @@
       </view>
       <view class="split3-item">
         <text class="split3-label">{{overBudget ? '超支' : '剩余可用'}}</text>
-        <text class="split3-val {{overBudget ? 'is-danger' : 'is-primary'}}">¥{{remaining}}</text>
+        <text class="split3-val {{overBudget ? 'is-danger' : 'is-primary'}}">{{budget > 0 ? '¥' + (overBudget ? -remaining : remaining) : '未设置'}}</text>
       </view>
     </view>
 

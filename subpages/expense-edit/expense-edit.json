@@ -2,6 +2,8 @@
   "navigationBarTitleText": "记一笔",
   "backgroundColor": "#FFFFFF",
   "usingComponents": {
+    "empty": "/components/empty/empty",
+    "loading": "/components/loading/loading",
     "page-head": "/components/page-head/page-head"
   }
 }

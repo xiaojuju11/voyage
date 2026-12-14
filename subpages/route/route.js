@@ -168,84 +168,59 @@ Page({
   },
 
   // ---------- 真实路线 ----------
-  loadDirection(mode) {
+  async loadDirection(mode) {
+    const request = {};
+    this.directionRequest = request;
     const leg = this.data.legs[this.data.legIndex];
     const stops = this.data.stops || [];
-    const cacheKey = mode + ':' + (leg ? leg.key : 'single');
-    if (this.realPaths[cacheKey]) {
-      const cached = this.realPaths[cacheKey];
-      if (stops.length >= 2) {
-        const activeStops = leg && leg.key !== 'all'
-          ? [stops[leg.fromIdx], stops[leg.toIdx]]
-          : stops;
-        this.applyMultiReal(mode, cached, activeStops);
-      } else {
-        this.applyReal(mode, cached);
-      }
+    const key = mode + ':' + (leg ? leg.key : 'single');
+    const activeStops = leg && leg.key !== 'all' ? [stops[leg.fromIdx], stops[leg.toIdx]] : stops;
+    const multi = activeStops.length >= 2;
+    if (!this.amapReady) return;
+    if (!multi && (!this.data.from || !this.data.to)) {
+      this.setData({ loading: false, note: '当天安排不足 2 个可用地点，暂无法规划路线' });
       return;
     }
-    if (!this.amapReady || this.loading) return;
 
-    const apiMode = API_MODE[mode] || 'driving';
-    if (stops.length < 2 && (!this.data.from || !this.data.to)) {
-      this.setData({ note: '当天安排不足 2 个可用地点，暂无法规划路线' });
-      return;
-    }
-    if (stops.length >= 2) {
-      this.setData({ loading: true });
-      const pairs = leg && leg.key !== 'all'
-        ? [[stops[leg.fromIdx], stops[leg.toIdx]]]
-        : stops.slice(0, -1).map((s, i) => [s, stops[i + 1]]).slice(0, 7);
-
-      mapLimit(pairs, 2, ([a, b]) =>
-        api.amap.direction(model.formatCoord(a), model.formatCoord(b), apiMode).then(data => model.parseDirection(data))
-      )
-        .then((segs) => {
-          let totalSec = 0;
-          let totalMeters = 0;
-          let points = [];
-          segs.forEach(sg => {
-            totalSec += sg.durationSec || 0;
-            totalMeters += sg.distanceMeters || 0;
-            if (sg.points && sg.points.length) points = points.concat(sg.points);
-          });
-          const parsed = {
-            mode,
-            duration: model.formatDuration(totalSec),
-            distance: model.formatDistance(totalMeters),
-            points
-          };
-          this.realPaths[cacheKey] = parsed;
-          const activeStops = leg && leg.key !== 'all'
-            ? [stops[leg.fromIdx], stops[leg.toIdx]]
-            : stops;
-          this.applyMultiReal(mode, parsed, activeStops);
-        })
-        .catch(() => {
-          const msg = mode === 'walk' ? '距离较远或步行暂不可达，可切换驾车查看' : '路线获取失败，请稍后重试';
-          this.setData({ loading: false, note: msg });
-          wx.showToast({ title: msg, icon: 'none' });
+    this.setData({ loading: true, routeFailed: false, note: '正在计算路线', active: model.buildPaths()[mode], polyline: [] });
+    try {
+      let parsed = this.realPaths[key];
+      if (!parsed) {
+        const points = multi ? activeStops : await this.resolveEndpoints().then(ends => {
+          this.endpoints = ends;
+          return [ends.from, ends.to];
         });
-      return;
+        const segments = await mapLimit(points.slice(1), 2, async (to, i) => {
+          if (request !== this.directionRequest) throw new Error('路线已切换');
+          const result = await api.amap.direction(model.formatCoord(points[i]), model.formatCoord(to), API_MODE[mode]);
+          const segment = model.parseDirection(result);
+          if (!segment.points.length) throw new Error('未取得路线');
+          return segment;
+        });
+        parsed = {
+          duration: model.formatDuration(segments.reduce((n, item) => n + item.durationSec, 0)),
+          distance: model.formatDistance(segments.reduce((n, item) => n + item.distanceMeters, 0)),
+          points: segments.reduce((out, item) => out.concat(item.points), [])
+        };
+        this.realPaths[key] = parsed;
+      }
+      if (request !== this.directionRequest) return;
+      if (multi) this.applyMultiReal(mode, parsed, activeStops);
+      else this.applyReal(mode, parsed);
+    } catch {
+      if (request !== this.directionRequest) return;
+      const note = mode === 'walk' ? '步行路线暂不可用，可切换驾车查看' : '暂时无法计算路线，请重试';
+      this.setData({ loading: false, note, routeFailed: true });
     }
+  },
 
-    this.setData({ loading: true });
-    this.resolveEndpoints()
-      .then((points) => {
-        this.endpoints = points;
-        return api.amap
-          .direction(model.formatCoord(points.from), model.formatCoord(points.to), apiMode)
-          .then((data) => model.parseDirection(data));
-      })
-      .then((parsed) => {
-        this.realPaths[cacheKey] = parsed;
-        this.applyReal(mode, parsed);
-      })
-      .catch(() => {
-        const msg = mode === 'walk' ? '距离较远或步行暂不可达，可切换驾车查看' : '路线获取失败，请稍后重试';
-        this.setData({ loading: false, note: msg });
-        wx.showToast({ title: msg, icon: 'none' });
-      });
+  retryRoute() {
+    this.loadDirection(this.data.mode);
+  },
+
+  onUnload() {
+    this.directionRequest = null;
+    this.amapReady = false;
   },
 
   applyMultiReal(mode, parsed, activeStops) {
@@ -266,14 +241,15 @@ Page({
       mapScale: activeStops.length > 2 ? 12 : 13,
       mapReady: true,
       loading: false,
-      note: '高德实时路线'
+      note: this.rawStops && this.rawStops.length > this.data.stops.length && this.data.stops.length >= 2
+        ? '仅计算已定位的站点，另有 ' + (this.rawStops.length - this.data.stops.length) + ' 站缺少坐标' : '高德实时路线'
     });
   },
 
   onLeg(e) {
     const idx = Number(e.currentTarget.dataset.index);
     if (idx === this.data.legIndex) return;
-    const patch = { legIndex: idx };
+    const patch = { legIndex: idx, polyline: [], paths: model.buildPaths(), active: model.buildPaths()[this.data.mode] };
     const stops = this.data.stops || [];
     const leg = this.data.legs[idx];
     if (stops.length >= 2 && leg) {
@@ -281,6 +257,7 @@ Page({
       patch.from = sub[0].name;
       patch.to = sub[sub.length - 1].name;
       patch.markers = model.buildStopMarkers(sub);
+      patch.mapCenter = { lat: sub[0].lat, lng: sub[0].lng };
     }
     this.setData(patch);
     if (this.amapReady) this.loadDirection(this.data.mode);
@@ -352,21 +329,27 @@ Page({
     const stops = this.data.stops || [];
     const leg = this.data.legs[this.data.legIndex];
     if (stops.length >= 2 && (!leg || leg.key === 'all')) {
-      wx.showActionSheet({
-        itemList: stops.slice(0, 6).map((s, i) => (i + 1) + '. ' + s.name),
-        success: (res) => {
-          const picked = stops[res.tapIndex];
-          if (!picked) return;
-          wx.openLocation({
-            latitude: picked.lat,
-            longitude: picked.lng,
-            name: picked.name,
-            address: this.city || picked.name,
-            scale: 18,
-            fail: () => wx.showToast({ title: '未获取到地图权限，请在真机预览', icon: 'none' })
-          });
-        }
-      });
+      const showStops = (offset) => {
+        const more = stops.length - offset > 6;
+        const count = more ? 5 : 6;
+        wx.showActionSheet({
+          itemList: stops.slice(offset, offset + count).map((s, i) => (offset + i + 1) + '. ' + s.name).concat(more ? ['更多站点 ›'] : []),
+          success: (res) => {
+            if (more && res.tapIndex === count) return showStops(offset + count);
+            const picked = stops[offset + res.tapIndex];
+            if (!picked) return;
+            wx.openLocation({
+              latitude: picked.lat,
+              longitude: picked.lng,
+              name: picked.name,
+              address: this.city || picked.name,
+              scale: 18,
+              fail: () => wx.showToast({ title: '未获取到地图权限，请在真机预览', icon: 'none' })
+            });
+          }
+        });
+      };
+      showStops(0);
       return;
     }
 

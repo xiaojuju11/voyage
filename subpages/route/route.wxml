@@ -37,6 +37,7 @@
       longitude="{{mapCenter.lng}}"
       scale="{{mapScale}}"
       markers="{{markers}}"
+      include-points="{{markers}}"
       polyline="{{polyline}}"
       show-location="{{false}}"
       enable-zoom="{{true}}"
@@ -78,5 +79,6 @@
     <app-icon class="btn__ic" name="route-w" size="34" />
     <text>打开地图导航</text>
   </view>
-  <view class="note">{{note}}{{loading ? ' · 路线加载中…' : ''}}</view>
+  <view class="note">{{note}}</view>
+  <button wx:if="{{routeFailed}}" class="btn" bindtap="retryRoute">重新计算</button>
 </view>

@@ -67,10 +67,12 @@ function stableQueryKey(path, data, skipAuth) {
   if (!data || typeof data !== 'object') return (skipAuth ? 'pub:' : '') + path;
   const keys = Object.keys(data).filter(k => data[k] !== undefined && data[k] !== null && data[k] !== '').sort();
   if (!keys.length) return (skipAuth ? 'pub:' : '') + path;
-  return (skipAuth ? 'pub:' : '') + path + '?' + keys.map(k => k + '=' + String(data[k])).join('&');
+  return (skipAuth ? 'pub:' : '') + path + '?' + keys.map(k => encodeURIComponent(k) + '=' + encodeURIComponent(String(data[k]))).join('&');
 }
 
 function clearCache(includeStatic) {
+  // 已发出的请求仍会完成。解除合并并在回包时比对 Promise，避免旧值覆盖写入后的读取。
+  inFlightGets.clear();
   if (includeStatic) {
     getCache.clear();
     return;
@@ -145,7 +147,12 @@ async function request(path, method = 'GET', data = {}, opts = {}) {
           const body = res.data || {};
           if (res.statusCode === 401) {
             // token 失效：清掉本地态与内存缓存，若未重试过且已注册自动登录则刷新 token 后自动重放一次
-            try { wx.removeStorageSync('voyage_token'); } catch (e) {}
+            if (!skipAuth && !opts._retried && token && getToken() && token !== getToken()) {
+              return request(path, upperMethod, data, { ...opts, _retried: true }).then(resolve, reject);
+            }
+            if (!skipAuth && token === getToken()) {
+              try { wx.removeStorageSync('voyage_token'); } catch (e) {}
+            }
             clearCache(true);
             if (!skipAuth && !opts._retried && authHandler) {
               authHandler({ force: true })
@@ -159,7 +166,7 @@ async function request(path, method = 'GET', data = {}, opts = {}) {
             return reject(err);
           }
           if (res.statusCode >= 200 && res.statusCode < 300 && body.code === 0) {
-            if (canUseGetOpt && cacheTtl > 0) {
+            if (canUseGetOpt && cacheTtl > 0 && inFlightGets.get(cacheKey) === promise) {
               if (getCache.size >= GET_CACHE_MAX) getCache.delete(getCache.keys().next().value);
               getCache.set(cacheKey, { time: Date.now(), value: body.data });
             } else if (upperMethod !== 'GET' && !skipAuth) {
@@ -176,7 +183,7 @@ async function request(path, method = 'GET', data = {}, opts = {}) {
         },
         fail(err) {
           const nextTried = triedHosts.concat(targetHost);
-          if (USE_LOCAL && LOCAL_CANDIDATES.length > 1) {
+          if (USE_LOCAL && (upperMethod === 'GET' || path === '/auth/login') && LOCAL_CANDIDATES.length > 1) {
             const fallbackHost = LOCAL_CANDIDATES.find(h => nextTried.indexOf(h) < 0);
             if (fallbackHost) {
               request(path, upperMethod, data, Object.assign({}, opts, { _host: fallbackHost, _triedHosts: nextTried }))
@@ -194,8 +201,8 @@ async function request(path, method = 'GET', data = {}, opts = {}) {
   };
 
   if (!canUseGetOpt) return exec();
-  const promise = exec().finally(() => {
-    inFlightGets.delete(cacheKey);
+  const promise = Promise.resolve().then(exec).finally(() => {
+    if (inFlightGets.get(cacheKey) === promise) inFlightGets.delete(cacheKey);
   });
   inFlightGets.set(cacheKey, promise);
   return promise;

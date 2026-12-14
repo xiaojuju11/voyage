@@ -1,21 +1,10 @@
 const mock = require('./mock.js');
 const api = require('../../utils/api.js');
-const auth = require('../../utils/auth.js');
 const { resolveCurrentTrip, invalidateTripCaches } = require('../../utils/trip.js');
 const { todayStr } = require('../../utils/date.js');
 const THEME = require('../../utils/theme.js');
 
 const MEMBERS_CACHE_PREFIX = 'voyage.members.cache.';
-
-function readMembersCache(tid) {
-  if (!tid) return null;
-  try {
-    const raw = wx.getStorageSync(MEMBERS_CACHE_PREFIX + tid);
-    return Array.isArray(raw) && raw.length ? raw : null;
-  } catch (e) {
-    return null;
-  }
-}
 
 function writeMembersCache(tid, list) {
   if (!tid || !Array.isArray(list)) return;
@@ -40,7 +29,7 @@ const SPLIT_MODES = [
   { label: 'AA 均摊', type: 'equal', hint: '所选成员均摊' },
   { label: '按份额', type: 'by_share', hint: '按份额比例分配' },
   { label: '自定义金额', type: 'by_custom', hint: '手动填每人金额' },
-  { label: '我自己承担', type: 'none', hint: '由我独自承担' }
+  { label: '不分摊', type: 'none', hint: '由垫付人独自承担' }
 ];
 
 Page({
@@ -64,6 +53,9 @@ Page({
     memberName: '',
     addingMember: false,
     saving: false,
+    deleting: false,
+    loading: true,
+    loadError: '',
     expenseId: null,     // 编辑模式：正在修改的账目 id
     isEdit: false,
     form: {
@@ -86,62 +78,52 @@ Page({
 
   // 编辑模式：成员加载完后再回填账目详情（分摊人必须先在 members 里）
   async loadExpenseForEdit(expenseId) {
-    try {
-      const e = await api.finance.getExpense(expenseId);
-      const parts = e.participants || [];
-      // 名称/备注回填：note 存的是「名称（备注）」格式
-      const note = e.note || '';
-      const m = /^(.*?)（(.*)）$/.exec(note);
-      const name = m ? m[1] : note;
-      const remark = m ? m[2] : '';
-      // 匹配分摊方式（后端推断只给 equal / none；其它档靠 participants 细节还原）
-      let splitIndex = SPLIT_MODES.findIndex(x => x.type === e.split_type);
-      if (splitIndex < 0) splitIndex = 0;
-      const mode = SPLIT_MODES[splitIndex];
-      const partById = {};
-      parts.forEach(p => { partById[String(p.user_id)] = p; });
-      const members = this.data.members.map(item => {
-        const p = partById[String(item.id)];
-        return Object.assign({}, item, {
-          selected: !!p,
-          share: p && p.share ? Math.max(1, Math.round(Number(p.share))) : 1,
-          amount: p && p.amount ? money(p.amount) : ''
-        });
+    const e = await api.finance.getExpense(expenseId);
+    if (String(e.trip_id) !== String(this.data.tripId)) throw new Error('账目与当前行程不匹配');
+    const parts = e.participants || [];
+    // 名称/备注回填：note 存的是「名称（备注）」格式
+    const note = e.note || '';
+    const m = /^(.*?)（(.*)）$/.exec(note);
+    const name = m ? m[1] : note;
+    const remark = m ? m[2] : '';
+    // 匹配分摊方式（后端推断只给 equal / none；其它档靠 participants 细节还原）
+    let splitIndex = SPLIT_MODES.findIndex(x => x.type === e.split_type);
+    if (splitIndex < 0) splitIndex = 0;
+    const mode = SPLIT_MODES[splitIndex];
+    const partById = {};
+    parts.forEach(p => { partById[String(p.user_id)] = p; });
+    const members = this.data.members.map(item => {
+      const p = partById[String(item.id)];
+      return Object.assign({}, item, {
+        selected: !!p,
+        share: p && p.share ? Math.max(1, Math.round(Number(p.share))) : 1,
+        amount: p && p.amount ? money(p.amount) : ''
       });
-      const payerIdx = Math.max(0, members.findIndex(m => String(m.id) === String(e.payer_id)));
-      const catIndex = Math.max(0, this.data.catList.indexOf(e.category));
-      this.setData(Object.assign({
-        form: {
-          money: money(e.amount),
-          name,
-          date: e.spent_on || todayStr(),
-          remark
-        },
-        catIndex,
-        payerIndex: payerIdx,
-        splitIndex,
-        splitType: mode.type,
-        splitHint: mode.hint,
-        members
-      }, this.calcPatch(members, money(e.amount))));
-    } catch (err) {
-      wx.showToast({ title: '加载账目详情失败', icon: 'none' });
-    }
+    });
+    const payerIdx = Math.max(0, members.findIndex(m => String(m.id) === String(e.payer_id)));
+    const catList = this.data.catList.includes(e.category) ? this.data.catList : this.data.catList.concat(e.category);
+    const catIndex = catList.indexOf(e.category);
+    this.setData(Object.assign({
+      form: {
+        money: money(e.amount),
+        name,
+        date: e.spent_on || todayStr(),
+        remark
+      },
+      catList, catIndex,
+      payerIndex: payerIdx,
+      splitIndex,
+      splitType: mode.type,
+      splitHint: mode.hint,
+      members
+    }, this.calcPatch(members, money(e.amount))));
   },
 
-  // 参与人来自后端（本人 ∪ 付过款的 ∪ 被分摊过的），离线仅用缓存或本人兜底
   async loadMembers() {
+    this.setData({ loading: true, loadError: '', membersLoaded: false });
     try {
       const tid = await this.resolveTripId();
-      if (!tid) {
-        this.setData(Object.assign({
-          tripId: null,
-          members: [],
-          payerIndex: 0,
-          membersLoaded: false
-        }, this.calcPatch([], this.data.form.money)));
-        return;
-      }
+      if (!tid) throw new Error('请先创建行程再记账');
       const list = await api.trips.members(tid);
       const members = (list || []).map(m => ({
         id: m.id,
@@ -153,28 +135,18 @@ Page({
       }));
       writeMembersCache(tid, members);
       const payerIdx = Math.max(0, members.findIndex(m => m.me));
-      if (this.data.expenseId) {
-        this.setData({ tripId: tid, members, payerIndex: payerIdx, membersLoaded: true }, () => {
-          this.loadExpenseForEdit(this.data.expenseId);
-        });
-      } else {
-        this.setData(Object.assign(
-          { tripId: tid, members, payerIndex: payerIdx, membersLoaded: true },
-          this.calcPatch(members, this.data.form.money)
-        ));
-      }
+      if (!members.length) throw new Error('未能读取行程成员');
+      this.setData({ tripId: tid, members, payerIndex: payerIdx, ...this.calcPatch(members, this.data.form.money) });
+      if (this.data.expenseId) await this.loadExpenseForEdit(this.data.expenseId);
+      this.setData({ loading: false, membersLoaded: true });
     } catch (err) {
-      const app = getApp();
-      const tid = this.data.tripId || (app && app.globalData && app.globalData.currentTripId);
-      const cached = readMembersCache(tid);
-      const me = auth.getUser();
-      const selfName = (me && me.nickname) || '我';
-      const members = cached || [{ id: (me && me.id) || 1, name: selfName, me: true, selected: true, share: 1, amount: '' }];
-      this.setData(Object.assign(
-        { members, payerIndex: 0, membersLoaded: false },
-        this.calcPatch(members, this.data.form.money)
-      ));
+      this.setData({ loading: false, loadError: err.message || '账目读取失败，请重试' });
     }
+  },
+
+  retry() {
+    api.clearCache();
+    return this.loadMembers();
   },
 
   onMoneyInput(e) {
@@ -214,22 +186,23 @@ Page({
       const res = await api.trips.addMember(this.data.tripId, nickname);
       const selectedMap = {};
       this.data.members.forEach(m => { selectedMap[String(m.id)] = m; });
-      const newId = res && res.member && res.member.id;
+      const payer = this.data.members[this.data.payerIndex];
       const members = ((res && res.members) || []).map(m => {
         const prev = selectedMap[String(m.id)];
         return {
           id: m.id,
           name: m.nickname || ('成员' + m.id),
           me: !!m.is_me,
-          selected: prev ? prev.selected : (m.id === newId || true),
+          selected: prev ? prev.selected : true,
           share: prev ? prev.share : 1,
           amount: prev ? prev.amount : ''
         };
       });
       this.setData(Object.assign(
-        { members, memberPrompt: false, addingMember: false },
+        { members, payerIndex: Math.max(0, members.findIndex(m => payer && m.id === payer.id)), memberPrompt: false, addingMember: false },
         this.calcPatch(members, this.data.form.money)
       ));
+      invalidateTripCaches(this.data.tripId);
       writeMembersCache(this.data.tripId, members);
       wx.showToast({ title: '已添加「' + nickname + '」', icon: 'success' });
     } catch (err) {
@@ -262,7 +235,7 @@ Page({
 
   toggleSelect(e) {
     if (this.data.splitType === 'none') {
-      wx.showToast({ title: '当前为「我自己承担」，无需选择分摊人', icon: 'none' });
+      wx.showToast({ title: '当前为「不分摊」，无需选择分摊人', icon: 'none' });
       return;
     }
     const id = Number(e.currentTarget.dataset.id);
@@ -350,9 +323,9 @@ Page({
   },
 
   async saveBill() {
-    if (this.data.saving) return;
+    if (this.data.saving || this.data.deleting || !this.data.membersLoaded || this.data.addingMember) return;
     const amount = Number(this.data.form.money);
-    if (!amount || Number.isNaN(amount) || amount <= 0) {
+    if (!Number.isFinite(amount) || amount <= 0 || !/^\d+(?:\.\d{0,2})?$/.test(this.data.form.money)) {
       wx.showToast({ title: '请输入有效的消费金额', icon: 'none' });
       return;
     }
@@ -403,14 +376,16 @@ Page({
     };
     if (this.data.membersLoaded && payer && payer.id) payload.payer_id = payer.id;
 
-    let targetTid = this.data.tripId;
-    if (!this.data.isEdit && !targetTid) {
-      targetTid = await this.resolveTripId();
-      if (!targetTid) {
-        wx.showToast({ title: '请先新建一段行程', icon: 'none' });
-        return;
+    const targetTid = this.data.tripId;
+    if (!targetTid) return;
+    // 相同表单在超时后重试沿用同一标识，修改内容或另开页面会生成新标识。
+    if (!this.data.isEdit) {
+      const signature = JSON.stringify(payload);
+      if (this.lastPayload !== signature) {
+        this.lastPayload = signature;
+        this.requestId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
       }
-      this.setData({ tripId: targetTid });
+      payload.request_id = this.requestId;
     }
 
     this.setData({ saving: true });
@@ -437,7 +412,7 @@ Page({
 
   // 编辑模式删除账目：二次确认，成功后返回上一页
   deleteBill() {
-    if (!this.data.isEdit || this.data.deleting) return;
+    if (!this.data.isEdit || !this.data.membersLoaded || this.data.saving || this.data.deleting) return;
     const id = this.data.expenseId;
     wx.showModal({
       title: '删除这笔账目',

@@ -87,7 +87,7 @@ function requiredText(v, label, maxLen = 200) {
 }
 function positiveAmount(v) {
   const amount = Number(v);
-  if (!Number.isFinite(amount) || amount <= 0) throw AppError.badRequest('金额必须大于 0');
+  if (!Number.isSafeInteger(Math.round(amount * 100)) || amount < 0.01 || Math.round(amount * 100) / 100 !== amount) throw AppError.badRequest('金额必须大于 0，最多两位小数');
   return Math.round(amount * 100) / 100; // 保留两位小数，避免浮点误差
 }
 function validDate(v, label) {
@@ -787,13 +787,14 @@ function splitExpense(amount, splitType, list) {
   const type = String(splitType || 'none');
   if (type === 'none') return null;
   if (!list.length) throw AppError.badRequest('请至少选择一位分摊人');
+  if (new Set(list.map(p => p.user_id)).size !== list.length) throw AppError.badRequest('分摊人不能重复');
   if (type === 'by_custom') {
-    if (list.some(p => p.amount === null || Number.isNaN(p.amount))) {
+    if (list.some(p => !Number.isFinite(p.amount) || p.amount < 0 || Math.round(p.amount * 100) / 100 !== p.amount)) {
       throw AppError.badRequest('自定义金额需为每位分摊人填写');
     }
   }
   if (type === 'by_share') {
-    if (list.some(p => !(Number(p.share) > 0))) {
+    if (list.some(p => !Number.isFinite(p.share) || p.share <= 0)) {
       throw AppError.badRequest('分摊份额必须大于 0');
     }
   }
@@ -834,9 +835,14 @@ function addExpense(ctx) {
   const shares = splitExpense(amount, splitType, participants);
   const splitMeta = encodeSplitMeta(splitType, participants);
 
+  const requestId = b.request_id == null ? null : requiredText(b.request_id, '请求标识', 80);
+  if (requestId) {
+    const existing = db.prepare('SELECT * FROM expenses WHERE trip_id=? AND request_id=?').get(tripId, requestId);
+    if (existing) return existing;
+  }
   const expenseId = withTransaction(() => {
-    const r = db.prepare(`INSERT INTO expenses (trip_id,category,amount,note,spent_on,payer_id,split_type,split_meta)
-      VALUES (?,?,?,?,?,?,?,?)`).run(tripId, category, amount, b.note || '', spentOn, payerId, splitType, splitMeta);
+    const r = db.prepare(`INSERT INTO expenses (trip_id,category,amount,note,spent_on,payer_id,split_type,split_meta,request_id)
+      VALUES (?,?,?,?,?,?,?,?,?)`).run(tripId, category, amount, b.note || '', spentOn, payerId, splitType, splitMeta, requestId);
     const newId = Number(r.lastInsertRowid);
     if (shares) {
       const ins = db.prepare('INSERT INTO expense_splits (expense_id,user_id,amount) VALUES (?,?,?)');
@@ -917,6 +923,7 @@ function updateExpense(ctx) {
     shares = splitExpense(amount, nextSplitType, incoming) || []; // none → []（清掉）
     nextSplitMeta = encodeSplitMeta(nextSplitType, incoming);
   } else if (amount !== cur.amount) {
+    if (cur.split_type === 'by_custom') throw AppError.badRequest('修改总额时请重新填写自定义分摊金额');
     // 金额变了但没带分摊参数：若原为按份额且有权重保留则按份额重算，否则用原分摊人按 equal 重算
     const list = db.prepare('SELECT user_id FROM expense_splits WHERE expense_id=? ORDER BY user_id').all(id);
     if (list.length) {

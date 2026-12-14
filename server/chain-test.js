@@ -185,6 +185,17 @@ async function t(name, fn) {
     assert.ok(Number.isFinite(budget.spent));
     assert.ok(plan);
   });
+  await t('超时重试同笔消费只记一次，拒绝小数分和重复参与人', async () => {
+    const payload = { category: '交通', amount: 10.25, request_id: 'expense-1' };
+    const [a, b] = await Promise.all([api.finance.addExpense(tripId, payload), api.finance.addExpense(tripId, payload)]);
+    assert.equal(a.id, b.id);
+    assert.equal((await api.finance.budget(tripId)).spent, 10.25);
+    await assert.rejects(api.finance.addExpense(tripId, { category: '交通', amount: 0.001 }), { status: 400 });
+    const me = (await api.trips.members(tripId))[0];
+    const part = { user_id: me.id };
+    await assert.rejects(api.finance.updateExpense(a.id, { split_type: 'equal', participants: [part, part] }), { status: 400 });
+    await api.finance.removeExpense(a.id);
+  });
   await t('api.checklist.list 返回清单', async () => {
     const rows = await api.checklist.list(tripId);
     assert.ok(Array.isArray(rows));

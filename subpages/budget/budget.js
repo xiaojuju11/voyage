@@ -130,7 +130,7 @@ Page({
     if (!picked) return;
     const app = getApp();
     if (app && app.globalData) app.globalData.currentTripId = picked.id;
-    this.setData({ tripId: picked.id, tripIndex: idx });
+    this.setData({ tripId: picked.id, tripIndex: idx, tripTitle: this.data.tripNames[idx], loading: true });
     this.loadBudgetData();
   },
 
@@ -140,19 +140,22 @@ Page({
   },
 
   retry() {
+    api.clearCache();
     this.setData({ offline: false });
     this.loadBudgetData();
   },
 
   // 追加下一页账目
   async loadMoreBills() {
-    if (this.data.loadingMore || !this.data.hasMore || !this.data.tripId) return;
+    const request = this.currentRequest;
+    if (this.data.loading || this.data.loadingMore || !this.data.hasMore || !this.data.tripId) return;
     this.setData({ loadingMore: true });
     try {
       const res = await api.finance.expenses(this.data.tripId, {
         limit: PAGE_SIZE,
         offset: this.data.billList.length
       });
+      if (this.currentRequest !== request) return;
       const page = toPage(res);
       const billList = this.data.billList.concat(page.list.map(toBill));
       this.setData({
@@ -164,17 +167,21 @@ Page({
         dayGroups: groupByDay(billList)
       });
     } catch (err) {
+      if (this.currentRequest !== request) return;
       this.setData({ loadingMore: false });
       wx.showToast({ title: '加载失败，请稍后重试', icon: 'none' });
     }
   },
 
   async loadBudgetData() {
+    const request = {};
+    this.currentRequest = request;
     if (!this.loadedOnce && !this.data.billList.length && !this.data.budget) {
       this.setData({ loading: true });
     }
     try {
       const { tid, title, trips: rawTrips } = await resolveCurrentTrip(this.data.tripId);
+      if (this.currentRequest !== request) return;
       const trips = Array.isArray(rawTrips) ? rawTrips : [];
       const tripNames = trips.map(t => t.title || t.city || '未命名行程');
 
@@ -209,10 +216,11 @@ Page({
         api.finance.expenses(tid, { limit: PAGE_SIZE, offset: 0 })
       ]);
 
+      if (this.currentRequest !== request) return;
       const budget = Number(budgetData.budget || 0);
       const spent = Number(budgetData.spent || 0);
       const remaining = Number(budgetData.remaining != null ? budgetData.remaining : budget - spent);
-      const pct = budget > 0 ? Math.min(100, Math.round((spent / budget) * 100)) : 0;
+      const pct = budget > 0 ? Math.round((spent / budget) * 100) : 0;
 
       const categories = (budgetData.categories || []).map(c => ({
         category: c.category || '其他',
@@ -232,7 +240,7 @@ Page({
         spent,
         remaining,
         progressPct: pct,
-        overBudget: remaining < 0,
+        overBudget: budget > 0 && remaining < 0,
         categories,
         billList,
         billCount: page.total,
@@ -254,6 +262,7 @@ Page({
         offline: false
       });
     } catch (err) {
+      if (this.currentRequest !== request) return;
       if (err && err.status === 404) {
         this.setData({
           tripId: null,
