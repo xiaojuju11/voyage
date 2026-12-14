@@ -1,0 +1,73 @@
+.app-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0 32rpx;
+  height: 84rpx;
+  border-radius: 999rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  line-height: 1.2;
+  border: 2rpx solid transparent;
+  box-sizing: border-box;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
+}
+.app-btn::after {
+  border: none;
+}
+.app-btn.is-block {
+  display: flex;
+  width: 100%;
+}
+.app-btn--sm {
+  height: 64rpx;
+  padding: 0 24rpx;
+  font-size: 24rpx;
+}
+.app-btn--md {
+  height: 76rpx;
+  padding: 0 28rpx;
+  font-size: 26rpx;
+}
+.app-btn--lg {
+  height: 92rpx;
+  padding: 0 36rpx;
+  font-size: 30rpx;
+}
+
+.app-btn--primary {
+  background: var(--ink-green, #2F4E30);
+  border-color: var(--ink-green, #2F4E30);
+  color: #FFFFFF;
+}
+.app-btn--outline {
+  background: #FFFFFF;
+  border-color: var(--olive-line, #9FB37E);
+  color: var(--ink-green, #2F4E30);
+}
+.app-btn--soft {
+  background: var(--card-green, #EFF4E1);
+  border-color: var(--olive-line, #9FB37E);
+  color: var(--ink-green, #2F4E30);
+}
+.app-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--olive, #566B3E);
+  height: auto;
+  padding: 12rpx 16rpx;
+}
+.app-btn[disabled] {
+  background: var(--paper-2, #F5F6F4);
+  border-color: var(--line-soft, #DCD3B8);
+  color: var(--muted, #6B624C);
+  opacity: 0.72;
+}
+.app-btn--hover {
+  opacity: 0.88;
+  transform: scale(0.985);
+}

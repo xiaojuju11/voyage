@@ -1,4 +1,6 @@
 {
   "navigationBarTitleText": "首页",
-  "usingComponents": {}
+  "usingComponents": {
+    "app-icon": "/components/app-icon/app-icon"
+  }
 }

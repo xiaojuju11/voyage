@@ -18,7 +18,7 @@
 
   <empty
     wx:elif="{{loadError && !trip}}"
-    image="/images/story/signpost.png"
+    icon="pin"
     title="{{loadError}}"
     desc="请确认后端服务已启动后再试"
     action-text="重新加载"
@@ -64,7 +64,7 @@
 
   <!-- 天气条：点击打开天气弹层 s06 -->
   <view class="weather" bindtap="openWeather" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
-    <image class="weather__ic" src="/images/trips/icons/umbrella.png" mode="aspectFit" />
+    <app-icon class="weather__ic" name="umbrella" size="48" />
     <view class="weather__main">
       <view class="weather__city">{{trip.city}}</view>
       <view class="weather__text">{{currentDay.weather.text}}</view>
@@ -77,7 +77,7 @@
 
   <!-- 路线卡：随选中天数动态显示当天的首尾站点与实时路程 -->
   <view class="route" bindtap="openRoute" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
-    <image class="route__ic" src="/images/trips/icons/route.png" mode="aspectFit" />
+    <app-icon class="route__ic" name="route" size="42" />
     <view class="route__main">
       <view class="route__title">
         {{currentDay.plans.length >= 2 ? (currentDay.route.from + ' → ' + currentDay.route.to) : (currentDay.plans.length === 1 ? currentDay.plans[0].name : '当日路线')}}
@@ -92,7 +92,7 @@
   <!-- 排序建议 -->
   <view class="section">
     <view class="section__title">
-      <image class="section__ic" src="/images/trips/icons/sort.png" mode="aspectFit" />
+      <app-icon class="section__ic" name="sort" size="34" />
       <text>排序建议</text>
     </view>
     <view class="section__tools">
@@ -128,7 +128,7 @@
       <view class="plan__num">{{index + 1}}</view>
       <image wx:if="{{item.thumb}}" class="plan__thumb" src="{{item.thumb}}" mode="aspectFill" lazy-load />
       <view wx:else class="plan__thumb plan__thumb--ic">
-        <image class="plan__thumb-icon" src="{{item.icon}}" mode="aspectFit" lazy-load />
+        <app-icon class="plan__thumb-icon" name="{{item.icon || 'pin'}}" size="36" />
       </view>
       <view class="plan__main">
         <view class="plan__time">{{item.time}}</view>
@@ -152,7 +152,7 @@
   <view wx:else class="plan-empty">
     <empty
       small
-      image="/images/trips/icons/pin.png"
+      icon="pin"
       title="当天还没有安排"
       desc="从收藏里挑地点，或让旅行助手给个建议"
     />
@@ -161,15 +161,15 @@
   <!-- 新增安排：写库到 day_items（POST /api/days/:dayId/items） -->
   <view class="add-row" bindtap="openAdd" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
     <view class="add-row__ic">
-      <image class="add-row__icon" src="/images/trips/icons/plus.png" mode="aspectFit" />
+      <app-icon class="add-row__icon" name="plus" size="24" />
     </view>
     <text class="add-row__text">添加安排</text>
   </view>
 
-  <!-- 当晚住宿：淡苔绿手账卡 + 纸胶带 -->
+  <!-- 当晚住宿 -->
   <view class="stay" bindtap="openStay" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
     <view class="tape tape--right"></view>
-    <image class="stay__ic" src="/images/trips/icons/bed.png" mode="aspectFit" />
+    <app-icon class="stay__ic" name="bed" size="46" />
     <view class="stay__main">
       <view class="stay__title">{{stay.name || '当晚住宿'}}</view>
       <view class="stay__meta">{{stay.meta}}</view>
@@ -182,22 +182,22 @@
   <!-- 本行程工具直达：预算账本 / 旅行助手 / 出行清单 / 备忘录 -->
   <view class="quick">
     <view class="quick__card" bindtap="goBudget" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
-      <image class="quick__ic" src="/images/trips/icons/wallet.png" mode="aspectFit" />
+      <app-icon class="quick__ic" name="wallet" size="38" />
       <text class="quick__text">旅行账本</text>
       <view class="chev"></view>
     </view>
     <view class="quick__card" bindtap="goAssistant" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
-      <image class="quick__ic" src="/images/trips/icons/spark.png" mode="aspectFit" />
+      <app-icon class="quick__ic" name="spark" size="38" />
       <text class="quick__text">旅行助手</text>
       <view class="chev"></view>
     </view>
     <view class="quick__card" bindtap="goChecklist" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
-      <image class="quick__ic" src="/images/story/backpack.png" mode="aspectFit" />
+      <app-icon class="quick__ic" name="backpack" size="38" />
       <text class="quick__text">出行清单</text>
       <view class="chev"></view>
     </view>
     <view class="quick__card" bindtap="goNotes" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
-      <image class="quick__ic" src="/images/trips/icons/note.png" mode="aspectFit" />
+      <app-icon class="quick__ic" name="note" size="38" />
       <text class="quick__text">备忘录</text>
       <view class="chev"></view>
     </view>
@@ -205,7 +205,7 @@
 
   <!-- 行程设置：修改名称、目的地、日期、交通或总预算 -->
   <view class="share-row" bindtap="editTrip" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
-    <image class="share-row__ic" src="/images/story/signpost.png" mode="aspectFit" />
+    <app-icon class="share-row__ic" name="compass" size="46" />
     <view class="share-row__main">
       <view class="share-row__title">行程设置</view>
       <view class="share-row__meta">修改标题、日期、交通方式或总预算</view>
@@ -215,7 +215,7 @@
 
   <!-- 只读分享入口：开启后由右上角「···」转发，对方只能看不能改 -->
   <view class="share-row" bindtap="openShare" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
-    <image class="share-row__ic" src="/images/story/camera.png" mode="aspectFit" />
+    <app-icon class="share-row__ic" name="share" size="46" />
     <view class="share-row__main">
       <view class="share-row__title">{{shareCode ? '分享已开启' : '分享这份计划'}}</view>
       <view class="share-row__meta">{{shareCode ? '点右上角「···」转发，对方只读' : '生成只读链接，朋友只能看不能改'}}</view>
@@ -250,7 +250,7 @@
     data-index="{{index}}"
     bindtap="pickWeather"
   >
-    <image class="opt__ic" src="/images/trips/icons/umbrella.png" mode="aspectFit" />
+    <app-icon class="opt__ic" name="umbrella" size="42" />
     <view class="opt__main">
       <view class="opt__name">{{item.dateText}} · {{item.weather.text}}</view>
       <view wx:if="{{item.weather.rain}}" class="opt__desc">{{item.weather.rain}}</view>
@@ -276,7 +276,7 @@
 
   <view class="form">
     <view class="form__row">
-      <image class="form__ic" src="/images/trips/icons/bed.png" mode="aspectFit" />
+      <app-icon class="form__ic" name="bed" size="34" />
       <text class="form__label">住宿名称</text>
       <input
         class="form__input"
@@ -289,7 +289,7 @@
       />
     </view>
     <view class="form__row">
-      <image class="form__ic" src="/images/trips/icons/pin.png" mode="aspectFit" />
+      <app-icon class="form__ic" name="pin" size="34" />
       <text class="form__label">地址</text>
       <input
         class="form__input"
@@ -302,7 +302,7 @@
       />
     </view>
     <view class="form__row">
-      <image class="form__ic" src="/images/trips/icons/user.png" mode="aspectFit" />
+      <app-icon class="form__ic" name="user" size="34" />
       <text class="form__label">联系方式</text>
       <input
         class="form__input"
@@ -315,7 +315,7 @@
       />
     </view>
     <view class="form__row">
-      <image class="form__ic" src="/images/trips/icons/note.png" mode="aspectFit" />
+      <app-icon class="form__ic" name="note" size="34" />
       <text class="form__label">备注</text>
       <input
         class="form__input"
@@ -359,7 +359,7 @@
 
   <view class="form">
     <view class="form__row">
-      <image class="form__ic" src="/images/trips/icons/clock.png" mode="aspectFit" />
+      <app-icon class="form__ic" name="clock" size="34" />
       <text class="form__label">时间</text>
       <input
         class="form__input"
@@ -372,7 +372,7 @@
       />
     </view>
     <view class="form__row">
-      <image class="form__ic" src="/images/trips/icons/pin.png" mode="aspectFit" />
+      <app-icon class="form__ic" name="pin" size="34" />
       <text class="form__label">名称</text>
       <input
         class="form__input"
@@ -385,7 +385,7 @@
       />
     </view>
     <view class="form__row form__row--cats">
-      <image class="form__ic" src="/images/trips/icons/sort.png" mode="aspectFit" />
+      <app-icon class="form__ic" name="sort" size="34" />
       <text class="form__label">分类</text>
       <view class="cats">
         <view
@@ -398,7 +398,7 @@
       </view>
     </view>
     <view class="form__row">
-      <image class="form__ic" src="/images/trips/icons/note.png" mode="aspectFit" />
+      <app-icon class="form__ic" name="note" size="34" />
       <text class="form__label">备注</text>
       <input
         class="form__input"
@@ -410,7 +410,7 @@
       />
     </view>
     <view class="form__row">
-      <image class="form__ic" src="/images/trips/icons/user.png" mode="aspectFit" />
+      <app-icon class="form__ic" name="clock" size="34" />
       <text class="form__label">时长</text>
       <input
         class="form__input"

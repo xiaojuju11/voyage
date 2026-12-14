@@ -1,6 +1,5 @@
 <view class="page-wrap">
   <page-head variant="hand" title="旅行账本" left="/images/story/budget-coin.jpg" right="/images/story/leaf.png" />
-  <image class="hand-corner" src="/images/story/budget-coin.jpg" mode="aspectFit" />
   <view class="trip-bar">
     <picker wx:if="{{trips.length > 1}}" mode="selector" range="{{tripNames}}" value="{{tripIndex}}" bindchange="onTripPick">
       <text class="trip-bar__title">{{tripTitle}} ▾</text>

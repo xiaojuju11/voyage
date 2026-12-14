@@ -6,22 +6,10 @@ Component({
   data: {
     selected: 0,
     list: [
-      {
-        pagePath: '/pages/index/index', text: '首页',
-        iconOff: '/images/tabbar/home_off.png', iconOn: '/images/tabbar/home_on.png'
-      },
-      {
-        pagePath: '/pages/trips/trips', text: '行程',
-        iconOff: '/images/tabbar/bag_off.png', iconOn: '/images/tabbar/bag_on.png'
-      },
-      {
-        pagePath: '/pages/favorites/favorites', text: '收藏',
-        iconOff: '/images/tabbar/star_off.png', iconOn: '/images/tabbar/star_on.png'
-      },
-      {
-        pagePath: '/pages/profile/profile', text: '我的',
-        iconOff: '/images/tabbar/user_off.png', iconOn: '/images/tabbar/user_on.png'
-      }
+      { pagePath: '/pages/index/index', text: '首页', iconOff: 'icon-tab-home-off', iconOn: 'icon-tab-home-on' },
+      { pagePath: '/pages/trips/trips', text: '行程', iconOff: 'icon-tab-bag-off', iconOn: 'icon-tab-bag-on' },
+      { pagePath: '/pages/favorites/favorites', text: '收藏', iconOff: 'icon-tab-star-off', iconOn: 'icon-tab-star-on' },
+      { pagePath: '/pages/profile/profile', text: '我的', iconOff: 'icon-tab-user-off', iconOn: 'icon-tab-user-on' }
     ]
   },
   lifetimes: {

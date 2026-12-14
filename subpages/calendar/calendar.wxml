@@ -1,7 +1,6 @@
 <!-- 旅行日历（手账绘本风） -->
 <view class="page cal-page">
   <page-head variant="hand" title="旅行日历" left="/images/story/leaf.png" right="/images/story/sun.png" />
-  <image class="hand-corner" src="/images/story/flower-corner.png" mode="aspectFit" />
 
   <view class="head">
     <view class="h1">{{monthText}}</view>
@@ -82,7 +81,7 @@
     </view>
 
     <view class="tripcard" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goTrip">
-      <image class="thumb" src="/images/story/trip-train.jpg" mode="aspectFill" />
+      <image class="thumb" src="/images/story/hero-river.jpg" mode="aspectFill" />
       <view class="tripcard__main">
         <view class="tripcard__name">{{trip.name}}</view>
         <view class="tripcard__meta">{{trip.range}} · {{trip.days}}天</view>

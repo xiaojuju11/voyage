@@ -11,8 +11,7 @@
     bindtap="switchTab"
   >
     <view class="tab-ic">
-      <image class="tab-ic__img" hidden="{{selected === index}}" src="{{item.iconOff}}" mode="aspectFit" />
-      <image class="tab-ic__img" hidden="{{selected !== index}}" src="{{item.iconOn}}" mode="aspectFit" />
+      <view class="tab-ic__svg {{selected === index ? item.iconOn : item.iconOff}}"></view>
     </view>
     <text class="tab-label">{{item.text}}</text>
   </view>

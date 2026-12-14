@@ -1,30 +1,57 @@
-<view class="csh-page csh-tab-page profile-page" style="padding-top: {{topInset}}px;">
-  <view class="brand-head"><view class="brand-word">Voyage</view></view>
-  <view class="hand-title">我的旅行手账</view>
+<view class="csh-page csh-tab-page profile-page">
+  <!-- 标准用户卡片 -->
   <view class="card profile-card">
-    <image class="profile-cover" src="/images/story/profile-frog.jpg" mode="aspectFill" />
-    <view class="profile-row" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="openEditProfile">
+    <button class="profile-row" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="openEditProfile">
       <image wx:if="{{avatarUrl}}" class="avatar" src="{{avatarUrl}}" mode="aspectFill" binderror="avatarFailed" />
       <view wx:else class="avatar">{{avatarText}}</view>
       <view class="user-details">
         <view class="nickname">{{nickname}}</view>
-        <view class="small muted">{{userStatus}} · 编辑</view>
+        <view class="user-status">{{userStatus}}</view>
       </view>
-    </view>
+      <view class="edit-pill">
+        <app-icon name="edit" size="26" />
+        <text>编辑</text>
+      </view>
+    </button>
+
     <view wx:if="{{tripCount !== null || favCount !== null}}" class="profile-stats">
-      <text class="stat-pill" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goTrips">{{tripCount !== null ? tripCount : 0}} 段行程</text>
-      <text class="stat-pill" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goFavorites">{{favCount !== null ? favCount : 0}} 个收藏</text>
+      <button class="stat-item" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="goTrips">
+        <view class="stat-num">{{tripCount !== null ? tripCount : 0}}</view>
+        <view class="stat-label">段行程</view>
+      </button>
+      <view class="stat-divider"></view>
+      <button class="stat-item" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="goFavorites">
+        <view class="stat-num">{{favCount !== null ? favCount : 0}}</view>
+        <view class="stat-label">个收藏</view>
+      </button>
     </view>
   </view>
+
   <view class="list-card">
-    <button class="menu-row" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="goBudget"><view class="icon icon-wallet"></view><text>旅行账本</text><view class="arrow"></view></button>
-    <button class="menu-row" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="goAssistant"><view class="icon icon-spark"></view><text>AI 旅行助手</text><view class="arrow"></view></button>
+    <button class="menu-row" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="goBudget">
+      <app-icon name="wallet" size="38" />
+      <text class="menu-row__text">旅行账本</text>
+      <app-icon name="chevron" size="28" />
+    </button>
+    <button class="menu-row" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="goAssistant">
+      <app-icon name="spark" size="38" />
+      <text class="menu-row__text">AI 旅行助手</text>
+      <app-icon name="chevron" size="28" />
+    </button>
   </view>
+
   <view class="list-card settings-card">
-    <button class="menu-row" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="openClear"><view class="icon icon-trash"></view><text>清除缓存</text><view class="arrow"></view></button>
-    <button class="menu-row" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="goAbout"><view class="icon icon-info"></view><text>关于 Voyage</text><view class="arrow"></view></button>
+    <button class="menu-row" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="openClear">
+      <app-icon name="trash" size="38" />
+      <text class="menu-row__text">清除缓存</text>
+      <app-icon name="chevron" size="28" />
+    </button>
+    <button class="menu-row" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="goAbout">
+      <app-icon name="info" size="38" />
+      <text class="menu-row__text">关于 Voyage</text>
+      <app-icon name="chevron" size="28" />
+    </button>
   </view>
-  <image class="footer-deco" src="/images/story/water-corner.png" mode="aspectFit" lazy-load />
 </view>
 
 <view wx:if="{{editVisible}}" class="overlay dialog-overlay" bindtap="closeEditProfile" catchtouchmove="noop">

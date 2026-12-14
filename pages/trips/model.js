@@ -4,7 +4,6 @@
 const COVER_POOL = [
   '/images/story/hero-river.jpg',
   '/images/story/picnic.jpg',
-  '/images/story/valley-map.jpg',
   '/images/story/chengdu-teahouse.jpg',
   '/images/trips/img/hero_city.jpg',
   '/images/trips/img/hero_chengdu.jpg'

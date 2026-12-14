@@ -7,7 +7,6 @@
     left="/images/story/ticket.png"
     right="/images/story/leaf.png"
   />
-  <image class="hand-corner" src="/images/story/water-corner.png" mode="aspectFit" />
 
   <view class="form">
     <view class="tape"></view>

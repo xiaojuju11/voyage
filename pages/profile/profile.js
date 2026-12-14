@@ -13,7 +13,6 @@ function isTransientKey(key) {
 
 Page({
   data: {
-    topInset: 44,
     nickname: '旅行者',
     avatarUrl: '',
     avatarText: '旅',
@@ -28,14 +27,10 @@ Page({
   },
 
   onLoad() {
-    const windowInfo = wx.getWindowInfo();
-    const capsule = wx.getMenuButtonBoundingClientRect();
-    const navigationBottom = Math.max(windowInfo.statusBarHeight + 44, capsule.bottom + 12);
     const cachedUser = auth.getUser();
     const u = cachedUser || {};
     const nickname = u.nickname || '旅行者';
     this.setData({
-      topInset: navigationBottom,
       nickname,
       avatarUrl: u.avatar || '',
       avatarText: nickname.slice(0, 1),

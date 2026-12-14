@@ -1,5 +1,6 @@
 {
   "navigationBarTitleText": "我的",
-  "navigationStyle": "custom",
-  "usingComponents": {}
+  "usingComponents": {
+    "app-icon": "/components/app-icon/app-icon"
+  }
 }

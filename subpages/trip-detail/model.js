@@ -11,7 +11,6 @@ const ICON = '/images/trips/icons/';
 const COVER_POOL = [
   '/images/story/hero-river.jpg',
   '/images/story/picnic.jpg',
-  '/images/story/valley-map.jpg',
   '/images/story/chengdu-teahouse.jpg',
   IMG + 'hero_city.jpg',
   IMG + 'hero_chengdu.jpg'
@@ -35,9 +34,9 @@ const THUMB_RULES = [
 
 // 无缩略图时的分类图标兜底（避免空图占位）
 const ICON_RULES = [
-  { test: /古镇|老街|街巷/, icon: ICON + 'route.png' },
-  { test: /公园|湿地|河|湖|山|森林/, icon: ICON + 'walk.png' },
-  { test: /住宿|酒店|民宿/, icon: ICON + 'bed.png' }
+  { test: /古镇|老街|街巷/, icon: 'route' },
+  { test: /公园|湿地|河|湖|山|森林/, icon: 'walk' },
+  { test: /住宿|酒店|民宿/, icon: 'bed' }
 ];
 
 const STAY_PREFIX = 'voyage.ljy.stay.';
@@ -101,7 +100,7 @@ function matchIcon(category, name) {
   for (let i = 0; i < ICON_RULES.length; i += 1) {
     if (ICON_RULES[i].test.test(text)) return ICON_RULES[i].icon;
   }
-  return ICON + 'pin.png';
+  return 'pin';
 }
 
 function normalizePlan(item, index) {

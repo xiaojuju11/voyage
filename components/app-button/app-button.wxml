@@ -1,0 +1,12 @@
+<button
+  class="app-btn app-btn--{{type}} app-btn--{{size}} {{block ? 'is-block' : ''}}"
+  hover-class="app-btn--hover"
+  hover-start-time="10"
+  hover-stay-time="60"
+  disabled="{{disabled || loading}}"
+  loading="{{loading}}"
+  bindtap="onTap"
+>
+  <app-icon wx:if="{{icon && !loading}}" name="{{icon}}" size="{{iconSize}}" />
+  <slot />
+</button>

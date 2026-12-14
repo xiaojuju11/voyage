@@ -1,7 +1,6 @@
 <!-- 备忘录（s04 · Owner: yzh）—— 只改本目录 -->
 <view class="page">
   <page-head variant="hand" title="旅行备忘录" left="/images/story/notebook.png" right="/images/story/rabbit.png" />
-  <image class="hand-corner" src="/images/story/water-corner.png" mode="aspectFit" />
 
   <view class="tripbar" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goTrip">
     <view class="ic ic--bag"></view>
@@ -50,7 +49,7 @@
     wx:if="{{!visibleNotes.length}}"
     small
     plain
-    image="/images/story/stationery.png"
+    icon="book"
     title="这里还没有备忘"
     desc="点下方「新建备忘」记下这一天的提醒和想法"
   />

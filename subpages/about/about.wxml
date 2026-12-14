@@ -2,8 +2,7 @@
   <page-head variant="hand" pad="20rpx 8rpx 12rpx" title="关于 Voyage" left="/images/story/notebook.png" right="/images/story/sun.png" />
 
   <view class="about-hero-card">
-    <image class="about-hero" src="/images/story/camera-album.jpg" mode="aspectFill" />
-    <view class="about-tape"></view>
+    <image class="about-hero" src="/images/story/picnic.jpg" mode="aspectFill" />
   </view>
 
   <view class="card about-intro">
@@ -14,9 +13,7 @@
 
   <view class="card about-info">
     <view class="info-row"><text class="info-label">版本</text><text class="info-value">{{version}}</text></view>
-    <view class="info-row"><text class="info-label">界面风格</text><text class="info-value">手账绘本风</text></view>
+    <view class="info-row"><text class="info-label">界面风格</text><text class="info-value">现代极简自然风</text></view>
     <view class="info-row"><text class="info-label">技术架构</text><text class="info-value">原生小程序 + Node 后端</text></view>
   </view>
-
-  <image class="about-footer" src="/images/story/flower-border.png" mode="aspectFill" />
 </view>

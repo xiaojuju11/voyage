@@ -9,9 +9,9 @@
     right-height="80rpx"
   />
 
-  <!-- 插画横幅 + 叠层金额卡 -->
+  <!-- 封面横幅 + 叠层金额卡 -->
   <view class="eb-hero">
-    <image class="eb-hero__img" src="/images/story/budget-coin.jpg" mode="aspectFill" />
+    <image class="eb-hero__img" src="/images/story/picnic.jpg" mode="aspectFill" />
     <view class="eb-amount">
       <view class="eb-amount__label">消费金额</view>
       <view class="eb-amount__row">
@@ -84,7 +84,6 @@
         <view wx:if="{{!members.length}}" class="eb-tag eb-tag--empty">加载中…</view>
         <view wx:if="{{membersLoaded && splitType !== 'none'}}" class="eb-tag eb-tag--add" catchtap="openAddMember">+ 添加旅伴</view>
       </view>
-      <image class="eb-part__leaf" src="/images/story/leaf.png" mode="aspectFit" />
     </view>
 
     <!-- 按份额：每人份额可加减，总额按份额比例分配 -->
@@ -134,7 +133,6 @@
 
   <button class="eb-save" disabled="{{saving}}" bindtap="saveBill">{{saving ? '保存中...' : (isEdit ? '保存修改' : '保存账单')}}</button>
   <view wx:if="{{isEdit}}" class="eb-delete" hover-class="eb-delete--hover" hover-start-time="10" hover-stay-time="60" bindtap="deleteBill">{{deleting ? '删除中…' : '删除这笔账目'}}</view>
-  <image class="eb-footer" src="/images/story/stationery.png" mode="aspectFit" />
 
   <view wx:if="{{memberPrompt}}" class="eb-mask" bindtap="closeAddMember" catchtouchmove="noop">
     <view class="eb-modal" catchtap="noop">

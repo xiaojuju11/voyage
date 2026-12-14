@@ -1,56 +1,56 @@
 /* ============================================================
-   Voyage 全局样式 —— 溪边旅行绘本 · 手账风 Design System
-   白底 #FFFFFF · 松墨绿 #2F4E30 · 橄榄绿 #566B3E · 楷体标题
+   Voyage 全局样式 —— 现代极简自然旅行 Design System
+   纯白 #FFFFFF · 松墨深绿 #1F3D24 · 鼠尾草浅绿 #EDF4EA
    ============================================================ */
 page {
-  /* ---- 1. 纸张与卡片层级 ---- */
+  /* ---- 1. 表面与卡片层级 ---- */
   --paper: #FFFFFF;
-  --paper-2: #F5F6F4;
+  --paper-2: #F6F8F6;
   --card: #FFFFFF;
   --card-warm: #FFFFFF;
-  --card-green: #EFF4E1;
-  --card-yellow: #FAF0D0;
+  --card-green: #EDF4EA;
+  --card-yellow: #FBF8F0;
 
   /* ---- 2. 墨色与品牌绿 ---- */
-  --ink-green: #2F4E30;
-  --olive: #566B3E;
-  --olive-soft: #DCE8B8;
-  --olive-line: #9FB37E;
-  --text: #363026;
-  --ink: #363026;
-  --sub: #595243;
-  --muted: #6B624C;
+  --ink-green: #1F3D24;
+  --olive: #4A684E;
+  --olive-soft: #E1EDE0;
+  --olive-line: #B6CBB2;
+  --text: #1E2520;
+  --ink: #1E2520;
+  --sub: #5A645D;
+  --muted: #7C857F;
 
-  /* ---- 3. 线条、胶带与遮罩 ---- */
-  --line: #CFC4A4;
-  --line-hand: #C6BA98;
-  --line-soft: #DCD3B8;
-  --tape: rgba(217, 198, 148, 0.78);
-  --mask: rgba(42, 58, 41, 0.44);
+  /* ---- 3. 精细边线与遮罩 ---- */
+  --line: #DCE2DC;
+  --line-hand: #D2DAD2;
+  --line-soft: #E8ECE7;
+  --tape: rgba(217, 198, 148, 0.45);
+  --mask: rgba(22, 34, 24, 0.46);
 
-  /* ---- 4. 语义状态色（均满足 WCAG AA ≥ 4.5:1） ---- */
-  --success: #467342;
-  --success-bg: #E8F2DF;
+  /* ---- 4. 语义状态色（WCAG AA ≥ 4.5:1） ---- */
+  --success: #2F6B3E;
+  --success-bg: #E8F4EC;
   --warning: #8A5714;
-  --warning-bg: #FAF0D8;
-  --warning-line: #DFC086;
-  --danger: #A63D2E;
-  --danger-bg: #FBECE8;
-  --danger-line: #E0ACA1;
+  --warning-bg: #FBF5E6;
+  --warning-line: #E8D5A7;
+  --danger: #B33A2B;
+  --danger-bg: #FDF0EE;
+  --danger-line: #ECC2BC;
 
-  /* ---- 5. 阴影 ---- */
-  --shadow: 0 6rpx 20rpx rgba(54, 48, 38, 0.09), 0 2rpx 6rpx rgba(54, 48, 38, 0.05);
-  --shadow-lg: 0 16rpx 40rpx rgba(47, 78, 48, 0.14), 0 4rpx 12rpx rgba(47, 78, 48, 0.06);
-  --shadow-btn: 0 5rpx 0 rgba(30, 52, 31, 0.24);
+  /* ---- 5. 现代柔和投影 ---- */
+  --shadow: 0 8rpx 26rpx rgba(18, 36, 22, 0.06), 0 1rpx 4rpx rgba(18, 36, 22, 0.04);
+  --shadow-lg: 0 18rpx 44rpx rgba(18, 36, 22, 0.10), 0 4rpx 14rpx rgba(18, 36, 22, 0.05);
+  --shadow-btn: 0 6rpx 16rpx rgba(31, 61, 36, 0.18);
 
-  /* ---- 6. 字体栈 ---- */
-  --font-hand: 'KaiTi', 'STKaiti', 'Kaiti SC', '楷体', serif;
+  /* ---- 6. 现代无衬线字体栈 ---- */
+  --font-hand: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   --font-serif: Georgia, 'Songti SC', 'Times New Roman', serif;
 
   background-color: var(--paper);
   color: var(--text);
   font-size: 28rpx;
-  line-height: 1.6;
+  line-height: 1.58;
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -58,52 +58,37 @@ page {
 /* 基础页面容器：为自定义 TabBar 留足安全区 */
 .page {
   min-height: 100vh;
-  padding-bottom: calc(188rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(156rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
   background-color: var(--paper);
 }
 
-/* 全局按钮默认描边重置 */
+/* 全局按钮默认样式重置（规避 style:v2 默认 184px 宽度导致行内按钮溢出） */
+button {
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  background: transparent;
+  color: inherit;
+  border-radius: 0;
+}
 button::after { border: none; }
 
-/* ============================================================
-   手账风通用原子类（仅保留各页实际复用的类）
-   ============================================================ */
-
-/* 纸胶带装饰 */
+/* 通用精简辅助类（保留类名兼容子包） */
 .tape {
-  position: absolute;
-  top: -14rpx;
-  left: 50%;
-  width: 136rpx;
-  height: 32rpx;
-  margin-left: -68rpx;
-  background: var(--tape);
-  border-left: 2rpx dashed rgba(154, 138, 94, 0.45);
-  border-right: 2rpx dashed rgba(154, 138, 94, 0.45);
-  border-radius: 3rpx;
-  box-shadow: 0 2rpx 6rpx rgba(68, 58, 36, 0.1);
-  transform: rotate(-2.5deg);
-  z-index: 2;
-  pointer-events: none;
+  display: none;
 }
-.tape--left { left: 36rpx; margin-left: 0; transform: rotate(-6deg); }
-.tape--right { left: auto; right: 32rpx; margin-left: 0; transform: rotate(5deg); }
-
-/* 虚线分隔 */
 .dash-line {
   height: 0;
-  border-top: 2rpx dashed var(--line-hand);
-  margin: 20rpx 0;
+  border-top: 1rpx solid var(--line-soft);
+  margin: 22rpx 0;
 }
-
-/* 底部插画花边 */
 .footer-deco {
-  display: block;
-  width: 100%;
-  height: 84rpx;
-  margin-top: 32rpx;
-  opacity: 0.92;
+  display: none;
 }
 
 /* 通用离线重试条 */
@@ -115,7 +100,7 @@ button::after { border: none; }
   margin: 16rpx 0 12rpx;
   padding: 18rpx 24rpx;
   background: var(--warning-bg);
-  border: 2rpx dashed var(--warning-line);
+  border: 1rpx solid var(--warning-line);
   border-radius: 16rpx;
 }
 .offline-bar__text {
@@ -126,13 +111,12 @@ button::after { border: none; }
 }
 .offline-bar__btn {
   flex: none;
-  padding: 8rpx 26rpx;
+  padding: 8rpx 24rpx;
   background: var(--olive-soft);
-  border: 2rpx solid var(--olive-line);
+  border: 1rpx solid var(--olive-line);
   border-radius: 999rpx;
   color: var(--ink-green);
-  font-family: var(--font-hand);
-  font-size: 25rpx;
-  font-weight: 700;
+  font-size: 24rpx;
+  font-weight: 600;
   transition: opacity 0.08s ease-out, transform 0.08s ease-out;
 }

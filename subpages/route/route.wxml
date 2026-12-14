@@ -14,7 +14,7 @@
       data-key="{{item.key}}"
       bindtap="onMode"
     >
-      <image class="seg__ic" src="{{mode === item.key ? item.iconOn : item.iconOff}}" mode="aspectFit" />
+      <app-icon class="seg__ic" name="{{item.icon}}" size="34" />
       <text>{{item.label}}</text>
     </view>
   </view>
@@ -64,18 +64,18 @@
     <view class="info__title">{{from && to ? (from + ' → ' + to) : (from || '请先在行程安排中添加至少两个地点')}}</view>
     <view class="info__chips">
       <view class="pill">
-        <image class="pill__ic" src="/images/trips/icons/clock.png" mode="aspectFit" />
+        <app-icon class="pill__ic" name="clock" size="26" />
         <text>预计 {{active.duration}}</text>
       </view>
       <view class="pill">
-        <image class="pill__ic" src="/images/trips/icons/pin.png" mode="aspectFit" />
+        <app-icon class="pill__ic" name="pin" size="26" />
         <text>约 {{active.distance}}</text>
       </view>
     </view>
   </view>
 
   <view class="btn" bindtap="openNavigation" hover-class="btn-hover" hover-start-time="10" hover-stay-time="60">
-    <image class="btn__ic" src="/images/trips/icons/route.png" mode="aspectFit" />
+    <app-icon class="btn__ic" name="route-w" size="34" />
     <text>打开地图导航</text>
   </view>
   <view class="note">{{note}}{{loading ? ' · 路线加载中…' : ''}}</view>

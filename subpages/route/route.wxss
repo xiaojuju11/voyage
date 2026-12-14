@@ -229,7 +229,6 @@
 .btn__ic {
   width: 34rpx;
   height: 34rpx;
-  filter: brightness(0) invert(0.98);
 }
 .btn-hover {
   transform: translateY(3rpx);

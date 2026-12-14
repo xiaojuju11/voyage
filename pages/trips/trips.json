@@ -3,7 +3,8 @@
   "enablePullDownRefresh": true,
   "backgroundTextStyle": "dark",
   "usingComponents": {
-    "page-head": "/components/page-head/page-head",
+    "app-icon": "/components/app-icon/app-icon",
+    "app-button": "/components/app-button/app-button",
     "empty": "/components/empty/empty",
     "loading": "/components/loading/loading"
   }

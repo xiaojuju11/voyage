@@ -5,6 +5,7 @@
   "usingComponents": {
     "page-head": "/components/page-head/page-head",
     "empty": "/components/empty/empty",
-    "loading": "/components/loading/loading"
+    "loading": "/components/loading/loading",
+    "app-icon": "/components/app-icon/app-icon"
   }
 }

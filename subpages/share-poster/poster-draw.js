@@ -27,11 +27,10 @@ const C = {
 // 同一份行程每次生成海报都是同一张图，不会刷新一次换一个样。
 const COVERS = [
   '/images/story/hero-river.jpg',
-  '/images/story/valley-map.jpg',
   '/images/story/picnic.jpg',
-  '/images/story/trip-train.jpg',
-  '/images/story/lotus.jpg',
-  '/images/story/chengdu-teahouse.jpg'
+  '/images/story/chengdu-teahouse.jpg',
+  '/images/trips/img/hero_city.jpg',
+  '/images/trips/img/hero_chengdu.jpg'
 ];
 
 function coverOf(seed) {

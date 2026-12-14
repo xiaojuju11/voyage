@@ -23,7 +23,7 @@
   <block wx:else>
     <!-- 来源条：说明这是别人分享的计划，右上角标「只读」 -->
     <view class="sh-banner">
-      <image class="sh-banner__ic" src="/images/story/notebook.png" mode="aspectFit" />
+      <app-icon class="sh-banner__ic" name="note" size="44" />
       <view class="sh-banner__main">
         <view class="sh-banner__owner">{{trip.owner}} 分享的旅行计划</view>
         <view class="sh-banner__meta">{{trip.day_count}} 天 · {{totalItems}} 个安排{{trip.transport ? ' · ' + trip.transport : ''}}</view>
@@ -53,7 +53,7 @@
     </view>
 
     <view class="sh-poster" hover-class="sh-poster--hover" hover-start-time="10" hover-stay-time="60" bindtap="makePoster">
-      <image class="sh-poster__ic" src="/images/story/camera.png" mode="aspectFit" />
+      <app-icon class="sh-poster__ic" name="camera" size="34" />
       <text>生成分享海报</text>
     </view>
 

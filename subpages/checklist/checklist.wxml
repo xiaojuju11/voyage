@@ -1,7 +1,6 @@
 <!-- 出行清单（s03 · Owner: yzh）—— 只改本目录 -->
 <view class="page">
   <page-head variant="hand" title="出行清单" left="/images/story/backpack.png" right="/images/story/leaf.png" />
-  <image class="hand-corner" src="/images/story/flower-corner.png" mode="aspectFit" />
 
   <view class="tripbar" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goTrip">
     <view class="ic ic--bag"></view>
@@ -60,7 +59,7 @@
       wx:if="{{!visibleItems.length}}"
       small
       plain
-      image="/images/story/notebook.png"
+      icon="book"
       title="这里还没有事项"
       desc="点下方「添加事项」，或右上角套用出行模板"
     />

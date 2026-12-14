@@ -24,7 +24,7 @@
     </view>
 
     <view wx:if="{{stage === 'error'}}" class="ps-placeholder ps-placeholder--error">
-      <image class="ps-placeholder__ic" src="/images/story/signpost.png" mode="aspectFit" />
+      <app-icon class="ps-placeholder__ic" name="info" size="56" />
       <view class="ps-placeholder__title">{{error}}</view>
       <view class="ps-placeholder__text">海报是从只读分享里生成的，分享关闭后就画不出来了</view>
     </view>

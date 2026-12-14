@@ -1,116 +1,56 @@
-@import "../../styles/icons.wxss";
-
-/* ===== 我的旅行手账 · 手账绘本风 ===== */
+/* ===== 我的 · 原生清晰白底风格 ===== */
 
 .csh-page {
   min-height: 100vh;
-  padding: 16rpx 28rpx calc(60rpx + env(safe-area-inset-bottom));
+  padding: 20rpx 28rpx calc(60rpx + env(safe-area-inset-bottom));
   background: var(--paper);
   box-sizing: border-box;
 }
 .csh-tab-page {
-  padding-bottom: calc(196rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(156rpx + env(safe-area-inset-bottom));
 }
 
-button {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  font-family: inherit;
-  border-radius: 0;
-  font-size: inherit;
-  line-height: inherit;
-  background: transparent;
-  color: inherit;
-}
-button::after {
-  border: 0;
-}
-
-/* 顶部品牌与手写标题 */
-.brand-head {
-  padding: 8rpx 8rpx 0;
-}
-.brand-word {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 50rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-  line-height: 1;
-  letter-spacing: -1rpx;
-}
-.hand-title {
-  font-family: var(--font-hand);
-  font-size: 42rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-  text-align: center;
-  letter-spacing: 2rpx;
-  padding: 10rpx 0 22rpx;
-}
-
-/* 个人手账卡 */
+/* 个人卡片 */
 .card {
   background: var(--card);
   border: 2rpx solid var(--line-soft);
-  border-radius: 22rpx;
+  border-radius: 20rpx;
   box-shadow: var(--shadow);
   box-sizing: border-box;
 }
 .profile-card {
-  display: block;
-  padding: 0;
   overflow: hidden;
-  border: 3rpx solid #CDD9B3;
-  box-shadow: var(--shadow-lg);
 }
-.profile-cover {
-  display: block;
-  width: 100%;
-  height: 220rpx;
-  background: var(--card-green);
-}
-.profile-row {
+button.profile-row {
   display: flex;
   align-items: center;
-  gap: 18rpx;
-  margin: -32rpx 20rpx 16rpx;
-  padding: 16rpx 20rpx;
-  background: var(--card);
-  border: 2rpx solid var(--line-soft);
-  border-radius: 18rpx;
-  box-shadow: var(--shadow);
-  position: relative;
-  z-index: 2;
-  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
+  width: 100%;
+  text-align: left;
+  gap: 20rpx;
+  padding: 28rpx 26rpx;
+  box-sizing: border-box;
+  transition: background 0.08s ease-out;
 }
 .avatar {
-  width: 78rpx;
-  height: 78rpx;
+  width: 96rpx;
+  height: 96rpx;
   border-radius: 50%;
-  border: 4rpx solid var(--card);
+  border: 2rpx solid var(--olive-line);
   background: var(--olive-soft);
   color: var(--ink-green);
   font-family: var(--font-hand);
-  font-size: 32rpx;
+  font-size: 38rpx;
   font-weight: 700;
   flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2rpx 8rpx rgba(47, 78, 48, 0.12);
 }
 .user-details {
   flex: 1;
   min-width: 0;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12rpx;
 }
 .nickname {
-  font-family: var(--font-hand);
   font-size: 34rpx;
   font-weight: 700;
   color: var(--ink-green);
@@ -118,52 +58,77 @@ button::after {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.muted {
-  color: var(--sub);
+.user-status {
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  color: var(--muted);
 }
-.small {
-  font-size: 22rpx;
+.edit-pill {
   flex: none;
-  padding: 4rpx 14rpx;
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 10rpx 20rpx;
   border-radius: 999rpx;
   background: var(--paper-2);
-  color: var(--olive);
+  border: 1rpx solid var(--line-soft);
+  font-size: 23rpx;
   font-weight: 600;
+  color: var(--ink-green);
 }
 
+/* 两栏统计区 */
 .profile-stats {
   display: flex;
-  gap: 14rpx;
-  padding: 2rpx 20rpx 22rpx;
+  align-items: center;
+  border-top: 1rpx solid #EFECE2;
 }
-.stat-pill {
-  padding: 8rpx 24rpx;
-  border-radius: 999rpx;
-  background: var(--card-green);
-  border: 2rpx solid var(--olive-line);
-  color: var(--ink-green);
-  font-size: 23rpx;
+button.stat-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20rpx 12rpx;
+  box-sizing: border-box;
+  transition: background 0.08s ease-out;
+}
+.stat-divider {
+  width: 1rpx;
+  height: 44rpx;
+  background: #EFECE2;
+  flex: none;
+}
+.stat-num {
+  font-family: var(--font-serif);
+  font-size: 36rpx;
   font-weight: 700;
+  color: var(--ink-green);
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
-  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
+}
+.stat-label {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: var(--sub);
 }
 
 /* 菜单分组卡 */
 .list-card {
-  margin-top: 24rpx;
+  margin-top: 22rpx;
   background: var(--card);
   border: 2rpx solid var(--line-soft);
   border-radius: 20rpx;
-  box-shadow: var(--shadow);
+  box-shadow: 0 2rpx 10rpx rgba(54, 48, 38, 0.04);
   overflow: hidden;
 }
 .settings-card {
-  margin-top: 22rpx;
+  margin-top: 20rpx;
 }
 button.menu-row {
   width: 100%;
   min-height: 104rpx;
-  padding: 0 30rpx;
+  padding: 0 28rpx;
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -175,47 +140,26 @@ button.menu-row {
   position: relative;
   transition: background 0.08s ease-out;
 }
+.menu-row__text {
+  flex: 1;
+  min-width: 0;
+}
 .menu-row--hover {
   background: var(--card-green);
-}
-.press {
-  opacity: 0.9;
-  transform: scale(0.985);
 }
 button.menu-row::before {
   content: '';
   position: absolute;
-  left: 30rpx;
-  right: 30rpx;
+  left: 28rpx;
+  right: 28rpx;
   bottom: 0;
-  border-bottom: 2rpx dashed var(--line-soft);
+  border-bottom: 1rpx solid #EFECE2;
 }
 button.menu-row:last-child::before {
   display: none;
 }
 
-.arrow {
-  width: 14rpx;
-  height: 14rpx;
-  border-top: 3rpx solid var(--muted);
-  border-right: 3rpx solid var(--muted);
-  transform: rotate(45deg);
-  flex-shrink: 0;
-  margin-left: auto;
-}
-
-/* 统一松墨绿线性图标 */
-.icon {
-  display: inline-block;
-  width: 40rpx;
-  height: 40rpx;
-  background-size: contain;
-  background-repeat: no-repeat;
-  background-position: center;
-  flex-shrink: 0;
-}
-
-/* 对话弹窗（统一暖松绿遮罩 + 主次分明双按钮） */
+/* 对话弹窗 */
 .overlay {
   position: fixed;
   top: 0;
@@ -244,7 +188,7 @@ button.menu-row:last-child::before {
 }
 .dialog-title {
   font-family: var(--font-hand);
-  font-size: 38rpx;
+  font-size: 36rpx;
   font-weight: 700;
   color: var(--ink-green);
   margin-bottom: 14rpx;
@@ -290,14 +234,5 @@ button.cancel-button {
 button.confirm-button {
   background: var(--ink-green);
   border: 2rpx solid var(--ink-green);
-  color: var(--card);
-  font-family: var(--font-hand);
-  font-size: 30rpx;
-  box-shadow: 0 4rpx 0 rgba(30, 52, 31, 0.22);
-}
-
-.footer-deco {
-  width: 100%;
-  height: 80rpx;
-  margin-top: 28rpx;
+  color: #FFFFFF;
 }

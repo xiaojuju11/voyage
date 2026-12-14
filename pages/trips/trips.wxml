@@ -1,24 +1,25 @@
-<!-- 行程 Tab（手账绘本风）—— 保留全部数据绑定与事件 -->
+<!-- 行程 Tab —— 原生微信小程序规范版 -->
 <view class="page trips">
-  <page-head variant="tab" title="我的行程" left="/images/story/ticket.png" right="/images/story/leaf.png" />
 
   <view wx:if="{{offline}}" class="offline">
     <text class="offline__text">{{errorMsg}}</text>
-    <text class="offline__btn" catchtap="retry">重试</text>
+    <button class="offline__btn" catchtap="retry">重试</button>
   </view>
 
   <view class="chips">
-    <view
+    <button
       wx:for="{{filters}}"
       wx:key="key"
       class="chip {{filter === item.key ? 'on' : ''}}"
       data-key="{{item.key}}"
       bindtap="onFilter"
-    >{{item.label}}</view>
+    >{{item.label}}</button>
   </view>
 
-  <!-- 主行程卡：绿边框 + 插画 + 胶带 -->
-  <view
+  <view class="summary-bar">{{offline ? '后端未连接 · 点击上方重试' : (totalCount ? '共 ' + totalCount + ' 段旅程' : '开启你的第一段旅程')}}</view>
+
+  <!-- 主行程卡 -->
+  <button
     wx:if="{{heroTrip}}"
     class="hero-card"
     data-id="{{heroTrip.id}}"
@@ -27,7 +28,6 @@
     hover-start-time="10"
     hover-stay-time="60"
   >
-    <view class="tape tape--left"></view>
     <image class="hero-card__img" src="{{heroTrip.cover}}" mode="aspectFill" />
     <view class="hero-card__body">
       <view class="hero-card__top">
@@ -37,7 +37,7 @@
       <view class="hero-card__name">{{heroTrip.name}}</view>
       <view class="hero-card__meta">{{heroTrip.city ? heroTrip.city + ' · ' : ''}}{{heroTrip.dateText}}</view>
     </view>
-  </view>
+  </button>
 
   <block wx:if="{{listTrips.length}}">
     <view class="section">
@@ -45,7 +45,7 @@
       <view class="section__count">{{listTrips.length}} 段</view>
     </view>
 
-    <view
+    <button
       wx:for="{{listTrips}}"
       wx:key="id"
       class="trip-card"
@@ -62,25 +62,27 @@
       </view>
       <view class="trip-card__right">
         <text class="pill pill--soft {{item.status === 'upcoming' ? 'pill--upcoming' : ''}}">{{item.statusText}}</text>
-        <view class="chev"></view>
+        <app-icon name="chevron" size="26" />
       </view>
-    </view>
+    </button>
   </block>
 
   <loading wx:if="{{loading && !hasFiltered}}" rows="{{3}}" text="正在读取行程…" />
 
   <empty
     wx:elif="{{!hasFiltered}}"
-    image="/images/story/hero-river.jpg"
+    icon="pin"
     title="{{filter === 'all' ? '还没有行程' : '这个分类下还没有行程'}}"
     desc="{{filter === 'all' ? '用 AI 快速生成路线，或手动新建一段旅程' : '换个筛选条件，或者新建一段旅程'}}"
   />
 
-  <view class="btn btn--ai" bindtap="goAiPlan" hover-class="btn-hover" hover-start-time="10" hover-stay-time="60">✦ AI 帮我排行程</view>
-  <view class="btn" bindtap="goCreate" hover-class="btn-hover" hover-start-time="10" hover-stay-time="60">＋ 新建行程</view>
-  <view class="share-entry" bindtap="openSharePrompt" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">输入分享码查看好友行程 ›</view>
-  <view class="tip">{{offline ? '后端未连接 · 点击上方重试' : (totalCount ? '共 ' + totalCount + ' 段旅程' : '开启你的第一段旅程')}}</view>
-  <image class="footer-deco" src="/images/story/stream-border.png" mode="aspectFit" lazy-load />
+  <view class="actions-stack">
+    <app-button type="primary" size="lg" block icon="plus-w" bind:tap="goCreate">新建行程</app-button>
+    <app-button type="outline" size="md" block icon="spark" bind:tap="goAiPlan">AI 帮我排行程</app-button>
+    <button class="share-entry" bindtap="openSharePrompt" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
+      输入分享码查看好友行程 ›
+    </button>
+  </view>
 </view>
 
 <view wx:if="{{sharePrompt}}" class="mask" bindtap="closeSharePrompt" catchtouchmove="noop">
@@ -98,8 +100,8 @@
       bindconfirm="submitShareCode"
     />
     <view class="modal__actions">
-      <view class="modal__btn modal__btn--cancel" bindtap="closeSharePrompt">取消</view>
-      <view class="modal__btn modal__btn--ok" bindtap="submitShareCode">查看行程</view>
+      <button class="modal__btn modal__btn--cancel" bindtap="closeSharePrompt">取消</button>
+      <button class="modal__btn modal__btn--ok" bindtap="submitShareCode">查看行程</button>
     </view>
   </view>
 </view>

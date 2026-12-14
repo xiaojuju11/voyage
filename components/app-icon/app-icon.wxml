@@ -1,0 +1,1 @@
+<view class="app-ic icon-{{name}}" style="width: {{size}}rpx; height: {{size}}rpx;"></view>

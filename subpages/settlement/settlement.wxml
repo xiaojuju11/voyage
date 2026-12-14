@@ -117,6 +117,5 @@
   </view>
 
   <view class="st-foot">合计 {{details.length}} 笔分摊明细</view>
-  <image class="st-footer" src="/images/story/stationery.png" mode="aspectFit" />
   </block>
 </view>

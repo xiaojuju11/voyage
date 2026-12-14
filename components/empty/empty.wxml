@@ -11,14 +11,14 @@
     <view wx:if="{{desc}}" class="emp__desc">{{desc}}</view>
   </view>
 
-  <view
+  <button
     wx:if="{{actionText}}"
     class="emp__btn {{actionPrimary ? 'is-primary' : ''}}"
     hover-class="emp__btn--hover"
     hover-start-time="10"
     hover-stay-time="60"
     bindtap="onAction"
-  >{{actionText}}</view>
+  >{{actionText}}</button>
 
   <slot name="actions"></slot>
 </view>
