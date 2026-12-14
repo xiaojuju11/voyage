@@ -10,29 +10,13 @@
 // 运行：node server/llm-test.js（自动起停假服务与后端，用独立临时数据库）
 
 const http = require('node:http');
-const path = require('node:path');
-const fs = require('node:fs');
 const crypto = require('node:crypto');
-const { spawn } = require('node:child_process');
-const config = require('./config');
-
-const FAKE_PORT = 3099;
-const APP_PORT = 3013;
+const { listen, startTestServer } = require('./test-server');
 const FAKE_ANSWER = '【模拟大模型回答】根据你的行程，建议把预算留给餐饮和门票。';
-const TEST_DB = path.join(__dirname, 'data', '.llm-test.db');
-
 let failMode = false;
 let lastMessages = null;
 
 const fake = http.createServer((req, res) => {
-  if (req.method === 'GET' && req.url === '/_last') {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify(lastMessages || []));
-  }
-  if (req.method === 'GET' && req.url.startsWith('/_fail')) {
-    failMode = /on=1/.test(req.url);
-    res.writeHead(200); return res.end('ok');
-  }
   if (req.method === 'POST' && req.url.endsWith('/chat/completions')) {
     let raw = '';
     req.on('data', c => raw += c);
@@ -54,17 +38,6 @@ const fake = http.createServer((req, res) => {
   res.writeHead(404); res.end();
 });
 
-async function waitReady(base, tries = 40) {
-  for (let i = 0; i < tries; i++) {
-    try {
-      const r = await fetch(base + '/api/ready');
-      if (r.ok) return true;
-    } catch (_) {}
-    await new Promise(r => setTimeout(r, 150));
-  }
-  return false;
-}
-
 async function call(base, p, body, token) {
   const h = { 'Content-Type': 'application/json' };
   if (token) h.Authorization = 'Bearer ' + token;
@@ -81,31 +54,14 @@ async function call(base, p, body, token) {
     else { failn++; console.log('  ✗', name, extra); }
   };
 
-  try { fs.unlinkSync(TEST_DB); } catch (_) {}
-  await new Promise(r => fake.listen(FAKE_PORT, r));
-  console.log('\n[LLM 分支专项测试] 假大模型服务已启动:', FAKE_PORT);
-
-  const app = spawn(process.execPath, ['--no-warnings', 'server.js'], {
-    cwd: __dirname,
-    env: {
-      ...process.env,
-      PORT: String(APP_PORT),
-      DB_PATH: TEST_DB,
-      LOG_REQUESTS: 'false',
-      LLM_API_KEY: 'local-test-key',
-      LLM_BASE_URL: `http://localhost:${FAKE_PORT}/v1`,
-      LLM_MODEL: 'mock-model',
-      LLM_TIMEOUT: '3000'
-    },
-    stdio: ['ignore', 'pipe', 'pipe']
+  const fakeBase = await listen(fake);
+  fake.unref();
+  const BASE = await startTestServer({
+    LLM_API_KEY: 'local-test-key', LLM_BASE_URL: fakeBase + '/v1', LLM_MODEL: 'mock-model'
   });
-  let appLog = '';
-  app.stdout.on('data', d => appLog += d);
-  app.stderr.on('data', d => appLog += d);
-
-  const BASE = `http://localhost:${APP_PORT}`;
-  const ready = await waitReady(BASE);
-  t('后端启动且就绪', ready, ready ? '' : appLog.slice(-200));
+  const config = require('./config');
+  const ready = (await fetch(BASE + '/api/ready')).ok;
+  t('后端启动且就绪', ready);
 
   if (ready) {
     const login = await call(BASE, '/api/auth/login', { code: 'llm-test' });
@@ -131,7 +87,7 @@ async function call(base, p, body, token) {
       'source=' + (chat.json.data && chat.json.data.source));
     t('返回模型内容', chat.json.data && chat.json.data.answer === FAKE_ANSWER);
 
-    const last = await (await fetch(`http://localhost:${FAKE_PORT}/_last`)).json();
+    const last = lastMessages || [];
     const sys = (last[0] || {}).content || '';
     const usr = (last[1] || {}).content || '';
     t('system prompt 含角色设定', /Voyage 旅行手账/.test(sys));
@@ -148,7 +104,7 @@ async function call(base, p, body, token) {
     t('问答两条消息落库', tail.length === 2 && tail[0].role === 'user' && tail[1].role === 'assistant');
 
     // 切换假服务为失败，验证自动降级
-    await fetch(`http://localhost:${FAKE_PORT}/_fail?on=1`);
+    failMode = true;
     const down = await call(BASE, '/api/assistant/chat', { question: '预算还剩多少', trip_id: tripId }, token);
     t('大模型失败自动降级', down.json.code === 0 && down.json.data.source === 'rule',
       'source=' + (down.json.data && down.json.data.source));
@@ -167,19 +123,9 @@ async function call(base, p, body, token) {
     t('不存在用户 token 建行程返回 401（不爆 500 FK）', orphanTrip.status === 401, 'status=' + orphanTrip.status);
   }
 
-  await new Promise((resolve) => {
-    app.once('exit', resolve);
-    app.kill();
-    setTimeout(resolve, 600);
-  });
-  await new Promise(r => fake.close(r));
-  for (const suffix of ['', '-wal', '-shm']) {
-    try { fs.unlinkSync(TEST_DB + suffix); } catch (_) {}
-  }
   console.log('\n===== 结果: ' + pass + ' 通过 / ' + failn + ' 失败 =====');
   process.exit(failn ? 1 : 0);
 })().catch(e => {
   console.error('测试异常', e);
-  try { fs.unlinkSync(TEST_DB); } catch (_) {}
   process.exit(2);
 });

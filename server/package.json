@@ -5,10 +5,12 @@
   "description": "Voyage 旅行规划小程序后端 —— 零依赖（Node 内置 http + node:sqlite）",
   "main": "server.js",
   "scripts": {
+    "test": "node verify.js",
+    "test:client": "node check-client.js --compile",
     "start": "node --no-warnings server.js",
     "init-db": "node --no-warnings db.js --reset"
   },
   "engines": {
-    "node": ">=22.5.0"
+    "node": ">=22.13.0"
   }
 }

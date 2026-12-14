@@ -28,7 +28,7 @@ async function call(method, path, body, token) {
   r = await call('POST', '/api/auth/login', { code: 'tester001' });
   t('登录成功', r.code === 0 && !!r.data.token);
   const token = r.data && r.data.token;
-  console.log('    token:', token && token.slice(0, 24) + '...', 'mock:', r.data && r.data.mock);
+
 
   console.log('\n[4] 用户资料');
   r = await call('GET', '/api/profile', null, token);

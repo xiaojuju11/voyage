@@ -1,16 +1,35 @@
-// 全链路测试 —— 真实前端 utils/api.js → 本机后端 → 高德 → 页面 model 格式化
-//
-// 为什么需要它：平时冒烟测试只打后端 HTTP 接口，前端封装（401 自动重登、
-// 多 host 回退、6s 高德超时、业务码拆包）和页面 model 的格式化链路从未被测到。
-// 本脚本在 Node 里模拟微信 wx 全局对象，直接 require 真实的 utils/api.js，
-// 从「页面调用 api.amap.xxx()」一路跑到「页面拿到可显示的文案/坐标」。
-//
-// 运行：node server/chain-test.js（要求后端已启动在 3000 端口，且已配置 AMAP_KEY）
-// 不写数据库、不改配置，纯只读链路验证。
+// 前端 → 独立 HTTP 服务 → SQLite，默认只替换高德上游响应。
+const assert = require('node:assert/strict');
+const { startTestServer } = require('./test-server');
+let base;
 
-const assert = require('node:assert');
-const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+function installAmapFixture() {
+  const original = global.fetch;
+  global.fetch = async (input, options) => {
+    const url = new URL(input);
+    if (url.origin === base) return original(input, options);
+    assert.equal(url.origin, 'https://restapi.amap.com');
+    const params = url.searchParams;
+    const casts = [1, 2, 3, 4].map(i => ({
+      date: '2026-12-0' + i, dayweather: '晴', daytemp: '16', nighttemp: '8'
+    }));
+    const fixtures = {
+      '/v3/geocode/geo': { geocodes: [{ adcode: '520100', location: '106.71,26.57' }] },
+      '/v3/geocode/regeo': { regeocode: { formatted_address: '贵阳市南明区' } },
+      '/v3/weather/weatherInfo': { forecasts: [{ city: '贵阳市', casts }] },
+      '/v3/distance': { results: [{ distance: '1200', duration: '300' }] }
+    };
+    if (url.pathname.startsWith('/v3/direction/')) {
+      assert.equal(params.get('extensions'), 'all');
+      fixtures[url.pathname] = { route: { paths: [{
+        duration: '600', distance: '2100',
+        steps: [{ polyline: params.get('origin') + ';' + params.get('destination') }]
+      }] } };
+    }
+    assert.ok(fixtures[url.pathname], url.pathname);
+    return Response.json({ status: '1', ...fixtures[url.pathname] });
+  };
+}
 
 // ---------- 模拟微信运行时 ----------
 const store = {};
@@ -19,10 +38,9 @@ global.wx = {
   getStorageSync: k => store[k],
   setStorageSync: (k, v) => { store[k] = v; },
   removeStorageSync: k => { delete store[k]; },
-  // 模拟「真机」环境（非 devtools），让 api.js 选 dev-host.local.js 的局域网 IP
-  getDeviceInfo: () => ({ platform: 'ios' }),
+  getDeviceInfo: () => ({ platform: 'devtools' }),
   request: ({ url, method, data, header, timeout, success, fail }) => {
-    const u = new URL(url);
+    const u = new URL(new URL(url).pathname, base);
     if (method === 'GET' && data) {
       Object.entries(data).forEach(([k, v]) => {
         if (v !== undefined && v !== null && v !== '') u.searchParams.set(k, String(v));
@@ -31,7 +49,6 @@ global.wx = {
     requests.push({ url: u.toString(), method, data, header, timeout });
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), Math.min(timeout || 10000, 12000));
-    // Node fetch 不读代理环境变量，和真机一样直连局域网 IP
     fetch(u.toString(), {
       method,
       headers: header,
@@ -63,25 +80,20 @@ async function t(name, fn) {
 }
 
 (async () => {
-  // 后端就绪检查
-  const health = spawnSync(process.execPath, ['-e',
-    "fetch('http://127.0.0.1:3000/api/health').then(r=>r.json()).then(j=>console.log(j.code)).catch(()=>console.log('DOWN'))"
-  ], { encoding: 'utf8' });
-  if (health.stdout.trim() !== '0') {
-    console.error('\n[前置条件失败] 后端未启动：请先在另一个终端运行 node server/server.js\n');
-    process.exit(1);
-  }
-
+  const live = process.argv.includes('--live');
+  base = await startTestServer(live ? {} : { AMAP_KEY: 'amap-fixture' }, live);
+  if (!live) installAmapFixture();
+  console.log(live ? '实时高德服务' : '本地高德样例');
   // 加载真实前端 api.js（在模拟 wx 环境下）
   const api = require('../utils/api');
   const routeModel = require('../subpages/route/model');
 
-  console.log('\n[1] api.js 请求配置（真机模式）');
-  await t('USE_LOCAL=true 且选中 dev-host.local.js 局域网地址', () => {
+  console.log('\n[1] api.js 请求配置（开发者工具）');
+  await t('开发者工具使用本机后端', () => {
     assert.strictEqual(api.USE_LOCAL, true);
-    assert.match(api.HOST, /^http:\/\/192\.168\./);
+    assert.equal(api.HOST, 'http://localhost:3000');
   });
-  await t('amap 请求超时 6 秒，长任务 60 秒', async () => {
+  await t('amap 请求超时 6 秒', async () => {
     const login = await api.auth.login('chain-e2e');
     assert.ok(login.token);
     store.voyage_token = login.token;
@@ -155,21 +167,13 @@ async function t(name, fn) {
 
   console.log('\n[4] 业务接口链路（首页/账本/清单/行程）');
   let tripId;
-  let createdForTest = false;
-  await t('api.trips.list 返回行程列表（空库则临时建一条，测后清理）', async () => {
-    let rows = await api.trips.list();
-    if (!rows.length) {
-      const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-      const created = await api.trips.create({
-        title: '全链路测试行程', city: '贵阳', start_date: tomorrow, end_date: tomorrow, budget: 1000
-      });
-      tripId = created.id || (created.trip && created.trip.id);
-      createdForTest = true;
-      rows = await api.trips.list();
-    } else {
-      tripId = rows[0].id;
-    }
-    assert.ok(tripId, '未能取得行程 id');
+  await t('创建专用行程并从列表回读', async () => {
+    const created = await api.trips.create({
+      title: '全链路测试行程', city: '贵阳', start_date: '2026-11-01', end_date: '2026-11-01', budget: 1000
+    });
+    tripId = created.id;
+    assert.ok(tripId);
+    assert.ok((await api.trips.list()).some(t => t.id === tripId));
   });
   await t('api.trips.days 返回每日安排', async () => {
     const days = await api.trips.days(tripId);
@@ -200,13 +204,13 @@ async function t(name, fn) {
     const shareReq = requests[requests.length - 1];
     assert.ok(!shareReq.header.Authorization, '分享接口不应带 token');
     await api.trips.revokeShare(tripId);
+    await assert.rejects(api.share.get(shared.share_code), { status: 404 });
   });
 
-  // 测试自建的行程必须清理，不留脏数据影响队友
-  if (createdForTest && tripId) {
-    try { await api.trips.remove(tripId); console.log('  · 已清理测试行程 id=' + tripId); }
-    catch (e) { console.log('  · 清理测试行程失败:', e.message); }
-  }
+  await t('删除行程并确认列表已更新', async () => {
+    await api.trips.remove(tripId);
+    assert.deepEqual(await api.trips.list(), []);
+  });
 
   console.log(`\n===== 结果: ${pass} 通过 / ${fail} 失败 =====\n`);
   if (fail > 0) process.exit(1);
