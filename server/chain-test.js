@@ -179,6 +179,27 @@ async function t(name, fn) {
     const days = await api.trips.days(tripId);
     assert.ok(Array.isArray(days) && days.length);
   });
+  await t('拒绝不存在的日期、超过 60 天的行程和越界坐标', async () => {
+    await assert.rejects(api.trips.update(tripId, { start_date: '2026-02-29' }), { status: 400 });
+    await assert.rejects(api.trips.update(tripId, { end_date: '2026-12-31' }), { status: 400 });
+    await assert.rejects(api.trips.update(tripId, { lat: 91, lng: 120 }), { status: 400 });
+  });
+  await t('缩短行程不丢失安排或备忘，冲突后整笔修改回滚', async () => {
+    await api.trips.update(tripId, { end_date: '2026-11-03' });
+    const days = await api.trips.days(tripId);
+    const item = await api.trips.addItem(days[2].id, { name: '甲秀楼', lat: 26, lng: 106 });
+    const shorten = () => api.trips.update(tripId, { end_date: '2026-11-01', title: '不可写入' });
+    await assert.rejects(shorten(), { status: 409 });
+    api.clearCache();
+    assert.equal((await api.trips.get(tripId)).title, '全链路测试行程');
+    assert.equal((await api.trips.days(tripId))[2].items[0].id, item.id);
+    await api.trips.removeItem(item.id);
+    const note = await api.notes.add({ trip_id: tripId, title: '第三天', day: 3 });
+    await assert.rejects(shorten(), { status: 409 });
+    await api.notes.remove(note.id);
+    await api.trips.update(tripId, { end_date: '2026-11-01' });
+    assert.equal((await api.trips.days(tripId)).length, 1);
+  });
   await t('api.finance.budget + settlementPlan 返回预算与结算', async () => {
     const budget = await api.finance.budget(tripId);
     const plan = await api.finance.settlementPlan(tripId);

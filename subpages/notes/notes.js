@@ -72,7 +72,7 @@ function normalizeNote(raw, dayDefault) {
 }
 
 function makeDayOptions(days) {
-  const total = Math.min(12, Math.max(2, Number(days) || 2));
+  const total = Math.min(60, Math.max(1, Number(days) || 1));
   const out = [];
   for (let i = 1; i <= total; i += 1) out.push(i);
   return out;
@@ -280,7 +280,7 @@ Page({
   },
 
   onDayPick(e) {
-    this.setData({ 'draft.day': Number(e.currentTarget.dataset.d) });
+    this.setData({ 'draft.day': this.data.dayOptions[Number(e.detail.value)] });
   },
 
   // 保存：新增 POST /notes，编辑 PUT /notes/:id；day 随 body 一起提交，由服务端持久化

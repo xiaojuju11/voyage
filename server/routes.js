@@ -27,6 +27,7 @@ const sanitizeCoordPair = (rawLat, rawLng) => {
   const lat = numOrNull(rawLat);
   const lng = numOrNull(rawLng);
   if (lat === null || lng === null || (lat === 0 && lng === 0)) return { lat: null, lng: null };
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) throw AppError.badRequest('经纬度超出有效范围');
   return { lat, lng };
 };
 const roundMoney = v => Math.round((Number(v) || 0) * 100) / 100;
@@ -68,11 +69,13 @@ function syncDays(tripId, startDate, endDate, prune) {
     upsert.run(tripId, i, isoOf(d));
   }
 
-  // 日期范围缩短：只删「超出范围且没有任何安排」的天，有安排的天保留（避免级联丢数据）
+  // 缩短行程时若有安排或备忘，回滚整次日期修改。
   if (prune) {
     existing.filter(d => d.day_index > total).forEach(d => {
       const used = db.prepare('SELECT COUNT(*) AS c FROM day_items WHERE day_id=?').get(d.id).c;
-      if (!used) db.prepare('DELETE FROM trip_days WHERE id=?').run(d.id);
+      const note = db.prepare('SELECT 1 FROM notes WHERE trip_id=? AND day=?').get(tripId, d.day_index);
+      if (used || note) throw AppError.conflict('第 ' + d.day_index + ' 天还有安排或备忘，请先移到保留的日期');
+      db.prepare('DELETE FROM trip_days WHERE id=?').run(d.id);
     });
   }
   return total;
@@ -92,7 +95,7 @@ function positiveAmount(v) {
 }
 function validDate(v, label) {
   const s = String(v || '');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(Date.parse(s))) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !parseISO(s)) {
     throw AppError.badRequest(label + '格式应为 YYYY-MM-DD');
   }
   return s;
@@ -283,6 +286,7 @@ function checkTripInput(b) {
   const startDate = validDate(b.start_date, '开始日期');
   const endDate = validDate(b.end_date, '结束日期');
   if (endDate < startDate) throw AppError.badRequest('结束日期不能早于开始日期');
+  if (dayCountBetween(startDate, endDate) > MAX_DAYS) throw AppError.badRequest('单次行程最多 ' + MAX_DAYS + ' 天');
   const budget = Number(b.budget || 0);
   if (!Number.isFinite(budget) || budget < 0) throw AppError.badRequest('预算不能为负数');
   return { title, city, startDate, endDate, budget };
@@ -299,13 +303,16 @@ function createTrip(ctx) {
   const b = ctx.body;
   const v = checkTripInput(b);
   const status = b.status || deriveTripStatus(v.startDate, v.endDate);
-  const r = db.prepare(`INSERT INTO trips (user_id,title,city,start_date,end_date,transport,cover,budget,status,lat,lng)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(ctx.userId, v.title, v.city, v.startDate, v.endDate,
-      b.transport || '', b.cover || '', v.budget, status,
-      numOrNull(b.lat), numOrNull(b.lng));
-  // 按日期范围生成每天的记录，保证「当日计划」页开箱即有 D1/D2/D3
-  syncDays(Number(r.lastInsertRowid), v.startDate, v.endDate, false);
-  return getTrip({ ...ctx, params: [String(r.lastInsertRowid)] });
+  const { lat, lng } = sanitizeCoordPair(b.lat, b.lng);
+  return withTransaction(() => {
+    const r = db.prepare(`INSERT INTO trips (user_id,title,city,start_date,end_date,transport,cover,budget,status,lat,lng)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(ctx.userId, v.title, v.city, v.startDate, v.endDate,
+        b.transport || '', b.cover || '', v.budget, status,
+        lat, lng);
+    // 按日期范围生成每天的记录，保证「当日计划」页开箱即有 D1/D2/D3
+    syncDays(Number(r.lastInsertRowid), v.startDate, v.endDate, false);
+    return getTrip({ ...ctx, params: [String(r.lastInsertRowid)] });
+  });
 }
 
 function updateTrip(ctx) {
@@ -314,17 +321,21 @@ function updateTrip(ctx) {
   const b = ctx.body;
   // 合并后用统一规则校验，避免部分更新绕过日期/金额检查
   const v = checkTripInput({ ...cur, ...b });
-  const datesChanged = b.start_date !== undefined || b.end_date !== undefined;
+  const datesChanged = v.startDate !== cur.start_date || v.endDate !== cur.end_date;
   const status = b.status !== undefined
     ? b.status
     : (datesChanged ? deriveTripStatus(v.startDate, v.endDate) : cur.status);
-  db.prepare(`UPDATE trips SET title=?,city=?,start_date=?,end_date=?,transport=?,cover=?,budget=?,status=?,lat=?,lng=?
-    WHERE id=? AND user_id=?`).run(v.title, v.city, v.startDate, v.endDate,
-      b.transport ?? cur.transport, b.cover ?? cur.cover, v.budget, status,
-      numOrNull(b.lat ?? cur.lat), numOrNull(b.lng ?? cur.lng), id, ctx.userId);
-  // 只有日期改了才同步天数，避免改预算/标题时顺手改动现有行程天数
-  if (datesChanged) syncDays(id, v.startDate, v.endDate, true);
-  return getTrip(ctx);
+  const { lat, lng } = b.lat !== undefined || b.lng !== undefined || v.city !== cur.city
+    ? sanitizeCoordPair(b.lat, b.lng) : cur;
+  return withTransaction(() => {
+    db.prepare(`UPDATE trips SET title=?,city=?,start_date=?,end_date=?,transport=?,cover=?,budget=?,status=?,lat=?,lng=?
+      WHERE id=? AND user_id=?`).run(v.title, v.city, v.startDate, v.endDate,
+        b.transport ?? cur.transport, b.cover ?? cur.cover, v.budget, status,
+        lat, lng, id, ctx.userId);
+    // 只有日期改了才同步天数，避免改预算/标题时顺手改动现有行程天数
+    if (datesChanged) syncDays(id, v.startDate, v.endDate, true);
+    return getTrip(ctx);
+  });
 }
 
 function deleteTrip(ctx) {
@@ -1157,6 +1168,15 @@ function listNotes(ctx) {
   return db.prepare(`SELECT * FROM notes WHERE user_id=? ORDER BY updated_at DESC`).all(ctx.userId);
 }
 
+function noteDay(tripId, value) {
+  const day = value == null ? 1 : Number(value);
+  if (!Number.isInteger(day) || day < 1 || (tripId &&
+      !db.prepare('SELECT 1 FROM trip_days WHERE trip_id=? AND day_index=?').get(tripId, day))) {
+    throw AppError.badRequest('备忘日期不在行程内');
+  }
+  return day;
+}
+
 function addNote(ctx) {
   const b = ctx.body;
   const title = requiredText(b.title, '标题', 100);
@@ -1167,7 +1187,7 @@ function addNote(ctx) {
     assertTripOwner(tripId, ctx.userId);
   }
   const r = db.prepare('INSERT INTO notes (user_id,trip_id,title,body,day) VALUES (?,?,?,?,?)')
-    .run(ctx.userId, tripId, title, String(b.body || '').slice(0, 2000), Math.max(1, Number(b.day) || 1));
+    .run(ctx.userId, tripId, title, String(b.body || '').slice(0, 2000), noteDay(tripId, b.day));
   return db.prepare('SELECT * FROM notes WHERE id=?').get(Number(r.lastInsertRowid));
 }
 
@@ -1178,7 +1198,7 @@ function updateNote(ctx) {
   const title = b.title === undefined ? item.title : requiredText(b.title, '标题', 100);
   const body = b.body === undefined ? item.body : String(b.body || '').slice(0, 2000);
   db.prepare(`UPDATE notes SET title=?, body=?, day=?, updated_at=datetime('now') WHERE id=?`)
-    .run(title, body, b.day === undefined ? item.day : Math.max(1, Number(b.day) || 1), item.id);
+    .run(title, body, b.day === undefined ? item.day : noteDay(item.trip_id, b.day), item.id);
   return db.prepare('SELECT * FROM notes WHERE id=?').get(item.id);
 }
 

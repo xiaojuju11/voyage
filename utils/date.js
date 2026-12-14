@@ -18,9 +18,10 @@ function isoOf(date) {
 function parseISO(str) {
   if (!str) return null;
   const p = String(str).split('-');
-  if (p.length < 3) return null;
+  if (p.length !== 3 || !p.every(part => /^\d+$/.test(part))) return null;
   const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
-  return Number.isNaN(d.getTime()) ? null : d;
+  if (d.getFullYear() !== Number(p[0]) || d.getMonth() + 1 !== Number(p[1]) || d.getDate() !== Number(p[2])) return null;
+  return d;
 }
 
 // 去掉时分秒，只留当天零点

@@ -1,6 +1,8 @@
 {
   "navigationBarTitleText": "新建行程",
   "usingComponents": {
+    "empty": "/components/empty/empty",
+    "loading": "/components/loading/loading",
     "page-head": "/components/page-head/page-head"
   }
 }

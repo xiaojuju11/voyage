@@ -25,7 +25,7 @@
     还没有行程，先新建一个 ›
   </view>
 
-  <view class="tagbar">
+  <scroll-view scroll-x class="tagbar">
     <view class="chip {{filter === 0 ? 'on' : ''}}" data-d="0" bindtap="onFilter">全部</view>
     <view
       wx:for="{{dayOptions}}"
@@ -34,7 +34,7 @@
       data-d="{{item}}"
       bindtap="onFilter"
     >第{{item}}天</view>
-  </view>
+  </scroll-view>
 
   <view class="note" wx:for="{{visibleNotes}}" wx:key="id" data-id="{{item.id}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="openNote">
     <view class="note__ic ic ic--{{item.icon}}"></view>
@@ -82,15 +82,9 @@
       bindinput="onContent"
     />
 
-    <view class="days">
-      <view
-        wx:for="{{dayOptions}}"
-        wx:key="*this"
-        class="chip {{draft.day === item ? 'on' : ''}}"
-        data-d="{{item}}"
-        bindtap="onDayPick"
-      >第{{item}}天</view>
-    </view>
+    <picker mode="selector" range="{{dayOptions}}" value="{{draft.day - 1}}" bindchange="onDayPick">
+      <view class="days">归属日期 · 第 {{draft.day}} 天  ›</view>
+    </picker>
 
     <button class="btn" hover-class="btn--hover" hover-start-time="10" hover-stay-time="60" bindtap="saveNote">保存</button>
     <view class="danger" wx:if="{{editingId}}" bindtap="deleteNote">删除这条备忘</view>

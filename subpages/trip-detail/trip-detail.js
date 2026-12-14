@@ -351,6 +351,10 @@ Page({
 
   // ---------- D1 / D2 ... ----------
   onDay(e) {
+    if (this.orderDirty || this.savingOrder || this.data.optimizing) {
+      wx.showToast({ title: '请先完成当天排序', icon: 'none' });
+      return;
+    }
     const index = Number(e.currentTarget.dataset.index);
     if (index === this.data.dayIndex) return;
     const day = this.data.trip.days[index];
@@ -361,6 +365,7 @@ Page({
 
   // ---------- 手动排序（完成调整时持久化到后端） ----------
   toggleEdit() {
+    if (this.savingOrder || this.data.optimizing) return;
     const editing = !this.data.editing;
     this.setData({ editing });
     if (editing || !this.orderDirty) return;
@@ -372,14 +377,18 @@ Page({
       wx.showToast({ title: '顺序已更新（仅本地）', icon: 'none' });
       return;
     }
+    this.savingOrder = true;
     api.trips.saveDayOrder(day.id, plans.map(p => p.id))
       .then(() => {
+        invalidateTripCaches(this.tripId);
         wx.showToast({ title: '顺序已保存', icon: 'success' });
         this.loadDayRouteMeta(this.data.dayIndex);
       })
       .catch((err) => {
+        this.orderDirty = true;
+        this.setData({ editing: true });
         wx.showToast({ title: (err && err.message) || '顺序保存失败，请重试', icon: 'none' });
-      });
+      }).finally(() => { this.savingOrder = false; });
   },
 
   movePlan(e) {
@@ -416,8 +425,9 @@ Page({
         wx.showLoading({ title: '删除中…', mask: true });
         api.trips.removeItem(plan.id)
           .then(() => {
-            const plans = this.data.currentDay.plans.slice();
-            plans.splice(index, 1);
+            this.dayRequest = null;
+            invalidateTripCaches(this.tripId);
+            const plans = this.data.currentDay.plans.filter(item => item.id !== plan.id);
             this.setDayPlans(plans);
             wx.hideLoading();
             wx.showToast({ title: '已删除', icon: 'success' });
@@ -451,6 +461,7 @@ Page({
     this.setData({ optimizing: true });
     try {
       const r = await api.trips.reorderDay(day.id);
+      invalidateTripCaches(this.tripId);
       const plans = this.data.currentDay.plans || [];
       const byId = {};
       plans.forEach(p => { byId[String(p.id)] = p; });
@@ -490,6 +501,7 @@ Page({
   },
 
   pickWeather(e) {
+    if (this.orderDirty || this.savingOrder || this.data.optimizing) return;
     const index = Number(e.currentTarget.dataset.index);
     const day = this.data.trip.days[index];
     if (!day) return;

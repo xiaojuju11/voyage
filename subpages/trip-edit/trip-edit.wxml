@@ -8,6 +8,9 @@
     right="/images/story/leaf.png"
   />
 
+  <loading wx:if="{{loading}}" rows="{{4}}" text="正在读取行程…" />
+  <empty wx:elif="{{loadError}}" title="{{loadError}}" action-text="重试" bind:action="retry" />
+  <block wx:else>
   <view class="form">
     <view class="tape"></view>
 
@@ -112,4 +115,5 @@
   >
     {{submitting ? (isEdit ? '保存中…' : '创建中…') : (isEdit ? '保存修改' : '创建行程')}}
   </button>
+  </block>
 </view>

@@ -108,14 +108,12 @@
 
 /* 天数筛选芯片 */
 .tagbar {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12rpx;
+  white-space: nowrap;
   margin: 24rpx 0 20rpx;
 }
 .chip {
+  display: inline-block;
+  margin-right: 12rpx;
   padding: 12rpx 26rpx;
   border: 2rpx solid var(--line-hand);
   border-radius: 999rpx;
@@ -300,9 +298,10 @@
   color: var(--muted);
 }
 .days {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12rpx;
+  padding: 18rpx 24rpx;
+  background: var(--card-green);
+  color: var(--ink-green);
+  border-radius: 16rpx;
   margin-top: 18rpx;
 }
 .danger {

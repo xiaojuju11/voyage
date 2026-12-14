@@ -26,6 +26,8 @@ Page({
     minDate: '',
     coordText: '',
     geocoding: false,
+    loading: false,
+    loadError: '',
     submitting: false
   },
 
@@ -58,10 +60,16 @@ Page({
     this.checkAmap();
   },
 
+  retry() {
+    api.clearCache();
+    return this.loadTrip(this.tripId);
+  },
+
   loadTrip(id) {
-    api.trips.get(id)
+    this.setData({ loading: true, loadError: '' });
+    return api.trips.get(id)
       .then((t) => {
-        if (!t) return;
+        if (!t) throw new Error('行程不存在');
         const start = t.start_date || isoOf(offsetDay(1));
         const end = t.end_date || start;
         const idx = Math.max(0, TRANSPORTS.indexOf(t.transport || '高铁'));
@@ -79,6 +87,7 @@ Page({
             budget: Number(t.budget) > 0 ? String(t.budget) : '',
             days: dayCount(start, end)
           },
+          loading: false,
           transportIndex: idx,
           startText: dateText(start),
           endText: dateText(end),
@@ -86,7 +95,7 @@ Page({
         });
       })
       .catch((err) => {
-        wx.showToast({ title: (err && err.message) || '读取行程失败', icon: 'none' });
+        this.setData({ loading: false, loadError: err.message || '读取行程失败' });
       });
   },
 
@@ -106,6 +115,10 @@ Page({
   },
 
   onDest(e) {
+    if (e.detail.value.trim() !== this.lastDest) {
+      this.coord = null;
+      this.setData({ geocoding: false, coordText: '' });
+    }
     this.setData({ 'form.dest': e.detail.value });
   },
 
@@ -131,6 +144,7 @@ Page({
     this.setData({ geocoding: true });
     api.amap.geocode(dest, dest)
       .then((res) => {
+        if (dest !== this.data.form.dest.trim()) return;
         const loc = res && res.location;
         if (!loc || loc.lng === undefined || loc.lat === undefined) {
           this.setData({ geocoding: false });
@@ -145,6 +159,7 @@ Page({
         });
       })
       .catch(() => {
+        if (dest !== this.data.form.dest.trim()) return;
         // 地址查不到 / 网络慢：保持原输入，允许继续保存
         this.coord = null;
         this.setData({ geocoding: false, coordText: '' });
@@ -182,7 +197,7 @@ Page({
   },
 
   submit() {
-    if (this.data.submitting) return;
+    if (this.data.submitting || this.data.loading || this.data.loadError) return;
 
     const form = this.data.form;
     const dest = (form.dest || '').trim();
@@ -195,6 +210,10 @@ Page({
       return;
     }
 
+    if (dayCount(form.startDate, form.endDate) > 60) {
+      wx.showToast({ title: '单次行程最多 60 天', icon: 'none' });
+      return;
+    }
     const rawBudget = String(form.budget || '').trim();
     const budget = rawBudget === '' ? 0 : Number(rawBudget);
     if (!Number.isFinite(budget) || budget < 0) {
