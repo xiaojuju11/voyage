@@ -25,15 +25,30 @@ function fail(res, message, status = 200, code = 1) {
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
-    let raw = '';
+    const chunks = [];
+    let size = 0;
+    const limit = 1_000_000;
     req.on('data', chunk => {
-      raw += chunk;
-      if (raw.length > 1e6) { reject(new AppError('请求体过大', 413)); req.destroy(); }
+      size += chunk.length;
+      if (size > limit) {
+        reject(new AppError('请求体过大', 413));
+        return;
+      }
+      chunks.push(chunk);
     });
     req.on('end', () => {
-      if (!raw) return resolve({});
-      try { resolve(JSON.parse(raw)); }
-      catch (_) { reject(AppError.badRequest('请求体不是合法 JSON')); }
+      if (size > limit) return;
+      if (!size) return resolve({});
+      try {
+        // 中文字符可能跨多个 TCP 数据块，收齐字节后再解码。
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        if (!body || typeof body !== 'object' || Array.isArray(body)) {
+          return reject(AppError.badRequest('请求体必须是 JSON 对象'));
+        }
+        resolve(body);
+      } catch {
+        reject(AppError.badRequest('请求体不是合法 JSON'));
+      }
     });
     req.on('error', reject);
   });

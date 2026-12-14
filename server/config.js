@@ -11,8 +11,8 @@ function num(name, fallback, min, max) {
   const raw = process.env[name];
   if (raw === undefined || raw === '') return fallback;
   const v = Number(raw);
-  if (!Number.isFinite(v) || v < min || v > max) {
-    throw new Error(`环境变量 ${name} 必须是 ${min}~${max} 的数字，当前值：${raw}`);
+  if (!Number.isInteger(v) || v < min || v > max) {
+    throw new Error(`环境变量 ${name} 必须是 ${min}~${max} 的整数，当前值：${raw}`);
   }
   return v;
 }
@@ -22,9 +22,6 @@ function bool(name, fallback) {
   if (raw === undefined || raw === '') return fallback;
   return ['1', 'true', 'yes', 'on'].indexOf(String(raw).toLowerCase()) >= 0;
 }
-
-const NODE_ENV = process.env.NODE_ENV || 'development';
-const isProd = NODE_ENV === 'production';
 
 // ---------- .env 文件加载（零依赖）----------
 // server/.env 是每台机器的私有配置（真实密钥），已被 .gitignore 排除；
@@ -43,18 +40,34 @@ if (fs.existsSync(ENV_PATH)) {
   });
 }
 
+const NODE_ENV = process.env.NODE_ENV || 'development';
+const isProd = NODE_ENV === 'production';
+
+if (isProd && (!process.env.WX_APPID?.trim() || !process.env.WX_APPSECRET?.trim())) {
+  throw new Error('生产环境必须配置 WX_APPID 和 WX_APPSECRET');
+}
+
 // JWT 密钥：生产环境必须显式提供足够长度的值，防止沿用开发默认值签发可伪造 token
 const DEV_JWT_SECRET = 'voyage-dev-secret-change-me';
 const JWT_SECRET = process.env.JWT_SECRET || DEV_JWT_SECRET;
-if (isProd && (JWT_SECRET === DEV_JWT_SECRET || JWT_SECRET.length < 32)) {
+if (isProd && (JWT_SECRET === DEV_JWT_SECRET || JWT_SECRET.trim().length < 32 || JWT_SECRET === 'change-me-to-a-long-random-string-in-production')) {
   throw new Error('生产环境必须设置 JWT_SECRET（至少 32 位随机字符串），拒绝使用开发默认值启动');
 }
 
 // CORS：小程序不走浏览器 CORS，开发环境保留 '*' 方便联调；
 // 生产环境必须显式列出来源，多个用逗号分隔。
 const CORS_ORIGINS = (process.env.CORS_ORIGINS || '*').split(',').map(s => s.trim()).filter(Boolean);
-if (isProd && CORS_ORIGINS.includes('*')) {
+if (isProd && (!CORS_ORIGINS.length || CORS_ORIGINS.includes('*'))) {
   throw new Error('生产环境禁止 CORS_ORIGINS=*，请显式配置允许的来源');
+}
+
+const SHARE_BASE_URL = (process.env.SHARE_BASE_URL || '').trim().replace(/\/+$/, '');
+if (SHARE_BASE_URL) {
+  const url = new URL(SHARE_BASE_URL);
+  if (!['http:', 'https:'].includes(url.protocol) || url.origin !== SHARE_BASE_URL ||
+      (isProd && url.protocol !== 'https:') || Buffer.byteLength(SHARE_BASE_URL + '/s/12345678') > 213) {
+    throw new Error('SHARE_BASE_URL 应是无路径的站点地址，生产环境须使用 HTTPS，完整分享链接最多 213 字节');
+  }
 }
 
 const config = {
@@ -74,7 +87,7 @@ const config = {
   // 分享海报二维码里编码的地址前缀（可选）。
   // 配了 `https://your-domain.com`，码内容就是 `https://your-domain.com/s/<分享码>`，扫码可直接打开；
   // 没配则退化为纯分享码文本，海报上同时印大号分享码供手动输入。
-  SHARE_BASE_URL: (process.env.SHARE_BASE_URL || '').replace(/\/+$/, ''),
+  SHARE_BASE_URL,
 
   // 大模型（可选）
   LLM_API_KEY: process.env.LLM_API_KEY || '',

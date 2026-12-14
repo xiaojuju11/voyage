@@ -52,7 +52,12 @@ function readyCheck() {
 const server = http.createServer(async (req, res) => {
   const started = Date.now();
   const requestId = crypto.randomBytes(6).toString('hex');
-  const u = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  let u;
+  try {
+    u = new URL(req.url, 'http://localhost');
+  } catch {
+    return fail(res, '请求地址无效', 400, 400);
+  }
   const pathname = u.pathname;
   const query = Object.fromEntries(u.searchParams.entries());
   res.setHeader('X-Request-Id', requestId);
@@ -94,7 +99,7 @@ server.keepAliveTimeout = 65000;
 server.headersTimeout = 70000;
 server.requestTimeout = 120000;
 
-server.listen(PORT, () => {
+if (require.main === module) server.listen(PORT, () => {
   log('info', 'server started', { ...config.summary(), url: `http://localhost:${PORT}` });
   console.log(`[voyage-server] 已启动: http://localhost:${PORT}`);
   console.log(`[voyage-server] 登录模式: ${isMockMode ? '开发 mock（无需微信凭证）' : '微信 code2session 真实流程'}`);
@@ -119,5 +124,9 @@ function shutdown(signal) {
   const timer = setTimeout(() => process.exit(0), 8000);
   timer.unref();
 }
-process.on('SIGINT', () => shutdown('SIGINT'));
-process.on('SIGTERM', () => shutdown('SIGTERM'));
+if (require.main === module) {
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+}
+
+module.exports = server;
