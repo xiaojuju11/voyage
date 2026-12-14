@@ -1,6 +1,6 @@
 {
   "navigationBarTitleText": "路线查询",
-  "navigationBarBackgroundColor": "#FAF5E5",
+  "navigationBarBackgroundColor": "#FFFFFF",
   "usingComponents": {
     "page-head": "/components/page-head/page-head"
   }

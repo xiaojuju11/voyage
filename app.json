@@ -36,9 +36,9 @@
   },
   "window": {
     "navigationBarTitleText": "Voyage",
-    "navigationBarBackgroundColor": "#FAF5E5",
+    "navigationBarBackgroundColor": "#FFFFFF",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#FAF5E5",
+    "backgroundColor": "#FFFFFF",
     "backgroundTextStyle": "dark",
     "enablePullDownRefresh": false
   },
@@ -46,7 +46,7 @@
     "custom": true,
     "color": "#6B624C",
     "selectedColor": "#2F4E30",
-    "backgroundColor": "#FFFDF5",
+    "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [
       { "pagePath": "pages/index/index", "text": "首页" },

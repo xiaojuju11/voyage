@@ -1,7 +1,7 @@
 /* 通用加载态 —— 手账风暖纸骨架屏 */
 .ldg {
   padding: 36rpx 32rpx 32rpx;
-  background: var(--card-warm, #FFFDF5);
+  background: var(--card-warm, #FFFFFF);
   border: 2rpx solid var(--line-soft, #DCD3B8);
   border-radius: 20rpx;
   box-shadow: var(--shadow, 0 6rpx 20rpx rgba(54, 48, 38, 0.09));

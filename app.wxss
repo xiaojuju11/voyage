@@ -1,13 +1,13 @@
 /* ============================================================
    Voyage 全局样式 —— 溪边旅行绘本 · 手账风 Design System
-   纸底 #FAF5E5 · 松墨绿 #2F4E30 · 橄榄绿 #566B3E · 楷体标题
+   白底 #FFFFFF · 松墨绿 #2F4E30 · 橄榄绿 #566B3E · 楷体标题
    ============================================================ */
 page {
   /* ---- 1. 纸张与卡片层级 ---- */
-  --paper: #FAF5E5;
-  --paper-2: #F4ECD6;
-  --card: #FFFDF5;
-  --card-warm: #FFFDF5;
+  --paper: #FFFFFF;
+  --paper-2: #F5F6F4;
+  --card: #FFFFFF;
+  --card-warm: #FFFFFF;
   --card-green: #EFF4E1;
   --card-yellow: #FAF0D0;
 

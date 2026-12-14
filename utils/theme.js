@@ -1,9 +1,9 @@
 // Voyage 全局主题色板单一数据源（与 app.wxss CSS 变量保持同步）
 // 供 wx.showModal、地图标点/路线、Canvas 海报绘制等 JS 侧统一引用，避免硬编码漂移。
 module.exports = {
-  PAPER: '#FAF5E5',
-  PAPER_2: '#F4ECD6',
-  CARD: '#FFFDF5',
+  PAPER: '#FFFFFF',
+  PAPER_2: '#F5F6F4',
+  CARD: '#FFFFFF',
   CARD_GREEN: '#EFF4E1',
   INK_GREEN: '#2F4E30',
   OLIVE: '#566B3E',

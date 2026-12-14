@@ -4,7 +4,7 @@
   flex-direction: column;
   align-items: center;
   padding: 56rpx 40rpx 50rpx;
-  background: var(--card-warm, #FFFDF5);
+  background: var(--card-warm, #FFFFFF);
   border: 2rpx dashed var(--line-hand, #C6BA98);
   border-radius: 22rpx;
   text-align: center;
@@ -67,7 +67,7 @@
   padding: 16rpx 48rpx;
   border: 2rpx solid var(--olive-line, #9FB37E);
   border-radius: 999rpx;
-  background: var(--card-warm, #FFFDF5);
+  background: var(--card-warm, #FFFFFF);
   color: var(--ink-green, #2F4E30);
   font-family: var(--font-hand, serif);
   font-size: 27rpx;
@@ -79,7 +79,7 @@
 .emp__btn.is-primary {
   background: var(--ink-green, #2F4E30);
   border-color: var(--ink-green, #2F4E30);
-  color: var(--card-warm, #FFFDF5);
+  color: var(--card-warm, #FFFFFF);
   box-shadow: 0 5rpx 0 rgba(30, 52, 31, 0.24);
 }
 .emp__btn--hover {

@@ -6,7 +6,7 @@
   bottom: 0;
   height: calc(128rpx + env(safe-area-inset-bottom));
   padding: 8rpx 16rpx env(safe-area-inset-bottom);
-  background: #FFFDF5;
+  background: #FFFFFF;
   border-top: 2rpx dashed #C6BA98;
   box-shadow: 0 -8rpx 28rpx rgba(54, 48, 38, 0.08);
   display: flex;

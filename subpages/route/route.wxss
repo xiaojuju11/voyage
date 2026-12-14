@@ -93,7 +93,7 @@
   left: 20rpx;
   top: 20rpx;
   border-radius: 999rpx;
-  background: #FFFDF5;
+  background: #FFFFFF;
   border: 2rpx solid #CFC4A4;
   color: #2F4E30;
   font-size: 22rpx;
@@ -121,7 +121,7 @@
   width: 28rpx;
   height: 28rpx;
   border-radius: 50%;
-  border: 4rpx solid #FFFDF5;
+  border: 4rpx solid #FFFFFF;
   box-shadow: 0 4rpx 12rpx rgba(47, 78, 48, 0.28);
 }
 .map__dot--from {
