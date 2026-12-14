@@ -51,20 +51,24 @@
 
 /* 总支出数字区 */
 .big-amount {
-  text-align: center;
-  padding: 36rpx 24rpx 32rpx;
+  margin: 22rpx 0;
+  background: linear-gradient(112deg, #163d32, #315a46);
+  border-radius: 32rpx;
+  text-align: left;
+  padding: 38rpx 36rpx;
 }
 .money {
   font-family: var(--font-serif);
   font-size: 80rpx;
   font-weight: 700;
-  color: var(--ink-green);
+  color: white;
+  overflow-wrap: anywhere;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 .cap {
   font-size: 24rpx;
-  color: var(--sub);
+  color: #dfece1;
   margin-top: 12rpx;
   font-variant-numeric: tabular-nums;
 }
@@ -75,29 +79,28 @@
   justify-content: center;
   gap: 16rpx;
   margin-top: 22rpx;
-  padding: 0 36rpx;
+
 }
 .progress-track {
   flex: 1;
   height: 14rpx;
   border-radius: 999rpx;
-  background: var(--paper-2);
-  border: 2rpx solid var(--line-soft);
+  background: rgba(255,255,255,.2);
   overflow: hidden;
 }
 .progress-fill {
   height: 100%;
   border-radius: 999rpx;
-  background: linear-gradient(90deg, #8DA669 0%, #566B3E 100%);
+  background: #d1eaa4;
   transition: width 0.3s ease;
 }
 .progress-fill.is-over {
-  background: var(--danger);
+  background: #ffad90;
 }
 .progress-text {
   font-size: 22rpx;
   font-weight: 700;
-  color: var(--olive);
+  color: white;
   font-variant-numeric: tabular-nums;
 }
 

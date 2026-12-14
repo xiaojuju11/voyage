@@ -1,6 +1,6 @@
 <!-- 当日计划 s05 + 目的地天气弹层 s06 + 添加住宿弹层 s08（Owner: ljy） -->
 <view class="page detail">
-  <page-head variant="wide" title="当日计划" sub="{{trip ? trip.city : ''}}" left="/images/story/boots.png" right="/images/story/sun.png" />
+  <page-head wx:if="{{!trip}}" variant="wide" title="当日计划" />
 
   <loading wx:if="{{loading && !trip}}" rows="{{4}}" text="正在读取行程…" />
 
@@ -29,7 +29,13 @@
   </empty>
 
   <block wx:elif="{{trip}}">
-  <image class="hero" src="{{trip.cover}}" mode="aspectFill" />
+  <view class="hero">
+    <image class="hero-photo" src="{{trip.cover}}" mode="aspectFill" />
+    <view class="hero-caption">
+      <view class="hero-name">{{trip.name}}</view>
+      <view class="hero-meta">{{trip.city}} · {{trip.rangeText}} · {{trip.days.length}} 天</view>
+    </view>
+  </view>
 
   <!-- AI 排行程入口：生成草稿 → 预览 → 导入时间轴 -->
   <view class="ai-entry" hover-class="card-hover" hover-start-time="10" hover-stay-time="60" bindtap="openAiPlan">

@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "首页",
+  "navigationBarTitleText": "行记",
   "usingComponents": {
     "app-icon": "/components/app-icon/app-icon"
   }

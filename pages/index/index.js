@@ -8,10 +8,10 @@ const { pickActiveTrip } = require('../../utils/trip.js');
 const CACHE_KEY = 'voyage.home.cache';
 
 const ENTRIES = [
-  { title: 'AI 攻略', desc: '城市天数出路线', path: '/subpages/ai-plan/ai-plan', icon: 'ai' },
-  { title: '旅行日历', desc: '看清行程日期', path: '/subpages/calendar/calendar', icon: 'cal' },
-  { title: '出行清单', desc: '出发前不落东西', path: '/subpages/checklist/checklist', icon: 'list' },
-  { title: '备忘录', desc: '记下重要提醒', path: '/subpages/notes/notes', icon: 'note' }
+  { title: 'AI 攻略', path: '/subpages/ai-plan/ai-plan', icon: 'ai' },
+  { title: '旅行日历', path: '/subpages/calendar/calendar', icon: 'cal' },
+  { title: '出行清单', path: '/subpages/checklist/checklist', icon: 'list' },
+  { title: '备忘录', path: '/subpages/notes/notes', icon: 'note' }
 ];
 
 // 兼容 start_date / end_date 与 startDate / endDate
@@ -57,7 +57,7 @@ function buildModel(raw) {
   let badge = '';
   let activeDayIndex = 1;
   if (today < start) {
-    badge = '还有' + daysBetween(today, start) + '天';
+    badge = '距出发还有 ' + daysBetween(today, start) + ' 天';
   } else if (today > end) {
     badge = '已结束';
   } else {
@@ -133,6 +133,7 @@ function buildDynamicDetails(trip, days, weatherRes, checklist) {
 Page({
   data: {
     entries: ENTRIES,
+    todayLabel: '',
     trip: null,
     hasTrip: false,
     routeLabel: '日程安排',
@@ -168,6 +169,9 @@ Page({
   },
 
   onShow() {
+    const now = new Date();
+    const todayLabel = (now.getMonth() + 1) + '月' + now.getDate() + '日  周' + '日一二三四五六'[now.getDay()];
+    this.setData({ todayLabel });
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 0 });
     }
@@ -175,12 +179,16 @@ Page({
   },
 
   fetchTrip() {
+    const request = {};
+    this.activeRequest = request;
+    this.activeWeatherReq = null;
     if (!this.data.hasTrip) {
       this.setData({ loading: true });
     }
 
     api.trips.list()
       .then(async (list) => {
+        if (this.activeRequest !== request) return;
         const rows = Array.isArray(list) ? list : [];
         const picked = pickTrip(rows);
         const trip = buildModel(picked);
@@ -212,6 +220,7 @@ Page({
           api.checklist.list(trip.id).catch(() => [])
         ]);
 
+        if (this.activeRequest !== request) return;
         const details = buildDynamicDetails(trip, days, null, checklist);
         const routeInfo = {
           tripId: trip.id,
@@ -296,6 +305,7 @@ Page({
         }
       })
       .catch((err) => {
+        if (this.activeRequest !== request) return;
         const cached = readHomeCache();
         const cachedTrip = cached && cached.rawTrip ? buildModel(cached.rawTrip) : null;
         this.setData({
@@ -322,6 +332,16 @@ Page({
     if (typeof api.clearCache === 'function') api.clearCache(true);
     this.weatherCooldownUntil = 0;
     this.fetchTrip();
+  },
+
+  openCover() {
+    if (this.data.hasTrip) this.goDetail();
+    else if (!this.data.loading) this.goCreate();
+  },
+
+  explore() {
+    getApp().globalData.openDiscovery = true;
+    nav.switchTab({ url: '/pages/favorites/favorites' });
   },
 
   goCreate() {

@@ -33,259 +33,83 @@ button.offtip {
   font-weight: 500;
 }
 
-/* 行程摘要头 */
-.trip-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16rpx;
-  padding: 4rpx 4rpx 18rpx;
-}
-.trip-head__name {
-  flex: 1;
-  min-width: 0;
-  font-family: var(--font-hand);
-  font-size: 40rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-  line-height: 1.25;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.trip-head__meta {
-  flex: none;
-  font-size: 23rpx;
-  color: var(--sub);
-  font-variant-numeric: tabular-nums;
-}
 
-/* 当前行程卡：图文分离 */
-button.hero,
-.hero {
-  display: block;
-  width: 100%;
-  text-align: left;
-  border: 2rpx solid var(--line-soft);
-  border-radius: 20rpx;
-  overflow: hidden;
-  box-shadow: var(--shadow);
-  background: var(--card);
-  box-sizing: border-box;
-  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
-}
-.hero__art {
-  width: 100%;
-  height: 336rpx;
-  display: block;
-  background: var(--card-green);
-}
-.hero--ghost {
-  opacity: 0.72;
-}
-.hero__foot {
+.mast, .brand, .stub, .dates, .primary, .route-card, .section, .tipcard__head, .explore {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 20rpx 24rpx;
-  background: var(--card);
-  border-top: 1rpx solid var(--line-soft);
 }
-.hero__badge {
-  padding: 6rpx 18rpx;
-  background: var(--card-green);
-  border: 1rpx solid var(--olive-line);
-  border-radius: 999rpx;
-  font-size: 22rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-}
-.hero__cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6rpx;
-  font-size: 25rpx;
-  font-weight: 600;
-  color: var(--ink-green);
-}
-
-/* 无行程占位 */
-button.hero-placeholder {
-  display: block;
-  width: 100%;
-  border: 2rpx dashed var(--line-hand);
-  border-radius: 20rpx;
-  overflow: hidden;
-  background: var(--card);
-  box-sizing: border-box;
-  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
-}
-.hero-placeholder__art {
-  width: 100%;
-  height: 336rpx;
-  display: block;
-  opacity: 0.96;
-}
-.hero-placeholder__text {
-  padding: 22rpx 24rpx;
-  font-size: 28rpx;
-  font-weight: 600;
-  color: var(--ink-green);
-  text-align: center;
-  background: var(--card);
-  border-top: 1rpx solid var(--line-soft);
-}
-
-/* 当日路线卡 */
-button.route-card {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  text-align: left;
-  gap: 16rpx;
-  margin-top: 20rpx;
-  padding: 20rpx 22rpx;
-  background: var(--card);
-  border: 2rpx solid var(--line-soft);
-  border-radius: 18rpx;
-  box-shadow: 0 2rpx 10rpx rgba(54, 48, 38, 0.05);
-  box-sizing: border-box;
-  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
-}
-.route-card__sign {
-  width: 64rpx;
+.mast, .stub, .section { justify-content: space-between; }
+.mast { margin: 4rpx 4rpx 28rpx; }
+.brand { color: var(--ink-green); font: bold 46rpx/1.2 var(--font-serif); }
+.crest {
+  width: 70rpx;
   height: 64rpx;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 16rpx;
-  background: var(--card-green);
+  margin-right: 14rpx;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 64'%3E%3Ccircle cx='49' cy='16' r='10' fill='%23e9a443'/%3E%3Cpath d='M1 50 26 8l11 19 6-8 26 31Q46 35 1 50' fill='%231d4438'/%3E%3Cpath d='m15 34 11-20 6 13-7-4z' fill='white'/%3E%3Cpath d='M6 55Q33 41 64 55M19 60Q31 55 47 59' fill='none' stroke='%23467a64' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
 }
-.route-card__main {
-  flex: 1;
-  min-width: 0;
-}
-.route-card__label {
-  font-size: 22rpx;
-  color: var(--muted);
-}
-.route-card__value {
-  margin-top: 4rpx;
-  font-size: 29rpx;
-  color: var(--ink-green);
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.route-card__days {
-  flex: none;
-  padding: 6rpx 16rpx;
-  border-radius: 999rpx;
-  background: var(--card-green);
-  border: 1rpx solid var(--olive-line);
-  font-size: 22rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-/* 章节标题 */
-.section {
-  display: flex;
-  align-items: center;
-  margin: 30rpx 4rpx 16rpx;
-}
-.section__title {
-  font-family: var(--font-hand);
-  font-size: 34rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-  letter-spacing: 1rpx;
-}
-
-/* 旅行工具 2×2 紧凑卡片 */
-.entries {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16rpx;
-}
-button.entry {
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-  width: 100%;
-  min-width: 0;
-  text-align: left;
-  box-sizing: border-box;
-  padding: 22rpx 20rpx;
+.wordmark { margin: 8rpx 0 0 14rpx; font: italic 32rpx Georgia,serif; color: var(--olive); }
+.today, .new-trip { color: var(--olive); padding: 16rpx 0 16rpx 16rpx; font-size: 25rpx; font-weight: 500; }
+.pass {
   background: var(--card);
-  border: 2rpx solid var(--line-soft);
-  border-radius: 18rpx;
-  box-shadow: 0 2rpx 8rpx rgba(54, 48, 38, 0.04);
-  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
-}
-.entry__pic {
-  width: 72rpx;
-  height: 72rpx;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 18rpx;
-  background: #EDF4EA;
-}
-.entry--1 .entry__pic { background: #E9F2EE; }
-.entry--2 .entry__pic { background: #EEF3EB; }
-.entry--3 .entry__pic { background: #ECEFF1; }
-.entry__info {
-  flex: 1;
-  min-width: 0;
-}
-.entry__title {
-  font-size: 28rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-  line-height: 1.25;
-}
-.entry__desc {
-  margin-top: 4rpx;
-  font-size: 21rpx;
-  color: var(--muted);
-  white-space: nowrap;
+  box-shadow: var(--shadow-lg);
+  border-radius: 34rpx;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
-
-/* 今日提醒 */
-.tipcard {
-  margin-top: 22rpx;
-  padding: 22rpx 24rpx;
-  background: var(--card-yellow);
-  border: 1rpx solid #ECE3CD;
-  border-left: 6rpx solid #C89B42;
-  border-radius: 18rpx;
+.cover, .cover__image, .cover__shade {
+  display: block;
+  width: 100%;
+  height: 412rpx;
 }
-.tipcard__head {
-  display: flex;
-  align-items: center;
-  gap: 10rpx;
+.cover { position: relative; background: var(--ink-green); text-align: left; }
+.cover__shade, .cover__text { position: absolute; bottom: 0; left: 0; right: 0; }
+.cover__shade { background: linear-gradient(180deg, transparent 23%, rgba(8,30,21,.16) 45%, rgba(6,30,22,.88)); }
+.cover__text { padding: 32rpx 34rpx 36rpx; color: white; text-shadow: 0 2rpx 12rpx rgba(0,0,0,.2); }
+.cover__status { display: flex; align-items: center; font-size: 25rpx; font-weight: 600; letter-spacing: 2rpx; }
+.sun { width: 15rpx; height: 15rpx; border-radius: 50%; background: #ffce74; margin-right: 14rpx; }
+.cover__title {
+  font: bold 52rpx/1.28 var(--font-serif);
+  margin-top: 12rpx;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-all;
 }
-.tipcard__title {
-  font-size: 28rpx;
-  font-weight: 700;
-  color: #7D5D24;
+.perforation { position: relative; height: 0; }
+.perforation::before, .perforation::after {
+  content: ""; position: absolute; top: -16rpx; width: 32rpx; height: 32rpx;
+  border-radius: 50%; background: var(--paper);
 }
-.tipcard__text {
-  margin-top: 10rpx;
-  font-size: 25rpx;
-  color: #5E4E30;
-  line-height: 1.65;
+.perforation::before { left: -16rpx; }
+.perforation::after { right: -16rpx; }
+.stub { padding: 22rpx 28rpx; min-height: 76rpx; gap: 12rpx; color: var(--sub); font-size: 25rpx; }
+.dates, .primary { justify-content: center; gap: 12rpx; min-height: 78rpx; }
+.dates { text-align: left; color: var(--ink-green); font-weight: 600; font-size: 26rpx; }
+.primary {
+  flex: none; padding: 0 28rpx; background: var(--ink-green);
+  color: #fff; border-radius: 50rpx; font-size: 27rpx; font-weight: 600;
 }
-
-.press {
-  opacity: 0.88;
-  transform: scale(0.985);
-}
+.arrow { font: 36rpx/1 Georgia,serif; }
+.route-card { width: 100%; gap: 18rpx; margin-top: 32rpx; padding: 20rpx; text-align: left; border-radius: 24rpx; background: var(--paper-2); }
+.route-card__sign, .entry__pic { display: flex; align-items: center; justify-content: center; }
+.route-card__sign { width: 60rpx; }
+.route-card__main, .explore__copy { flex: 1; min-width: 0; }
+.route-card__label, .explore__desc { font-size: 24rpx; color: var(--sub); }
+.route-card__value, .explore__title { color: var(--ink-green); font-size: 29rpx; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.section { margin: 44rpx 4rpx 24rpx; }
+.section__title { font: bold 36rpx/1.35 var(--font-serif); color: var(--ink-green); }
+.entries { display: flex; justify-content: space-between; margin: 0 -6rpx; }
+.entry { flex: 1; text-align: center; color: var(--ink-green); font-size: 26rpx; font-weight: 600; }
+.entry__pic { margin: 0 auto 14rpx; width: 102rpx; height: 102rpx; border-radius: 34rpx; background: #e3f0e5; }
+.entry--1 .entry__pic { background: #f9edd5; }
+.entry--2 .entry__pic { background: #e3eff3; }
+.entry--3 .entry__pic { background: #f7e7dd; }
+.explore, .tipcard { margin-top: 46rpx; text-align: left; background: var(--paper-2); border-radius: 24rpx; }
+.explore { gap: 22rpx; padding: 18rpx 22rpx 18rpx 18rpx; width: 100%; }
+.explore__image { width: 132rpx; height: 118rpx; border-radius: 16rpx; }
+.explore__desc { margin-top: 6rpx; }
+.tipcard { padding: 26rpx 30rpx; background: var(--card-yellow); }
+.tipcard__head { gap: 12rpx; font-size: 27rpx; font-weight: 600; color: var(--ink-green); }
+.tipcard__text { font-size: 26rpx; margin-top: 8rpx; color: var(--sub); line-height: 1.65; }
+button { box-sizing: border-box; transition: transform .12s, opacity .12s; }
+.press { opacity: .86; transform: scale(.98); }

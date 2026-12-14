@@ -5,7 +5,7 @@
   hover-stay-time="60"
   disabled="{{disabled || loading}}"
   loading="{{loading}}"
-  bindtap="onTap"
+  catchtap="onTap"
 >
   <app-icon wx:if="{{icon && !loading}}" name="{{icon}}" size="{{iconSize}}" />
   <slot />

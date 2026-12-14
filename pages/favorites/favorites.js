@@ -35,6 +35,11 @@ Page({
       this.getTabBar().setData({ selected: 2 });
     }
     this.loadFavorites();
+    const state = getApp().globalData;
+    if (state.openDiscovery) {
+      state.openDiscovery = false;
+      this.browseSpots();
+    }
     if (!this.searchChecked) this.checkSearch();
   },
 

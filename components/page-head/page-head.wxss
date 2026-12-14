@@ -14,11 +14,12 @@
 }
 
 .pgh__title {
-  font-size: 38rpx;
+  font-family: var(--font-serif);
+  font-size: 44rpx;
   font-weight: 700;
-  color: var(--text, #1E2520);
+  color: var(--ink-green, #1D4438);
   line-height: 1.25;
-  letter-spacing: -0.4rpx;
+  letter-spacing: 1rpx;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -27,7 +28,7 @@
 .pgh__sub {
   margin-top: 6rpx;
   font-size: 24rpx;
-  color: var(--muted, #7C857F);
+  color: var(--sub, #5A645D);
   line-height: 1.45;
   overflow: hidden;
   text-overflow: ellipsis;

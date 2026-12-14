@@ -7,37 +7,35 @@
     <text class="offtip__text">手账暂未同步：{{errorMsg}} · 点击重试</text>
   </button>
 
-  <!-- 当前行程摘要头 -->
-  <view class="trip-head">
-    <view class="trip-head__name">{{hasTrip ? trip.name : '下一站，去哪儿？'}}</view>
-    <view wx:if="{{hasTrip}}" class="trip-head__meta">{{trip.range}} · {{trip.days}}天</view>
+  <view class="mast">
+    <view class="brand"><view class="crest"></view>行记<text class="wordmark">Voyage</text></view>
+    <button class="today" data-path="/subpages/calendar/calendar" bindtap="goPage" hover-class="press">{{todayLabel}}</button>
   </view>
 
-  <!-- 当前行程卡：图文分离，不遮挡插画主体 -->
-  <button wx:if="{{hasTrip}}" class="hero" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goDetail">
-    <image class="hero__art" src="{{trip.cover || '/images/story/hero-river.jpg'}}" mode="aspectFill" />
-    <view class="hero__foot">
-      <view class="hero__badge">{{trip.badge}}</view>
-      <view class="hero__cta">
-        <text>查看行程</text>
-        <app-icon name="chevron" size="26" />
+  <view class="pass">
+    <button class="cover" hover-class="press" bindtap="openCover" disabled="{{loading && !hasTrip}}">
+      <image class="cover__image" src="{{hasTrip ? trip.cover : '/images/story/picnic.jpg'}}" mode="aspectFill" />
+      <view class="cover__shade"></view>
+      <view class="cover__text">
+        <view class="cover__status"><view class="sun"></view>{{hasTrip ? trip.badge : (loading ? '正在同步行程' : '第一段旅程')}}</view>
+        <view class="cover__title">{{hasTrip ? trip.name : (loading ? '读取中…' : '下一站，去哪儿？')}}</view>
       </view>
+    </button>
+    <view class="perforation"></view>
+    <view class="stub" wx:if="{{hasTrip}}">
+      <button class="dates" bindtap="goDetail" hover-class="press">
+        <app-icon name="cal" size="33" />{{trip.range}} · {{trip.days}} 天
+      </button>
+      <button class="primary" bindtap="goDetail" hover-class="press">查看行程 <text class="arrow">→</text></button>
     </view>
-  </button>
-
-  <!-- 加载中 -->
-  <view class="hero hero--ghost" wx:elif="{{loading}}">
-    <image class="hero__art" src="/images/story/hero-river.jpg" mode="aspectFill" />
-    <view class="hero__foot">
-      <view class="hero__badge">正在读取…</view>
+    <view wx:elif="{{loading}}" class="stub">正在读取你的旅行计划…</view>
+    <view wx:else class="stub">
+      <button class="dates" data-path="/subpages/ai-plan/ai-plan" bindtap="goPage" hover-class="press">
+        <app-icon name="spark" size="36" />帮我规划路线
+      </button>
+      <button class="primary" bindtap="goCreate" hover-class="press"><app-icon name="plus-w" size="30" />新建行程</button>
     </view>
   </view>
-
-  <!-- 无行程引导新建 -->
-  <button class="hero-placeholder" wx:else hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goCreate">
-    <image class="hero-placeholder__art" src="/images/story/picnic.jpg" mode="aspectFill" />
-    <view class="hero-placeholder__text">还没有行程 · 新建一个，开始规划 ›</view>
-  </button>
 
   <!-- 当日路线入口 -->
   <button wx:if="{{hasTrip}}" class="route-card" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goRoute">
@@ -48,13 +46,14 @@
       <view class="route-card__label">{{routeLabel}}</view>
       <view class="route-card__value">{{routeText || trip.name}}</view>
     </view>
-    <view class="route-card__days">{{trip.days}} 天</view>
+
     <app-icon name="chevron" size="26" />
   </button>
 
-  <!-- 旅行工具 2×2 紧凑卡片（使用原生 button + 矢量图标） -->
+
   <view class="section">
     <view class="section__title">旅行工具</view>
+    <button wx:if="{{hasTrip}}" class="new-trip" bindtap="goCreate" hover-class="press">＋ 新建行程</button>
   </view>
 
   <view class="entries">
@@ -69,21 +68,29 @@
       bindtap="goPage"
     >
       <view class="entry__pic">
-        <app-icon name="{{item.icon}}" size="36" />
+        <app-icon name="{{item.icon}}" size="46" />
       </view>
       <view class="entry__info">
         <view class="entry__title">{{item.title}}</view>
-        <view class="entry__desc">{{item.desc}}</view>
+
       </view>
     </button>
   </view>
 
   <!-- 今日提醒 -->
-  <view class="tipcard">
+  <view wx:if="{{hasTrip || offline}}" class="tipcard">
     <view class="tipcard__head">
       <app-icon name="bell" size="28" />
       <text class="tipcard__title">今日提醒</text>
     </view>
     <view class="tipcard__text">{{tip}}</view>
   </view>
+  <button class="explore" wx:elif="{{!loading}}" bindtap="explore" hover-class="press">
+    <image class="explore__image" src="/images/story/chengdu-teahouse.jpg" mode="aspectFill" />
+    <view class="explore__copy">
+      <view class="explore__title">从喜欢的地方开始</view>
+      <view class="explore__desc">逛逛地点库，收藏想去的下一站</view>
+    </view>
+    <app-icon name="chevron" size="28" />
+  </button>
 </view>

@@ -1,25 +1,25 @@
 /* ============================================================
    Voyage 全局样式 —— 现代极简自然旅行 Design System
-   纯白 #FFFFFF · 松墨深绿 #1F3D24 · 鼠尾草浅绿 #EDF4EA
+   纯白 #FFFFFF · 松墨深绿 #1D4438 · 鼠尾草浅绿 #ECF4EE
    ============================================================ */
 page {
   /* ---- 1. 表面与卡片层级 ---- */
   --paper: #FFFFFF;
-  --paper-2: #F6F8F6;
+  --paper-2: #F3F7F4;
   --card: #FFFFFF;
   --card-warm: #FFFFFF;
-  --card-green: #EDF4EA;
+  --card-green: #ECF4EE;
   --card-yellow: #FBF8F0;
 
   /* ---- 2. 墨色与品牌绿 ---- */
-  --ink-green: #1F3D24;
-  --olive: #4A684E;
-  --olive-soft: #E1EDE0;
-  --olive-line: #B6CBB2;
+  --ink-green: #1D4438;
+  --olive: #406656;
+  --olive-soft: #DDEEE3;
+  --olive-line: #B8D1C1;
   --text: #1E2520;
   --ink: #1E2520;
   --sub: #5A645D;
-  --muted: #7C857F;
+  --muted: #65726B;
 
   /* ---- 3. 精细边线与遮罩 ---- */
   --line: #DCE2DC;
@@ -45,7 +45,7 @@ page {
 
   /* ---- 6. 现代无衬线字体栈 ---- */
   --font-hand: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  --font-serif: Georgia, 'Songti SC', 'Times New Roman', serif;
+  --font-serif: Georgia, 'Songti SC', STSong, 'Noto Serif CJK SC', 'SimSun', serif;
 
   background-color: var(--paper);
   color: var(--text);
@@ -65,6 +65,7 @@ page {
 
 /* 全局按钮默认样式重置（规避 style:v2 默认 184px 宽度导致行内按钮溢出） */
 button {
+  box-sizing: border-box;
   width: auto;
   min-width: 0;
   margin: 0;

@@ -6,6 +6,10 @@
     <button class="offline__btn" catchtap="retry">重试</button>
   </view>
 
+  <view class="summary-bar">
+    <text class="trips-title">我的行程</text>
+    <text wx:if="{{totalCount}}">共 {{totalCount}} 段旅程</text>
+  </view>
   <view class="chips">
     <button
       wx:for="{{filters}}"
@@ -16,7 +20,6 @@
     >{{item.label}}</button>
   </view>
 
-  <view class="summary-bar">{{offline ? '后端未连接 · 点击上方重试' : (totalCount ? '共 ' + totalCount + ' 段旅程' : '开启你的第一段旅程')}}</view>
 
   <!-- 主行程卡 -->
   <button
@@ -93,7 +96,7 @@
       class="modal__input"
       value="{{shareInput}}"
       placeholder="输入 8 位分享码或链接"
-      maxlength="80"
+      maxlength="240"
       focus="{{sharePrompt}}"
       bindinput="onShareInput"
       confirm-type="go"

@@ -25,8 +25,8 @@
   align-items: center;
   justify-content: center;
   gap: 5rpx;
-  color: #7A827D;
-  font-size: 21rpx;
+  color: #65726B;
+  font-size: 23rpx;
   font-weight: 500;
 }
 
@@ -60,10 +60,10 @@
 
 /* 选中态：柔和鼠尾草药丸 + 松墨深绿文字 */
 .tab.on {
-  color: #1F3D24;
+  color: #1D4438;
   font-weight: 600;
 }
 
 .tab.on .tab-ic {
-  background: #EAF2E8;
+  background: #DDEEE3;
 }

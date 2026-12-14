@@ -19,6 +19,9 @@
   box-sizing: border-box;
 }
 .profile-card {
+  border: none;
+  border-radius: 32rpx;
+  background: linear-gradient(140deg, #e3f0e5, #f5f9f6);
   overflow: hidden;
 }
 button.profile-row {
@@ -36,8 +39,8 @@ button.profile-row {
   height: 96rpx;
   border-radius: 50%;
   border: 2rpx solid var(--olive-line);
-  background: var(--olive-soft);
-  color: var(--ink-green);
+  background: var(--ink-green);
+  color: white;
   font-family: var(--font-hand);
   font-size: 38rpx;
   font-weight: 700;
@@ -81,7 +84,7 @@ button.profile-row {
 .profile-stats {
   display: flex;
   align-items: center;
-  border-top: 1rpx solid #EFECE2;
+  border-top: 1rpx solid var(--line);
 }
 button.stat-item {
   flex: 1;
