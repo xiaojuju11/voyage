@@ -224,7 +224,7 @@
     <app-icon class="share-row__ic" name="share" size="46" />
     <view class="share-row__main">
       <view class="share-row__title">{{shareCode ? '分享已开启' : '分享这份计划'}}</view>
-      <view class="share-row__meta">{{shareCode ? '点右上角「···」转发，对方只读' : '生成只读链接，朋友只能看不能改'}}</view>
+      <view class="share-row__meta">{{shareCode ? '点击复制分享码，或从右上角转发' : '分享昵称、日程和地点备注，仅供查看'}}</view>
     </view>
     <view wx:if="{{shareCode}}" class="share-row__revoke" catchtap="revokeShare">关闭</view>
     <view class="share-row__poster" catchtap="openPoster">海报</view>

@@ -128,11 +128,14 @@ Page({
 
   // ---------- 数据 ----------
   fetchDays(tripId) {
+    const request = {};
+    this.dayRequest = request;
     if (!this.data.trip) {
       this.setData({ loading: true, loadError: '', noTrip: false });
     }
-    Promise.all([api.trips.get(tripId), api.trips.days(tripId)])
+    return Promise.all([api.trips.get(tripId), api.trips.days(tripId)])
       .then((result) => {
+        if (request !== this.dayRequest) return;
         this.loadedOnce = true;
         const rawTrip = result[0];
         const rawDays = Array.isArray(result[1]) ? result[1] : [];
@@ -158,6 +161,7 @@ Page({
         this.loadDayRouteMeta(this.data.dayIndex);
       })
       .catch((err) => {
+        if (request !== this.dayRequest) return;
         this.loadedOnce = true;
         if (err && err.status === 404) {
           invalidateTripCaches(tripId);
@@ -760,8 +764,17 @@ Page({
   },
 
   // ---------- 只读分享 ----------
+  updateShare(code) {
+    this.dayRequest = null;
+    this._lastTripSig = '';
+    invalidateTripCaches(this.tripId);
+    this.setData({ shareCode: code, 'trip.shareCode': code });
+    if (code) wx.showShareMenu({ menus: ['shareAppMessage'] });
+    else wx.hideShareMenu({ menus: ['shareAppMessage'] });
+  },
+
   async openShare() {
-    if (this.sharingLoading) return;
+    if (this.sharingLoading || this.revokingShare) return;
     const trip = this.data.trip;
     if (!trip || !trip.id) {
       wx.showToast({ title: '行程还在加载中', icon: 'none' });
@@ -771,13 +784,13 @@ Page({
     this.sharingLoading = true;
     try {
       const r = await api.trips.share(trip.id);
-      this.setData({ shareCode: r.share_code });
-      wx.showShareMenu({ menus: ['shareAppMessage'] });
+      this.updateShare(r.share_code);
       wx.showModal({
         title: r.reused ? '分享链接已就绪' : '分享已开启',
-        content: '点右上角「···」转发给朋友。对方看到的是只读版本：只有日程，没有账本、备忘和清单。',
-        showCancel: false,
-        confirmText: '知道了'
+        content: '分享码 ' + r.share_code.toUpperCase() + '。点右上角「···」转发，或复制分享码发给朋友。',
+        cancelText: '完成',
+        confirmText: '复制分享码',
+        success: res => { if (res.confirm) wx.setClipboardData({ data: r.share_code }); }
       });
     } catch (err) {
       wx.showToast({ title: err.message || '分享开启失败', icon: 'none' });
@@ -787,7 +800,7 @@ Page({
   },
 
   revokeShare() {
-    if (this.revokingShare) return;
+    if (this.revokingShare || this.sharingLoading) return;
     const trip = this.data.trip;
     if (!trip || !trip.id) return;
     wx.showModal({
@@ -799,7 +812,7 @@ Page({
         this.revokingShare = true;
         api.trips.revokeShare(trip.id)
           .then(() => {
-            this.setData({ shareCode: '' });
+            this.updateShare('');
             wx.showToast({ title: '分享已关闭', icon: 'success' });
           })
           .catch(err => wx.showToast({ title: (err && err.message) || '关闭失败', icon: 'none' }))
@@ -809,6 +822,7 @@ Page({
   },
 
   async openPoster() {
+    if (this.sharingLoading || this.revokingShare) return;
     const trip = this.data.trip;
     if (!trip || !trip.id) {
       wx.showToast({ title: '行程还在加载中', icon: 'none' });
@@ -817,18 +831,27 @@ Page({
 
     let code = this.data.shareCode;
     if (!code) {
+      const confirm = await new Promise(resolve => wx.showModal({
+        title: '开启只读分享并生成海报？',
+        content: '持有分享码的人可以查看昵称、日程和地点备注。你随时可以关闭分享。',
+        confirmText: '开启分享',
+        success: result => resolve(result.confirm),
+        fail: () => resolve(false)
+      }));
+      if (!confirm || this.sharingLoading || this.revokingShare) return;
+      this.sharingLoading = true;
       wx.showLoading({ title: '准备海报…', mask: true });
       try {
         const r = await api.trips.share(trip.id);
         code = r.share_code;
-        this.setData({ shareCode: code });
-        wx.showShareMenu({ menus: ['shareAppMessage'] });
+        this.updateShare(code);
       } catch (err) {
-        wx.hideLoading();
         wx.showToast({ title: err.message || '分享开启失败', icon: 'none' });
         return;
+      } finally {
+        this.sharingLoading = false;
+        wx.hideLoading();
       }
-      wx.hideLoading();
     }
 
     nav.navigateTo({ url: '/subpages/share-poster/share-poster?code=' + code });

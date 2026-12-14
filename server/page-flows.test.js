@@ -108,3 +108,37 @@ test('编辑加载失败不可覆盖原账单，重试保留自定义分类及�
   assert.equal(p.data.payerIndex, 1);
   assert.equal(p.data.membersLoaded, true);
 });
+
+test('海报导出按设计稿的两倍输出，拒绝相册权限后允许重试', async () => {
+  const poster = page('share-poster');
+  const query = { in: () => query, select: () => query, fields: () => query, exec: fn => fn([{ node: {} }]) };
+  wx.createSelectorQuery = () => query;
+  let exportOptions;
+  wx.canvasToTempFilePath = options => {
+    exportOptions = options;
+    options.success({ tempFilePath: 'local.png' });
+  };
+  let dialog;
+  wx.showModal = options => { dialog = options; };
+  wx.saveImageToPhotosAlbum = options => options.fail({ errMsg: 'auth deny' });
+  poster.data.stage = 'ready';
+  await poster.save();
+  assert.equal(exportOptions.destWidth, 1500);
+  assert.equal(exportOptions.destHeight, 2360);
+  assert.equal(dialog.confirmText, '去设置');
+  assert.equal(poster.data.saving, false);
+  let saved;
+  wx.saveImageToPhotosAlbum = options => { saved = options.filePath; options.success(); };
+  await poster.save();
+  assert.equal(saved, 'local.png');
+});
+
+test('取消开启分享时不创建公开链接', async () => {
+  const detail = page('trip-detail');
+  detail.data.trip = { id: 1 };
+  let calls = 0;
+  api.trips.share = async () => { calls++; };
+  wx.showModal = options => options.success({ confirm: false });
+  await detail.openPoster();
+  assert.equal(calls, 0);
+});

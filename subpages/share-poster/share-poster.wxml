@@ -2,7 +2,7 @@
   <page-head
     variant="tight"
     title="分享海报"
-    sub="存到相册就能发朋友圈，朋友扫码看完整行程"
+    sub="保存后可将只读行程发给朋友"
     left="/images/story/camera.png"
     right="/images/story/ticket.png"
   />
@@ -46,6 +46,6 @@
   </view>
 
   <view wx:if="{{stage === 'ready'}}" class="ps-tip">
-    图片 1500 × 2360，已含分享码。二维码扫出来是这份行程的只读页面。
+    1500 × 2360 PNG · {{clickable ? '扫码即可查看只读行程' : '在行记「行程」页输入海报上的 8 位分享码'}}
   </view>
 </view>

@@ -207,6 +207,8 @@ async function t(name, fn) {
 
   console.log('\n[5] 免登录分享链路');
   await t('api.share.get 用分享码免登录读取', async () => {
+    require('./config').SHARE_BASE_URL = base;
+    await api.trips.update(tripId, { title: '行记 <b>贵阳</b>' });
     const shared = await api.trips.share(tripId);
     const reqCount = requests.length;
     const snap = await api.share.get(shared.share_code);
@@ -214,7 +216,18 @@ async function t(name, fn) {
     assert.strictEqual(requests.length, reqCount + 1);
     const shareReq = requests[requests.length - 1];
     assert.ok(!shareReq.header.Authorization, '分享接口不应带 token');
+    const qr = await api.share.qr(shared.share_code);
+    assert.equal(qr.text, base + '/s/' + shared.share_code);
+    const web = await fetch(qr.text);
+    assert.equal(web.status, 200);
+    assert.equal(web.headers.get('cache-control'), 'no-store');
+    const html = await web.text();
+    assert.ok(html.includes('&lt;b&gt;贵阳&lt;/b&gt;'));
+    assert.ok(!html.includes('1000'));
     await api.trips.revokeShare(tripId);
+    const revoked = await fetch(qr.text);
+    assert.equal(revoked.status, 404);
+    assert.ok(!(await revoked.text()).includes('贵阳'));
     await assert.rejects(api.share.get(shared.share_code), { status: 404 });
   });
 

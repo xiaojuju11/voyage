@@ -170,7 +170,7 @@ Page({
   submitShareCode() {
     const raw = String(this.data.shareInput || '').trim().toLowerCase();
     // 兼容用户粘贴完整链接（如 https://domain/s/abcd1234）或纯 8 位分享码
-    const matched = /([23456789a-z]{8})$/.exec(raw);
+    const matched = /^(?:https?:\/\/[^/\s]+\/s\/)?([23456789abcdefghjkmnpqrstuvwxyz]{8})\/?(?:[?#].*)?$/.exec(raw);
     if (!matched) {
       wx.showToast({ title: '请输入 8 位分享码', icon: 'none' });
       return;

@@ -18,6 +18,7 @@ Page({
     code: '',
     viewW: 0,
     viewH: 0,
+    clickable: false,
     saving: false
   },
 
@@ -54,7 +55,7 @@ Page({
       this.trip = trip;
       this.qr = qr;
       // 先让 canvas 挂到节点树上，才能查到它并绘制
-      this.setData({ stage: 'drawing' }, () => {
+      this.setData({ stage: 'drawing', clickable: !!(qr && qr.clickable) }, () => {
         wx.nextTick(() => this.paint());
       });
     } catch (err) {
@@ -74,19 +75,23 @@ Page({
         return;
       }
 
-      const canvas = item.node;
-      const ctx = canvas.getContext('2d');
-      canvas.width = poster.W * PIXEL_RATIO;
-      canvas.height = poster.H * PIXEL_RATIO;
-      ctx.scale(PIXEL_RATIO, PIXEL_RATIO);
-      ctx.clearRect(0, 0, poster.W, poster.H);
+      try {
+        const canvas = item.node;
+        const ctx = canvas.getContext('2d');
+        canvas.width = poster.W * PIXEL_RATIO;
+        canvas.height = poster.H * PIXEL_RATIO;
+        ctx.scale(PIXEL_RATIO, PIXEL_RATIO);
+        ctx.clearRect(0, 0, poster.W, poster.H);
 
-      const trip = this.trip || {};
-      const coverSrc = trip.cover || poster.coverOf(this.data.code);
-      const cover = await this.loadImage(canvas, coverSrc);
+        const trip = this.trip || {};
+        const coverSrc = trip.cover || poster.coverOf(this.data.code);
+        const cover = await this.loadImage(canvas, coverSrc);
 
-      poster.drawPoster(ctx, this.buildModel(trip, cover));
-      this.setData({ stage: 'ready' });
+        poster.drawPoster(ctx, this.buildModel(trip, cover));
+        this.setData({ stage: 'ready' });
+      } catch {
+        this.setData({ stage: 'error', error: '海报绘制失败，请重新生成' });
+      }
     });
   },
 
@@ -125,11 +130,13 @@ Page({
     return new Promise((resolve) => {
       if (!src) return resolve(null);
 
+      const timer = setTimeout(() => resolve(null), 5000);
+      const finish = value => { clearTimeout(timer); resolve(value); };
       const draw = (path) => {
         const img = canvas.createImage();
-        img.onload = () => resolve(img);
+        img.onload = () => finish(img);
         // 插画缺失不算错误，退回纯色块，海报照样能出
-        img.onerror = () => resolve(null);
+        img.onerror = () => finish(null);
         img.src = path;
       };
 
@@ -140,7 +147,7 @@ Page({
       wx.getImageInfo({
         src,
         success: r => draw(r.path || src),
-        fail: () => resolve(null)
+        fail: () => finish(null)
       });
     });
   },
@@ -157,6 +164,8 @@ Page({
         wx.canvasToTempFilePath({
           canvas,
           fileType: 'png',
+          destWidth: poster.W * PIXEL_RATIO,
+          destHeight: poster.H * PIXEL_RATIO,
           success: r => resolve(r.tempFilePath),
           fail: () => reject(new Error('图片生成失败，请重试'))
         });

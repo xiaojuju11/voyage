@@ -334,7 +334,7 @@ function deleteTrip(ctx) {
 }
 
 // ---------- 只读分享 ----------
-// 分享码字母表去掉了 0/1/o/i/l：手抄、念给朋友时不会出错。8 位约 8^8≈1.6e7 种组合。
+// 分享码字母表去掉了 0/1/o/i/l：手抄、念给朋友时不会出错。8 位共 31^8 种组合。
 const SHARE_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';
 const SHARE_LEN = 8;
 
@@ -1583,4 +1583,4 @@ async function dispatch(req, res, pathname, query) {
   return false;
 }
 
-module.exports = { dispatch, routes };
+module.exports = { dispatch, routes, getSharedTrip };

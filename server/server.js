@@ -4,7 +4,8 @@
 const http = require('node:http');
 const crypto = require('node:crypto');
 const config = require('./config');
-const { dispatch } = require('./routes');
+const { dispatch, getSharedTrip } = require('./routes');
+const { serveShare } = require('./share-page');
 const { ok, fail } = require('./http-utils');
 const { isMockMode } = require('./auth');
 const { keyConfigured } = require('./amap');
@@ -59,6 +60,8 @@ const server = http.createServer(async (req, res) => {
     return fail(res, '请求地址无效', 400, 400);
   }
   const pathname = u.pathname;
+  const shared = pathname.startsWith('/s/') || pathname.startsWith('/api/share/');
+  res.setHeader('Cache-Control', 'no-store');
   const query = Object.fromEntries(u.searchParams.entries());
   res.setHeader('X-Request-Id', requestId);
   Object.entries(corsHeaders(req)).forEach(([k, v]) => res.setHeader(k, v));
@@ -81,13 +84,21 @@ const server = http.createServer(async (req, res) => {
   }
 
   try {
+    if (req.method === 'GET' && pathname.startsWith('/s/')) {
+      const code = pathname.slice(3).replace(/\/$/, '').toLowerCase();
+      return serveShare(res, () => getSharedTrip({ params: [code] }));
+    }
     const handled = await dispatch(req, res, pathname, query);
     if (!handled) fail(res, '接口不存在: ' + pathname, 404, 404);
+  } catch (error) {
+    log('error', 'request failed', { requestId, error: error.message });
+    if (!res.headersSent) fail(res, '服务暂时不可用', 500, 500);
+    else res.end();
   } finally {
     log('info', 'request', {
       requestId,
       method: req.method,
-      path: pathname,
+      path: shared ? '/share/[redacted]' : pathname,
       status: res.statusCode,
       ms: Date.now() - started
     });
