@@ -25,20 +25,20 @@
 
   <!-- 插画横幅：有行程时显示行程插画 + 状态胶囊 + 查看按钮 -->
   <view class="hero" wx:if="{{hasTrip}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goDetail">
-    <image class="hero__art" src="{{trip.cover || '/images/story/hero-river.jpg'}}" mode="widthFix" />
+    <image class="hero__art" src="{{trip.cover || '/images/story/hero-river.jpg'}}" mode="aspectFill" />
     <view class="hero__badge">{{trip.badge}}</view>
     <view class="hero__cta">查看行程 ›</view>
   </view>
 
   <!-- 加载中 -->
   <view class="hero hero--ghost" wx:elif="{{loading}}">
-    <image class="hero__art" src="/images/story/hero-river.jpg" mode="widthFix" />
+    <image class="hero__art" src="/images/story/hero-river.jpg" mode="aspectFill" />
     <view class="hero__badge">正在读取…</view>
   </view>
 
   <!-- 无行程：引导新建 -->
   <view class="hero-placeholder" wx:else hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goCreate">
-    <image class="hero-placeholder__art" src="/images/story/picnic.jpg" mode="widthFix" />
+    <image class="hero-placeholder__art" src="/images/story/picnic.jpg" mode="aspectFill" />
     <view class="hero-placeholder__text">还没有行程 · 新建一个，开始规划 ›</view>
   </view>
 
@@ -88,5 +88,5 @@
     <image class="tipcard__flower" src="/images/story/wildflower.png" mode="aspectFit" />
   </view>
 
-  <image class="footer-deco" src="/images/story/flower-border.png" mode="widthFix" />
+  <image class="footer-deco" src="/images/story/flower-border.png" mode="aspectFit" lazy-load />
 </view>

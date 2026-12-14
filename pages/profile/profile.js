@@ -149,15 +149,15 @@ Page({
   },
 
   goBudget() {
-    nav.navigateTo({ url: '/pages/budget/budget' });
+    nav.navigateTo({ url: '/subpages/budget/budget' });
   },
 
   goAssistant() {
-    nav.navigateTo({ url: '/pages/assistant/assistant' });
+    nav.navigateTo({ url: '/subpages/assistant/assistant' });
   },
 
   goAbout() {
-    nav.navigateTo({ url: '/pages/about/about' });
+    nav.navigateTo({ url: '/subpages/about/about' });
   },
 
   openClear() {

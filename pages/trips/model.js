@@ -6,8 +6,8 @@ const COVER_POOL = [
   '/images/story/picnic.jpg',
   '/images/story/valley-map.jpg',
   '/images/story/chengdu-teahouse.jpg',
-  '/pages/trips/assets/img/hero_city.jpg',
-  '/pages/trips/assets/img/hero_chengdu.jpg'
+  '/images/trips/img/hero_city.jpg',
+  '/images/trips/img/hero_chengdu.jpg'
 ];
 const DEFAULT_COVER = '/images/story/hero-river.jpg';
 

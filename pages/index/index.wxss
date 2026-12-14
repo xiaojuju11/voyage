@@ -113,6 +113,7 @@
 }
 .hero__art {
   width: 100%;
+  height: 440rpx;
   display: block;
 }
 .hero--ghost {
@@ -161,6 +162,7 @@
 }
 .hero-placeholder__art {
   width: 100%;
+  height: 440rpx;
   display: block;
   opacity: 0.9;
 }

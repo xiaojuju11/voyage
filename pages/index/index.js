@@ -8,10 +8,10 @@ const { pickActiveTrip } = require('../../utils/trip.js');
 const CACHE_KEY = 'voyage.home.cache';
 
 const ENTRIES = [
-  { title: 'AI 攻略', desc: '城市天数出路线', path: '/pages/ai-plan/ai-plan', icon: 'ai' },
-  { title: '旅行日历', desc: '看清行程日期', path: '/pages/calendar/calendar', icon: 'cal' },
-  { title: '出行清单', desc: '出发前不落东西', path: '/pages/checklist/checklist', icon: 'list' },
-  { title: '备忘录', desc: '记下重要提醒', path: '/pages/notes/notes', icon: 'note' }
+  { title: 'AI 攻略', desc: '城市天数出路线', path: '/subpages/ai-plan/ai-plan', icon: 'ai' },
+  { title: '旅行日历', desc: '看清行程日期', path: '/subpages/calendar/calendar', icon: 'cal' },
+  { title: '出行清单', desc: '出发前不落东西', path: '/subpages/checklist/checklist', icon: 'list' },
+  { title: '备忘录', desc: '记下重要提醒', path: '/subpages/notes/notes', icon: 'note' }
 ];
 
 // 兼容 start_date / end_date 与 startDate / endDate
@@ -325,7 +325,7 @@ Page({
   },
 
   goCreate() {
-    nav.navigateTo({ url: '/pages/trip-edit/trip-edit' });
+    nav.navigateTo({ url: '/subpages/trip-edit/trip-edit' });
   },
 
   goPage(e) {
@@ -334,7 +334,7 @@ Page({
     // 只允许跳到本页配置过的工具页，避免 data-path 被外部数据污染时跳到任意页面
     if (!ENTRIES.some(entry => entry.path === path)) return;
     const tid = this.data.trip && this.data.trip.id;
-    const needsTrip = path === '/pages/checklist/checklist' || path === '/pages/notes/notes';
+    const needsTrip = path === '/subpages/checklist/checklist' || path === '/subpages/notes/notes';
     const url = needsTrip && tid ? (path + '?tripId=' + encodeURIComponent(tid)) : path;
     nav.navigateTo({ url });
   },
@@ -349,7 +349,7 @@ Page({
         'to=' + encodeURIComponent(info.to || ''),
         'city=' + encodeURIComponent(info.city || '')
       ].join('&');
-      nav.navigateTo({ url: '/pages/route/route?' + q });
+      nav.navigateTo({ url: '/subpages/route/route?' + q });
       return;
     }
     this.goDetail();
@@ -364,7 +364,7 @@ Page({
     if (trip && trip.id !== undefined && trip.id !== null) {
       const app = getApp();
       if (app && app.globalData) app.globalData.currentTripId = trip.id;
-      nav.navigateTo({ url: '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(trip.id) });
+      nav.navigateTo({ url: '/subpages/trip-detail/trip-detail?tripId=' + encodeURIComponent(trip.id) });
       return;
     }
     this.goTrips();

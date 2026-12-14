@@ -102,7 +102,10 @@ travel-planner/
 ├── project.config.json            # 开发者工具配置与上传忽略规则
 ├── custom-tab-bar/                # 自定义 4 标签底部导航栏
 ├── components/                    # 公共组件（empty、loading、page-head）
-├── pages/                         # 业务页面目录
+├── styles/                        # 公共样式与共享线性图标（shared.wxss、icons.wxss）
+├── images/                        # 统一收口的插画、图标与配图资源
+├── pages/                         # 主包 4 个 Tab 主页面
+├── subpages/                      # 分包 15 个二级业务页面（带 preloadRule 预加载）
 ├── utils/                         # 请求封装与主机回退(api.js)、登录态(auth.js)、防连点导航(nav.js)、缓存(trip.js)
 ├── server/                        # 零依赖 Node.js HTTP + node:sqlite 后端与单元测试
 └── docs/

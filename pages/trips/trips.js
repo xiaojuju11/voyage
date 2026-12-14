@@ -143,16 +143,16 @@ Page({
     const id = e.currentTarget.dataset.id;
     const app = getApp();
     if (app && app.globalData) app.globalData.currentTripId = id;
-    nav.navigateTo({ url: '/pages/trip-detail/trip-detail?tripId=' + encodeURIComponent(id) });
+    nav.navigateTo({ url: '/subpages/trip-detail/trip-detail?tripId=' + encodeURIComponent(id) });
   },
 
   goCreate() {
-    nav.navigateTo({ url: '/pages/trip-edit/trip-edit' });
+    nav.navigateTo({ url: '/subpages/trip-edit/trip-edit' });
   },
 
   // AI 快速生成攻略：不传 tripId，进「目的地 + 天数」快速模式
   goAiPlan() {
-    nav.navigateTo({ url: '/pages/ai-plan/ai-plan' });
+    nav.navigateTo({ url: '/subpages/ai-plan/ai-plan' });
   },
 
   openSharePrompt() {
@@ -176,7 +176,7 @@ Page({
       return;
     }
     this.setData({ sharePrompt: false });
-    nav.navigateTo({ url: '/pages/share/share?code=' + matched[1] });
+    nav.navigateTo({ url: '/subpages/share/share?code=' + matched[1] });
   },
 
   noop() {}

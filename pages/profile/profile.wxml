@@ -24,7 +24,7 @@
     <button class="menu-row" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="openClear"><view class="icon icon-trash"></view><text>清除缓存</text><view class="arrow"></view></button>
     <button class="menu-row" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="goAbout"><view class="icon icon-info"></view><text>关于 Voyage</text><view class="arrow"></view></button>
   </view>
-  <image class="footer-deco" src="/images/story/water-corner.png" mode="widthFix" />
+  <image class="footer-deco" src="/images/story/water-corner.png" mode="aspectFit" lazy-load />
 </view>
 
 <view wx:if="{{editVisible}}" class="overlay dialog-overlay" bindtap="closeEditProfile" catchtouchmove="noop">

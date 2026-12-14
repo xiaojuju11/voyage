@@ -119,7 +119,7 @@
   background: var(--card);
   border: 2rpx solid var(--line-soft);
   border-radius: 20rpx;
-  box-shadow: var(--shadow);
+  box-shadow: 0 2rpx 8rpx rgba(54, 48, 38, 0.05);
   transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
 .trip-card__thumb {

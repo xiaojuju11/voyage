@@ -1,0 +1,431 @@
+<!-- 当日计划 s05 + 目的地天气弹层 s06 + 添加住宿弹层 s08（Owner: ljy） -->
+<view class="page detail">
+  <page-head variant="wide" title="当日计划" sub="{{trip ? trip.city : ''}}" left="/images/story/boots.png" right="/images/story/sun.png" />
+
+  <loading wx:if="{{loading && !trip}}" rows="{{4}}" text="正在读取行程…" />
+
+  <empty
+    wx:elif="{{noTrip}}"
+    image="/images/story/hero-river.jpg"
+    title="还没有行程"
+    desc="先新建一段旅程，或让 AI 帮你生成路线"
+    action-text="去新建行程"
+    action-primary
+    bind:action="goCreate"
+  >
+    <view slot="actions" class="delete-trip" bindtap="goTrips">返回行程列表</view>
+  </empty>
+
+  <empty
+    wx:elif="{{loadError && !trip}}"
+    image="/images/story/signpost.png"
+    title="{{loadError}}"
+    desc="请确认后端服务已启动后再试"
+    action-text="重新加载"
+    action-primary
+    bind:action="retry"
+  >
+    <view slot="actions" class="delete-trip" bindtap="goTrips">返回行程列表</view>
+  </empty>
+
+  <block wx:elif="{{trip}}">
+  <image class="hero" src="{{trip.cover}}" mode="aspectFill" />
+
+  <!-- AI 排行程入口：生成草稿 → 预览 → 导入时间轴 -->
+  <view class="ai-entry" hover-class="card-hover" hover-start-time="10" hover-stay-time="60" bindtap="openAiPlan">
+    <text class="ai-entry__icon">✦</text>
+    <view class="ai-entry__main">
+      <view class="ai-entry__title">AI 帮我排行程</view>
+      <view class="ai-entry__sub">按偏好生成每天的时间轴，可预览后再导入</view>
+    </view>
+    <text class="ai-entry__go">去生成 ›</text>
+  </view>
+
+  <view wx:if="{{offline}}" class="offline">
+    <text class="offline__text">接口未连接，当前展示本地缓存</text>
+    <text class="offline__btn" catchtap="retry">重试</text>
+  </view>
+
+  <!-- D1 / D2 分段控件：少天均分、多天横向平滑滚动 -->
+  <scroll-view class="seg" scroll-x enable-flex>
+    <view class="seg__inner">
+      <view
+        wx:for="{{trip.days}}"
+        wx:key="key"
+        class="seg__btn {{dayIndex === index ? 'on' : ''}}"
+        data-index="{{index}}"
+        bindtap="onDay"
+      >
+        <text class="seg__label">{{item.label}}</text>
+        <text class="seg__date">{{item.date}}</text>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- 天气条：点击打开天气弹层 s06 -->
+  <view class="weather" bindtap="openWeather" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
+    <image class="weather__ic" src="/images/trips/icons/umbrella.png" mode="aspectFit" />
+    <view class="weather__main">
+      <view class="weather__city">{{trip.city}}</view>
+      <view class="weather__text">{{currentDay.weather.text}}</view>
+    </view>
+    <view class="weather__right">
+      <view class="weather__temp">{{currentDay.weather.temp}}</view>
+      <view wx:if="{{currentDay.weather.rain}}" class="weather__rain">{{currentDay.weather.rain}}</view>
+    </view>
+  </view>
+
+  <!-- 路线卡：随选中天数动态显示当天的首尾站点与实时路程 -->
+  <view class="route" bindtap="openRoute" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
+    <image class="route__ic" src="/images/trips/icons/route.png" mode="aspectFit" />
+    <view class="route__main">
+      <view class="route__title">
+        {{currentDay.plans.length >= 2 ? (currentDay.route.from + ' → ' + currentDay.route.to) : (currentDay.plans.length === 1 ? currentDay.plans[0].name : '当日路线')}}
+      </view>
+      <view class="route__meta">
+        {{currentDay.route.duration && currentDay.route.distance ? ('预计 ' + currentDay.route.duration + ' · 约 ' + currentDay.route.distance) : (currentDay.plans.length >= 2 ? ('共 ' + currentDay.plans.length + ' 个地点 · 点击查看地图路线') : '添加地点后自动串联当日路线')}}
+      </view>
+    </view>
+    <view class="route__go">查看路线 <view class="chev"></view></view>
+  </view>
+
+  <!-- 排序建议 -->
+  <view class="section">
+    <view class="section__title">
+      <image class="section__ic" src="/images/trips/icons/sort.png" mode="aspectFit" />
+      <text>排序建议</text>
+    </view>
+    <view class="section__tools">
+      <view
+        wx:if="{{!editing && currentDay.plans.length > 1}}"
+        class="opt-btn {{optimizing ? 'is-busy' : ''}}"
+        hover-class="opt-btn--hover"
+        hover-start-time="10"
+        hover-stay-time="60"
+        bindtap="optimizeDay"
+      >{{optimizing ? '优化中…' : '一键优化'}}</view>
+      <view class="section__link" bindtap="toggleEdit">
+        <text>{{editing ? '完成调整' : '手动调整'}}</text>
+        <view class="chev chev--primary"></view>
+      </view>
+    </view>
+  </view>
+  <view wx:if="{{editing}}" class="section__hint">手动调整：↑ ↓ 排序（完成自动保存），✎ 编辑，× 删除</view>
+
+  <!-- 当日安排（独立容器，确保末项不伸出多余时间轴虚线） -->
+  <view wx:if="{{currentDay.plans.length}}" class="plan-list">
+    <view
+      wx:for="{{currentDay.plans}}"
+      wx:key="key"
+      class="plan"
+      data-index="{{index}}"
+      data-name="{{item.name}}"
+      bindtap="onPlan"
+      hover-class="{{editing ? '' : 'card-hover'}}"
+      hover-start-time="10"
+      hover-stay-time="60"
+    >
+      <view class="plan__num">{{index + 1}}</view>
+      <image wx:if="{{item.thumb}}" class="plan__thumb" src="{{item.thumb}}" mode="aspectFill" lazy-load />
+      <view wx:else class="plan__thumb plan__thumb--ic">
+        <image class="plan__thumb-icon" src="{{item.icon}}" mode="aspectFit" lazy-load />
+      </view>
+      <view class="plan__main">
+        <view class="plan__time">{{item.time}}</view>
+        <view class="plan__name">{{item.name}}</view>
+        <view class="plan__desc">{{item.desc}}</view>
+      </view>
+      <view wx:if="{{editing}}" class="plan__move">
+        <view class="plan__arrow {{index === 0 ? 'is-dim' : ''}}" data-index="{{index}}" data-dir="-1" catchtap="movePlan">
+          <view class="chev chev--up"></view>
+        </view>
+        <view class="plan__arrow {{index === currentDay.plans.length - 1 ? 'is-dim' : ''}}" data-index="{{index}}" data-dir="1" catchtap="movePlan">
+          <view class="chev chev--down"></view>
+        </view>
+        <view class="plan__arrow plan__arrow--edit" data-index="{{index}}" catchtap="openEditItem">✎</view>
+        <view class="plan__arrow plan__arrow--del" data-index="{{index}}" catchtap="removePlan">×</view>
+      </view>
+      <view wx:else class="chev"></view>
+    </view>
+  </view>
+
+  <view wx:else class="plan-empty">
+    <empty
+      small
+      image="/images/trips/icons/pin.png"
+      title="当天还没有安排"
+      desc="从收藏里挑地点，或让旅行助手给个建议"
+    />
+  </view>
+
+  <!-- 新增安排：写库到 day_items（POST /api/days/:dayId/items） -->
+  <view class="add-row" bindtap="openAdd" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
+    <view class="add-row__ic">
+      <image class="add-row__icon" src="/images/trips/icons/plus.png" mode="aspectFit" />
+    </view>
+    <text class="add-row__text">添加安排</text>
+  </view>
+
+  <!-- 当晚住宿：淡苔绿手账卡 + 纸胶带 -->
+  <view class="stay" bindtap="openStay" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
+    <view class="tape tape--right"></view>
+    <image class="stay__ic" src="/images/trips/icons/bed.png" mode="aspectFit" />
+    <view class="stay__main">
+      <view class="stay__title">{{stay.name || '当晚住宿'}}</view>
+      <view class="stay__meta">{{stay.meta}}</view>
+    </view>
+    <view class="chev"></view>
+  </view>
+
+  <view class="dash-line detail-divider"></view>
+
+  <!-- 本行程工具直达：预算账本 / 旅行助手 / 出行清单 / 备忘录 -->
+  <view class="quick">
+    <view class="quick__card" bindtap="goBudget" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
+      <image class="quick__ic" src="/images/trips/icons/wallet.png" mode="aspectFit" />
+      <text class="quick__text">旅行账本</text>
+      <view class="chev"></view>
+    </view>
+    <view class="quick__card" bindtap="goAssistant" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
+      <image class="quick__ic" src="/images/trips/icons/spark.png" mode="aspectFit" />
+      <text class="quick__text">旅行助手</text>
+      <view class="chev"></view>
+    </view>
+    <view class="quick__card" bindtap="goChecklist" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
+      <image class="quick__ic" src="/images/story/backpack.png" mode="aspectFit" />
+      <text class="quick__text">出行清单</text>
+      <view class="chev"></view>
+    </view>
+    <view class="quick__card" bindtap="goNotes" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
+      <image class="quick__ic" src="/images/trips/icons/note.png" mode="aspectFit" />
+      <text class="quick__text">备忘录</text>
+      <view class="chev"></view>
+    </view>
+  </view>
+
+  <!-- 行程设置：修改名称、目的地、日期、交通或总预算 -->
+  <view class="share-row" bindtap="editTrip" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
+    <image class="share-row__ic" src="/images/story/signpost.png" mode="aspectFit" />
+    <view class="share-row__main">
+      <view class="share-row__title">行程设置</view>
+      <view class="share-row__meta">修改标题、日期、交通方式或总预算</view>
+    </view>
+    <view class="chev"></view>
+  </view>
+
+  <!-- 只读分享入口：开启后由右上角「···」转发，对方只能看不能改 -->
+  <view class="share-row" bindtap="openShare" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
+    <image class="share-row__ic" src="/images/story/camera.png" mode="aspectFit" />
+    <view class="share-row__main">
+      <view class="share-row__title">{{shareCode ? '分享已开启' : '分享这份计划'}}</view>
+      <view class="share-row__meta">{{shareCode ? '点右上角「···」转发，对方只读' : '生成只读链接，朋友只能看不能改'}}</view>
+    </view>
+    <view wx:if="{{shareCode}}" class="share-row__revoke" catchtap="revokeShare">关闭</view>
+    <view class="share-row__poster" catchtap="openPoster">海报</view>
+    <view class="chev"></view>
+  </view>
+
+  <!-- 删除行程 -->
+  <view class="delete-trip" hover-class="delete-trip--hover" hover-start-time="10" hover-stay-time="60" bindtap="deleteTrip">删除这个行程</view>
+  </block>
+</view>
+
+<!-- ===== 遮罩（42% 黑） ===== -->
+<view wx:if="{{sheet}}" class="mask" bindtap="closeSheet" catchtouchmove="noop"></view>
+
+<!-- ===== s06 目的地天气弹层 ===== -->
+<view wx:if="{{sheet === 'weather'}}" class="sheet" catchtap="noop">
+  <view class="sheet__grabber"></view>
+  <view class="sheet__close" catchtap="closeSheet">
+    <view class="close-line close-line--a"></view>
+    <view class="close-line close-line--b"></view>
+  </view>
+  <view class="sheet__title">{{trip.city}}天气</view>
+  <view class="sheet__sub">{{trip.name}} · {{trip.rangeText}}</view>
+
+  <view
+    wx:for="{{trip.days}}"
+    wx:key="key"
+    class="opt {{weatherPick === index ? 'on' : ''}}"
+    data-index="{{index}}"
+    bindtap="pickWeather"
+  >
+    <image class="opt__ic" src="/images/trips/icons/umbrella.png" mode="aspectFit" />
+    <view class="opt__main">
+      <view class="opt__name">{{item.dateText}} · {{item.weather.text}}</view>
+      <view wx:if="{{item.weather.rain}}" class="opt__desc">{{item.weather.rain}}</view>
+    </view>
+    <view class="opt__temp">{{item.weather.temp}}</view>
+  </view>
+
+  <view class="btn" catchtap="goAssistant" hover-class="btn-hover" hover-start-time="10" hover-stay-time="60">
+    <text>查看雨天备选</text>
+  </view>
+  <view class="sheet__note">{{weatherLive ? '数据来源 · 高德实时天气' : '实时天气仅覆盖近 4 天日期'}}</view>
+</view>
+
+<!-- ===== s08 添加住宿弹层 ===== -->
+<view wx:if="{{sheet === 'stay'}}" class="sheet" catchtap="noop">
+  <view class="sheet__grabber"></view>
+  <view class="sheet__close" catchtap="closeSheet">
+    <view class="close-line close-line--a"></view>
+    <view class="close-line close-line--b"></view>
+  </view>
+  <view class="sheet__title">添加住宿</view>
+  <view class="sheet__sub">{{trip.rangeText}}{{staySpanText ? ' · ' + staySpanText : ''}}</view>
+
+  <view class="form">
+    <view class="form__row">
+      <image class="form__ic" src="/images/trips/icons/bed.png" mode="aspectFit" />
+      <text class="form__label">住宿名称</text>
+      <input
+        class="form__input"
+        value="{{stayForm.name}}"
+        data-key="name"
+        placeholder="请输入名称"
+        placeholder-class="form__ph"
+        bindinput="onStayInput"
+        confirm-type="done"
+      />
+    </view>
+    <view class="form__row">
+      <image class="form__ic" src="/images/trips/icons/pin.png" mode="aspectFit" />
+      <text class="form__label">地址</text>
+      <input
+        class="form__input"
+        value="{{stayForm.address}}"
+        data-key="address"
+        placeholder="选择或填写地址"
+        placeholder-class="form__ph"
+        bindinput="onStayInput"
+        confirm-type="done"
+      />
+    </view>
+    <view class="form__row">
+      <image class="form__ic" src="/images/trips/icons/user.png" mode="aspectFit" />
+      <text class="form__label">联系方式</text>
+      <input
+        class="form__input"
+        value="{{stayForm.phone}}"
+        data-key="phone"
+        placeholder="选填"
+        placeholder-class="form__ph"
+        type="number"
+        bindinput="onStayInput"
+      />
+    </view>
+    <view class="form__row">
+      <image class="form__ic" src="/images/trips/icons/note.png" mode="aspectFit" />
+      <text class="form__label">备注</text>
+      <input
+        class="form__input"
+        value="{{stayForm.note}}"
+        data-key="note"
+        placeholder="选填"
+        placeholder-class="form__ph"
+        bindinput="onStayInput"
+      />
+    </view>
+  </view>
+
+  <view class="btn {{saving ? 'btn--busy' : ''}}" catchtap="saveStay" hover-class="btn-hover" hover-start-time="10" hover-stay-time="60">
+    <text>{{saving ? '保存中…' : '保存住宿'}}</text>
+  </view>
+  <view wx:if="{{stay.name}}" class="sheet__del" catchtap="deleteStay">清空住宿</view>
+</view>
+
+<!-- ===== 新增/编辑安排弹层（时间轴项写库） ===== -->
+<view wx:if="{{sheet === 'add'}}" class="sheet" catchtap="noop">
+  <view class="sheet__grabber"></view>
+  <view class="sheet__close" catchtap="closeSheet">
+    <view class="close-line close-line--a"></view>
+    <view class="close-line close-line--b"></view>
+  </view>
+  <view class="sheet__title">{{editingItemId ? '编辑安排' : '添加安排'}}</view>
+  <view class="sheet__sub">{{trip.name}} · {{currentDay.dateText}}</view>
+
+  <view wx:if="{{!editingItemId && favPicks.length}}" class="fav-picks">
+    <text class="fav-picks__label">从收藏快速填入：</text>
+    <view class="fav-picks__list">
+      <view
+        wx:for="{{favPicks}}"
+        wx:key="name"
+        class="fav-pick"
+        data-index="{{index}}"
+        bindtap="pickFavSpot"
+      >{{item.name}}</view>
+    </view>
+  </view>
+
+  <view class="form">
+    <view class="form__row">
+      <image class="form__ic" src="/images/trips/icons/clock.png" mode="aspectFit" />
+      <text class="form__label">时间</text>
+      <input
+        class="form__input"
+        value="{{addForm.time}}"
+        data-key="time"
+        placeholder="时间（格式 HH:MM，选填）"
+        placeholder-class="form__ph"
+        bindinput="onAddInput"
+        confirm-type="done"
+      />
+    </view>
+    <view class="form__row">
+      <image class="form__ic" src="/images/trips/icons/pin.png" mode="aspectFit" />
+      <text class="form__label">名称</text>
+      <input
+        class="form__input"
+        value="{{addForm.name}}"
+        data-key="name"
+        placeholder="必填，填写地点或景点名称"
+        placeholder-class="form__ph"
+        bindinput="onAddInput"
+        confirm-type="done"
+      />
+    </view>
+    <view class="form__row form__row--cats">
+      <image class="form__ic" src="/images/trips/icons/sort.png" mode="aspectFit" />
+      <text class="form__label">分类</text>
+      <view class="cats">
+        <view
+          wx:for="{{categories}}"
+          wx:key="*this"
+          class="cat {{addForm.category === item ? 'on' : ''}}"
+          data-key="{{item}}"
+          bindtap="pickCategory"
+        >{{item}}</view>
+      </view>
+    </view>
+    <view class="form__row">
+      <image class="form__ic" src="/images/trips/icons/note.png" mode="aspectFit" />
+      <text class="form__label">备注</text>
+      <input
+        class="form__input"
+        value="{{addForm.note}}"
+        data-key="note"
+        placeholder="选填"
+        placeholder-class="form__ph"
+        bindinput="onAddInput"
+      />
+    </view>
+    <view class="form__row">
+      <image class="form__ic" src="/images/trips/icons/user.png" mode="aspectFit" />
+      <text class="form__label">时长</text>
+      <input
+        class="form__input"
+        value="{{addForm.duration}}"
+        data-key="duration"
+        placeholder="分钟，选填"
+        placeholder-class="form__ph"
+        type="number"
+        bindinput="onAddInput"
+      />
+    </view>
+  </view>
+
+  <view class="btn {{saving ? 'btn--busy' : ''}}" catchtap="saveAdd" hover-class="btn-hover" hover-start-time="10" hover-stay-time="60">
+    <text>{{saving ? '保存中…' : '保存安排'}}</text>
+  </view>
+  <view class="sheet__note">新增项会写入后端时间轴，刷新后仍在</view>
+</view>

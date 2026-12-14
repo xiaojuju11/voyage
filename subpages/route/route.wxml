@@ -1,0 +1,82 @@
+<!-- 路线与地图 s07（Owner: ljy）—— 驾车/步行与 D1/D2 共用同一套分段控件规范 -->
+<view class="page route-page">
+  <page-head variant="wide"
+    title="路线与地图"
+    sub="{{from && to ? (from + ' → ' + to) : (from || '暂未指定路线起终点')}}"
+    left="/images/story/signpost.png"
+    right="/images/story/leaf.png"
+  />
+  <view class="seg">
+    <view
+      wx:for="{{segs}}"
+      wx:key="key"
+      class="seg__btn {{mode === item.key ? 'on' : ''}}"
+      data-key="{{item.key}}"
+      bindtap="onMode"
+    >
+      <image class="seg__ic" src="{{mode === item.key ? item.iconOn : item.iconOff}}" mode="aspectFit" />
+      <text>{{item.label}}</text>
+    </view>
+  </view>
+
+  <scroll-view wx:if="{{legs.length}}" class="legs" scroll-x enable-flex>
+    <view
+      wx:for="{{legs}}"
+      wx:key="key"
+      class="leg {{legIndex === index ? 'on' : ''}}"
+      data-index="{{index}}"
+      bindtap="onLeg"
+    >{{item.label}}</view>
+  </scroll-view>
+
+  <!-- 真实地图（微信原生 <map>，无需 key）：key 配置成功后展示 -->
+  <view wx:if="{{mapReady}}" class="map">
+    <map
+      class="map__canvas"
+      latitude="{{mapCenter.lat}}"
+      longitude="{{mapCenter.lng}}"
+      scale="{{mapScale}}"
+      markers="{{markers}}"
+      polyline="{{polyline}}"
+      show-location="{{false}}"
+      enable-zoom="{{true}}"
+      enable-scroll="{{true}}"
+    >
+      <cover-view class="map__chip map__chip--cover">{{active.duration}} · {{active.distance}}</cover-view>
+    </map>
+  </view>
+
+  <!-- 示意底图：尚未获取到真实地图坐标时展示 -->
+  <view wx:else class="map">
+    <image class="map__img" src="/images/trips/img/map_route.jpg" mode="aspectFill" />
+    <view wx:if="{{from}}" class="map__pin map__pin--from">
+      <view class="map__dot map__dot--from"></view>
+      <view class="map__label">{{from}}</view>
+    </view>
+    <view wx:if="{{to}}" class="map__pin map__pin--to">
+      <view class="map__dot map__dot--to"></view>
+      <view class="map__label">{{to}}</view>
+    </view>
+    <view class="map__chip">{{active.duration}} · {{active.distance}}</view>
+  </view>
+
+  <view class="info">
+    <view class="info__title">{{from && to ? (from + ' → ' + to) : (from || '请先在行程安排中添加至少两个地点')}}</view>
+    <view class="info__chips">
+      <view class="pill">
+        <image class="pill__ic" src="/images/trips/icons/clock.png" mode="aspectFit" />
+        <text>预计 {{active.duration}}</text>
+      </view>
+      <view class="pill">
+        <image class="pill__ic" src="/images/trips/icons/pin.png" mode="aspectFit" />
+        <text>约 {{active.distance}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="btn" bindtap="openNavigation" hover-class="btn-hover" hover-start-time="10" hover-stay-time="60">
+    <image class="btn__ic" src="/images/trips/icons/route.png" mode="aspectFit" />
+    <text>打开地图导航</text>
+  </view>
+  <view class="note">{{note}}{{loading ? ' · 路线加载中…' : ''}}</view>
+</view>

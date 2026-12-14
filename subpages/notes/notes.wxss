@@ -1,0 +1,331 @@
+@import "../../styles/icons.wxss";
+
+/* ===== 旅行备忘录 · 手账绘本风 ===== */
+
+.page {
+  min-height: 100vh;
+  padding: 16rpx 28rpx calc(72rpx + env(safe-area-inset-bottom));
+  background: var(--paper);
+  box-sizing: border-box;
+  position: relative;
+}
+
+.hand-corner {
+  position: fixed;
+  right: 8rpx;
+  bottom: calc(20rpx + env(safe-area-inset-bottom));
+  width: 152rpx;
+  height: 152rpx;
+  opacity: 0.34;
+  pointer-events: none;
+  z-index: 0;
+  transform: translateZ(0);
+}
+
+.ic {
+  flex: none;
+  width: 38rpx;
+  height: 38rpx;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+/* 行程条 */
+.tripbar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  padding: 24rpx 28rpx;
+  background: var(--card);
+  border: 2rpx solid var(--line-soft);
+  border-radius: 20rpx;
+  box-shadow: 0 2rpx 8rpx rgba(54, 48, 38, 0.05);
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
+}
+.tripbar__main {
+  flex: 1;
+  min-width: 0;
+  margin-left: 18rpx;
+}
+.tripbar__name {
+  font-family: var(--font-hand);
+  font-size: 33rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tripbar__meta {
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 切换行程 / 无行程链接 */
+.hintlink {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  margin: 18rpx 4rpx 4rpx;
+  padding: 8rpx 22rpx;
+  border-radius: 999rpx;
+  background: var(--card-green);
+  border: 2rpx solid var(--olive-line);
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--ink-green);
+}
+
+/* 离线提示 */
+.offtip {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  margin-top: 18rpx;
+  padding: 16rpx 22rpx;
+  border-radius: 16rpx;
+  background: var(--warning-bg);
+  border: 2rpx dashed var(--warning-line);
+}
+.offtip__dot {
+  flex: none;
+  width: 12rpx;
+  height: 12rpx;
+  margin-right: 12rpx;
+  border-radius: 50%;
+  background: var(--warning);
+}
+.offtip__text {
+  font-size: 23rpx;
+  line-height: 1.45;
+  color: var(--warning);
+}
+
+/* 天数筛选芯片 */
+.tagbar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin: 24rpx 0 20rpx;
+}
+.chip {
+  padding: 12rpx 26rpx;
+  border: 2rpx solid var(--line-hand);
+  border-radius: 999rpx;
+  background: var(--card);
+  color: var(--sub);
+  font-size: 24rpx;
+  font-weight: 600;
+  transition: background 0.1s ease-out, border-color 0.1s ease-out, transform 0.08s ease-out;
+}
+.chip.on {
+  background: var(--olive-soft);
+  border-color: var(--olive-line);
+  color: var(--ink-green);
+  font-weight: 700;
+}
+
+/* 备忘手账便签卡 */
+.note {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  margin-bottom: 18rpx;
+  padding: 24rpx 26rpx;
+  background: var(--card);
+  border: 2rpx solid var(--line-soft);
+  border-radius: 20rpx;
+  box-shadow: 0 2rpx 8rpx rgba(54, 48, 38, 0.05);
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
+}
+.note__ic {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 18rpx;
+  background-color: var(--card-yellow);
+  border: 2rpx solid #E5D4A6;
+  background-size: 38rpx 38rpx;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-sizing: border-box;
+}
+.note__main {
+  flex: 1;
+  min-width: 0;
+  margin-left: 20rpx;
+}
+.note__title {
+  font-family: var(--font-hand);
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.note__desc {
+  margin-top: 6rpx;
+  font-size: 24rpx;
+  color: var(--sub);
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 主按钮 */
+.btn {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 96rpx;
+  margin: 30rpx 0 0;
+  padding: 0;
+  border-radius: 999rpx;
+  background: var(--ink-green);
+  border: 2rpx solid var(--ink-green);
+  color: var(--card);
+  font-family: var(--font-hand);
+  font-size: 32rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+  line-height: 1;
+  box-shadow: var(--shadow-btn);
+  box-sizing: border-box;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
+}
+.btn::after {
+  border: 0;
+}
+.btn--hover {
+  transform: translateY(3rpx);
+  box-shadow: 0 2rpx 0 rgba(30, 52, 31, 0.2);
+  opacity: 0.92;
+}
+.btn .ic {
+  width: 34rpx;
+  height: 34rpx;
+  margin-right: 10rpx;
+}
+
+/* 备忘弹层 */
+.mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1200;
+  background: var(--mask);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+.mask.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1201;
+  padding: 20rpx 36rpx calc(40rpx + env(safe-area-inset-bottom));
+  background: var(--card);
+  border-top: 4rpx solid var(--olive-line);
+  border-radius: 32rpx 32rpx 0 0;
+  box-shadow: 0 -10rpx 36rpx rgba(47, 78, 48, 0.18);
+  transform: translateY(110%);
+  transition: transform 0.2s ease-out;
+  box-sizing: border-box;
+}
+.sheet.show {
+  transform: translateY(0);
+}
+.grabber {
+  width: 80rpx;
+  height: 8rpx;
+  margin: 0 auto 24rpx;
+  border-radius: 999rpx;
+  background: var(--olive-line);
+}
+.sheet__title {
+  font-family: var(--font-hand);
+  font-size: 40rpx;
+  font-weight: 700;
+  color: var(--ink-green);
+}
+.sheet__sub {
+  margin-top: 6rpx;
+  font-size: 25rpx;
+  color: var(--sub);
+}
+.sheet__input {
+  height: 90rpx;
+  margin-top: 22rpx;
+  padding: 0 24rpx;
+  background: var(--paper-2);
+  border: 2rpx solid var(--line);
+  border-radius: 16rpx;
+  font-size: 28rpx;
+  color: var(--text);
+  box-sizing: border-box;
+}
+.sheet__textarea {
+  width: 100%;
+  height: 164rpx;
+  margin-top: 16rpx;
+  padding: 20rpx 24rpx;
+  background: var(--paper-2);
+  border: 2rpx solid var(--line);
+  border-radius: 16rpx;
+  font-size: 28rpx;
+  line-height: 1.6;
+  color: var(--text);
+  box-sizing: border-box;
+}
+.ph {
+  color: var(--muted);
+}
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 18rpx;
+}
+.danger {
+  margin-top: 22rpx;
+  padding: 12rpx;
+  text-align: center;
+  font-size: 26rpx;
+  font-weight: 700;
+  color: var(--danger);
+}
+
+/* 通用小元件 */
+.chev {
+  flex: none;
+  width: 14rpx;
+  height: 14rpx;
+  margin-left: 12rpx;
+  border-top: 3rpx solid var(--muted);
+  border-right: 3rpx solid var(--muted);
+  transform: rotate(45deg);
+}
+.press {
+  opacity: 0.88;
+  transform: scale(0.985);
+}
+

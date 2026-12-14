@@ -11,7 +11,7 @@
 - **待接手完成部分**：
   1. **微信开发者工具 / 真机逐页手点验收**（重点：编辑账目、删除日程/行程、关闭分享、多站 `<map>` 折线、海报导出相册）。
   2. **生产部署与上线切换**（准备 HTTPS 后端域名、配置微信公众平台合法域名与真实登录凭证、切回线上配置）。
-  3. **可选加分项**：将分享海报普通二维码升级为小程序码（需真实微信 AppID/AppSecret 调 `wxacode.getUnlimited`）；如后续页面继续增多，可将二级页拆入微信 `subPackages` 分包。
+  3. **可选加分项**：将分享海报普通二维码升级为小程序码（需真实微信 AppID/AppSecret 调 `wxacode.getUnlimited`）；如后续封面大图增多，可将静态大封面迁移到对象存储 CDN。
 
 ---
 
@@ -75,7 +75,10 @@ travel-planner/
 ├── app.js / app.json / app.wxss     # 小程序入口、19 个页面路由、手账风全局 CSS 变量
 ├── custom-tab-bar/                  # 自定义底部 4 Tab（首页/行程/收藏/我的）
 ├── components/                      # 公共组件：page-head、empty、loading
-├── pages/                           # 19 个业务页面（多数按 page.js + model.js 分层）
+├── styles/                          # 公共样式与线性 SVG 图标库（shared.wxss、icons.wxss）
+├── images/                          # 统一收口的本地插画、Tab 图标与行程配图
+├── pages/                           # 主包 4 个 Tab 页（index/trips/favorites/profile）
+├── subpages/                        # 分包 15 个二级业务页（已配置 preloadRule 预加载）
 ├── utils/
 │   ├── api.js                       # 统一请求封装：token 注入、401 自动重登、GET 去重与 2.5s 热点缓存
 │   ├── auth.js                      # 微信静默登录与本地 token 管理（单飞防并发）

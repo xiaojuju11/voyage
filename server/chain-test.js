@@ -74,7 +74,7 @@ async function t(name, fn) {
 
   // 加载真实前端 api.js（在模拟 wx 环境下）
   const api = require('../utils/api');
-  const routeModel = require('../pages/route/model');
+  const routeModel = require('../subpages/route/model');
 
   console.log('\n[1] api.js 请求配置（真机模式）');
   await t('USE_LOCAL=true 且选中 dev-host.local.js 局域网地址', () => {

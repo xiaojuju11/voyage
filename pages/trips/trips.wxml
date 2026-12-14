@@ -55,7 +55,7 @@
       hover-start-time="10"
       hover-stay-time="60"
     >
-      <image class="trip-card__thumb" src="{{item.cover}}" mode="aspectFill" />
+      <image class="trip-card__thumb" src="{{item.cover}}" mode="aspectFill" lazy-load />
       <view class="trip-card__main">
         <view class="trip-card__name">{{item.name}}</view>
         <view class="trip-card__meta">{{item.dateText}} · {{item.duration}}</view>
@@ -80,7 +80,7 @@
   <view class="btn" bindtap="goCreate" hover-class="btn-hover" hover-start-time="10" hover-stay-time="60">＋ 新建行程</view>
   <view class="share-entry" bindtap="openSharePrompt" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">输入分享码查看好友行程 ›</view>
   <view class="tip">{{offline ? '后端未连接 · 点击上方重试' : (totalCount ? '共 ' + totalCount + ' 段旅程' : '开启你的第一段旅程')}}</view>
-  <image class="footer-deco" src="/images/story/stream-border.png" mode="widthFix" />
+  <image class="footer-deco" src="/images/story/stream-border.png" mode="aspectFit" lazy-load />
 </view>
 
 <view wx:if="{{sharePrompt}}" class="mask" bindtap="closeSharePrompt" catchtouchmove="noop">

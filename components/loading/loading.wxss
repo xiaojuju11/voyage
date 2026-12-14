@@ -17,19 +17,13 @@
 .ldg__bar {
   height: 24rpx;
   border-radius: 999rpx;
-  background: linear-gradient(
-    90deg,
-    #F1E9D2 0%,
-    #FBF6E6 42%,
-    #F1E9D2 84%
-  );
-  background-size: 220% 100%;
-  animation: ldg-shimmer 1.5s ease-in-out infinite;
+  background: #EFE6CC;
+  animation: ldg-pulse 1.3s ease-in-out infinite;
 }
 
-@keyframes ldg-shimmer {
-  0% { background-position: 120% 0; }
-  100% { background-position: -40% 0; }
+@keyframes ldg-pulse {
+  0%, 100% { opacity: 0.52; }
+  50% { opacity: 1; }
 }
 
 .ldg__foot {

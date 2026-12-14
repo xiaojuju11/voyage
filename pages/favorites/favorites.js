@@ -164,7 +164,7 @@ Page({
     const { id, source, name } = event.currentTarget.dataset;
     if (!id) return;
     nav.navigateTo({
-      url: '/pages/spot-detail/spot-detail?id=' + encodeURIComponent(id) +
+      url: '/subpages/spot-detail/spot-detail?id=' + encodeURIComponent(id) +
         '&source=' + encodeURIComponent(source) + '&name=' + encodeURIComponent(name)
     });
   },

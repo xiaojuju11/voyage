@@ -102,7 +102,9 @@ travel-planner/
 ├── project.config.json            # DevTools settings & bundle ignore rules
 ├── custom-tab-bar/                # Custom 4-tab bottom navigation bar
 ├── components/                    # Shared components (empty, loading, page-head)
-├── pages/                         # Feature pages
+├── pages/                         # Main package: 4 Tab pages
+├── subpages/                      # Subpackage: 15 secondary pages (preloaded)
+├── styles/                        # Shared base styles & unified SVG icons
 ├── utils/                         # Request wrapper & host fallback (api.js), auth, nav guard, cache
 ├── server/                        # Zero-dep Node.js HTTP + node:sqlite backend & tests
 └── docs/

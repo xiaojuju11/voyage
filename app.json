@@ -3,23 +3,37 @@
     "pages/index/index",
     "pages/trips/trips",
     "pages/favorites/favorites",
-    "pages/profile/profile",
-    "pages/trip-edit/trip-edit",
-    "pages/calendar/calendar",
-    "pages/checklist/checklist",
-    "pages/notes/notes",
-    "pages/trip-detail/trip-detail",
-    "pages/ai-plan/ai-plan",
-    "pages/route/route",
-    "pages/budget/budget",
-    "pages/expense-edit/expense-edit",
-    "pages/settlement/settlement",
-    "pages/assistant/assistant",
-    "pages/spot-detail/spot-detail",
-    "pages/share/share",
-    "pages/share-poster/share-poster",
-    "pages/about/about"
+    "pages/profile/profile"
   ],
+  "subPackages": [
+    {
+      "root": "subpages",
+      "name": "subpages",
+      "pages": [
+        "trip-edit/trip-edit",
+        "calendar/calendar",
+        "checklist/checklist",
+        "notes/notes",
+        "trip-detail/trip-detail",
+        "ai-plan/ai-plan",
+        "route/route",
+        "budget/budget",
+        "expense-edit/expense-edit",
+        "settlement/settlement",
+        "assistant/assistant",
+        "spot-detail/spot-detail",
+        "share/share",
+        "share-poster/share-poster",
+        "about/about"
+      ]
+    }
+  ],
+  "preloadRule": {
+    "pages/index/index": {
+      "network": "all",
+      "packages": ["subpages"]
+    }
+  },
   "window": {
     "navigationBarTitleText": "Voyage",
     "navigationBarBackgroundColor": "#FAF5E5",

@@ -50,7 +50,7 @@
     </view>
     <view wx:for="{{spots}}" wx:key="favoriteId" class="spot-card">
       <button class="spot-main" hover-class="spot-main--hover" hover-start-time="10" hover-stay-time="60" data-id="{{item.id}}" data-source="{{item.source}}" data-name="{{item.name}}" bindtap="openSpot" disabled="{{!item.id}}" aria-label="{{item.id ? '查看' + item.name + '详情' : item.name}}">
-        <image wx:if="{{item.image}}" class="spot-cover" src="{{item.image}}" mode="aspectFill" />
+        <image wx:if="{{item.image}}" class="spot-cover" src="{{item.image}}" mode="aspectFill" lazy-load />
         <view class="spot-body">
           <view class="spot-name">{{item.name}}</view>
           <view wx:if="{{item.description}}" class="spot-description">{{item.description}}</view>
@@ -68,5 +68,5 @@
       desc="在地点详情中点亮星标，即可收藏。"
     />
   </block>
-  <image class="footer-deco" src="/images/story/stationery.png" mode="widthFix" />
+  <image class="footer-deco" src="/images/story/stationery.png" mode="aspectFit" lazy-load />
 </view>

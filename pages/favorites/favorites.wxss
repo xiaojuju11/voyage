@@ -1,5 +1,5 @@
-@import "./shared.wxss";
-@import "./icons.wxss";
+@import "../../styles/shared.wxss";
+@import "../../styles/icons.wxss";
 
 /* ===== 地点收藏簿 · 手账绘本风 ===== */
 
@@ -182,7 +182,7 @@ button.discovery-result:first-of-type {
   border: 3rpx solid #CDD9B3;
   border-radius: 22rpx;
   overflow: hidden;
-  box-shadow: var(--shadow);
+  box-shadow: 0 2rpx 10rpx rgba(54, 48, 38, 0.06);
   margin-bottom: 24rpx;
 }
 .spot-main--hover {
