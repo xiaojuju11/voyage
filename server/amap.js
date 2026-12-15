@@ -50,18 +50,27 @@ function parseLocation(text) {
 }
 
 function normalizePoi(p, full) {
+  const field = value => typeof value === 'string' ? value.trim() : '';
+  const biz = p.business || p.biz_ext || {};
+  const value = biz.rating ?? p.rating;
+  const score = Array.isArray(value) ? 0 : Number(value);
+  const types = field(p.type).split(';').filter(Boolean);
   const item = {
-    id: p.id || '',
-    name: p.name || '',
-    address: p.address || '',
-    city: p.cityname || p.adname || '',
-    adcode: p.adcode || '',
-    category: p.typename || '',
+    id: field(p.id),
+    name: field(p.name),
+    address: field(p.address) || field(p.adname),
+    city: field(p.cityname) || field(p.adname),
+    adcode: field(p.adcode),
+    category: field(p.typename) || types[types.length - 1] || '',
     location: parseLocation(p.location),
-    tel: p.tel || '',
-    cost: p.cost || ''
+    tel: field(biz.tel) || field(p.tel),
+    cost: field(biz.cost) || field(p.cost),
+    hours: field(biz.opentime_today) || field(biz.opentime_week) || field(biz.open_time),
+    rating: score > 0 && score <= 5 ? score : null
   };
-  if (full) item.photos = p.photos || [];
+  if (full) item.photos = (Array.isArray(p.photos) ? p.photos : [])
+    .filter(photo => photo && /^https?:\/\//i.test(photo.url))
+    .map(photo => ({ url: photo.url.replace(/^http:/i, 'https:') }));
   return item;
 }
 
@@ -141,6 +150,24 @@ function config() {
 async function search(ctx) {
   const keyword = String(ctx.query.keyword || '').trim();
   if (!keyword) throw AppError.badRequest('缺少 keyword');
+  // 景点搜索与通用地点检索分开，避免影响行程编辑、地图选点。
+  if (ctx.query.scenic === '1') {
+    const known = require('./city-guides').cityNames().find(city => city === keyword.replace(/市$/, ''));
+    let region = known || '';
+    if (!region) {
+      // 高德在城市级别才支持严格限定区域。具体景点直接按名称搜索。
+      const geo = await call('/v3/geocode/geo', { address: keyword }).catch(() => null);
+      const hit = geo && geo.geocodes && geo.geocodes[0];
+      if (hit && ['市', '直辖市', '城市'].includes(hit.level)) region = hit.adcode || keyword;
+    }
+    const json = await call('/v5/place/text', {
+      types: '110000', keywords: region ? '' : keyword, region,
+      city_limit: region ? 'true' : undefined, show_fields: 'business,photos',
+      page_num: ctx.query.page || 1, page_size: 20
+    });
+    return { list: (json.pois || []).map(p => normalizePoi(p, true)).filter(p => p.id && p.name),
+      count: Number(json.count || 0) };
+  }
   const json = await call('/v3/place/text', {
     keywords: keyword,
     city: ctx.query.city || '',

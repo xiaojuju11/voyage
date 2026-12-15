@@ -1,7 +1,7 @@
 const api = require('../../utils/api');
 const auth = require('../../utils/auth');
-const { invalidateTripCaches } = require('../../utils/trip');
-const { mapLimit } = require('../../utils/pool');
+const { invalidateTripCaches, TRIPS_CACHE_KEY } = require('../../utils/trip');
+const { todayStr } = require('../../utils/date');
 const local = require('./local');
 
 const pickList = res => (Array.isArray(res) ? res : (res && res.list) || []);
@@ -28,6 +28,10 @@ const LOCAL_PHOTOS = {
   黔灵山公园: '/images/trips/img/thumb_qianling.jpg'
 };
 
+// 列表进入详情时保留搜索结果，避免二次请求丢失评分、图片和坐标。
+let selectedSpot;
+function rememberSpot(spot) { selectedSpot = spot; }
+
 function normalizeSpot(row, source) {
   const location = row.location || {};
   const name = row.name || row.spot_name || '未命名地点';
@@ -41,11 +45,14 @@ function normalizeSpot(row, source) {
     name,
     city,
     address: row.address || '',
+    displayAddress: city && row.address && !String(row.address).startsWith(city)
+      ? city + ' · ' + row.address : row.address || city,
     category: row.category || row.spot_category || '地点',
     description: row.description || row.address || row.note || '',
     openingHours: row.hours || '',
     ticketPrice: row.ticket || '',
-    rating: row.rating == null || row.rating === '' ? '' : String(row.rating),
+    rating: Number(row.rating) > 0 && Number(row.rating) <= 5 ? Number(row.rating).toFixed(1) : '',
+    ratingLabel: source === 'amap' ? '高德评分' : '本地参考',
     phone: row.tel || row.phone || '',
     image: row.cover || row.image || photoUrl || (/^贵阳市?$/.test(city) && LOCAL_PHOTOS[name]) || '',
     latitude: coordinate(location.lat ?? row.lat ?? row.latitude, 90),
@@ -75,14 +82,14 @@ async function setFavorite(spot, favorite, favoriteId) {
     await api.spots.removeFavorite(favoriteId);
     return '';
   }
-  const payload = spot.source === 'amap' || !spot.spotId
+  const payload = spot.source === 'amap' || spot.source === 'guide' || !spot.spotId
     ? {
         name: spot.name,
         city: spot.city || '',
         category: spot.category || '景点',
         address: spot.address || '',
-        openingHours: spot.openingHours || '',
-        ticketPrice: spot.ticketPrice || '',
+        hours: spot.openingHours || '',
+        ticket: spot.ticketPrice || '',
         rating: spot.rating || ''
       }
     : { spot_id: spot.spotId };
@@ -93,8 +100,8 @@ async function setFavorite(spot, favorite, favoriteId) {
 async function listSpots(keyword = '') {
   try {
     await ensureToken();
-    const rows = pickList(await api.spots.list({ limit: 40, q: keyword }));
-    const spots = rows.map(row => normalizeSpot(row, 'spots'));
+    const rows = pickList(await api.spots.list({ limit: 40, q: keyword, scenic: keyword ? '1' : undefined }));
+    const spots = rows.map(row => normalizeSpot(row, row.source || 'spots'));
     if (!keyword) local.writeSpotsCache(spots);
     return { spots, offline: false };
   } catch (error) {
@@ -105,11 +112,30 @@ async function listSpots(keyword = '') {
 }
 
 async function getSpot({ id, name, source }) {
-  if (source === 'amap') {
-    const row = await api.amap.detail(id);
-    return row ? normalizeSpot(row, 'amap') : null;
+  const selected = selectedSpot && selectedSpot.id === id && selectedSpot.source === source ? selectedSpot : null;
+  if (source === 'guide') {
+    if (selected) return selected;
+    return (await listSpots(name)).spots.find(s => s.id === id) || null;
   }
-  const cached = local.getSpot(id, name);
+  if (source === 'amap') {
+    const row = await api.amap.detail(id).catch(err => {
+      if (selected) return null;
+      throw err;
+    });
+    if (!row) return selected;
+    const result = normalizeSpot(row, 'amap');
+    if (selected) {
+      for (const key of ['rating','openingHours','image','city','address','phone']) {
+        if (selected[key] && (!result[key] || key === 'rating')) result[key] = selected[key];
+      }
+      if (!hasCoordinates(result) && hasCoordinates(selected)) {
+        result.latitude = selected.latitude;
+        result.longitude = selected.longitude;
+      }
+    }
+    return result;
+  }
+  const cached = selected || local.getSpot(id, name);
   try {
     await ensureToken();
     let spotId = id;
@@ -142,6 +168,28 @@ async function searchPlaces(keyword, city) {
   return result.list.map(row => normalizeSpot(row, 'amap'));
 }
 
+async function discover(keyword, useMap) {
+  const query = keyword.trim().replace(/市$/, '') || keyword.trim();
+  const localRequest = listSpots(query);
+  let live = [], failed = false;
+  if (useMap) {
+    try {
+      const result = await api.amap.scenic(keyword.trim());
+      live = result.list.map(row => normalizeSpot(row, 'amap'));
+    } catch (_) { failed = true; }
+  }
+  const cached = await localRequest;
+  const seen = new Set();
+  const spots = (live.length ? live : cached.spots).filter(spot => {
+    const key = spot.id || spot.city + ':' + spot.name;
+    if (seen.has(key) || spot.category === '交通') return false;
+    seen.add(key);
+    return true;
+  });
+  return { spots, offline: !live.length && cached.offline,
+    notice: live.length ? '高德地图' : (failed ? '在线搜索暂不可用，已切换到地点库' : '本地地点库') };
+}
+
 function hasCoordinates(spot) {
   return Number.isFinite(spot.latitude) && Number.isFinite(spot.longitude);
 }
@@ -162,49 +210,51 @@ function alreadyJoined(day, spot) {
   });
 }
 
-async function getTripChoices(spot) {
-  try {
-    if (!(await ensureToken())) throw new Error('请登录后读取行程');
-    const rows = await api.trips.list();
-    const trips = await mapLimit(rows, 3, async trip => {
-      const days = await api.trips.days(trip.id);
-      return {
-        id: String(trip.id),
-        name: trip.title || trip.name || '未命名行程',
-        days: days.map((day, index) => ({
-          id: String(day.id),
-          label: dayLabel(day, index),
-          joined: alreadyJoined(day, spot)
-        }))
-      };
-    });
-    local.writeTripsCache(trips);
-    return { trips, offline: false };
-  } catch (error) {
-    const cached = local.readTripsCache();
-    if (cached.length) return { trips: cached, offline: true };
-    throw error;
-  }
+// 先读行程列表，只请求所选行程的日期。是否已加入随景点变化，不能跨景点缓存。
+async function getTripChoices() {
+  if (!(await ensureToken())) throw new Error('请登录后读取行程');
+  const rows = await api.trips.list();
+  try { wx.setStorageSync(TRIPS_CACHE_KEY, rows); } catch (_) {}
+  const today = todayStr();
+  return {
+    trips: rows.map(t => ({
+      id: String(t.id),
+      name: t.title || t.name || '未命名行程',
+      city: t.city || '',
+      start_date: t.start_date,
+      end_date: t.end_date,
+      past: t.end_date ? t.end_date < today : t.status === 'past'
+    }))
+  };
+}
+
+async function getDayChoices(tripId, spot) {
+  const days = await api.trips.days(tripId);
+  return days.map((day, index) => ({
+    id: String(day.id), date: day.date,
+    label: dayLabel(day, index), joined: alreadyJoined(day, spot)
+  }));
 }
 
 async function joinTrip(spot, tripId, dayId, offline) {
   if (offline) throw new Error('后端未连接，暂无法写入行程');
 
-  const days = await api.trips.days(tripId);
+  const days = await api.trips.days(tripId, { noCache: true });
   const day = days.find(item => String(item.id) === dayId);
   if (!day) throw new Error('请选择有效的行程日期');
   if (alreadyJoined(day, spot)) return false;
-  await api.trips.addItem(dayId, {
+  const result = await api.trips.addItem(dayId, {
+    from_discovery: true,
     name: spot.name,
     category: spot.category,
     note: spot.address,
     ...(hasCoordinates(spot) ? { lat: spot.latitude, lng: spot.longitude } : {})
   });
   invalidateTripCaches(tripId);
-  return true;
+  return !(result && result.alreadyJoined);
 }
 
 module.exports = {
-  getFavorites, setFavorite, listSpots, getSpot, searchPlaces,
-  hasCoordinates, getTripChoices, joinTrip, clearCache: local.clearCache
+  getFavorites, setFavorite, listSpots, getSpot, searchPlaces, discover, rememberSpot,
+  hasCoordinates, getTripChoices, getDayChoices, joinTrip, clearCache: local.clearCache
 };

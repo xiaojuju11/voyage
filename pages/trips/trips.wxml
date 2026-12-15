@@ -8,7 +8,10 @@
 
   <view class="summary-bar">
     <text class="trips-title">我的行程</text>
-    <button class="create" bindtap="goCreate" hover-class="card-hover" wx:if="{{totalCount}}"><app-icon name="plus-w" size="26" />新建行程</button>
+    <view class="list-actions">
+      <button class="create" bindtap="goCreate" hover-class="card-hover" wx:if="{{totalCount}}"><app-icon name="plus-w" size="26" />新建行程</button>
+      <button class="overflow" bindtap="openTripMenu" hover-class="card-hover" aria-label="更多行程操作">•••</button>
+    </view>
   </view>
   <view class="chips">
     <button
@@ -81,15 +84,11 @@
     wx:elif="{{!hasFiltered}}"
     image="/images/story/picnic.jpg"
     title="{{filter === 'all' ? '还没有行程' : '这个分类下还没有行程'}}"
-    desc="{{filter === 'all' ? '用 AI 快速生成路线，或手动新建一段旅程' : '换个筛选条件，或者新建一段旅程'}}"
+    desc="{{filter === 'all' ? '选好目的地和日期，开始规划第一段旅程' : '换个筛选条件，或者新建一段旅程'}}"
   />
 
-  <view class="actions-stack">
-    <app-button wx:if="{{!totalCount}}" type="primary" size="lg" block icon="plus-w" bind:tap="goCreate">新建行程</app-button>
-    <app-button type="outline" size="md" block icon="spark" bind:tap="goAiPlan">AI 帮我排行程</app-button>
-    <button class="share-entry" bindtap="openSharePrompt" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
-      输入分享码查看好友行程 ›
-    </button>
+  <view wx:if="{{!totalCount && !loading}}" class="actions-stack">
+    <app-button type="primary" size="lg" block icon="plus-w" bind:tap="goCreate">新建行程</app-button>
   </view>
 </view>
 

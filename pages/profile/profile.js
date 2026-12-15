@@ -140,6 +140,7 @@ Page({
   },
 
   goFavorites() {
+    getApp().globalData.discoveryEntry = { panel: 'saved' };
     nav.switchTab({ url: '/pages/favorites/favorites' });
   },
 

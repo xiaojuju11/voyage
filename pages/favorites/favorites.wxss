@@ -1,291 +1,55 @@
 @import "../../styles/shared.wxss";
 @import "../../styles/icons.wxss";
+@import "./join.wxss";
 
-/* ===== 地点收藏簿 · 原生清晰白底风格 ===== */
+.discover { padding: 6rpx 32rpx calc(150rpx + env(safe-area-inset-bottom)); }
+.discover button { width: auto !important; margin: 0; padding: 0; line-height: 1.35; box-sizing: border-box; }
+.top, .caption, .search, .source, .place, .place-body { display: flex; align-items: center; }
+.top { gap: 38rpx; margin-bottom: 22rpx; }
+.discover .tab { min-height: 96rpx; color: var(--muted); font-size: 30rpx; }
+.discover .tab.active { color: var(--ink-green); font-size: 39rpx; font-weight: 600; }
+.count { padding: 0 12rpx; font-size: 24rpx; color: var(--olive); }
+.search { background: var(--paper-2); padding: 4rpx 8rpx 4rpx 28rpx; border-radius: 16rpx; }
+.magnifier { width: 23rpx; height: 23rpx; border-radius: 50%; border: 3rpx solid var(--olive); position: relative; margin-right: 22rpx; }
+.magnifier::after { content: ""; position: absolute; bottom: -6rpx; right: -10rpx; width: 14rpx; height: 3rpx; background: var(--olive); transform: rotate(45deg); }
+.search-field { flex: 1; min-width: 0; height: 78rpx; font-size: 27rpx; }
+.discover .submit { min-width: 116rpx; height: 80rpx; color: var(--ink-green); font-size: 28rpx; font-weight: 600; }
+.discover .clear { color: var(--muted); width: 70rpx !important; font-size: 40rpx; height: 80rpx; }
+.caption, .source { justify-content: space-between; gap: 16rpx; }
+.caption { margin: 32rpx 4rpx 14rpx; }
+.heading { font-size: 32rpx; font-weight: 600; color: var(--ink-green); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link, .hint, .address, .source { font-size: 24rpx; color: var(--muted); }
+.discover .link { font-weight: 600; color: var(--olive); min-height: 68rpx; flex: none; font-size: 25rpx; }
+.source { margin: 14rpx 4rpx; }
+.cities, .features { width: 100%; white-space: nowrap; }
+.cities { margin-top: 24rpx; }
+.discover .city { display: inline-block; margin-right: 16rpx; padding: 0 18rpx; color: var(--sub); line-height: 74rpx; font-size: 27rpx; }
+.discover .city.on { color: var(--ink-green); background: var(--card-green); border-radius: 12rpx; font-weight: 600; }
+.feature { display: inline-block; vertical-align: top; width: 306rpx; height: 370rpx; margin-right: 18rpx; position: relative; }
+.discover .poster { height: 100%; width: 100% !important; overflow: hidden; position: relative; color: white; text-align: left; background: var(--ink-green); border-radius: 18rpx; }
+.poster image, .art image { width: 100%; height: 100%; display: block; }
+.shade { position: absolute; bottom: 0; left: 0; right: 0; padding: 120rpx 22rpx 22rpx; background: linear-gradient(transparent,rgba(6,28,21,.92)); }
+.locality, .feature-score { font-size: 23rpx; }
+.feature-score { color: #ffe2aa; margin-top: 8rpx; }
+.feature-name { font: bold 35rpx/1.4 var(--font-serif); overflow: hidden; text-overflow: ellipsis; }
+.discover .plus { position: absolute; top: 14rpx; right: 14rpx; width: 76rpx !important; height: 76rpx; line-height: 76rpx; border-radius: 50%; background: white; color: var(--ink-green); font-size: 40rpx; }
+.list-title { margin: 38rpx 0 4rpx; }
+.place { border-bottom: 1rpx solid var(--line-soft); padding: 26rpx 0; gap: 12rpx; }
+.discover .place-body { flex: 1; min-width: 0; gap: 20rpx; text-align: left; }
+.art { width: 136rpx; height: 136rpx; flex: none; border-radius: 14rpx; overflow: hidden; }
+.info { flex: 1; min-width: 0; }
+.name { font-size: 31rpx; font-weight: 600; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 9rpx; }
+.score { font-size: 27rpx; font-weight: 700; color: #995610; }
+.score .hint { margin-left: 10rpx; font-weight: 400; font-size: 22rpx; }
+.address { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 8rpx; }
+.row-actions { flex: none; display: flex; align-items: center; }
+.discover .add, .discover .unsave { display: flex; align-items: center; justify-content: center; width: 86rpx !important; height: 88rpx; }
+.discover .unsave { color: #a66412; font-size: 38rpx; }
+.discover .more { color: var(--olive); width: 100% !important; line-height: 90rpx; font-size: 26rpx; }
+.press { opacity: .75; }
 
-.favorites-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin: 4rpx 4rpx 18rpx;
-}
-.favorites-heading .title {
-  font-family: var(--font-serif);
-  font-size: 44rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-}
-.favorites-heading .small {
-  margin-top: 0;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
+.discover .tab, .discover .submit, .discover .clear, .discover .link { display: flex; align-items: center; justify-content: center; }
+.discover .tab { min-height: 84rpx; }
+.discover .top { margin-bottom: 16rpx; }
 
-/* 搜索与发现卡片 */
-.discovery-controls,
-.discovery {
-  margin-bottom: 22rpx;
-  padding: 0;
-}
-
-.search-fields {
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.search-input {
-  flex: 2 1 0;
-  min-width: 0;
-  height: 76rpx;
-  padding: 0 20rpx;
-  background: var(--paper-2);
-  border: 2rpx solid var(--line-soft);
-  border-radius: 14rpx;
-  font-size: 26rpx;
-  color: var(--text);
-  box-sizing: border-box;
-}
-.city-input {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.discovery-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14rpx;
-  margin-top: 16rpx;
-  padding-top: 16rpx;
-  border-top: 1rpx solid #EFECE2;
-  width: 100%;
-  box-sizing: border-box;
-}
-.discovery-head {
-  margin-top: 0;
-  padding-top: 0;
-  padding-bottom: 14rpx;
-  border-top: none;
-  border-bottom: none;
-}
-
-button.inline-button {
-  flex: 1 1 0;
-  width: auto;
-  min-width: 0;
-  height: 68rpx;
-  padding: 0 24rpx;
-  border-radius: 999rpx;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--card-green);
-  border: 2rpx solid var(--olive-line);
-  color: var(--ink-green);
-  font-size: 25rpx;
-  font-weight: 700;
-  box-sizing: border-box;
-  white-space: nowrap;
-  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
-}
-button.inline-button--compact {
-  flex: none;
-  width: auto;
-  height: 60rpx;
-  padding: 0 26rpx;
-  font-size: 24rpx;
-}
-button.search-button {
-  flex: none;
-  width: auto;
-  min-width: 112rpx;
-  height: 76rpx;
-  padding: 0 28rpx;
-  background: var(--ink-green);
-  border-color: var(--ink-green);
-  color: #FFFFFF;
-  font-size: 26rpx;
-}
-button.search-button[disabled],
-button.inline-button[disabled] {
-  background: var(--paper-2);
-  border-color: var(--line-soft);
-  color: var(--muted);
-  opacity: 0.72;
-}
-
-.section-title {
-  font: bold 34rpx/1.4 var(--font-serif);
-  font-weight: 700;
-  color: var(--ink-green);
-}
-
-button.discovery-result {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16rpx;
-  text-align: left;
-  padding: 20rpx 6rpx;
-  border-top: 1rpx solid #EFECE2;
-  transition: background 0.08s ease-out;
-}
-.discovery-result--hover {
-  background: var(--card-green);
-}
-button.discovery-result:first-of-type {
-  border-top: none;
-}
-
-.result-text {
-  flex: 1;
-  min-width: 0;
-}
-.result-name {
-  font-size: 29rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.result-text .small {
-  margin-top: 4rpx;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* 离线提示条 */
-.favorites-notice {
-  margin-bottom: 22rpx;
-  padding: 16rpx 22rpx;
-  border-radius: 14rpx;
-  background: var(--warning-bg);
-  border: 2rpx solid var(--warning-line);
-  margin-top: 0;
-}
-.favorites-notice .small {
-  color: var(--warning);
-}
-
-/* 收藏景点卡片 */
-.spot-card {
-  position: relative;
-  background: var(--card);
-  border: 2rpx solid var(--line-soft);
-  border-radius: 20rpx;
-  overflow: hidden;
-  box-shadow: 0 2rpx 10rpx rgba(54, 48, 38, 0.05);
-  margin-bottom: 20rpx;
-}
-.spot-main--hover {
-  opacity: 0.9;
-}
-.press {
-  opacity: 0.86;
-  transform: scale(0.97);
-}
-
-button.spot-main {
-  display: block;
-  width: 100%;
-  text-align: left;
-}
-.spot-cover {
-  width: 100%;
-  height: 300rpx;
-  display: block;
-  background: var(--card-green);
-}
-.spot-body {
-  padding: 22rpx 112rpx 24rpx 26rpx;
-}
-.spot-cover + .spot-body {
-  padding-right: 26rpx;
-}
-.spot-name {
-  font-size: 34rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-  line-height: 1.28;
-}
-.spot-description {
-  font-size: 25rpx;
-  color: var(--sub);
-  margin-top: 8rpx;
-  line-height: 1.55;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.spot-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 18rpx;
-  padding-top: 14rpx;
-  border-top: 1rpx solid #EFECE2;
-}
-
-button.favorite-button {
-  position: absolute;
-  top: 20rpx;
-  right: 20rpx;
-  width: 72rpx;
-  height: 72rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.94);
-  border: 2rpx solid var(--olive-line);
-  box-shadow: 0 4rpx 12rpx rgba(47, 78, 48, 0.12);
-  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
-}
-button.favorite-button[disabled] {
-  opacity: 0.5;
-}
-
-.city-strip, .photo-strip { width: 100%; white-space: nowrap; margin-bottom: 22rpx; }
-button.city-chip {
-  display: inline-block;
-  margin-right: 14rpx;
-  background: var(--paper-2);
-  color: var(--sub);
-  border-radius: 40rpx;
-  padding: 0 28rpx;
-  font-size: 26rpx;
-  line-height: 70rpx;
-}
-button.city-chip.active { background: var(--ink-green); color: white; }
-button.place-photo {
-  position: relative;
-  display: inline-block;
-  width: 300rpx;
-  height: 382rpx;
-  margin-right: 18rpx;
-  vertical-align: top;
-  text-align: left;
-  overflow: hidden;
-  background: var(--ink-green);
-  border-radius: 30rpx;
-  transition: transform .15s ease;
-}
-.place-photo__image { display: block; width: 100%; height: 100%; }
-.place-photo__body {
-  position: absolute; left: 0; right: 0; bottom: 0;
-  padding: 100rpx 24rpx 26rpx;
-  background: linear-gradient(transparent, rgba(7,29,21,.92));
-  color: white;
-}
-.place-photo__city, .place-photo__name { overflow: hidden; text-overflow: ellipsis; }
-.place-photo__city { font-size: 23rpx; margin-bottom: 6rpx; }
-.place-photo__name { font: bold 37rpx/1.4 var(--font-serif); }
-.saved-heading { margin: 36rpx 0 22rpx; }
-.more-places { width: 100%; color: var(--olive); font-size: 25rpx; line-height: 76rpx; }
+.discover .place-body .hint { font-size: 23rpx; }

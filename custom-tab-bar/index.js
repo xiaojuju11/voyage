@@ -1,14 +1,15 @@
-// Voyage 自定义底部导航：首页 / 行程 / 收藏 / 我的
+// Voyage 自定义底部导航：首页 / 行程 / 发现 / 我的
 // 页面在 onShow 里通过 this.getTabBar().setData({ selected: N }) 同步高亮。
 const nav = require('../utils/nav');
 
 Component({
   data: {
     selected: 0,
+    joinOpen: false,
     list: [
       { pagePath: '/pages/index/index', text: '首页', iconOff: 'icon-tab-home-off', iconOn: 'icon-tab-home-on' },
       { pagePath: '/pages/trips/trips', text: '行程', iconOff: 'icon-tab-bag-off', iconOn: 'icon-tab-bag-on' },
-      { pagePath: '/pages/favorites/favorites', text: '收藏', iconOff: 'icon-tab-star-off', iconOn: 'icon-tab-star-on' },
+      { pagePath: '/pages/favorites/favorites', text: '发现', iconOff: 'icon-tab-star-off', iconOn: 'icon-tab-star-on' },
       { pagePath: '/pages/profile/profile', text: '我的', iconOff: 'icon-tab-user-off', iconOn: 'icon-tab-user-on' }
     ]
   },

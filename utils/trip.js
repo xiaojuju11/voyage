@@ -5,26 +5,27 @@ const { isoOf, parseISO, midnight } = require('./date.js');
 const TRIPS_CACHE_KEY = 'voyage.trips.cache';
 const HOME_CACHE_KEY = 'voyage.home.cache';
 
-// 统一「进行中 → 最近即将出发 → 第一条」的行程挑选规则
-function pickActiveTrip(list) {
+// 有效的手动选择优先。没有选择时，按进行中、最近出发、最近结束的顺序选择。
+function pickActiveTrip(list, preferredId) {
   if (!Array.isArray(list) || !list.length) return null;
+  const preferred = preferredId != null && list.find(t => t && String(t.id) === String(preferredId));
+  if (preferred) return preferred;
   const today = isoOf(midnight(new Date()));
-  let ongoing = null;
-  let upcoming = null;
-  let upcomingStart = '';
-  list.forEach((t) => {
-    const sDate = parseISO(t && (t.start_date || t.startDate));
-    if (!sDate) return;
-    const eDate = parseISO(t && (t.end_date || t.endDate)) || sDate;
-    const s = isoOf(midnight(sDate));
-    const e = isoOf(midnight(eDate));
-    if (!ongoing && s <= today && today <= e) ongoing = t;
-    if (s > today && (!upcoming || s < upcomingStart)) {
-      upcoming = t;
-      upcomingStart = s;
-    }
-  });
-  return ongoing || upcoming || list[0];
+  let ongoing, upcoming, past;
+  for (const t of list) {
+    const start = parseISO(t && (t.start_date || t.startDate));
+    if (!start) continue;
+    const end = parseISO(t.end_date || t.endDate) || start;
+    const s = isoOf(start);
+    const e = isoOf(end);
+    if (s <= today && today <= e) {
+      if (!ongoing || s < ongoing.date) ongoing = { trip: t, date: s };
+    } else if (s > today) {
+      if (!upcoming || s < upcoming.date) upcoming = { trip: t, date: s };
+    } else if (!past || e > past.date) past = { trip: t, date: e };
+  }
+  const picked = ongoing || upcoming || past;
+  return picked ? picked.trip : list[0];
 }
 
 // 写操作（新建/修改/删除行程、变更日程/成员/账目）后统一清理关联本地缓存，防止多页读到过期数据
@@ -67,6 +68,8 @@ async function resolveCurrentTrip(preferredId, defaultTitle, options) {
 
   // 列表请求失败时向上抛出，由调用页自己的 catch 统一处理离线缓存
   const rawList = await api.trips.list();
+  // 行程列表返回前可能已经切换了行程，不让迟到的响应覆盖新选择。
+  const stillCurrent = app && app.globalData && app.globalData.currentTripId === globalId;
   const trips = Array.isArray(rawList) ? rawList : [];
   try {
     if (typeof wx.setStorage === 'function') wx.setStorage({ key: TRIPS_CACHE_KEY, data: trips });
@@ -74,13 +77,13 @@ async function resolveCurrentTrip(preferredId, defaultTitle, options) {
   } catch (e) {}
 
   if (!trips.length) {
-    if (app && app.globalData) app.globalData.currentTripId = null;
+    if (stillCurrent) app.globalData.currentTripId = null;
     return { tid: null, title, trip: null, trips: [] };
   }
 
-  const target = (rawPreferred && trips.find(t => String(t.id) === String(rawPreferred))) || pickActiveTrip(trips);
+  const target = pickActiveTrip(trips, rawPreferred);
   const tid = target.id;
-  if (app && app.globalData) app.globalData.currentTripId = tid;
+  if (stillCurrent) app.globalData.currentTripId = tid;
   return { tid, title: target.title || target.city || title, trip: target, trips };
 }
 

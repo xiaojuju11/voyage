@@ -2,6 +2,7 @@
 // 数据来源：GET /api/trips（api.trips.list），离线仅读本机已缓存的真实行程，绝不展示写死假行程。
 
 const api = require('../../utils/api.js');
+const { pickActiveTrip } = require('../../utils/trip');
 const nav = require('../../utils/nav.js');
 const model = require('./model.js');
 const CACHE_KEY = 'voyage.trips.cache';
@@ -76,7 +77,7 @@ Page({
         const app = getApp();
         if (app && app.globalData && app.globalData.currentTripId != null) {
           const stillExists = rows.some(r => String(r.id) === String(app.globalData.currentTripId));
-          if (!stillExists) app.globalData.currentTripId = rows.length ? rows[0].id : null;
+          if (!stillExists) app.globalData.currentTripId = rows.length ? pickActiveTrip(rows).id : null;
         }
         const sig = todayStr() + JSON.stringify(rows);
         if (sig !== this._lastSig || this.data.offline || this.data.loading || this.data.errorMsg) {
@@ -154,9 +155,14 @@ Page({
     nav.navigateTo({ url: '/subpages/trip-edit/trip-edit' });
   },
 
-  // AI 快速生成攻略：不传 tripId，进「目的地 + 天数」快速模式
-  goAiPlan() {
-    nav.navigateTo({ url: '/subpages/ai-plan/ai-plan' });
+  openTripMenu() {
+    wx.showActionSheet({
+      itemList: ['输入分享码查看好友行程', '打开旅行日历'],
+      success: ({ tapIndex }) => {
+        if (tapIndex === 0) this.openSharePrompt();
+        if (tapIndex === 1) nav.navigateTo({ url: '/subpages/calendar/calendar' });
+      }
+    });
   },
 
   openSharePrompt() {

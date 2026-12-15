@@ -22,6 +22,7 @@
         "settlement/settlement",
         "assistant/assistant",
         "spot-detail/spot-detail",
+        "trip-places/trip-places",
         "share/share",
         "share-poster/share-poster",
         "about/about"
@@ -51,7 +52,7 @@
     "list": [
       { "pagePath": "pages/index/index", "text": "首页" },
       { "pagePath": "pages/trips/trips", "text": "行程" },
-      { "pagePath": "pages/favorites/favorites", "text": "收藏" },
+      { "pagePath": "pages/favorites/favorites", "text": "发现" },
       { "pagePath": "pages/profile/profile", "text": "我的" }
     ]
   },

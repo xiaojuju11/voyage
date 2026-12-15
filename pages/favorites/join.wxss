@@ -1,0 +1,92 @@
+/* 加入行程弹层 */
+.empty-description {
+  font-size: 26rpx;
+  color: var(--sub);
+  text-align: center;
+  padding: 28rpx 0;
+  line-height: 1.6;
+}
+
+.trip-option {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 24rpx 26rpx;
+  border-radius: 16rpx;
+  border: 2rpx solid var(--olive-line);
+  background: var(--card-green);
+  color: var(--ink-green);
+  font-size: 28rpx;
+  font-weight: 700;
+  transition: opacity 0.14s ease;
+}
+.trip-option__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trip-option .arrow {
+  margin-left: auto;
+  border-color: var(--olive);
+}
+
+.day-list {
+  max-height: 34vh;
+  margin: 20rpx 0 28rpx;
+}
+
+button.day-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 24rpx 26rpx;
+  margin-bottom: 14rpx;
+  background: var(--card);
+  border: 2rpx solid var(--line-hand);
+  border-radius: 16rpx;
+  color: var(--text);
+  font-size: 27rpx;
+  font-weight: 600;
+  box-sizing: border-box;
+  transition: background 0.1s ease-out, border-color 0.1s ease-out, transform 0.08s ease-out;
+}
+button.day-option:last-child {
+  margin-bottom: 0;
+}
+button.day-option.selected {
+  border-color: var(--olive-line);
+  color: var(--ink-green);
+  background: var(--olive-soft);
+  font-weight: 700;
+}
+button.day-option[disabled] {
+  color: var(--muted);
+  background: var(--paper-2);
+  border-style: dashed;
+  border-color: var(--line-soft);
+  opacity: 0.78;
+}
+
+.joined-tag {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  background: var(--card);
+  border: 2rpx solid var(--line-soft);
+}
+
+button.join-create { width: 100% !important; min-height: 78rpx; font-size: 26rpx; color: var(--olive); text-align: left; line-height: 78rpx; }
+.sheet button.day-option, .sheet button.primary-button { width: 100% !important; margin-left: 0; margin-right: 0; }
+.sheet button.close-button { width: 72rpx !important; }
+.sheet .day-list { max-height: 30vh; margin: 0 0 22rpx; }
+.sheet .sheet-subtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.sheet .close-button { display: flex; align-items: center; justify-content: center; }
+.sheet button.text-button { width: auto !important; padding: 20rpx 28rpx; color: var(--ink-green); }
+.sheet button.join-create { min-height: 84rpx; line-height: 84rpx; }
+.city-warning { font-size: 24rpx; line-height: 1.45; color: var(--warning); padding: 12rpx 0 0; }

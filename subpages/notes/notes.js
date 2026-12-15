@@ -402,7 +402,7 @@ Page({
     }
     const pages = getCurrentPages();
     const prev = pages.length >= 2 ? pages[pages.length - 2] : null;
-    if (prev && prev.route === 'pages/trip-detail/trip-detail' && String(prev.tripId || '') === String(this.tripId)) {
+    if (prev && prev.route === 'subpages/trip-detail/trip-detail' && String(prev.tripId || '') === String(this.tripId)) {
       nav.navigateBack({ delta: 1 });
       return;
     }

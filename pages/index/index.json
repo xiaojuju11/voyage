@@ -1,5 +1,7 @@
 {
   "navigationBarTitleText": "行记",
+  "navigationStyle": "custom",
+  "backgroundColor": "#f6f7f3",
   "usingComponents": {
     "app-icon": "/components/app-icon/app-icon"
   }

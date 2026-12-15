@@ -1,6 +1,5 @@
 @import "../styles/icons.wxss";
 
-/* Voyage 底部导航 —— 极简纯白底栏 + 高级双色矢量图标 + 浅苔绿药丸选中态 */
 .tabbar {
   position: fixed;
   left: 0;
@@ -8,10 +7,8 @@
   bottom: 0;
   height: calc(108rpx + env(safe-area-inset-bottom));
   padding: 6rpx 20rpx env(safe-area-inset-bottom);
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(16px);
+  background: #fff;
   border-top: 1rpx solid #ECEFEB;
-  box-shadow: 0 -6rpx 24rpx rgba(22, 38, 25, 0.04);
   display: flex;
   align-items: stretch;
   z-index: 999;
@@ -33,11 +30,10 @@
 .tab-ic {
   width: 88rpx;
   height: 52rpx;
-  border-radius: 999rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.08s ease-out, background-color 0.16s ease;
+  transition: transform 0.08s ease-out;
 }
 
 .tab--hover .tab-ic {
@@ -58,12 +54,7 @@
   letter-spacing: 0.6rpx;
 }
 
-/* 选中态：柔和鼠尾草药丸 + 松墨深绿文字 */
 .tab.on {
   color: #1D4438;
   font-weight: 600;
-}
-
-.tab.on .tab-ic {
-  background: #DDEEE3;
 }

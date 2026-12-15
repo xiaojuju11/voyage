@@ -1,6 +1,6 @@
 /* ===== 我的行程 · 原生清晰白底风格 ===== */
 .page.trips {
-  padding: 20rpx 28rpx calc(156rpx + env(safe-area-inset-bottom));
+  padding: 16rpx 32rpx calc(156rpx + env(safe-area-inset-bottom));
 }
 
 .summary-bar, .chips, .hero-card__top, .hero-card__foot, .create, .hero-card__arrow {
@@ -9,37 +9,34 @@
   justify-content: space-between;
 }
 .summary-bar { margin: 4rpx 0 26rpx; }
-.trips-title { font: bold 46rpx/1.3 var(--font-serif); color: var(--ink-green); }
+.trips-title { font-weight: 600; font-size: 40rpx; color: var(--ink-green); }
+.list-actions { display: flex; align-items: center; gap: 10rpx; }
+.trips .overflow { width: 80rpx !important; line-height: 84rpx; color: var(--ink-green); font-size: 27rpx; letter-spacing: 3rpx; }
 button.create {
   gap: 10rpx;
   background: var(--ink-green);
   color: white;
   font-weight: 600;
   padding: 0 26rpx;
-  height: 74rpx;
-  border-radius: 48rpx;
+  height: 80rpx;
+  border-radius: 16rpx;
   font-size: 26rpx;
 }
-.chips { padding: 7rpx; border-radius: 50rpx; background: var(--paper-2); margin-bottom: 28rpx; }
-button.chip {
-  flex: 1;
-  font-size: 26rpx;
-  color: var(--sub);
-  line-height: 68rpx;
-  border-radius: 44rpx;
-}
-button.chip.on { background: white; box-shadow: var(--shadow); color: var(--ink-green); font-weight: 700; }
+.chips { gap: 10rpx; border-bottom: 1rpx solid var(--line); margin-bottom: 28rpx; }
+button.chip { flex: 1; line-height: 82rpx; color: var(--sub); font-size: 27rpx; }
+button.chip.on { color: var(--ink-green); font-weight: 600; }
+button.chip.on::before { content: ''; position: absolute; bottom: 0; left: 32%; right: 32%; height: 4rpx; background: var(--ink-green); }
 button.hero-card {
   display: block;
   position: relative;
   width: 100%;
-  height: 476rpx;
+  height: 390rpx;
+  padding: 0;
   overflow: hidden;
-  border-radius: 36rpx;
+  border-radius: 20rpx;
   text-align: left;
   background: var(--ink-green);
   color: white;
-  box-shadow: var(--shadow-lg);
 }
 .hero-card__img { width: 100%; height: 100%; display: block; }
 .hero-card__body {
@@ -76,8 +73,7 @@ button.hero-card {
   margin: 34rpx 4rpx 16rpx;
 }
 .section__title {
-  font-family: var(--font-serif);
-  font-size: 34rpx;
+  font-size: 32rpx;
   font-weight: 700;
   color: var(--ink-green);
 }
@@ -94,12 +90,8 @@ button.trip-card {
   width: 100%;
   text-align: left;
   gap: 18rpx;
-  margin-bottom: 16rpx;
-  padding: 18rpx 20rpx;
-  background: var(--card);
-  border: 2rpx solid var(--line-soft);
-  border-radius: 18rpx;
-  box-shadow: 0 2rpx 8rpx rgba(54, 48, 38, 0.04);
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid var(--line-soft);
   box-sizing: border-box;
   transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
@@ -156,17 +148,6 @@ button.trip-card {
   gap: 18rpx;
   margin-top: 28rpx;
 }
-button.share-entry {
-  width: 100%;
-  text-align: center;
-  font-size: 25rpx;
-  font-weight: 600;
-  color: var(--olive);
-  padding: 16rpx 12rpx;
-  border-radius: 14rpx;
-  transition: opacity 0.08s ease-out;
-}
-
 /* 离线提示条 */
 .offline {
   display: flex;
@@ -276,3 +257,6 @@ button.modal__btn--ok {
   border: 2rpx solid var(--ink-green);
   color: #FFFFFF;
 }
+
+.trips button { width: auto !important; margin-left: 0; margin-right: 0; }
+.trips button.hero-card, .trips button.trip-card { width: 100% !important; }

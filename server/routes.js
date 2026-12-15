@@ -636,11 +636,31 @@ function reorderDay(ctx) {
   };
 }
 
+// 只在搜索时补充内置攻略，不写入公共地点表，不给攻略地点推断分数。
+function guideMatches(query, rows) {
+  const matches = [];
+  const names = new Set(rows.map(row => row.city.replace(/市$/, '') + ':' + row.name));
+  for (const city of cityGuides.cityNames()) {
+    const guide = cityGuides.findGuide(city);
+    for (const day of guide.days) for (const item of day.items) {
+      if (item.category !== '景点' || /或|漫步与返程/.test(item.name)) continue;
+      if (!city.includes(query) && !item.name.includes(query)) continue;
+      const key = city + ':' + item.name;
+      if (names.has(key)) continue;
+      names.add(key);
+      matches.push({ id: 'guide:' + key, name: item.name, city, category: '景点',
+        description: item.note, source: 'guide', rating: null });
+    }
+  }
+  return matches;
+}
+
 function listSpots(ctx) {
   const q = ctx.query || {};
   // 过滤条件下推到 SQL：原来是把整表读进内存再 filter，地点库补到上百条后既慢又浪费内存
   const where = [];
   const args = [];
+  if (q.scenic === '1') where.push("category NOT IN ('交通','住宿','餐饮','购物')");
   if (q.city) { where.push('city = ?'); args.push(String(q.city)); }
   if (q.q) {
     where.push('(name LIKE ? OR city LIKE ? OR category LIKE ?)');
@@ -657,6 +677,10 @@ function listSpots(ctx) {
   const rows = params.paged
     ? db.prepare(sql).all(...args, params.limit, params.offset)
     : db.prepare(sql).all(...args);
+  if (q.scenic === '1' && q.q && !params.offset) {
+    const extras = guideMatches(String(q.q), rows).slice(0, Math.max(0, (params.limit || 40) - rows.length));
+    return pageResult(rows.concat(extras), total + extras.length, params);
+  }
   return pageResult(rows, total, params);
 }
 
@@ -683,7 +707,7 @@ async function importSpots(ctx) {
     list.forEach(p => {
       const name = String(p.name || '').trim().slice(0, 100);
       if (!name || exists.get(name, city)) return;
-      ins.run(name, city, p.category || '景点', p.address || '', '', '', '', 4.5);
+      ins.run(name, city, p.category || '景点', p.address || '', p.hours || '', '', '', p.rating || 0);
       added += 1;
     });
   });
@@ -718,7 +742,7 @@ function addFavorite(ctx) {
     if (existing) {
       spotId = existing.id;
     } else {
-      const rating = Number.isFinite(Number(b.rating)) && Number(b.rating) > 0 ? Number(b.rating) : 4.5;
+      const rating = Number.isFinite(Number(b.rating)) && Number(b.rating) > 0 && Number(b.rating) <= 5 ? Number(b.rating) : 0;
       const ins = db.prepare('INSERT INTO spots (name,city,category,address,hours,ticket,cover,rating) VALUES (?,?,?,?,?,?,?,?)')
         .run(name, city, String(b.category || '景点').slice(0, 30), String(b.address || '').slice(0, 200),
           String(b.hours || '').slice(0, 100), String(b.ticket || '').slice(0, 50), String(b.cover || '').slice(0, 500), rating);

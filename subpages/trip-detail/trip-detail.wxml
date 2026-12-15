@@ -31,92 +31,56 @@
   <block wx:elif="{{trip}}">
   <view class="hero">
     <image class="hero-photo" src="{{trip.cover}}" mode="aspectFill" />
+    <button wx:if="{{detailPanel === 'schedule' && !editing}}" class="planner" bindtap="openAiPlan" hover-class="card-hover">智能规划</button>
     <view class="hero-caption">
       <view class="hero-name">{{trip.name}}</view>
       <view class="hero-meta">{{trip.city}} · {{trip.rangeText}} · {{trip.days.length}} 天</view>
     </view>
   </view>
 
-  <!-- AI 排行程入口：生成草稿 → 预览 → 导入时间轴 -->
-  <view class="ai-entry" hover-class="card-hover" hover-start-time="10" hover-stay-time="60" bindtap="openAiPlan">
-    <text class="ai-entry__icon">✦</text>
-    <view class="ai-entry__main">
-      <view class="ai-entry__title">AI 帮我排行程</view>
-      <view class="ai-entry__sub">按偏好生成每天的时间轴，可预览后再导入</view>
-    </view>
-    <text class="ai-entry__go">去生成 ›</text>
+  <view class="trip-tabs">
+    <button class="trip-tab {{detailPanel === 'schedule' ? 'selected' : ''}}" data-panel="schedule" bindtap="changePanel">行程</button>
+    <button class="trip-tab" data-panel="map" bindtap="changePanel">地图</button>
+    <button class="trip-tab" data-panel="budget" bindtap="changePanel">账本</button>
+    <button class="trip-tab {{detailPanel === 'more' ? 'selected' : ''}}" data-panel="more" bindtap="changePanel">更多</button>
   </view>
-
+  <block wx:if="{{detailPanel === 'schedule'}}">
   <view wx:if="{{offline}}" class="offline">
     <text class="offline__text">接口未连接，当前展示本地缓存</text>
     <text class="offline__btn" catchtap="retry">重试</text>
   </view>
 
-  <!-- D1 / D2 分段控件：少天均分、多天横向平滑滚动 -->
-  <scroll-view class="seg" scroll-x enable-flex>
-    <view class="seg__inner">
-      <view
-        wx:for="{{trip.days}}"
-        wx:key="key"
-        class="seg__btn {{dayIndex === index ? 'on' : ''}}"
-        data-index="{{index}}"
-        bindtap="onDay"
-      >
-        <text class="seg__label">{{item.label}}</text>
-        <text class="seg__date">{{item.date}}</text>
+  <view class="date-bar">
+    <scroll-view class="seg" scroll-x enable-flex show-scrollbar="{{false}}">
+      <view class="seg__inner">
+        <view
+          wx:for="{{trip.days}}"
+          wx:key="key"
+          class="seg__btn {{dayIndex === index ? 'on' : ''}}"
+          data-index="{{index}}"
+          bindtap="onDay"
+        >
+          <text class="seg__label">{{item.label}}</text>
+          <text class="seg__date">{{item.date}}</text>
+        </view>
       </view>
-    </view>
-  </scroll-view>
+    </scroll-view>
 
-  <!-- 天气条：点击打开天气弹层 s06 -->
-  <view class="weather" bindtap="openWeather" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
-    <app-icon class="weather__ic" name="umbrella" size="48" />
-    <view class="weather__main">
-      <view class="weather__city">{{trip.city}}</view>
-      <view class="weather__text">{{currentDay.weather.text}}</view>
-    </view>
-    <view class="weather__right">
-      <view class="weather__temp">{{currentDay.weather.temp}}</view>
-      <view wx:if="{{currentDay.weather.rain}}" class="weather__rain">{{currentDay.weather.rain}}</view>
-    </view>
+    <button class="weather" bindtap="openWeather" hover-class="card-hover" aria-label="查看{{trip.city}}天气">
+      <block wx:if="{{currentDay.weather.text && currentDay.weather.text !== '天气待更新'}}">
+        <text class="weather__text">{{currentDay.weather.text}}</text>
+        <text wx:if="{{currentDay.weather.temp && currentDay.weather.temp !== '—'}}" class="weather__temp">{{currentDay.weather.temp}}</text>
+      </block>
+      <block wx:else><app-icon name="umbrella" size="30" /><text>天气</text></block>
+    </button>
   </view>
 
-  <!-- 路线卡：随选中天数动态显示当天的首尾站点与实时路程 -->
-  <view class="route" bindtap="openRoute" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
-    <app-icon class="route__ic" name="route" size="42" />
-    <view class="route__main">
-      <view class="route__title">
-        {{currentDay.plans.length >= 2 ? (currentDay.route.from + ' → ' + currentDay.route.to) : (currentDay.plans.length === 1 ? currentDay.plans[0].name : '当日路线')}}
-      </view>
-      <view class="route__meta">
-        {{currentDay.route.duration && currentDay.route.distance ? ('预计 ' + currentDay.route.duration + ' · 约 ' + currentDay.route.distance) : (currentDay.plans.length >= 2 ? ('共 ' + currentDay.plans.length + ' 个地点 · 点击查看地图路线') : '添加地点后自动串联当日路线')}}
-      </view>
-    </view>
-    <view class="route__go">查看路线 <view class="chev"></view></view>
+  <view wx:if="{{currentDay.plans.length || editing}}" class="section">
+    <text class="section__title">当天安排</text>
+    <text class="section__meta">{{!editing && currentDay.route.duration && currentDay.route.distance ? ('驾车约 ' + currentDay.route.distance + ' · ' + currentDay.route.duration) : currentDay.plans.length + ' 个地点'}}</text>
+    <button class="section__link" bindtap="openAdjustMenu" hover-class="card-hover">{{optimizing ? '优化中…' : (editing ? '完成' : '调整')}}</button>
   </view>
-
-  <!-- 排序建议 -->
-  <view class="section">
-    <view class="section__title">
-      <app-icon class="section__ic" name="sort" size="34" />
-      <text>排序建议</text>
-    </view>
-    <view class="section__tools">
-      <view
-        wx:if="{{!editing && currentDay.plans.length > 1}}"
-        class="opt-btn {{optimizing ? 'is-busy' : ''}}"
-        hover-class="opt-btn--hover"
-        hover-start-time="10"
-        hover-stay-time="60"
-        bindtap="optimizeDay"
-      >{{optimizing ? '优化中…' : '一键优化'}}</view>
-      <view class="section__link" bindtap="toggleEdit">
-        <text>{{editing ? '完成调整' : '手动调整'}}</text>
-        <view class="chev chev--primary"></view>
-      </view>
-    </view>
-  </view>
-  <view wx:if="{{editing}}" class="section__hint">手动调整：↑ ↓ 排序（完成自动保存），✎ 编辑，× 删除</view>
+  <view wx:if="{{editing}}" class="section__hint">用上下箭头排序，点「完成」保存。铅笔可编辑，× 可删除。</view>
 
   <!-- 当日安排（独立容器，确保末项不伸出多余时间轴虚线） -->
   <view wx:if="{{currentDay.plans.length}}" class="plan-list">
@@ -131,15 +95,11 @@
       hover-start-time="10"
       hover-stay-time="60"
     >
-      <view class="plan__num">{{index + 1}}</view>
-      <image wx:if="{{item.thumb}}" class="plan__thumb" src="{{item.thumb}}" mode="aspectFill" lazy-load />
-      <view wx:else class="plan__thumb plan__thumb--ic">
-        <app-icon class="plan__thumb-icon" name="{{item.icon || 'pin'}}" size="36" />
-      </view>
+      <view class="plan__time">{{item.time || '待定'}}</view>
+      <view class="plan__mark"></view>
       <view class="plan__main">
-        <view class="plan__time">{{item.time}}</view>
         <view class="plan__name">{{item.name}}</view>
-        <view class="plan__desc">{{item.desc}}</view>
+        <view wx:if="{{item.desc}}" class="plan__desc">{{item.desc}}</view>
       </view>
       <view wx:if="{{editing}}" class="plan__move">
         <view class="plan__arrow {{index === 0 ? 'is-dim' : ''}}" data-index="{{index}}" data-dir="-1" catchtap="movePlan">
@@ -160,24 +120,28 @@
       small
       icon="pin"
       title="当天还没有安排"
-      desc="从收藏里挑地点，或让旅行助手给个建议"
+      desc="找个想去的景点，或手动添加安排"
     />
   </view>
 
   <!-- 新增安排：写库到 day_items（POST /api/days/:dayId/items） -->
+  <view class="add-actions">
+  <button class="search-day" hover-class="card-hover" bindtap="changePanel" data-panel="discover"><app-icon name="pin" size="32" />找景点</button>
   <view class="add-row" bindtap="openAdd" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
     <view class="add-row__ic">
       <app-icon class="add-row__icon" name="plus" size="24" />
     </view>
-    <text class="add-row__text">添加安排</text>
+    <text class="add-row__text">手动添加</text>
+  </view>
   </view>
 
-  <!-- 当晚住宿 -->
+  </block>
+  <block wx:else>
+  <!-- 行程住宿 -->
   <view class="stay" bindtap="openStay" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
-    <view class="tape tape--right"></view>
     <app-icon class="stay__ic" name="bed" size="46" />
     <view class="stay__main">
-      <view class="stay__title">{{stay.name || '当晚住宿'}}</view>
+      <view class="stay__title">{{stay.name || '行程住宿'}}</view>
       <view class="stay__meta">{{stay.meta}}</view>
     </view>
     <view class="chev"></view>
@@ -185,11 +149,11 @@
 
   <view class="dash-line detail-divider"></view>
 
-  <!-- 本行程工具直达：预算账本 / 旅行助手 / 出行清单 / 备忘录 -->
+  <!-- 本行程常用工具 -->
   <view class="quick">
-    <view class="quick__card" bindtap="goBudget" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
-      <app-icon class="quick__ic" name="wallet" size="38" />
-      <text class="quick__text">旅行账本</text>
+    <view class="quick__card" data-panel="discover" bindtap="changePanel" hover-class="card-hover">
+      <app-icon class="quick__ic" name="pin" size="38" />
+      <text class="quick__text">找景点</text>
       <view class="chev"></view>
     </view>
     <view class="quick__card" bindtap="goAssistant" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
@@ -234,6 +198,7 @@
   <!-- 删除行程 -->
   <view class="delete-trip" hover-class="delete-trip--hover" hover-start-time="10" hover-stay-time="60" bindtap="deleteTrip">删除这个行程</view>
   </block>
+  </block>
 </view>
 
 <!-- ===== 遮罩（42% 黑） ===== -->
@@ -261,7 +226,7 @@
       <view class="opt__name">{{item.dateText}} · {{item.weather.text}}</view>
       <view wx:if="{{item.weather.rain}}" class="opt__desc">{{item.weather.rain}}</view>
     </view>
-    <view class="opt__temp">{{item.weather.temp}}</view>
+    <view wx:if="{{item.weather.temp && item.weather.temp !== '—'}}" class="opt__temp">{{item.weather.temp}}</view>
   </view>
 
   <view class="btn" catchtap="goAssistant" hover-class="btn-hover" hover-start-time="10" hover-stay-time="60">
@@ -433,5 +398,5 @@
   <view class="btn {{saving ? 'btn--busy' : ''}}" catchtap="saveAdd" hover-class="btn-hover" hover-start-time="10" hover-stay-time="60">
     <text>{{saving ? '保存中…' : '保存安排'}}</text>
   </view>
-  <view class="sheet__note">新增项会写入后端时间轴，刷新后仍在</view>
+  <view class="sheet__note">保存后可在当天行程中查看或调整</view>
 </view>

@@ -1,3 +1,4 @@
+const join = require('../../pages/favorites/join');
 const model = require('../../pages/favorites/model');
 const local = require('../../pages/favorites/local');
 const nav = require('../../utils/nav');
@@ -13,20 +14,12 @@ Page({
     favoritesOffline: false,
     mapAvailable: false,
     loadError: '',
-    joinVisible: false,
-    joinLoading: false,
-    joinError: '',
-    joinOffline: false,
-    trips: [],
-    tripNames: [],
-    tripIndex: 0,
-    days: [],
-    selectedDayId: '',
-    submitting: false
+    ...join.initial()
   },
 
   onLoad(options) {
-    const id = options.id || options.spotId || '';
+    let id = options.id || options.spotId || '';
+    try { id = decodeURIComponent(id); } catch (_) {}
     let name = options.name || '';
     try {
       name = decodeURIComponent(name);
@@ -34,7 +27,8 @@ Page({
       // 来自其他页面的名称也可能已经解码。
     }
     this.spotQuery = { id, name, source: options.source };
-    if (options.source !== 'amap') {
+    if (options.tripId) this.joinTarget = { tripId: options.tripId, dayId: options.dayId };
+    if (options.source !== 'amap' && options.source !== 'guide') {
       const cached = local.getSpot(id, name);
       if (cached) {
         this.setData({
@@ -106,14 +100,7 @@ Page({
     this.setData({ 'spot.image': '' });
   },
 
-  createTrip() {
-    const city = this.data.spot.city;
-    this.closeJoin();
-    nav.navigateTo({
-      url: '/subpages/trip-edit/trip-edit' + (city ? '?city=' + encodeURIComponent(city) : ''),
-      events: { tripCreated: () => { this.resumeJoin = true; } }
-    });
-  },
+  ...join.methods,
 
   goFavorites() {
     if (getCurrentPages().length > 1) {
@@ -150,80 +137,6 @@ Page({
     }
   },
 
-  async openJoin() {
-    const spot = this.data.spot;
-    if (!spot || this.data.joinLoading || this.data.submitting) return;
-    const request = {};
-    this.joinRequest = request;
-    this.joinSpot = spot;
-    this.setData({
-      joinVisible: true,
-      joinSpotName: spot.name,
-      joinLoading: true,
-      joinError: '',
-      joinOffline: false,
-      trips: [],
-      tripNames: [],
-      days: [],
-      selectedDayId: ''
-    });
-    try {
-      const { trips, offline } = await model.getTripChoices(spot);
-      if (this.unloaded || this.joinRequest !== request) return;
-      this.setData({ trips, tripNames: trips.map(trip => trip.name), joinLoading: false, joinOffline: offline });
-      const current = getApp().globalData.currentTripId;
-      this.selectTrip(Math.max(0, trips.findIndex(t => String(t.id) === String(current))));
-    } catch (error) {
-      if (this.unloaded || this.joinRequest !== request) return;
-      this.setData({ joinLoading: false, joinError: '行程暂不可用，请重试' });
-    }
-  },
-
-  selectTrip(index) {
-    const trip = this.data.trips[index];
-    const days = trip ? trip.days : [];
-    const firstAvailable = days.find(day => !day.joined);
-    this.setData({ tripIndex: index, days, selectedDayId: firstAvailable ? firstAvailable.id : '' });
-  },
-
-  changeTrip(event) {
-    this.selectTrip(Number(event.detail.value));
-  },
-
-  selectDay(event) {
-    const id = event.currentTarget.dataset.id;
-    const day = this.data.days.find(item => item.id === id);
-    if (day && !day.joined) this.setData({ selectedDayId: id });
-  },
-
-  async confirmJoin() {
-    const { selectedDayId, submitting, joinOffline } = this.data;
-    const spot = this.joinSpot;
-    if (!spot || !selectedDayId || submitting) return;
-    const trip = this.data.trips[this.data.tripIndex];
-    if (!trip) return;
-    this.setData({ submitting: true });
-    try {
-      const added = await model.joinTrip(spot, trip.id, selectedDayId, joinOffline);
-      if (this.unloaded) return;
-      this.setData({ joinVisible: false });
-      let title = '该日期已加入';
-      if (added) title = '已加入行程';
-      wx.showToast({ title, icon: 'none' });
-    } catch (error) {
-      wx.showToast({ title: error.message || '加入失败，请重试', icon: 'none' });
-    } finally {
-      if (!this.unloaded) this.setData({ submitting: false });
-    }
-  },
-
-  closeJoin() {
-    if (this.data.submitting) return;
-    this.joinRequest = null;
-    this.joinSpot = null;
-    this.setData({ joinVisible: false, joinLoading: false });
-  },
-
   viewMap() {
     const spot = this.data.spot;
     if (!spot || !model.hasCoordinates(spot)) return;
@@ -235,7 +148,5 @@ Page({
       scale: 16,
       fail: () => wx.showToast({ title: '地图暂不可用，请稍后重试', icon: 'none' })
     });
-  },
-
-  noop() {}
+  }
 });

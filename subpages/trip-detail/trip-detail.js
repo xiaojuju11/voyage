@@ -22,6 +22,10 @@ function emptyDay() {
   };
 }
 
+function routeSignature(day) {
+  return day.key + ':' + day.plans.map(p => p.lat + ',' + p.lng).join('|');
+}
+
 function formatDurationText(sec) {
   const s = Math.round(Number(sec) || 0);
   if (!s) return '';
@@ -46,6 +50,7 @@ Page({
     loadError: '',
     trip: null,
     dayIndex: 0,
+    detailPanel: 'schedule',
     currentDay: emptyDay(),
     weatherPick: 0,
     weatherLive: false,
@@ -231,7 +236,8 @@ Page({
           return Object.assign({}, d, {
             weather: {
               text: c.dayWeather,
-              temp: c.dayTemp + '~' + c.nightTemp + '℃',
+              temp: [c.dayTemp, c.nightTemp].every(t => t != null && t !== '')
+                ? c.dayTemp + '~' + c.nightTemp + '℃' : '',
               rain: rain
             }
           });
@@ -256,17 +262,18 @@ Page({
     if (!trip || !Array.isArray(trip.days)) return;
     const day = trip.days[index];
     if (!day) return;
-    const stops = (day.plans || []).filter(p => p.lat || p.lng);
-    if (stops.length < 2) return;
+    const stops = day.plans || [];
+    // 只展示完整的驾车估算，缺坐标或超过五段时只显示地点数。
+    if (stops.length < 2 || stops.length > 6 || stops.some(p => !p.lat || !p.lng)) return;
 
-    const sig = day.key + ':' + stops.map(s => s.lat + ',' + s.lng).join('|');
+    const sig = routeSignature(day);
     if (this.routeCache[sig]) {
       this.applyDayRouteMeta(index, this.routeCache[sig]);
       return;
     }
     if (Date.now() < (this.routeCooldownUntil || 0)) return;
 
-    const pairs = stops.slice(0, -1).map((s, i) => [s, stops[i + 1]]).slice(0, 5);
+    const pairs = stops.slice(0, -1).map((s, i) => [s, stops[i + 1]]);
     mapLimit(pairs, 2, ([a, b]) =>
       api.amap.direction(a.lng + ',' + a.lat, b.lng + ',' + b.lat, 'driving').catch(() => null)
     ).then((results) => {
@@ -275,13 +282,13 @@ Page({
       let valid = 0;
       results.forEach(res => {
         const path = res && res.paths && res.paths[0];
-        if (!path) return;
+        if (!path || !(Number(path.duration) > 0) || !(Number(path.distance) > 0)) return;
         valid += 1;
         totalSec += Number(path.duration || 0);
         totalMeters += Number(path.distance || 0);
       });
-      if (!valid) {
-        this.routeCooldownUntil = Date.now() + 60000;
+      if (valid !== pairs.length) {
+        if (!valid) this.routeCooldownUntil = Date.now() + 60000;
         return;
       }
       const meta = {
@@ -289,6 +296,9 @@ Page({
         distance: formatDistanceText(totalMeters)
       };
       this.routeCache[sig] = meta;
+      // 请求发出后若已增删或重排地点，丢弃旧顺序的估算。
+      const latest = this.data.trip && this.data.trip.days[index];
+      if (!latest || routeSignature(latest) !== sig) return;
       this.applyDayRouteMeta(index, meta);
     }).catch(() => {
       this.routeCooldownUntil = Date.now() + 60000;
@@ -361,6 +371,18 @@ Page({
     if (!day) return;
     this.setData({ dayIndex: index, currentDay: day, weatherPick: index });
     this.loadDayRouteMeta(index);
+  },
+
+  openAdjustMenu() {
+    if (this.savingOrder || this.data.optimizing) return;
+    if (this.data.editing || this.data.currentDay.plans.length < 2) return this.toggleEdit();
+    wx.showActionSheet({
+      itemList: ['手动调整', '一键优化路线'],
+      success: ({ tapIndex }) => {
+        if (tapIndex === 0) this.toggleEdit();
+        if (tapIndex === 1) this.optimizeDay();
+      }
+    });
   },
 
   // ---------- 手动排序（完成调整时持久化到后端） ----------
@@ -714,6 +736,23 @@ Page({
   },
 
   // ---------- 跨页跳转 ----------
+  changePanel(e) {
+    if (this.data.editing || this.savingOrder || this.data.optimizing) {
+      wx.showToast({ title: '请先完成当天排序', icon: 'none' });
+      return;
+    }
+    const panel = e.currentTarget.dataset.panel;
+    if (panel === 'discover') {
+      const query = 'tripId=' + encodeURIComponent(this.tripId) +
+        '&dayId=' + encodeURIComponent(this.data.currentDay.id || '') +
+        '&city=' + encodeURIComponent(this.data.trip.city || '');
+      return nav.navigateTo({ url: '/subpages/trip-places/trip-places?' + query });
+    }
+    if (panel === 'map') return this.openRoute();
+    if (panel === 'budget') return this.goBudget();
+    this.setData({ detailPanel: panel });
+  },
+
   openAiPlan() {
     const id = this.tripId || '';
     nav.navigateTo({

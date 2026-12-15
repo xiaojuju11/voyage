@@ -2,7 +2,7 @@
   <view class="landscape">
     <image class="landscape__img" src="/images/story/hero-river.jpg" mode="aspectFill" />
     <view class="landscape__shade">
-      <view class="landscape__label"><view class="sun"></view>{{generated ? '路线预览' : '旅行规划'}}</view>
+      <view class="landscape__label"><view class="sun"></view>{{generated ? '路线预览' : 'AI 旅行规划'}}</view>
       <view class="landscape__title">{{generated || loading ? (mode === 'quick' ? cityInput : city) : (mode === 'quick' ? '想去哪儿走走？' : '安排每天的旅程')}}</view>
     </view>
   </view>
@@ -60,12 +60,12 @@
       </picker>
     </block>
 
-    <view class="field-label">有什么特别想做的事？</view>
+    <view class="field-label">这次旅行，想怎么玩？</view>
     <textarea
       class="pref"
       value="{{preferences}}"
       maxlength="200"
-      placeholder="例如，两个人出行，想逛当地早市（选填）"
+      placeholder="例如，两个人慢慢逛，想去早市，下午留时间喝茶（选填）"
       placeholder-class="pref-ph"
       bindinput="onPref"
     ></textarea>

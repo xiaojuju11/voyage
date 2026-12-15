@@ -1,4 +1,4 @@
-<view class="tabbar">
+<view wx:if="{{!joinOpen}}" class="tabbar">
   <view
     wx:for="{{list}}"
     wx:key="pagePath"

@@ -1,0 +1,37 @@
+<view wx:if="{{joinVisible}}" class="overlay" bindtap="closeJoin" catchtouchmove="noop">
+  <view class="sheet" catchtap="noop" aria-role="dialog" aria-label="加入行程">
+    <view class="grabber"></view>
+    <button class="close-button" bindtap="closeJoin" disabled="{{submitting}}" aria-label="关闭加入行程"><view class="icon icon-close"></view></button>
+    <view class="sheet-title">加入行程</view>
+    <view class="sheet-subtitle">将「{{joinSpotName}}」加入指定日期</view>
+    <loading wx:if="{{joinLoading}}" inline text="正在读取行程…" />
+    <view wx:elif="{{joinError}}" class="empty-description">
+      <view>{{joinError}}</view>
+      <button class="text-button" bindtap="openJoin">重试</button>
+    </view>
+    <block wx:elif="{{trips.length}}">
+      <picker mode="selector" range="{{tripNames}}" value="{{tripIndex}}" bindchange="changeTrip" disabled="{{submitting}}">
+        <view class="trip-option"><view class="icon icon-bag"></view><text class="trip-option__text">{{tripNames[tripIndex]}}</text><view class="arrow"></view></view>
+      </picker>
+      <view class="city-warning" wx:if="{{cityWarning}}">{{cityWarning}}</view>
+      <button class="join-create" bindtap="createTrip" disabled="{{submitting}}">＋ 新建另一段行程</button>
+      <loading wx:if="{{dayLoading}}" inline text="正在读取日期…" />
+      <view wx:elif="{{dayError}}" class="empty-description">
+        {{dayError}}<button class="text-button" bindtap="retryDays">重试</button>
+      </view>
+      <block wx:else>
+      <view wx:if="{{dayHint}}" class="data-note">{{dayHint}}</view>
+      <scroll-view class="day-list" scroll-y scroll-into-view="{{selectedDayId ? 'day-' + selectedDayId : ''}}">
+        <button wx:for="{{days}}" wx:key="id" id="day-{{item.id}}" class="day-option {{selectedDayId === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="selectDay" disabled="{{item.joined || submitting}}" aria-label="{{item.label}}{{item.joined ? '，已加入' : ''}}">
+          <text>{{item.label}}</text><text wx:if="{{item.joined}}" class="joined-tag">已加入</text><view wx:elif="{{selectedDayId === item.id}}" class="icon icon-check"></view>
+        </button>
+      </scroll-view>
+      <button class="primary-button" bindtap="confirmJoin" disabled="{{!selectedDayId || submitting}}" loading="{{submitting}}">{{selectedDayId ? '确认加入' : (available ? '请选择日期' : (days.length ? '该地点已加入所有日期' : '当前行程暂无日期'))}}</button>
+      </block>
+    </block>
+    <view wx:else class="empty-description">
+      <view>还没有行程，先为这次旅行选个日期。</view>
+      <button class="primary-button join-button" bindtap="createTrip">新建行程</button>
+    </view>
+  </view>
+</view>

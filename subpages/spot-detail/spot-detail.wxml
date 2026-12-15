@@ -25,10 +25,12 @@
     </view>
     <view wx:if="{{favoritesOffline}}" class="data-note">收藏服务暂不可用</view>
     <view class="card information">
+      <view class="info-row"><view class="icon icon-star"></view><text class="info-label">{{spot.rating ? (spot.ratingLabel || '本地参考') : '景点评分'}}</text><text class="info-value rating-value">{{spot.rating ? '★ ' + spot.rating + ' / 5' : '暂无评分'}}</text></view>
+      <view wx:if="{{spot.source === 'guide' && spot.description}}" class="info-row"><text class="info-label">游玩建议</text><text class="info-value">{{spot.description}}</text></view>
       <view class="info-row"><view class="icon icon-pin"></view><text class="info-label">地址</text><text class="info-value">{{spot.address || spot.city || '暂无地址'}}</text></view>
       <view wx:if="{{spot.openingHours}}" class="info-row"><view class="icon icon-clock"></view><text class="info-label">开放时间</text><text class="info-value">{{spot.openingHours}}</text></view>
       <view wx:if="{{spot.ticketPrice}}" class="info-row"><view class="icon icon-ticket"></view><text class="info-label">参考票价</text><text class="info-value">{{spot.ticketPrice}}</text></view>
-      <view wx:if="{{spot.rating}}" class="info-row"><view class="icon icon-star"></view><text class="info-label">评分</text><text class="info-value">{{spot.rating}}</text></view>
+
       <view wx:if="{{spot.source === 'amap'}}" class="info-row"><view class="icon icon-phone"></view><text class="info-label">电话</text><text class="info-value">{{spot.phone || '暂无电话'}}</text></view>
       <view wx:if="{{spot.source === 'amap' && mapAvailable}}" class="info-row"><view class="icon icon-compass"></view><text class="info-label">经纬度</text><text class="info-value">{{spot.longitude}}, {{spot.latitude}}</text></view>
     </view>
@@ -37,32 +39,4 @@
   </block>
 </view>
 
-<view wx:if="{{joinVisible}}" class="overlay" bindtap="closeJoin" catchtouchmove="noop">
-  <view class="sheet" catchtap="noop" aria-role="dialog" aria-label="加入行程">
-    <view class="grabber"></view>
-    <button class="close-button" bindtap="closeJoin" disabled="{{submitting}}" aria-label="关闭加入行程"><view class="icon icon-close"></view></button>
-    <view class="sheet-title">加入行程</view>
-    <view class="sheet-subtitle">将「{{joinSpotName}}」加入指定日期</view>
-    <loading wx:if="{{joinLoading}}" inline text="正在读取行程…" />
-    <view wx:elif="{{joinError}}" class="empty-description">
-      <view>{{joinError}}</view>
-      <button class="text-button" bindtap="openJoin">重试</button>
-    </view>
-    <block wx:elif="{{trips.length}}">
-      <picker mode="selector" range="{{tripNames}}" value="{{tripIndex}}" bindchange="changeTrip" disabled="{{submitting}}">
-        <view class="trip-option"><view class="icon icon-bag"></view><text class="trip-option__text">{{tripNames[tripIndex]}}</text><view class="arrow"></view></view>
-      </picker>
-      <scroll-view class="day-list" scroll-y>
-        <button wx:for="{{days}}" wx:key="id" class="day-option {{selectedDayId === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="selectDay" disabled="{{item.joined || submitting}}" aria-label="{{item.label}}{{item.joined ? '，已加入' : ''}}">
-          <text>{{item.label}}</text><text wx:if="{{item.joined}}" class="joined-tag">已加入</text><view wx:elif="{{selectedDayId === item.id}}" class="icon icon-check"></view>
-        </button>
-      </scroll-view>
-      <button class="primary-button" bindtap="confirmJoin" disabled="{{!selectedDayId || submitting || joinOffline}}" loading="{{submitting}}">{{selectedDayId ? '确认加入' : (days.length ? '该地点已加入所有日期' : '当前行程暂无日期')}}</button>
-    </block>
-    <view wx:else class="empty-description">
-      <view>还没有行程，先为这次旅行选个日期。</view>
-      <button class="primary-button join-button" bindtap="createTrip">新建行程</button>
-    </view>
-    <view wx:if="{{joinOffline}}" class="data-note">行程服务暂不可用，请联网后再加入行程</view>
-  </view>
-</view>
+<include src="../../pages/favorites/join.wxml" />
