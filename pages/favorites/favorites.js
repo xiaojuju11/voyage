@@ -19,6 +19,11 @@ Page({
     discoveryLoading: false,
     discoveryError: '',
     discoverySpots: [],
+    cities: [],
+    selectedCity: '',
+    highlights: [],
+    remainingPlaces: 0,
+    libraryOffline: false,
     importing: false
   },
 
@@ -36,7 +41,8 @@ Page({
     }
     this.loadFavorites();
     const state = getApp().globalData;
-    if (state.openDiscovery) {
+    if (state.openDiscovery || !this.initialBrowse) {
+      this.initialBrowse = true;
       state.openDiscovery = false;
       this.browseSpots();
     }
@@ -84,7 +90,7 @@ Page({
       // 地点库和收藏读取不依赖高德代理。
     }
     if (this.unloaded || this.configRequest !== request) return;
-    if (!configured && this.data.discoveryTitle === '搜索结果') this.closeDiscovery();
+
     this.setData({ searchAvailable: configured, checkingSearch: false });
   },
 
@@ -98,7 +104,8 @@ Page({
 
   searchPlaces() {
     const keyword = this.data.keyword.trim();
-    if (!keyword || !this.data.searchAvailable) return;
+    if (!keyword) return this.browseSpots();
+    if (!this.data.searchAvailable) return this.loadDiscovery('搜索结果', () => model.listSpots(keyword));
     const city = this.data.city.trim();
     this.loadDiscovery('搜索结果', async () => {
       const spots = await model.searchPlaces(keyword, city || undefined);
@@ -107,7 +114,8 @@ Page({
   },
 
   browseSpots() {
-    this.loadDiscovery('地点库', model.listSpots);
+    this.setData({ keyword: '' });
+    return this.loadDiscovery('地点库', model.listSpots);
   },
 
   // 把当前城市的景点批量补进地点库，补完直接展示结果
@@ -141,6 +149,7 @@ Page({
     const request = {};
     this.discoveryRequest = request;
     this.setData({
+      cities: [], remainingPlaces: 0, selectedCity: '', highlights: [], libraryOffline: false,
       discoveryTitle: title,
       discoveryLoading: true,
       discoveryError: '',
@@ -149,8 +158,11 @@ Page({
     try {
       const { spots, offline } = await load();
       if (this.unloaded || this.discoveryRequest !== request) return;
+      this.results = spots;
       this.setData({
-        discoverySpots: spots,
+        cities: [...new Set(spots.map(s => s.city).filter(Boolean))],
+        libraryOffline: offline,
+        ...this.filteredPlaces(''),
         discoveryError: offline && !spots.length ? '地点库暂不可用，请连接后端后重试' : '',
         discoveryLoading: false
       });
@@ -158,6 +170,23 @@ Page({
       if (this.unloaded || this.discoveryRequest !== request) return;
       this.setData({ discoveryError: '地点搜索失败，请重试或浏览地点库', discoveryLoading: false });
     }
+  },
+
+  filteredPlaces(city, expanded = false) {
+    const rows = (this.results || []).filter(s => !city || s.city === city);
+    const photos = rows.filter(s => s.image).slice(0, 6);
+    const highlights = photos.length >= 2 ? photos : [];
+    const list = rows.filter(s => !highlights.includes(s));
+    const discoverySpots = expanded || this.data.discoveryTitle === '搜索结果' ? list : list.slice(0, 3);
+    return { selectedCity: city, highlights, discoverySpots, remainingPlaces: list.length - discoverySpots.length };
+  },
+
+  expandPlaces() {
+    this.setData(this.filteredPlaces(this.data.selectedCity, true));
+  },
+
+  filterCity(event) {
+    this.setData(this.filteredPlaces(event.currentTarget.dataset.city || ''));
   },
 
   closeDiscovery() {

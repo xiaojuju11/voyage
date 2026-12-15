@@ -10,8 +10,8 @@
   margin: 4rpx 4rpx 18rpx;
 }
 .favorites-heading .title {
-  font-family: var(--font-hand);
-  font-size: 36rpx;
+  font-family: var(--font-serif);
+  font-size: 44rpx;
   font-weight: 700;
   color: var(--ink-green);
 }
@@ -25,7 +25,7 @@
 .discovery-controls,
 .discovery {
   margin-bottom: 22rpx;
-  padding: 24rpx;
+  padding: 0;
 }
 
 .search-fields {
@@ -69,7 +69,7 @@
   padding-top: 0;
   padding-bottom: 14rpx;
   border-top: none;
-  border-bottom: 1rpx solid #EFECE2;
+  border-bottom: none;
 }
 
 button.inline-button {
@@ -118,7 +118,7 @@ button.inline-button[disabled] {
 }
 
 .section-title {
-  font-size: 30rpx;
+  font: bold 34rpx/1.4 var(--font-serif);
   font-weight: 700;
   color: var(--ink-green);
 }
@@ -251,3 +251,41 @@ button.favorite-button {
 button.favorite-button[disabled] {
   opacity: 0.5;
 }
+
+.city-strip, .photo-strip { width: 100%; white-space: nowrap; margin-bottom: 22rpx; }
+button.city-chip {
+  display: inline-block;
+  margin-right: 14rpx;
+  background: var(--paper-2);
+  color: var(--sub);
+  border-radius: 40rpx;
+  padding: 0 28rpx;
+  font-size: 26rpx;
+  line-height: 70rpx;
+}
+button.city-chip.active { background: var(--ink-green); color: white; }
+button.place-photo {
+  position: relative;
+  display: inline-block;
+  width: 300rpx;
+  height: 382rpx;
+  margin-right: 18rpx;
+  vertical-align: top;
+  text-align: left;
+  overflow: hidden;
+  background: var(--ink-green);
+  border-radius: 30rpx;
+  transition: transform .15s ease;
+}
+.place-photo__image { display: block; width: 100%; height: 100%; }
+.place-photo__body {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 100rpx 24rpx 26rpx;
+  background: linear-gradient(transparent, rgba(7,29,21,.92));
+  color: white;
+}
+.place-photo__city, .place-photo__name { overflow: hidden; text-overflow: ellipsis; }
+.place-photo__city { font-size: 23rpx; margin-bottom: 6rpx; }
+.place-photo__name { font: bold 37rpx/1.4 var(--font-serif); }
+.saved-heading { margin: 36rpx 0 22rpx; }
+.more-places { width: 100%; color: var(--olive); font-size: 25rpx; line-height: 76rpx; }

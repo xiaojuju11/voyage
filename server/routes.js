@@ -694,7 +694,7 @@ async function importSpots(ctx) {
 function listFavorites(ctx) {
   const params = pageParams(ctx.query);
   const total = db.prepare('SELECT COUNT(*) AS c FROM favorites WHERE user_id=?').get(ctx.userId).c;
-  const sql = `SELECT f.*, s.name spot_name, s.category spot_category, s.cover, s.rating
+  const sql = `SELECT f.*, s.name spot_name, s.category spot_category, s.city spot_city, s.address, s.cover, s.rating
     FROM favorites f LEFT JOIN spots s ON s.id=f.spot_id
     WHERE f.user_id=? ORDER BY f.created_at DESC, f.id DESC`
     + (params.paged ? ' LIMIT ? OFFSET ?' : '');

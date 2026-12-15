@@ -22,9 +22,16 @@ function coordinate(value, max) {
   return String(value).trim() && Number.isFinite(number) && Math.abs(number) <= max ? number : null;
 }
 
+const LOCAL_PHOTOS = {
+  青岩古镇: '/images/trips/img/thumb_qingyan.jpg',
+  甲秀楼: '/images/trips/img/thumb_jiaxiu.jpg',
+  黔灵山公园: '/images/trips/img/thumb_qianling.jpg'
+};
+
 function normalizeSpot(row, source) {
   const location = row.location || {};
   const name = row.name || row.spot_name || '未命名地点';
+  const city = row.spot_city || row.city || '';
   const photo = Array.isArray(row.photos) ? row.photos[0] : null;
   const photoUrl = typeof photo === 'string' ? photo : photo && photo.url;
   return {
@@ -32,15 +39,15 @@ function normalizeSpot(row, source) {
     spotId: row.id,
     source,
     name,
-    city: row.city || '',
+    city,
     address: row.address || '',
-    category: row.category || '地点',
+    category: row.category || row.spot_category || '地点',
     description: row.description || row.address || row.note || '',
     openingHours: row.hours || '',
     ticketPrice: row.ticket || '',
     rating: row.rating == null || row.rating === '' ? '' : String(row.rating),
     phone: row.tel || row.phone || '',
-    image: row.cover || row.image || photoUrl || '',
+    image: row.cover || row.image || photoUrl || (/^贵阳市?$/.test(city) && LOCAL_PHOTOS[name]) || '',
     latitude: coordinate(location.lat ?? row.lat ?? row.latitude, 90),
     longitude: coordinate(location.lng ?? row.lng ?? row.longitude, 180)
   };
@@ -83,15 +90,17 @@ async function setFavorite(spot, favorite, favoriteId) {
   return saved ? String(saved.favorite_id ?? saved.id ?? '') : '';
 }
 
-async function listSpots() {
+async function listSpots(keyword = '') {
   try {
     await ensureToken();
-    const rows = pickList(await api.spots.list({ limit: 40 }));
+    const rows = pickList(await api.spots.list({ limit: 40, q: keyword }));
     const spots = rows.map(row => normalizeSpot(row, 'spots'));
-    local.writeSpotsCache(spots);
+    if (!keyword) local.writeSpotsCache(spots);
     return { spots, offline: false };
   } catch (error) {
-    return { spots: local.readSpotsCache(), offline: true };
+    const spots = local.readSpotsCache().filter(s => !keyword ||
+      [s.name, s.city, s.category].some(value => (value || '').includes(keyword)));
+    return { spots, offline: true };
   }
 }
 
