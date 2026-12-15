@@ -1,7 +1,4 @@
 {
-  "navigationBarTitleText": "AI 排行程",
-  "backgroundColor": "#FFFFFF",
-  "usingComponents": {
-    "page-head": "/components/page-head/page-head"
-  }
+  "navigationBarTitleText": "AI 旅行规划",
+  "backgroundColor": "#FFFFFF"
 }

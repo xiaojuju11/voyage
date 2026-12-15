@@ -1,21 +1,39 @@
-/* ===== AI 排行程 —— 手账绘本风 ===== */
-
 .ai-page {
+  padding: 0 28rpx calc(164rpx + env(safe-area-inset-bottom));
   min-height: 100vh;
-  padding: 16rpx 28rpx calc(196rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
   background: var(--paper);
 }
-
+.landscape { position: relative; height: 340rpx; margin: 0 -28rpx; background: var(--ink-green); }
+.landscape__img { width: 100%; height: 100%; display: block; }
+.landscape__shade {
+  position: absolute; top: 0; bottom: 0; right: 0; left: 0;
+  padding: 0 52rpx 112rpx;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  color: white;
+  background: linear-gradient(160deg,rgba(5,25,18,.08),rgba(5,25,18,.72));
+}
+.landscape__label { display: flex; align-items: center; gap: 14rpx; font-size: 26rpx; letter-spacing: 3rpx; }
+.sun { width: 16rpx; height: 16rpx; background: #ffce74; border-radius: 50%; }
+.landscape__title {
+  font: bold 54rpx/1.4 var(--font-serif);
+  margin-top: 10rpx;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .intro {
   position: relative;
-  margin-top: 14rpx;
-  padding: 32rpx 28rpx 28rpx;
+  margin-top: -78rpx;
+  padding: 28rpx;
+  border-radius: 36rpx;
   background: var(--card);
-  border: 2rpx solid var(--line-soft);
-  border-radius: 22rpx;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-lg);
 }
+.preview-head { display: flex; align-items: center; justify-content: space-between; gap: 14rpx; color: var(--sub); font-size: 26rpx; }
+button.regenerate { flex: none; color: var(--ink-green); font-weight: 600; padding: 14rpx 20rpx; background: var(--card-green); border-radius: 44rpx; }
+.preview-note { margin-top: 16rpx; color: var(--sub); font-size: 24rpx; text-align: center; }
+.field-label { margin-top: 28rpx; font-size: 27rpx; font-weight: 600; color: var(--ink-green); }
 .intro__tip {
   font-size: 25rpx;
   color: var(--sub);
@@ -29,24 +47,24 @@
   margin-bottom: 20rpx;
   padding: 6rpx;
   background: var(--paper-2);
-  border-radius: 16rpx;
-  border: 2rpx solid var(--line-soft);
+  border-radius: 48rpx;
+
 }
 .mode-tab {
   flex: 1;
   text-align: center;
-  padding: 14rpx 0;
+  padding: 18rpx 0;
   font-size: 25rpx;
   font-weight: 600;
   color: var(--sub);
-  border-radius: 12rpx;
+  border-radius: 42rpx;
   transition: background 0.1s ease-out, color 0.1s ease-out, transform 0.08s ease-out;
 }
 .mode-tab.on {
-  background: var(--olive-soft);
+  background: white;
   color: var(--ink-green);
   font-weight: 700;
-  box-shadow: inset 0 0 0 2rpx var(--olive-line);
+  box-shadow: var(--shadow);
 }
 
 /* quick 模式：目的地与天数 */
@@ -64,7 +82,7 @@
   font-size: 28rpx;
   color: var(--text);
   background: var(--paper-2);
-  border: 2rpx solid var(--line);
+  border: 1rpx solid var(--line-soft);
   border-radius: 14rpx;
   box-sizing: border-box;
 }
@@ -75,7 +93,7 @@
   gap: 8rpx;
   padding: 8rpx 10rpx;
   background: var(--paper-2);
-  border: 2rpx solid var(--line-hand);
+  border: 1rpx solid var(--line-soft);
   border-radius: 14rpx;
 }
 .qdays__btn {
@@ -120,7 +138,7 @@
   color: var(--ink-green);
   font-weight: 600;
   background: var(--paper-2);
-  border: 2rpx solid var(--line);
+  border: 1rpx solid var(--line-soft);
   border-radius: 14rpx;
   box-sizing: border-box;
   font-variant-numeric: tabular-nums;
@@ -142,13 +160,13 @@
 .pref {
   width: 100%;
   box-sizing: border-box;
-  height: 152rpx;
+  height: 128rpx;
   margin-top: 20rpx;
   padding: 20rpx 22rpx;
   font-size: 27rpx;
   color: var(--text);
   background: var(--paper-2);
-  border: 2rpx solid var(--line);
+  border: 1rpx solid var(--line-soft);
   border-radius: 14rpx;
   line-height: 1.6;
 }
@@ -174,11 +192,11 @@
   gap: 12rpx;
 }
 .tag {
-  padding: 10rpx 24rpx;
+  padding: 12rpx 20rpx;
   font-size: 24rpx;
   color: var(--sub);
   background: var(--paper-2);
-  border: 2rpx solid var(--line-hand);
+  border: 1rpx solid var(--line-soft);
   border-radius: 999rpx;
   transition: background 0.1s ease-out, border-color 0.1s ease-out, transform 0.08s ease-out;
 }

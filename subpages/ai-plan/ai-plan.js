@@ -6,7 +6,7 @@
 //   trip  模式（?tripId=x）：为已有行程排日程，生成后「导入到行程」；
 //   quick 模式（无参数）：只有目的地和天数也能用，「保存为新行程」一步建行程 + 导入。
 const api = require('../../utils/api.js');
-const { resolveCurrentTrip, invalidateTripCaches } = require('../../utils/trip.js');
+const { invalidateTripCaches } = require('../../utils/trip.js');
 const { isoOf, offsetDay } = require('../../utils/date.js');
 const THEME = require('../../utils/theme.js');
 
@@ -14,7 +14,8 @@ const PRESET_TEXTS = ['少走路', '亲子', '美食优先', '文艺打卡', '�
 
 Page({
   data: {
-    mode: 'trip',
+    mode: 'quick',
+    tripLoading: false,
     tripId: null,
     trips: [],
     tripNames: [],
@@ -57,55 +58,47 @@ Page({
   },
 
   loadTripOptions(activeId) {
-    api.trips.list()
-      .then((list) => {
-        const trips = Array.isArray(list) ? list : [];
-        const tripNames = trips.map(t => (t.title || t.city || '未命名') + (t.city ? '（' + t.city + '）' : ''));
-        const idx = activeId ? Math.max(0, trips.findIndex(t => String(t.id) === String(activeId))) : 0;
-        this.setData({ trips, tripNames, tripPickerIndex: idx });
-      })
-      .catch(() => {});
+    // 选择器和生成请求共用同一份行程，避免晚到的详情覆盖用户刚选的行程。
+    this.optionsPromise = api.trips.list().then(list => {
+      const trips = Array.isArray(list) ? list : [];
+      const tripNames = trips.map(t => t.title || t.city || '未命名');
+      const idx = trips.findIndex(t => String(t.id) === String(activeId));
+      this.setData({ trips, tripNames, tripPickerIndex: Math.max(0, idx) });
+      return trips;
+    }).catch(() => null);
   },
 
   switchMode(e) {
     const mode = e.currentTarget.dataset.mode;
-    if (!mode || mode === this.data.mode) return;
-    this.setData({ mode, generated: false, plan: [], error: '', source: '' });
-    if (mode === 'trip' && !this.data.tripId) {
-      const target = this.data.trips[this.data.tripPickerIndex];
-      const tid = (target && target.id) || this._rawTripId || '';
-      this.loadTrip(tid);
-    }
+    if (mode === this.data.mode || this.data.loading || this.data.generated) return;
+    this.setData({ mode, error: '', tripLoading: false });
+    if (mode === 'trip') this.loadTrip(this._rawTripId);
   },
 
   onTripPick(e) {
-    const idx = Number(e.detail.value) || 0;
-    const picked = this.data.trips[idx];
-    if (!picked) return;
-    this.setData({ tripPickerIndex: idx, generated: false, plan: [], error: '', source: '' });
-    this._rawTripId = String(picked.id);
-    this.loadTrip(picked.id);
+    const picked = this.data.trips[Number(e.detail.value)];
+    if (picked) this.loadTrip(picked.id);
   },
 
-  async loadTrip(tripId) {
-    this.setData({ error: '' });
-    try {
-      const { tid } = await resolveCurrentTrip(tripId, '当前行程');
-      if (!tid) throw new Error('还没有行程，可切到「自由选目的地」直接生成');
-      const trip = await api.trips.get(tid);
-      const idx = this.data.trips.findIndex(t => String(t.id) === String(tid));
-      this.setData({
-        tripId: String(tid),
-        tripPickerIndex: idx >= 0 ? idx : this.data.tripPickerIndex,
-        city: trip.city || '',
-        range: (trip.start_date || '') + ' 至 ' + (trip.end_date || ''),
-        error: ''
-      });
-      return true;
-    } catch (err) {
-      this.setData({ error: (err && err.message) || '读取行程失败，请检查后端是否启动' });
-      return false;
+  async loadTrip(id) {
+    const request = {};
+    this.tripRequest = request;
+    this.setData({ tripLoading: true, tripId: null, city: '', range: '', error: '' });
+    const trips = await this.optionsPromise;
+    if (request !== this.tripRequest || this.data.mode !== 'trip') return;
+    const index = id && trips ? trips.findIndex(t => String(t.id) === String(id)) : 0;
+    const trip = trips && trips[index];
+    if (!trip) {
+      if (trips && trips.length) this._rawTripId = String(id);
+      this.setData({ tripLoading: false, error: !trips ? '未能读取行程，请重试' :
+        (trips.length ? '原行程已不存在，请重新选择' : '还没有行程，请先选择「新建旅程」') });
+      return;
     }
+    this._rawTripId = String(trip.id);
+    this.setData({
+      tripId: this._rawTripId, tripPickerIndex: index, tripLoading: false,
+      city: trip.city, range: trip.start_date + ' 至 ' + trip.end_date
+    });
   },
 
   // 内置城市 chips 拉不到就纯手输，不阻塞页面
@@ -166,6 +159,7 @@ Page({
   acceptPlan(res) {
     const plan = (res && res.days) || [];
     const itemCount = plan.reduce((s, d) => s + ((d.items || []).length), 0);
+    if (!itemCount) return this.failPlan(new Error('没有生成安排，请换个偏好再试'));
     this.setData({
       plan,
       planTitle: (res && res.title) || '',
@@ -176,17 +170,16 @@ Page({
       editingPlan: false,
       loading: false
     });
-    if (!itemCount) {
-      wx.showToast({ title: '没生成出安排，换个偏好再试', icon: 'none' });
-    }
+    wx.pageScrollTo({ scrollTop: 0, duration: 180 });
   },
 
   failPlan(err) {
-    this.setData({ loading: false, error: (err && err.message) || '生成失败，请稍后重试' });
+    this.setData({ loading: false, generated: !!this.data.plan.length, error: (err && err.message) || '生成失败，请稍后重试' });
   },
 
   async generate() {
-    if (this.data.loading) return;
+    if (this.data.loading || this.data.saving || this.data.applying || this.data.tripLoading) return;
+    wx.pageScrollTo({ scrollTop: 0, duration: 180 });
 
     if (this.data.mode === 'quick') {
       const city = (this.data.cityInput || '').trim();
@@ -195,7 +188,7 @@ Page({
         return;
       }
       this.setData({ loading: true, error: '', generated: false });
-      api.planner.quick({
+      return api.planner.quick({
         city,
         days: this.data.days,
         start_date: this.data.startDate,
@@ -204,15 +197,21 @@ Page({
       return;
     }
 
-    if (!this.data.tripId && this._rawTripId) {
+    if (!this.data.tripId && this.data.trips.length) {
+      wx.showToast({ title: '请先选择行程', icon: 'none' });
+      return;
+    }
+    if (!this.data.tripId) {
+      this.loadTripOptions(this._rawTripId);
       await this.loadTrip(this._rawTripId);
     }
+    if (this.data.mode !== 'trip' || this.data.loading) return;
     if (!this.data.tripId) {
       if (!this.data.error) wx.showToast({ title: '没有可用行程', icon: 'none' });
       return;
     }
     this.setData({ loading: true, error: '', generated: false });
-    api.planner.generate(this.data.tripId, (this.data.preferences || '').trim())
+    return api.planner.generate(this.data.tripId, (this.data.preferences || '').trim())
       .then(this.acceptPlan.bind(this)).catch(this.failPlan.bind(this));
   },
 
@@ -294,7 +293,9 @@ Page({
   },
 
   reset() {
-    this.setData({ plan: [], planTitle: '', generated: false, editingPlan: false, dayCount: 0, itemCount: 0, source: '' });
+    if (this.data.saving || this.data.applying) return;
+    wx.pageScrollTo({ scrollTop: 0, duration: 180 });
+    this.setData({ error: '', plan: [], planTitle: '', generated: false, editingPlan: false, dayCount: 0, itemCount: 0, source: '' });
   },
 
   toggleEditPlan() {
@@ -302,6 +303,7 @@ Page({
   },
 
   removePlanItem(e) {
+    if (this.data.saving || this.data.applying) return;
     const dayIdx = Number(e.currentTarget.dataset.day);
     const itemIdx = Number(e.currentTarget.dataset.item);
     let removedName = '';
