@@ -9,6 +9,7 @@ Page({
     favorite: false,
     favoriteId: '',
     favoriteBusy: false,
+    checkingFavorite: true,
     favoritesOffline: false,
     mapAvailable: false,
     loadError: '',
@@ -46,7 +47,12 @@ Page({
   },
 
   onShow() {
-    this.loadSpot();
+    this.loadSpot().then(() => {
+      if (this.resumeJoin && !this.unloaded && this.data.spot && !this.data.loadError) {
+        this.resumeJoin = false;
+        this.openJoin();
+      }
+    });
   },
 
   onHide() {
@@ -60,6 +66,7 @@ Page({
   async loadSpot() {
     const request = {};
     this.spotRequest = request;
+    this.setData({ checkingFavorite: true });
     if (!this.data.spot) {
       this.setData({ loading: true, loadError: '' });
     } else if (this.data.loadError) {
@@ -82,6 +89,7 @@ Page({
       this.setData({
         spot,
         loading: false,
+        checkingFavorite: false,
         favoriteId,
         favorite: !!favoriteId,
         favoritesOffline,
@@ -92,6 +100,19 @@ Page({
       if (this.unloaded || this.spotRequest !== request) return;
       this.setData({ loading: false, loadError: '地点详情暂不可用，请重试' });
     }
+  },
+
+  onPhotoError() {
+    this.setData({ 'spot.image': '' });
+  },
+
+  createTrip() {
+    const city = this.data.spot.city;
+    this.closeJoin();
+    nav.navigateTo({
+      url: '/subpages/trip-edit/trip-edit' + (city ? '?city=' + encodeURIComponent(city) : ''),
+      events: { tripCreated: () => { this.resumeJoin = true; } }
+    });
   },
 
   goFavorites() {
@@ -150,7 +171,8 @@ Page({
       const { trips, offline } = await model.getTripChoices(spot);
       if (this.unloaded || this.joinRequest !== request) return;
       this.setData({ trips, tripNames: trips.map(trip => trip.name), joinLoading: false, joinOffline: offline });
-      this.selectTrip(0);
+      const current = getApp().globalData.currentTripId;
+      this.selectTrip(Math.max(0, trips.findIndex(t => String(t.id) === String(current))));
     } catch (error) {
       if (this.unloaded || this.joinRequest !== request) return;
       this.setData({ joinLoading: false, joinError: '行程暂不可用，请重试' });

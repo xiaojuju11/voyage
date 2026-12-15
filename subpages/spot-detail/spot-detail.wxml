@@ -1,11 +1,4 @@
 <view class="csh-page">
-  <page-head
-    variant="wide"
-    title="地点详情"
-    sub="收藏夹里的小记号"
-    left="/images/story/leaf.png"
-    right="/images/story/camera.png"
-  />
   <loading wx:if="{{loading}}" text="正在加载地点详情…" rows="{{2}}" />
   <empty wx:elif="{{loadError}}" icon="pin" title="{{loadError}}" action-text="重试" action-primary bind:action="loadSpot">
     <view slot="actions" class="empty-actions">
@@ -13,23 +6,22 @@
     </view>
   </empty>
   <block wx:elif="{{spot}}">
-    <view wx:if="{{spot.image}}" class="hero-wrap">
-      <view class="tape"></view>
-      <image class="hero" src="{{spot.image}}" mode="aspectFill" />
-    </view>
-    <view class="card spot-summary">
-      <view class="spot-heading">
-        <view class="spot-name">{{spot.name}}</view>
-        <text class="pill">{{spot.category}}</text>
+    <view class="hero-wrap">
+      <image wx:if="{{spot.image}}" class="hero" src="{{spot.image}}" mode="aspectFill" binderror="onPhotoError" />
+      <view class="spot-summary">
+        <view class="spot-heading">
+          <view class="spot-city">{{spot.city ? spot.city + ' · ' : ''}}{{spot.category}}</view>
+          <view class="spot-name">{{spot.name}}</view>
+        </view>
+        <button
+          class="star-button {{favorite ? 'is-on' : ''}}"
+          bindtap="toggleFavorite"
+          disabled="{{favoriteBusy || favoritesOffline || checkingFavorite}}"
+          aria-label="{{favorite ? '取消收藏' : '收藏地点'}}"
+        >
+          <view class="icon {{favorite ? 'icon-star-filled' : 'icon-star'}}"></view>
+        </button>
       </view>
-      <button
-        class="star-button {{favorite ? 'is-on' : ''}}"
-        bindtap="toggleFavorite"
-        disabled="{{favoriteBusy || (favoritesOffline && spot.source !== 'local')}}"
-        aria-label="{{favorite ? '取消收藏' : '收藏地点'}}"
-      >
-        <view class="icon {{favorite ? 'icon-star-filled' : 'icon-star'}}"></view>
-      </button>
     </view>
     <view wx:if="{{favoritesOffline}}" class="data-note">收藏服务暂不可用</view>
     <view class="card information">
@@ -65,9 +57,12 @@
           <text>{{item.label}}</text><text wx:if="{{item.joined}}" class="joined-tag">已加入</text><view wx:elif="{{selectedDayId === item.id}}" class="icon icon-check"></view>
         </button>
       </scroll-view>
-      <button class="primary-button" bindtap="confirmJoin" disabled="{{!selectedDayId || submitting}}" loading="{{submitting}}">{{selectedDayId ? '确认加入' : (days.length ? '该地点已加入所有日期' : '当前行程暂无日期')}}</button>
+      <button class="primary-button" bindtap="confirmJoin" disabled="{{!selectedDayId || submitting || joinOffline}}" loading="{{submitting}}">{{selectedDayId ? '确认加入' : (days.length ? '该地点已加入所有日期' : '当前行程暂无日期')}}</button>
     </block>
-    <view wx:else class="empty-description">暂无可加入的行程，请先创建行程。</view>
+    <view wx:else class="empty-description">
+      <view>还没有行程，先为这次旅行选个日期。</view>
+      <button class="primary-button join-button" bindtap="createTrip">新建行程</button>
+    </view>
     <view wx:if="{{joinOffline}}" class="data-note">行程服务暂不可用，请联网后再加入行程</view>
   </view>
 </view>

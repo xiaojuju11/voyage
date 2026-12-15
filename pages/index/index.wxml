@@ -85,6 +85,21 @@
     </view>
     <view class="tipcard__text">{{tip}}</view>
   </view>
+  <block wx:elif="{{!loading && featured.length}}">
+    <view class="section">
+      <view class="section__title">下一站灵感</view>
+      <button class="new-trip" bindtap="explore" hover-class="press">浏览地点库 →</button>
+    </view>
+    <view class="inspiration">
+      <button wx:for="{{featured}}" wx:key="id" class="snapshot" data-index="{{index}}" bindtap="openFeatured" hover-class="press">
+        <image class="snapshot__photo" src="{{item.image}}" mode="aspectFill" />
+        <view class="snapshot__caption">
+          <view class="snapshot__city">{{item.city}}</view>
+          <view class="snapshot__name">{{item.name}}</view>
+        </view>
+      </button>
+    </view>
+  </block>
   <button class="explore" wx:elif="{{!loading}}" bindtap="explore" hover-class="press">
     <image class="explore__image" src="/images/story/chengdu-teahouse.jpg" mode="aspectFill" />
     <view class="explore__copy">

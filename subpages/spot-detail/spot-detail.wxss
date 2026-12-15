@@ -1,47 +1,41 @@
 @import "../../styles/shared.wxss";
 @import "../../styles/icons.wxss";
 
-/* ===== 地点详情 · 手账绘本风 ===== */
-
 .hero-wrap {
   position: relative;
-  margin-top: 8rpx;
-}
-.hero {
-  width: 100%;
-  height: 368rpx;
-  display: block;
-  border: 3rpx solid #CDD9B3;
-  border-radius: 22rpx;
-  background: var(--card-green);
-  box-shadow: var(--shadow-lg);
-  box-sizing: border-box;
-}
-
-.spot-summary {
   display: flex;
-  align-items: flex-start;
-  gap: 20rpx;
-  margin-top: 24rpx;
+  align-items: flex-end;
+  min-height: 414rpx;
+  overflow: hidden;
+  border-radius: 34rpx;
+  background:
+    radial-gradient(circle at 78% 21%, #ffcf79 0, #ffcf79 32rpx, transparent 33rpx),
+    linear-gradient(155deg, transparent 46%, #457568 46%, #20443a 80%),
+    linear-gradient(30deg, #3a695c 47%, transparent 47%),
+    linear-gradient(#adcfc3, #f1e2bd);
+  box-shadow: var(--shadow);
 }
-.spot-heading {
-  flex: 1;
-  min-width: 0;
+.hero { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.spot-summary {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  gap: 18rpx;
+  padding: 140rpx 34rpx 36rpx;
+  background: linear-gradient(transparent, rgba(6,28,22,.9));
+  color: white;
 }
-.spot-name {
-  font-family: var(--font-hand);
-  font-size: 42rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-  line-height: 1.28;
-  margin-bottom: 14rpx;
-}
+.spot-heading { flex: 1; min-width: 0; }
+.spot-city { font-size: 25rpx; letter-spacing: 2rpx; }
+.spot-name { font: bold 48rpx/1.3 var(--font-serif); word-break: break-all; margin-top: 10rpx; }
 
 button.star-button {
   width: 80rpx;
   height: 80rpx;
   border-radius: 50%;
-  background: var(--card-green);
+  background: white;
   border: 2rpx solid var(--olive-line);
   display: flex;
   justify-content: center;

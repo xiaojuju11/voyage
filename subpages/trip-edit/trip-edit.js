@@ -35,6 +35,8 @@ Page({
     const start = isoOf(offsetDay(1));
     const end = isoOf(offsetDay(2));
     this.tripId = (options && options.tripId) || '';
+    let city = String((options && options.city) || '');
+    try { city = decodeURIComponent(city); } catch { city = ''; }
     this.coord = null;
     this.lastDest = '';
     this.amapOn = false;
@@ -42,7 +44,7 @@ Page({
       isEdit: !!this.tripId,
       form: {
         name: '',
-        dest: '',
+        dest: this.tripId ? '' : city.trim().slice(0, 100),
         startDate: start,
         endDate: end,
         transport: '高铁',
@@ -250,7 +252,10 @@ Page({
         }
         // 写成功，清理所有行程关联缓存，确保首页/列表/详情/日历即时同步
         invalidateTripCaches(savedId);
-        this.setData({ submitting: false });
+        if (!isEdit && savedId && typeof this.getOpenerEventChannel === 'function') {
+          const channel = this.getOpenerEventChannel();
+          if (channel && typeof channel.emit === 'function') channel.emit('tripCreated', { id: savedId });
+        }
         wx.showToast({ title: isEdit ? '修改已保存' : '行程已创建', icon: 'success' });
         setTimeout(() => {
           wx.navigateBack({

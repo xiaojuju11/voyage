@@ -113,3 +113,25 @@ button.offtip {
 .tipcard__text { font-size: 26rpx; margin-top: 8rpx; color: var(--sub); line-height: 1.65; }
 button { box-sizing: border-box; transition: transform .12s, opacity .12s; }
 .press { opacity: .86; transform: scale(.98); }
+
+.inspiration { display: flex; gap: 16rpx; }
+button.snapshot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 274rpx;
+  background: var(--ink-green);
+  border-radius: 24rpx;
+  overflow: hidden;
+  text-align: left;
+}
+.snapshot__photo { width: 100%; height: 100%; display: block; }
+.snapshot__caption {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  color: white;
+  padding: 78rpx 18rpx 22rpx;
+  background: linear-gradient(transparent,rgba(4,25,19,.9));
+}
+.snapshot__city, .snapshot__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.snapshot__city { font-size: 22rpx; }
+.snapshot__name { font: bold 31rpx/1.4 var(--font-serif); margin-top: 4rpx; }

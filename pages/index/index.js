@@ -9,6 +9,8 @@ const CACHE_KEY = 'voyage.home.cache';
 
 const { coverForCity } = require('../../utils/covers');
 
+const places = require('../favorites/model');
+
 const ENTRIES = [
   { title: 'AI 攻略', path: '/subpages/ai-plan/ai-plan', icon: 'ai' },
   { title: '旅行日历', path: '/subpages/calendar/calendar', icon: 'cal' },
@@ -136,6 +138,7 @@ Page({
   data: {
     entries: ENTRIES,
     todayLabel: '',
+    featured: [],
     trip: null,
     hasTrip: false,
     routeLabel: '日程安排',
@@ -211,6 +214,7 @@ Page({
           });
           writeStorageAsync('voyage.trips.cache', rows);
           writeHomeCache(null);
+          this.loadFeatured(request);
           return;
         }
 
@@ -339,6 +343,24 @@ Page({
   openCover() {
     if (this.data.hasTrip) this.goDetail();
     else if (!this.data.loading) this.goCreate();
+  },
+
+  async loadFeatured(request) {
+    // 仅在没有行程时补充灵感，地点服务失败仍可从原入口浏览。
+    try {
+      const { spots } = await places.listSpots();
+      if (this.activeRequest !== request) return;
+      const featured = spots.filter(s => s.id && s.image).slice(0, 3)
+        .map(({ id, name, city, image }) => ({ id, name, city, image }));
+      this.setData({ featured });
+    } catch {
+      if (this.activeRequest === request) this.setData({ featured: [] });
+    }
+  },
+
+  openFeatured(e) {
+    const place = this.data.featured[e.currentTarget.dataset.index];
+    if (place) nav.navigateTo({ url: '/subpages/spot-detail/spot-detail?source=spots&id=' + encodeURIComponent(place.id) });
   },
 
   explore() {
