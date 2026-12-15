@@ -8,7 +8,7 @@
 
   <view class="summary-bar">
     <text class="trips-title">我的行程</text>
-    <text wx:if="{{totalCount}}">共 {{totalCount}} 段旅程</text>
+    <button class="create" bindtap="goCreate" hover-class="card-hover" wx:if="{{totalCount}}"><app-icon name="plus-w" size="26" />新建行程</button>
   </view>
   <view class="chips">
     <button
@@ -37,14 +37,19 @@
         <text class="pill">{{heroTrip.statusText}}</text>
         <text class="hero-card__days">{{heroTrip.duration}}</text>
       </view>
-      <view class="hero-card__name">{{heroTrip.name}}</view>
-      <view class="hero-card__meta">{{heroTrip.city ? heroTrip.city + ' · ' : ''}}{{heroTrip.dateText}}</view>
+      <view class="hero-card__foot">
+        <view class="hero-card__text">
+          <view class="hero-card__name">{{heroTrip.name}}</view>
+          <view class="hero-card__meta">{{heroTrip.city}} · {{heroTrip.dateText}}</view>
+        </view>
+        <view class="hero-card__arrow"><app-icon name="chevron" size="36" /></view>
+      </view>
     </view>
   </button>
 
   <block wx:if="{{listTrips.length}}">
     <view class="section">
-      <view class="section__title">其他行程</view>
+      <view class="section__title">更多旅程</view>
       <view class="section__count">{{listTrips.length}} 段</view>
     </view>
 
@@ -74,13 +79,13 @@
 
   <empty
     wx:elif="{{!hasFiltered}}"
-    icon="pin"
+    image="/images/story/picnic.jpg"
     title="{{filter === 'all' ? '还没有行程' : '这个分类下还没有行程'}}"
     desc="{{filter === 'all' ? '用 AI 快速生成路线，或手动新建一段旅程' : '换个筛选条件，或者新建一段旅程'}}"
   />
 
   <view class="actions-stack">
-    <app-button type="primary" size="lg" block icon="plus-w" bind:tap="goCreate">新建行程</app-button>
+    <app-button wx:if="{{!totalCount}}" type="primary" size="lg" block icon="plus-w" bind:tap="goCreate">新建行程</app-button>
     <app-button type="outline" size="md" block icon="spark" bind:tap="goAiPlan">AI 帮我排行程</app-button>
     <button class="share-entry" bindtap="openSharePrompt" hover-class="card-hover" hover-start-time="10" hover-stay-time="60">
       输入分享码查看好友行程 ›

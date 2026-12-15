@@ -7,6 +7,8 @@ const { isoOf, parseISO, midnight, daysBetween, dateText } = require('../../util
 const { pickActiveTrip } = require('../../utils/trip.js');
 const CACHE_KEY = 'voyage.home.cache';
 
+const { coverForCity } = require('../../utils/covers');
+
 const ENTRIES = [
   { title: 'AI 攻略', path: '/subpages/ai-plan/ai-plan', icon: 'ai' },
   { title: '旅行日历', path: '/subpages/calendar/calendar', icon: 'cal' },
@@ -68,7 +70,7 @@ function buildModel(raw) {
   return {
     id: raw.id,
     city: raw.city || raw.dest || '',
-    cover: raw.cover || '/images/story/hero-river.jpg',
+    cover: raw.cover || coverForCity(raw.city || raw.dest),
     name: raw.title || raw.name || ((raw.city || raw.dest) ? (raw.city || raw.dest) + '之旅' : '未命名行程'),
     range,
     days,

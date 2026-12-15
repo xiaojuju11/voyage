@@ -8,21 +8,7 @@ const api = require('../../utils/api.js');
 const IMG = '/images/trips/img/';
 const ICON = '/images/trips/icons/';
 
-const COVER_POOL = [
-  '/images/story/hero-river.jpg',
-  '/images/story/picnic.jpg',
-  '/images/story/chengdu-teahouse.jpg',
-  IMG + 'hero_city.jpg',
-  IMG + 'hero_chengdu.jpg'
-];
-const DEFAULT_COVER = '/images/story/hero-river.jpg';
-
-function coverForCity(city) {
-  if (!city) return DEFAULT_COVER;
-  let hash = 0;
-  for (let i = 0; i < city.length; i += 1) hash = (hash * 31 + city.charCodeAt(i)) >>> 0;
-  return COVER_POOL[hash % COVER_POOL.length];
-}
+const { coverForCity, DEFAULT_COVER } = require('../../utils/covers');
 
 // 后端 items[] 只有分类，没有配图；这里按分类/名称映射到本地缩略图
 const THUMB_RULES = [

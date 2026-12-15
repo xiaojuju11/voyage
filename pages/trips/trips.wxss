@@ -3,107 +3,70 @@
   padding: 20rpx 28rpx calc(156rpx + env(safe-area-inset-bottom));
 }
 
-/* 筛选胶囊 */
-.chips {
-  display: flex;
-  gap: 12rpx;
-  padding-bottom: 14rpx;
-  flex-wrap: wrap;
-}
-button.chip {
-  width: auto;
-  padding: 18rpx 26rpx;
-  border: 2rpx solid var(--line-soft);
-  border-radius: 999rpx;
-  background: var(--card);
-  color: var(--sub);
-  font-size: 24rpx;
-  font-weight: 500;
-  line-height: 1.2;
-  transition: background 0.1s ease-out, border-color 0.1s ease-out, color 0.1s ease-out;
-}
-button.chip.on {
-  background: var(--ink-green);
-  border-color: var(--ink-green);
-  color: white;
-  font-weight: 700;
-}
-
-.trips-title {
-  font: bold 44rpx/1.3 var(--font-serif);
-  color: var(--ink-green);
-}
-.summary-bar {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  font-size: 23rpx;
-  color: var(--muted);
-  margin: 0 4rpx 18rpx;
-}
-
-/* 主行程卡 */
-button.hero-card {
-  display: block;
-  width: 100%;
-  text-align: left;
-  border: 1rpx solid var(--line-soft);
-  border-radius: 32rpx;
-  overflow: hidden;
-  background: var(--card);
-  box-shadow: var(--shadow);
-  box-sizing: border-box;
-  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
-}
-.hero-card__img {
-  width: 100%;
-  height: 340rpx;
-  display: block;
-  background: var(--card-green);
-}
-.hero-card__body {
-  padding: 24rpx 30rpx 28rpx;
-}
-.hero-card__top {
+.summary-bar, .chips, .hero-card__top, .hero-card__foot, .create, .hero-card__arrow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12rpx;
+}
+.summary-bar { margin: 4rpx 0 26rpx; }
+.trips-title { font: bold 46rpx/1.3 var(--font-serif); color: var(--ink-green); }
+button.create {
+  gap: 10rpx;
+  background: var(--ink-green);
+  color: white;
+  font-weight: 600;
+  padding: 0 26rpx;
+  height: 74rpx;
+  border-radius: 48rpx;
+  font-size: 26rpx;
+}
+.chips { padding: 7rpx; border-radius: 50rpx; background: var(--paper-2); margin-bottom: 28rpx; }
+button.chip {
+  flex: 1;
+  font-size: 26rpx;
+  color: var(--sub);
+  line-height: 68rpx;
+  border-radius: 44rpx;
+}
+button.chip.on { background: white; box-shadow: var(--shadow); color: var(--ink-green); font-weight: 700; }
+button.hero-card {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 476rpx;
+  overflow: hidden;
+  border-radius: 36rpx;
+  text-align: left;
+  background: var(--ink-green);
+  color: white;
+  box-shadow: var(--shadow-lg);
+}
+.hero-card__img { width: 100%; height: 100%; display: block; }
+.hero-card__body {
+  position: absolute;
+  top: 0; bottom: 0; left: 0; right: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 30rpx 32rpx 34rpx;
+  background: linear-gradient(180deg,rgba(9,30,23,.44),transparent 36%,rgba(6,28,22,.15) 50%,rgba(6,28,22,.92));
 }
 .pill {
   display: inline-flex;
   align-items: center;
-  padding: 6rpx 18rpx;
-  border-radius: 999rpx;
-  background: var(--olive-soft);
-  border: 1rpx solid var(--olive-line);
+  padding: 8rpx 18rpx;
+  border-radius: 36rpx;
+  background: rgba(255,255,255,.94);
   color: var(--ink-green);
-  font-size: 22rpx;
-  font-weight: 700;
-  line-height: 1.3;
-}
-.hero-card__days {
   font-size: 23rpx;
-  color: var(--sub);
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
-.hero-card__name {
-  margin-top: 12rpx;
-  font-family: var(--font-serif);
-  font-size: 40rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-  line-height: 1.25;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.hero-card__meta {
-  margin-top: 6rpx;
-  font-size: 24rpx;
-  color: var(--sub);
-  font-variant-numeric: tabular-nums;
-}
+.hero-card__days { font-size: 25rpx; font-weight: 600; }
+.hero-card__text { flex: 1; min-width: 0; margin-right: 20rpx; }
+.hero-card__name { font: bold 49rpx/1.3 var(--font-serif); }
+.hero-card__meta { margin-top: 10rpx; font-size: 26rpx; }
+.hero-card__name, .hero-card__meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hero-card__arrow { justify-content: center; width: 76rpx; height: 76rpx; background: white; border-radius: 50%; }
 
 /* 分段标题 */
 .section {
@@ -113,7 +76,7 @@ button.hero-card {
   margin: 34rpx 4rpx 16rpx;
 }
 .section__title {
-  font-family: var(--font-hand);
+  font-family: var(--font-serif);
   font-size: 34rpx;
   font-weight: 700;
   color: var(--ink-green);

@@ -6,6 +6,7 @@ const nav = require('../../utils/nav.js');
 const model = require('./model.js');
 const CACHE_KEY = 'voyage.trips.cache';
 
+const { todayStr } = require('../../utils/date');
 const FILTERS = [
   { key: 'all', label: '全部' },
   { key: 'ongoing', label: '进行中' },
@@ -77,7 +78,7 @@ Page({
           const stillExists = rows.some(r => String(r.id) === String(app.globalData.currentTripId));
           if (!stillExists) app.globalData.currentTripId = rows.length ? rows[0].id : null;
         }
-        const sig = JSON.stringify(rows);
+        const sig = todayStr() + JSON.stringify(rows);
         if (sig !== this._lastSig || this.data.offline || this.data.loading || this.data.errorMsg) {
           this._lastSig = sig;
           const patch = this.buildListPatch(model.normalizeTrips(rows), {
@@ -110,7 +111,10 @@ Page({
   },
 
   buildListPatch(trips, extra) {
-    this.allTrips = trips;
+    // 进行中的旅程优先，未来按出发时间，历史按最近一次出发。
+    const order = { ongoing: 0, upcoming: 1, done: 2 };
+    this.allTrips = trips.slice().sort((a, b) => order[a.filter] - order[b.filter] ||
+      (a.filter === 'done' ? b.startTime - a.startTime : a.startTime - b.startTime));
     const ongoing = trips.filter((item) => item.filter === 'ongoing').length;
     const filterPatch = this.buildFilterPatch(this.data.filter);
     return Object.assign({

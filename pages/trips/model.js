@@ -1,21 +1,7 @@
 // 行程 Tab 数据层 —— Owner: ljy
 // 页面只使用 normalizeTrips() 产出的视图字段，数据全部来自 GET /api/trips 或本机已缓存的真实行程。
 
-const COVER_POOL = [
-  '/images/story/hero-river.jpg',
-  '/images/story/picnic.jpg',
-  '/images/story/chengdu-teahouse.jpg',
-  '/images/trips/img/hero_city.jpg',
-  '/images/trips/img/hero_chengdu.jpg'
-];
-const DEFAULT_COVER = '/images/story/hero-river.jpg';
-
-function coverForCity(city) {
-  if (!city) return DEFAULT_COVER;
-  let hash = 0;
-  for (let i = 0; i < city.length; i += 1) hash = (hash * 31 + city.charCodeAt(i)) >>> 0;
-  return COVER_POOL[hash % COVER_POOL.length];
-}
+const { coverForCity } = require('../../utils/covers');
 
 // 后端 status：upcoming / ongoing / past，页面筛选用 ongoing / upcoming / done
 const STATUS_META = {
@@ -72,7 +58,7 @@ function normalizeTrip(raw, index) {
     else status = 'upcoming';
   }
   const city = raw.city || raw.destination || '';
-  const todayObj = parseDate(now);
+  const todayObj = { time: today };
 
   let statusText = STATUS_META[status].label;
   if (status === 'ongoing' && start && todayObj) {
@@ -84,6 +70,7 @@ function normalizeTrip(raw, index) {
     id: String(raw.id || 'trip-' + (index + 1)),
     name: raw.title || raw.name || (city ? city + '行程' : '未命名行程'),
     city,
+    startTime: start ? start.time : 0,
     startMonth: start ? start.month + '月' : '',
     startDay: start ? pad2(start.day) : '',
     dateText: formatRange(start, end),
