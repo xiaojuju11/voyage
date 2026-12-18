@@ -88,7 +88,11 @@ Copy-Item server\.env.example server\.env
 
 1. 打开 **微信开发者工具** -> **导入项目**，选择本仓库根目录（包含 [project.config.json](project.config.json)）。
 2. 确认工具右上角 **「详情」->「本地设置」** 中已勾选 **「不校验合法域名、web-view（业务域名）、TLS 版本以及 HTTPS 证书」**（配置中已预设 `urlCheck: false`）。
-3. 确认 [utils/api.js](utils/api.js) 中的 `USE_LOCAL = true`（当前默认开启），模拟器将自动优先连接 `http://localhost:3000` / `http://127.0.0.1:3000`。
+3. 开发模式下 [utils/backend.js](utils/backend.js) 默认不配置 `releaseUrl`（[utils/api.js](utils/api.js) 自动走本地模式），模拟器将优先连接 `http://localhost:3000` / `http://127.0.0.1:3000`。正式发布时执行：
+   ```powershell
+   $env:RELEASE_API_ORIGIN="https://你的正式域名"; npm --prefix server run build:client
+   ```
+   将生成的独立发布目录导入微信开发者工具上传。
 
 ### 4. 真机扫码预览（同一局域网）
 
@@ -106,14 +110,14 @@ Copy-Item server\.env.example server\.env
 
 ```text
 travel-planner/
-├── app.js / app.json / app.wxss   # 小程序入口、19 个页面路由与全局设计样式
+├── app.js / app.json / app.wxss   # 小程序入口、20 个页面路由与全局设计样式
 ├── project.config.json            # 开发者工具配置与上传忽略规则
 ├── custom-tab-bar/                # 自定义 4 标签底部导航栏
-├── components/                    # 公共组件（empty、loading、page-head）
-├── styles/                        # 公共样式与共享线性图标（shared.wxss、icons.wxss）
+├── components/                    # 公共组件（app-button、app-icon、empty、loading、page-head）
+├── styles/                        # 公共样式与共享双色矢量图标（shared.wxss、icons.wxss）
 ├── images/                        # 统一收口的插画、图标与配图资源
 ├── pages/                         # 主包 4 个 Tab 主页面
-├── subpages/                      # 分包 15 个二级业务页面（带 preloadRule 预加载）
+├── subpages/                      # 分包 16 个二级业务页面（带 preloadRule 预加载）
 ├── utils/                         # 请求封装与主机回退(api.js)、登录态(auth.js)、防连点导航(nav.js)、缓存(trip.js)
 ├── server/                        # 零依赖 Node.js HTTP + node:sqlite 后端与单元测试
 └── docs/

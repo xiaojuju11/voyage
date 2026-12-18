@@ -29,3 +29,7 @@ server/.env
 server/.env.*
 !*.env.example
 !server/.env.example
+
+# 独立小程序发布与本地导出目录
+server/dist/
+travelplan/

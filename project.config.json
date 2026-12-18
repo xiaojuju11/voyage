@@ -33,6 +33,7 @@
   "simulatorPluginLibVersion": {},
   "packOptions": {
     "ignore": [
+      { "value": "travelplan", "type": "folder" },
       { "value": "server", "type": "folder" },
       { "value": "docs", "type": "folder" },
       { "value": ".workbuddy", "type": "folder" },

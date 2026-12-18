@@ -9,23 +9,11 @@
 //
 // 各业务模块的方法在文件末尾，直接 api.trips.list() 这样调用即可。
 
-// 后端基地址。本地调试用 localhost:3000（开发者工具勾选"不校验合法域名"）；
-// 真机/体验版由 zxj 在 mp.weixin.qq.com 配置 HTTPS 合法域名后改成线上地址。
-const BASE_URL = 'https://your-server.example.com';
-
-// 开发环境使用本地后端。上线时把 USE_LOCAL 设为 false，并把 BASE_URL 改成 https 域名。
-const USE_LOCAL = true;
-
-// 防呆：关闭本地模式却没换掉占位域名时，明确告警，避免请求打到不存在的地址却难以排查。
-if (typeof console !== 'undefined' && !USE_LOCAL && /example\.com/.test(BASE_URL)) {
-  console.error('[voyage] BASE_URL 仍是占位地址，请把 utils/api.js 的 BASE_URL 改成真实 HTTPS 域名');
-}
-// 真机调试时，手机上的 localhost 指向手机自己，连不到电脑后端。
-// 在本机新建 utils/dev-host.local.js，导出电脑的局域网地址（该文件不入库，每人按自己 IP 填写）：
-//   module.exports = 'http://192.168.x.x:3000';
-// 没有该文件时回退到 localhost，模拟器照常可用。
-let DEV_HOST = '';
-try { DEV_HOST = require('./dev-host.local') || ''; } catch (e) { DEV_HOST = ''; }
+// 发布构建会生成只包含正式 HTTPS 域名的 backend.js。
+const backend = require('./backend');
+const BASE_URL = backend.releaseUrl || '';
+const USE_LOCAL = !BASE_URL;
+const DEV_HOST = backend.devHost || '';
 
 function isDevtools() {
   try {
@@ -93,6 +81,7 @@ function getToken() {
 
 function formatFailMsg(err, targetHost) {
   const msg = String((err && err.errMsg) || '');
+  if (!USE_LOCAL) return '连接服务失败，请检查网络后重试';
   if (msg.indexOf('url not in domain list') >= 0) {
     return '域名未在白名单，请在开发者工具右上角「详情 → 本地设置」勾选「不校验合法域名」';
   }
