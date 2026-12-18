@@ -299,7 +299,7 @@ function deriveTripStatus(startDate, endDate) {
   return 'upcoming';
 }
 
-function createTrip(ctx) {
+function createTrip(ctx, initialPlan = null) {
   const b = ctx.body;
   const v = checkTripInput(b);
   const status = b.status || deriveTripStatus(v.startDate, v.endDate);
@@ -311,7 +311,15 @@ function createTrip(ctx) {
         lat, lng);
     // 按日期范围生成每天的记录，保证「当日计划」页开箱即有 D1/D2/D3
     syncDays(Number(r.lastInsertRowid), v.startDate, v.endDate, false);
-    return getTrip({ ...ctx, params: [String(r.lastInsertRowid)] });
+    const trip = getTrip({ ...ctx, params: [String(r.lastInsertRowid)] });
+    if (initialPlan) {
+      const { days, coords } = initialPlan;
+      const { created } = insertPlan(trip.id, days, coords);
+      if (created !== days.reduce((sum, day) => sum + day.items.length, 0)) {
+        throw AppError.badRequest('部分安排无效，未创建行程');
+      }
+    }
+    return trip;
   });
 }
 
@@ -1440,23 +1448,38 @@ async function applyAiPlan(ctx) {
   const days = Array.isArray(ctx.body.days) ? ctx.body.days : [];
   if (!days.length) throw AppError.badRequest('没有可导入的行程');
 
-  const rows = db.prepare('SELECT id, date FROM trip_days WHERE trip_id=?').all(trip.id);
-  const byDate = {};
-  rows.forEach(r => { byDate[r.date] = r.id; });
+  const coords = await planCoordinates(trip.city, trip.start_date, trip.end_date, days);
+  return withTransaction(() => insertPlan(trip.id, days, coords));
+}
+
+async function saveQuickPlan(ctx) {
+  const { city, startDate, endDate } = checkTripInput(ctx.body);
+  const { days } = ctx.body;
+  if (!Array.isArray(days) || !days.length || days.length > 10 ||
+      days.some(d => !d || !d.date || d.date < startDate || d.date > endDate ||
+        !Array.isArray(d.items) || d.items.length > 8)) {
+    throw AppError.badRequest('请检查行程日期和每日安排');
+  }
+  // 外部请求在事务前完成，避免等待网络期间占用 SQLite 写锁。
+  const coords = await planCoordinates(city, startDate, endDate, days);
+  return createTrip(ctx, { days, coords });
+}
+
+async function planCoordinates(city, startDate, endDate, days) {
 
   // 若已配置高德 key，并发为缺坐标的 AI 景点补一次地理编码（整体限 1500ms，不拖慢导入）
   const coordMap = {};
-  if (amap.keyConfigured() && trip.city) {
+  if (amap.keyConfigured() && city) {
     const names = [];
     days.slice(0, 10).forEach(d => {
-      if (!byDate[String((d && d.date) || '')]) return;
+      if (!d || !d.date || d.date < startDate || d.date > endDate) return;
       (Array.isArray(d.items) ? d.items : []).slice(0, 8).forEach(it => {
         const nm = String((it && it.name) || '').trim().slice(0, 100);
         if (nm && it.lat == null && it.lng == null && !names.includes(nm)) names.push(nm);
       });
     });
     const jobs = names.slice(0, 15).map(async nm => {
-      const geo = await tryGeocodeCoords(nm, trip.city);
+      const geo = await tryGeocodeCoords(nm, city);
       if (geo) coordMap[nm] = geo;
     });
     await Promise.race([
@@ -1465,6 +1488,14 @@ async function applyAiPlan(ctx) {
     ]);
   }
 
+  return coordMap;
+}
+
+// 调用方持有事务。写入前重新读取日期，避免使用地理编码期间已失效的记录。
+function insertPlan(tripId, days, coordMap) {
+  const rows = db.prepare('SELECT id, date FROM trip_days WHERE trip_id=?').all(tripId);
+  const byDate = Object.create(null);
+  rows.forEach(r => { byDate[r.date] = r.id; });
   // 一次性聚合各天当前最大 sort_order，避免循环里逐条往返查询
   const maxByDay = {};
   if (rows.length) {
@@ -1476,27 +1507,24 @@ async function applyAiPlan(ctx) {
     VALUES (?,?,?,?,?,?,?,?,?)`);
 
   let created = 0;
-  withTransaction(() => {
-    days.slice(0, 10).forEach(d => {
-      const dayId = byDate[String((d && d.date) || '')];
-      if (!dayId) return; // 日期不在本次行程内，跳过而不是报错
-      const items = (Array.isArray(d.items) ? d.items : []).slice(0, 8);
-      items.forEach(it => {
-        const name = String((it && it.name) || '').trim().slice(0, 100);
-        if (!name) return;
-        const order = (maxByDay[dayId] || 0) + 1;
-        maxByDay[dayId] = order; // 同一天多条要递增，别都写成同一个 order
-        const geo = coordMap[name] || {};
-        const lat = numOrNull(it.lat) ?? geo.lat ?? null;
-        const lng = numOrNull(it.lng) ?? geo.lng ?? null;
-        ins.run(dayId, String(it.time || '').slice(0, 20), name,
-          String(it.category || '').slice(0, 20), String(it.note || '').slice(0, 200),
-          String(it.duration || '').slice(0, 20), lat, lng, order);
-        created += 1;
-      });
+  days.slice(0, 10).forEach(d => {
+    const dayId = byDate[String((d && d.date) || '')];
+    if (!dayId) return; // 日期不在本次行程内，跳过而不是报错
+    const items = (Array.isArray(d.items) ? d.items : []).slice(0, 8);
+    items.forEach(it => {
+      const name = String((it && it.name) || '').trim().slice(0, 100);
+      if (!name) return;
+      const order = (maxByDay[dayId] || 0) + 1;
+      maxByDay[dayId] = order; // 同一天多条要递增，别都写成同一个 order
+      const geo = coordMap[name] || {};
+      const lat = numOrNull(it.lat) ?? geo.lat ?? null;
+      const lng = numOrNull(it.lng) ?? geo.lng ?? null;
+      ins.run(dayId, String(it.time || '').slice(0, 20), name,
+        String(it.category || '').slice(0, 20), String(it.note || '').slice(0, 200),
+        String(it.duration || '').slice(0, 20), lat, lng, order);
+      created += 1;
     });
   });
-
   if (!created) throw AppError.badRequest('没有可导入的有效安排');
   return { created };
 }
@@ -1578,6 +1606,7 @@ const routes = [
   ['POST', /^\/api\/trips\/(\d+)\/ai-plan\/apply$/, true, applyAiPlan],
   // 快速规划：不依赖已有行程，城市 + 天数直接出路线
   ['POST', /^\/api\/planner\/quick$/,   true, quickPlan],
+  ['POST', /^\/api\/planner\/save$/,    true, saveQuickPlan],
   ['GET',  /^\/api\/planner\/cities$/,  true, plannerCities],
 
   // 高德代理（Owner: zxj）—— key 只在后端，队友统一调这些接口

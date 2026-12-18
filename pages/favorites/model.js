@@ -65,7 +65,16 @@ async function getFavorites(offlineOnly = false) {
     return { spots: local.readFavoritesCache(), offline: true };
   }
   try {
-    const rows = pickList(await api.spots.favorites({ limit: 100 }));
+    const rows = [];
+    for (;;) {
+      const page = await api.spots.favorites({ limit: 100, offset: rows.length });
+      const batch = pickList(page);
+      if (page && page.hasMore && (!batch.length || page.offset !== rows.length)) {
+        throw new Error('收藏分页异常');
+      }
+      rows.push(...batch);
+      if (!page || !page.hasMore) break;
+    }
     const spots = rows.map(row => ({
       ...normalizeSpot({ ...row, id: row.spot_id }, 'spots'),
       favoriteId: String(row.favorite_id ?? row.id)

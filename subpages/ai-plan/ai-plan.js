@@ -252,7 +252,7 @@ Page({
     });
   },
 
-  // quick 模式：一步「建行程 + 导入」，失败不会留半截（导入失败时行程已建，提示里说明）
+  // 新行程和安排由服务端在同一事务中保存。
   save() {
     if (this.data.saving) return;
     if (!this.data.itemCount) {
@@ -266,15 +266,15 @@ Page({
       confirmText: '创建',
       confirmColor: THEME.INK_GREEN,
       success: (res) => {
-        if (!res.confirm) return;
+        if (!res.confirm || this.data.saving) return;
         this.setData({ saving: true });
-        api.trips.create({
+        api.planner.save({
+          days: this.data.plan,
           title: this.data.planTitle || (city + '行程'),
           city,
           start_date: this.data.startDate,
           end_date: this.endDate()
         })
-          .then(trip => api.planner.apply(trip.id, this.data.plan).then(() => trip))
           .then((trip) => {
             invalidateTripCaches(trip.id);
             const app = getApp();

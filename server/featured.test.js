@@ -45,12 +45,29 @@ function load(path) {
   assert.equal(detail.resumeJoin, true);
   detail.loadSpot = async () => {};
   model.getTripChoices = async () => ({ trips: [
-    { id: '12', days: [] }, { id: '88', days: [{ id: 'd1' }] }
+    { id: '12' }, { id: '88' }
   ] });
+  api.trips.days = async id => {
+    assert.equal(String(id), '88');
+    return [{ id: 'd1', date: '2099-01-01', items: [] }];
+  };
   detail.onShow();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(detail.data.joinVisible, true);
   assert.equal(detail.data.tripIndex, 1);
   assert.equal(detail.data.selectedDayId, 'd1');
+  const auth = require('../utils/auth');
+  auth.getToken = () => 'test';
+  const offsets = [];
+  api.spots.favorites = async ({ limit, offset }) => {
+    offsets.push(offset);
+    const list = Array.from({ length: Math.min(limit, 101 - offset) },
+      (_, i) => ({ id: offset + i + 1, spot_id: offset + i + 1 }));
+    return { list, offset, hasMore: offset + list.length < 101 };
+  };
+  const favorites = await model.getFavorites();
+  assert.deepEqual(offsets, [0, 100]);
+  assert.equal(favorites.spots.length, 101);
+  assert.equal(favorites.spots[100].favoriteId, '101');
   console.log('首页灵感、目的地预填、重复保存拦截、返回选择日期通过');
 })();

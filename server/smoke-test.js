@@ -334,6 +334,21 @@ async function call(method, path, body, token) {
   t('每天 3 个以上安排且带推荐理由',
     r.data.days.every(d => d.items.length >= 3 && d.items.every(it => it.name && it.note)),
     r.data.days.map(d => d.items.length).join('/'));
+  const draft = { city: '成都', title: '快速规划', start_date: '2027-05-01',
+    end_date: '2027-05-03', days: r.data.days };
+  const beforeSave = (await call('GET', '/api/trips', null, token)).data.length;
+  const invalid = { ...draft, days: [{ date: draft.start_date, items: [{ name: '公园' }, { name: '' }] }] };
+  r = await call('POST', '/api/planner/save', invalid, token);
+  t('部分安排无效整笔回滚', r.status === 400 &&
+    (await call('GET', '/api/trips', null, token)).data.length === beforeSave);
+  r = await call('POST', '/api/planner/save', draft, token);
+  const savedTrip = r.data.id;
+  const savedDays = (await call('GET', '/api/trips/' + savedTrip + '/days', null, token)).data;
+  t('重新保存只创建一条行程并写入全部安排', r.code === 0 &&
+    (await call('GET', '/api/trips', null, token)).data.length === beforeSave + 1 &&
+    savedDays.length === draft.days.length &&
+    savedDays.every((day, i) => day.items.length === draft.days[i].items.length));
+  await call('DELETE', '/api/trips/' + savedTrip, null, token);
   r = await call('POST', '/api/planner/quick', { city: '成都市', days: 2 }, token);
   t('带「市」后缀同样命中', r.code === 0 && ['guide', 'llm', 'amap'].indexOf(r.data.source) >= 0
     && r.data.days.length === 2, 'source=' + (r.data && r.data.source));

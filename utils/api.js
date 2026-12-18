@@ -300,6 +300,7 @@ const planner = {
   generate: (tripId, preferences) => post('/trips/' + tripId + '/ai-plan', { preferences }),
   apply: (tripId, days) => post('/trips/' + tripId + '/ai-plan/apply', { days }),
   quick: data => post('/planner/quick', data),
+  save: data => post('/planner/save', data),
   cities: () => get('/planner/cities', undefined, { cacheTtl: 300000 })
 };
 
