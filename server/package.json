@@ -9,7 +9,8 @@
     "test": "node verify.js",
     "test:client": "node check-client.js --compile",
     "start": "node --no-warnings server.js",
-    "init-db": "node --no-warnings db.js --reset"
+    "init-db": "node --no-warnings db.js --reset",
+    "seed:demo": "node --no-warnings seed-demo.js"
   },
   "engines": {
     "node": ">=22.13.0"

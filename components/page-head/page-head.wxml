@@ -1,6 +1,10 @@
-<view class="pgh pgh--{{variant}}" style="{{rootStyle}}">
-  <view class="pgh__center">
-    <view class="pgh__title">{{title}}</view>
+<view class="pgh pgh--{{variant}} {{compact ? 'pgh--compact' : ''}}" style="{{rootStyle}}">
+  <view class="pgh__main">
+    <view wx:if="{{eyebrow}}" class="pgh__eyebrow">{{eyebrow}}</view>
+    <view wx:if="{{title}}" class="pgh__title">{{title}}</view>
     <view wx:if="{{sub}}" class="pgh__sub">{{sub}}</view>
+  </view>
+  <view class="pgh__action">
+    <slot name="action"></slot>
   </view>
 </view>

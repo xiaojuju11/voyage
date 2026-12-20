@@ -1,10 +1,13 @@
 // Voyage 自定义底部导航：首页 / 行程 / 发现 / 我的
-// 页面在 onShow 里通过 this.getTabBar().setData({ selected: N }) 同步高亮。
+// 1) 页面在 onShow 里通过 utils/tabbar.js 或 this.getTabBar().setData({ selected: N }) 同步高亮；
+// 2) 页面弹出 Bottom Sheet / Modal 时统一调用 bar.setHidden(true)（或 utils/tabbar.setTabBarHidden），
+//    兼容历史 joinOpen 字段避免过渡期调用方中断。
 const nav = require('../utils/nav');
 
 Component({
   data: {
     selected: 0,
+    hidden: false,
     joinOpen: false,
     list: [
       { pagePath: '/pages/index/index', text: '首页', iconOff: 'icon-tab-home-off', iconOn: 'icon-tab-home-on' },
@@ -15,7 +18,6 @@ Component({
   },
   lifetimes: {
     attached() {
-      // 用当前页面路径兜底一次，避免首屏高亮错位
       const pages = getCurrentPages();
       const current = pages[pages.length - 1];
       if (!current) return;
@@ -25,6 +27,11 @@ Component({
     }
   },
   methods: {
+    setHidden(hidden) {
+      const next = !!hidden;
+      if (this.data.hidden === next && this.data.joinOpen === next) return;
+      this.setData({ hidden: next, joinOpen: next });
+    },
     switchTab(e) {
       const { path, index } = e.currentTarget.dataset;
       if (index === this.data.selected) return;

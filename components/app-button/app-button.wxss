@@ -1,4 +1,6 @@
-.app-btn {
+/* Voyage 标准按钮组件 —— Editorial Field Guide（沉稳圆角矩形 + 平滑按压态） */
+button.app-btn,
+button.app-btn:not([size='mini']) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -7,67 +9,100 @@
   min-width: 0;
   margin: 0;
   padding: 0 32rpx;
-  height: 84rpx;
-  border-radius: 999rpx;
+  height: 88rpx;
+  border-radius: var(--r-md, 12rpx);
+  font-family: var(--font-sans, sans-serif);
   font-size: 28rpx;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.2;
-  border: 2rpx solid transparent;
+  border: 1rpx solid transparent;
   box-sizing: border-box;
-  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
+  transition: opacity 0.1s ease-out, background-color 0.1s ease-out;
 }
-.app-btn::after {
+
+button.app-btn::after {
   border: none;
 }
-.app-btn.is-block {
+
+button.app-btn.is-block,
+button.app-btn.is-block:not([size='mini']) {
   display: flex;
   width: 100%;
 }
-.app-btn--sm {
+
+button.app-btn--sm,
+button.app-btn--sm:not([size='mini']) {
   height: 64rpx;
   padding: 0 24rpx;
   font-size: 24rpx;
 }
-.app-btn--md {
+
+button.app-btn--md,
+button.app-btn--md:not([size='mini']) {
   height: 76rpx;
   padding: 0 28rpx;
   font-size: 26rpx;
 }
-.app-btn--lg {
-  height: 92rpx;
+
+button.app-btn--lg,
+button.app-btn--lg:not([size='mini']) {
+  height: 88rpx;
   padding: 0 36rpx;
-  font-size: 30rpx;
+  font-size: 28rpx;
 }
 
 .app-btn--primary {
-  background: var(--ink-green, #2F4E30);
-  border-color: var(--ink-green, #2F4E30);
+  background: var(--brand, #1C3D33);
+  border-color: var(--brand, #1C3D33);
   color: #FFFFFF;
 }
+
+.app-btn--secondary,
 .app-btn--outline {
-  background: #FFFFFF;
-  border-color: var(--olive-line, #9FB37E);
-  color: var(--ink-green, #2F4E30);
+  background: var(--bg-surface, #FFFFFF);
+  border-color: var(--border-strong, #CFCDC6);
+  color: var(--ink-primary, #1B1E1C);
 }
+
 .app-btn--soft {
-  background: var(--card-green, #EFF4E1);
-  border-color: var(--olive-line, #9FB37E);
-  color: var(--ink-green, #2F4E30);
+  background: var(--bg-accent-soft, #EDF2EF);
+  border-color: var(--border-brand, #B8C9C0);
+  color: var(--brand, #1C3D33);
 }
+
 .app-btn--ghost {
   background: transparent;
   border-color: transparent;
-  color: var(--olive, #566B3E);
+  color: var(--brand-muted, #4E6B60);
   height: auto;
   padding: 12rpx 16rpx;
 }
-.app-btn[disabled] {
-  background: var(--paper-2, #F5F6F4);
-  border-color: var(--line-soft, #DCD3B8);
-  color: var(--muted, #6B624C);
-  opacity: 0.72;
+
+.app-btn--danger {
+  background: var(--danger-bg, #F9EEEB);
+  border-color: var(--danger-line, #E6C4BE);
+  color: var(--danger, #A63A2E);
 }
+
 .app-btn--hover {
-  opacity: 0.88;
-  transform: scale(0.985);
+  opacity: 0.85;
+}
+
+.app-btn--primary.app-btn--hover {
+  background: var(--brand-pressed, #142D25);
+  border-color: var(--brand-pressed, #142D25);
+  opacity: 1;
+}
+
+.app-btn--secondary.app-btn--hover,
+.app-btn--outline.app-btn--hover {
+  background: var(--bg-subtle, #F2F1EC);
+  opacity: 1;
+}
+
+button.app-btn[disabled] {
+  background: var(--bg-subtle, #F2F1EC);
+  border-color: var(--border-hairline, #E6E5E0);
+  color: var(--ink-tertiary, #747873);
+  opacity: 0.85;
 }

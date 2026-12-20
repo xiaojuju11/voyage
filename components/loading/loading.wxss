@@ -1,10 +1,7 @@
-/* 通用加载态 —— 手账风暖纸骨架屏 */
+/* 通用加载态 —— Editorial Field Guide（无外框 + --bg-subtle 8rpx 块级骨架） */
 .ldg {
-  padding: 36rpx 32rpx 32rpx;
-  background: var(--card-warm, #FFFFFF);
-  border: 2rpx solid var(--line-soft, #DCD3B8);
-  border-radius: 20rpx;
-  box-shadow: var(--shadow, 0 6rpx 20rpx rgba(54, 48, 38, 0.09));
+  padding: 28rpx 0;
+  background: transparent;
   box-sizing: border-box;
 }
 
@@ -15,14 +12,14 @@
 }
 
 .ldg__bar {
-  height: 24rpx;
-  border-radius: 999rpx;
-  background: #EFE6CC;
+  height: 26rpx;
+  border-radius: var(--r-sm, 8rpx);
+  background: var(--bg-subtle, #F2F1EC);
   animation: ldg-pulse 1.3s ease-in-out infinite;
 }
 
 @keyframes ldg-pulse {
-  0%, 100% { opacity: 0.52; }
+  0%, 100% { opacity: 0.55; }
   50% { opacity: 1; }
 }
 
@@ -31,35 +28,31 @@
   align-items: center;
   justify-content: center;
   gap: 12rpx;
-  margin-top: 26rpx;
+  margin-top: 24rpx;
 }
 
 .ldg__dot {
-  width: 14rpx;
-  height: 14rpx;
-  border-radius: 50%;
-  background: var(--olive-line, #9FB37E);
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: var(--r-pill, 999rpx);
+  background: var(--brand-muted, #4E6B60);
   animation: ldg-breath 1.15s ease-in-out infinite;
 }
 
 @keyframes ldg-breath {
-  0%, 100% { opacity: 0.32; transform: scale(0.8); }
-  50% { opacity: 1; transform: scale(1.06); }
+  0%, 100% { opacity: 0.35; transform: scale(0.82); }
+  50% { opacity: 1; transform: scale(1.05); }
 }
 
 .ldg__text {
-  font-family: var(--font-hand, serif);
-  font-size: 26rpx;
-  color: var(--sub, #595243);
-  letter-spacing: 1rpx;
+  font-family: var(--font-sans, sans-serif);
+  font-size: 24rpx;
+  color: var(--ink-secondary, #555956);
 }
 
 /* 行内版 */
 .ldg.is-inline {
   padding: 0;
-  background: transparent;
-  border: none;
-  box-shadow: none;
 }
 .ldg.is-inline .ldg__foot {
   margin-top: 0;

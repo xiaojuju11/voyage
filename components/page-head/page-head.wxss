@@ -1,43 +1,68 @@
-/* 通用页头 —— 现代极简左对齐大标题（移除旧贴纸配图，保持轻盈呼吸感） */
+/* 轻量上下文页头 —— Editorial Field Guide（克制无衬线层级 + 可选右侧操作位） */
 .pgh {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  padding: 16rpx 8rpx 20rpx;
+  gap: 20rpx;
+  padding: 12rpx 0 24rpx;
   box-sizing: border-box;
 }
 
-.pgh__center {
+.pgh--compact {
+  align-items: center;
+  padding: 8rpx 0 20rpx;
+}
+
+.pgh__main {
   flex: 1;
   min-width: 0;
   text-align: left;
 }
 
+.pgh__eyebrow {
+  font-family: var(--font-sans, sans-serif);
+  font-size: 24rpx;
+  font-weight: 500;
+  color: var(--brand-muted, #4E6B60);
+  line-height: 1.35;
+  margin-bottom: 4rpx;
+}
+
 .pgh__title {
-  font-family: var(--font-serif);
-  font-size: 44rpx;
-  font-weight: 700;
-  color: var(--ink-green, #1D4438);
+  font-family: var(--font-sans, sans-serif);
+  font-size: 40rpx;
+  font-weight: 600;
+  color: var(--ink-primary, #1B1E1C);
   line-height: 1.25;
-  letter-spacing: 1rpx;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.pgh--compact .pgh__title {
+  font-size: 32rpx;
+}
+
 .pgh__sub {
   margin-top: 6rpx;
   font-size: 24rpx;
-  color: var(--sub, #5A645D);
+  color: var(--ink-secondary, #555956);
   line-height: 1.45;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.pgh__action {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
 .pgh--wide,
 .pgh--tight,
 .pgh--hand,
 .pgh--tab {
-  padding: 14rpx 6rpx 20rpx;
+  padding: 12rpx 0 24rpx;
 }

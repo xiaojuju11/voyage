@@ -37,16 +37,16 @@
   },
   "window": {
     "navigationBarTitleText": "Voyage",
-    "navigationBarBackgroundColor": "#FFFFFF",
+    "navigationBarBackgroundColor": "#FAFAF8",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#FFFFFF",
+    "backgroundColor": "#FAFAF8",
     "backgroundTextStyle": "dark",
     "enablePullDownRefresh": false
   },
   "tabBar": {
     "custom": true,
-    "color": "#6B624C",
-    "selectedColor": "#2F4E30",
+    "color": "#747873",
+    "selectedColor": "#1C3D33",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [

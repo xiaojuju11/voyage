@@ -1,70 +1,102 @@
 /* ============================================================
-   Voyage 全局样式 —— 现代极简自然旅行 Design System
-   纯白 #FFFFFF · 松墨深绿 #1D4438 · 鼠尾草浅绿 #ECF4EE
+   Voyage 全局设计系统 —— Editorial Field Guide（现代编辑感旅行手册）
+   画布 #FAFAF8 · 卡片 #FFFFFF · 松墨深绿 #1C3D33 · 1rpx 实线分割
    ============================================================ */
 page {
-  /* ---- 1. 表面与卡片层级 ---- */
-  --paper: #FFFFFF;
-  --paper-2: #F3F7F4;
-  --card: #FFFFFF;
-  --card-warm: #FFFFFF;
-  --card-green: #ECF4EE;
-  --card-yellow: #FBF8F0;
+  /* ---- 1. Color Tokens（全局唯一事实来源，与 utils/theme.js 同步） ---- */
+  --bg-canvas: #FAFAF8;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F2F1EC;
+  --bg-accent-soft: #EDF2EF;
 
-  /* ---- 2. 墨色与品牌绿 ---- */
-  --ink-green: #1D4438;
-  --olive: #406656;
-  --olive-soft: #DDEEE3;
-  --olive-line: #B8D1C1;
-  --text: #1E2520;
-  --ink: #1E2520;
-  --sub: #5A645D;
-  --muted: #65726B;
+  --brand: #1C3D33;
+  --brand-pressed: #142D25;
+  --brand-muted: #4E6B60;
 
-  /* ---- 3. 精细边线与遮罩 ---- */
-  --line: #DCE2DC;
-  --line-hand: #D2DAD2;
-  --line-soft: #E8ECE7;
-  --tape: rgba(217, 198, 148, 0.45);
-  --mask: rgba(22, 34, 24, 0.46);
+  --ink-primary: #1B1E1C;
+  --ink-secondary: #555956;
+  --ink-tertiary: #747873;
 
-  /* ---- 4. 语义状态色（WCAG AA ≥ 4.5:1） ---- */
-  --success: #2F6B3E;
-  --success-bg: #E8F4EC;
-  --warning: #8A5714;
-  --warning-bg: #FBF5E6;
-  --warning-line: #E8D5A7;
-  --danger: #B33A2B;
-  --danger-bg: #FDF0EE;
-  --danger-line: #ECC2BC;
+  --border-hairline: #E6E5E0;
+  --border-strong: #CFCDC6;
+  --border-brand: #B8C9C0;
 
-  /* ---- 5. 现代柔和投影 ---- */
-  --shadow: 0 8rpx 26rpx rgba(18, 36, 22, 0.06), 0 1rpx 4rpx rgba(18, 36, 22, 0.04);
-  --shadow-lg: 0 18rpx 44rpx rgba(18, 36, 22, 0.10), 0 4rpx 14rpx rgba(18, 36, 22, 0.05);
-  --shadow-btn: 0 6rpx 16rpx rgba(31, 61, 36, 0.18);
+  --success: #2B6240;
+  --success-bg: #ECF3EE;
+  --warning: #8C5A1E;
+  --warning-bg: #F7F1E7;
+  --warning-line: #E4D4BA;
+  --accent-warm: #C47A34;
+  --danger: #A63A2E;
+  --danger-bg: #F9EEEB;
+  --danger-line: #E6C4BE;
 
-  /* ---- 6. 现代无衬线字体栈 ---- */
-  --font-hand: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  --font-serif: Georgia, 'Songti SC', STSong, 'Noto Serif CJK SC', 'SimSun', serif;
+  --scrim-photo: linear-gradient(180deg, rgba(16, 24, 20, 0) 40%, rgba(16, 24, 20, 0.68) 100%);
+  --mask: rgba(20, 24, 21, 0.42);
 
-  background-color: var(--paper);
-  color: var(--text);
+  /* ---- 2. Typography Tokens ---- */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --font-display: Georgia, 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+
+  /* ---- 3. Spacing & Radius Tokens（严格 4 档圆角） ---- */
+  --space-page: 32rpx;
+  --space-section: 48rpx;
+  --space-card-gap: 20rpx;
+
+  --r-sm: 8rpx;
+  --r-md: 12rpx;
+  --r-lg: 20rpx;
+  --r-sheet: 24rpx;
+  --r-pill: 999rpx;
+
+  /* ---- 4. Elevation Tokens（克制 2 档） ---- */
+  --elev-1: 0 4rpx 16rpx rgba(27, 30, 28, 0.05);
+  --elev-2: 0 -8rpx 28rpx rgba(27, 30, 28, 0.08);
+
+  /* ---- legacy alias - remove in Phase 3 ---- */
+  --paper: var(--bg-canvas);
+  --paper-2: var(--bg-subtle);
+  --card: var(--bg-surface);
+  --card-warm: var(--bg-surface);
+  --card-green: var(--bg-accent-soft);
+  --card-yellow: var(--warning-bg);
+  --ink-green: var(--brand);
+  --olive: var(--brand-muted);
+  --olive-soft: var(--bg-accent-soft);
+  --olive-line: var(--border-brand);
+  --text: var(--ink-primary);
+  --ink: var(--ink-primary);
+  --sub: var(--ink-secondary);
+  --muted: var(--ink-tertiary);
+  --line: var(--border-hairline);
+  --line-hand: var(--border-strong);
+  --line-soft: var(--border-hairline);
+  --tape: transparent;
+  --shadow: none;
+  --shadow-lg: var(--elev-1);
+  --shadow-btn: none;
+  --font-hand: var(--font-sans);
+  --font-serif: var(--font-display);
+
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
   font-size: 28rpx;
-  line-height: 1.58;
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  line-height: 1.55;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
 /* 基础页面容器：为自定义 TabBar 留足安全区 */
 .page {
   min-height: 100vh;
-  padding-bottom: calc(156rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(148rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
-  background-color: var(--paper);
+  background-color: var(--bg-canvas);
 }
 
-/* 全局按钮默认样式重置（规避 style:v2 默认 184px 宽度导致行内按钮溢出） */
-button {
+/* 根治微信 style:v2 默认 button:not([size='mini']) { width: 184px } 问题，消灭 !important 补丁 */
+button,
+button:not([size='mini']) {
   box-sizing: border-box;
   width: auto;
   min-width: 0;
@@ -72,37 +104,130 @@ button {
   padding: 0;
   font-family: inherit;
   font-size: inherit;
+  font-weight: inherit;
   line-height: inherit;
   background: transparent;
   color: inherit;
   border-radius: 0;
 }
-button::after { border: none; }
+button::after {
+  border: none;
+}
 
-/* 通用精简辅助类（保留类名兼容子包） */
+/* 等宽数字（日期 / 金额 / 天数 / 评分 / 里程） */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 全局标准按钮基类（供非组件场景直接复用） */
+button.v-btn,
+.v-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  height: 88rpx;
+  padding: 0 32rpx;
+  border-radius: var(--r-md);
+  border: 1rpx solid transparent;
+  font-family: var(--font-sans);
+  font-size: 28rpx;
+  font-weight: 500;
+  line-height: 1.2;
+  transition: opacity 0.1s ease-out, background-color 0.1s ease-out;
+}
+.v-btn--block {
+  display: flex;
+  width: 100%;
+}
+.v-btn--sm {
+  height: 64rpx;
+  padding: 0 24rpx;
+  font-size: 24rpx;
+}
+.v-btn--md {
+  height: 76rpx;
+  padding: 0 28rpx;
+  font-size: 26rpx;
+}
+.v-btn--primary {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #FFFFFF;
+}
+.v-btn--secondary {
+  background: var(--bg-surface);
+  border-color: var(--border-strong);
+  color: var(--ink-primary);
+}
+.v-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--brand-muted);
+  height: auto;
+  padding: 12rpx 16rpx;
+}
+.v-btn--danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-line);
+  color: var(--danger);
+}
+.v-btn--hover {
+  opacity: 0.85;
+}
+.v-btn--primary.v-btn--hover {
+  background: var(--brand-pressed);
+  opacity: 1;
+}
+.v-btn--secondary.v-btn--hover {
+  background: var(--bg-subtle);
+  opacity: 1;
+}
+.v-btn[disabled] {
+  background: var(--bg-subtle);
+  border-color: var(--border-hairline);
+  color: var(--ink-tertiary);
+  opacity: 0.85;
+}
+
+/* 通用表面卡片与 1rpx 实线分割 */
+.v-card {
+  background: var(--bg-surface);
+  border: 1rpx solid var(--border-hairline);
+  border-radius: var(--r-lg);
+  padding: 28rpx 32rpx;
+  box-sizing: border-box;
+}
+.v-divider {
+  height: 0;
+  border-top: 1rpx solid var(--border-hairline);
+  margin: 24rpx 0;
+}
+
+/* 通用精简辅助类（legacy alias - remove in Phase 3） */
 .tape {
   display: none;
 }
 .dash-line {
   height: 0;
-  border-top: 1rpx solid var(--line-soft);
-  margin: 22rpx 0;
+  border-top: 1rpx solid var(--border-hairline);
+  margin: 24rpx 0;
 }
 .footer-deco {
   display: none;
 }
 
-/* 通用离线重试条 */
+/* 通用离线重试条（沉稳圆角矩形 + 1rpx 实线） */
 .offline-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16rpx;
-  margin: 16rpx 0 12rpx;
+  margin: 16rpx 0 20rpx;
   padding: 18rpx 24rpx;
   background: var(--warning-bg);
   border: 1rpx solid var(--warning-line);
-  border-radius: 16rpx;
+  border-radius: var(--r-md);
 }
 .offline-bar__text {
   flex: 1;
@@ -112,12 +237,15 @@ button::after { border: none; }
 }
 .offline-bar__btn {
   flex: none;
-  padding: 8rpx 24rpx;
-  background: var(--olive-soft);
-  border: 1rpx solid var(--olive-line);
-  border-radius: 999rpx;
-  color: var(--ink-green);
+  padding: 10rpx 24rpx;
+  background: var(--bg-surface);
+  border: 1rpx solid var(--warning-line);
+  border-radius: var(--r-sm);
+  color: var(--warning);
   font-size: 24rpx;
-  font-weight: 600;
-  transition: opacity 0.08s ease-out, transform 0.08s ease-out;
+  font-weight: 500;
+  transition: opacity 0.1s ease-out;
+}
+.offline-bar__btn:active {
+  opacity: 0.8;
 }
