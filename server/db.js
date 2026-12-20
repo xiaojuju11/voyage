@@ -25,25 +25,31 @@ function init() {
       openid      TEXT UNIQUE NOT NULL,
       nickname    TEXT DEFAULT '旅行者',
       avatar      TEXT DEFAULT '',
+      bio         TEXT DEFAULT '',
       created_at  TEXT DEFAULT (datetime('now'))
     );
 
     -- 行程（s01 新建 / s02 日历 / Tab 行程）
     CREATE TABLE IF NOT EXISTS trips (
-      id          INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      title       TEXT NOT NULL,
-      city        TEXT NOT NULL,
-      start_date  TEXT NOT NULL,
-      end_date    TEXT NOT NULL,
-      transport   TEXT DEFAULT '',
-      cover       TEXT DEFAULT '',
-      budget      REAL DEFAULT 0,
-      status      TEXT DEFAULT 'upcoming',   -- upcoming | ongoing | past
-      lat         REAL,                      -- 目的地坐标（高德地理编码，可为空）
-      lng         REAL,
-      share_code  TEXT UNIQUE,               -- 只读分享码，非空表示已开启分享
-      created_at  TEXT DEFAULT (datetime('now'))
+      id            INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      title         TEXT NOT NULL,
+      city          TEXT NOT NULL,
+      start_date    TEXT NOT NULL,
+      end_date      TEXT NOT NULL,
+      transport     TEXT DEFAULT '',
+      cover         TEXT DEFAULT '',
+      budget        REAL DEFAULT 0,
+      status        TEXT DEFAULT 'upcoming',   -- upcoming | ongoing | past
+      lat           REAL,                      -- 目的地坐标（高德地理编码，可为空）
+      lng           REAL,
+      share_code    TEXT UNIQUE,               -- 只读分享码，非空表示已开启分享
+      is_public     INTEGER DEFAULT 0,         -- 1 = 已发布到攻略广场
+      published_at  TEXT,
+      guide_summary TEXT DEFAULT '',
+      copy_count    INTEGER DEFAULT 0,
+      deleted_at    TEXT,                      -- 非空表示在回收站（软删除）
+      created_at    TEXT DEFAULT (datetime('now'))
     );
 
     -- 每日安排（s05 当日计划）
@@ -181,6 +187,15 @@ function init() {
       updated_at  TEXT DEFAULT (datetime('now'))
     );
 
+    -- 攻略广场点赞
+    CREATE TABLE IF NOT EXISTS trip_likes (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      trip_id     INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+      user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at  TEXT DEFAULT (datetime('now')),
+      UNIQUE(trip_id, user_id)
+    );
+
     CREATE INDEX IF NOT EXISTS idx_trips_user ON trips(user_id);
     CREATE INDEX IF NOT EXISTS idx_days_trip ON trip_days(trip_id);
     CREATE INDEX IF NOT EXISTS idx_items_day ON day_items(day_id);
@@ -188,17 +203,28 @@ function init() {
     CREATE INDEX IF NOT EXISTS idx_fav_user ON favorites(user_id);
     CREATE INDEX IF NOT EXISTS idx_members_trip ON trip_members(trip_id);
     CREATE INDEX IF NOT EXISTS idx_payments_trip ON settlement_payments(trip_id);
+    CREATE INDEX IF NOT EXISTS idx_trip_likes_trip ON trip_likes(trip_id);
   `);
 }
 
 // 旧库兼容：CREATE TABLE IF NOT EXISTS 不会给已存在的表补新列，这里显式补上（不丢数据）
 function migrate() {
+  const users = db.prepare('PRAGMA table_info(users)').all().map(c => c.name);
+  if (!users.includes('bio')) db.exec("ALTER TABLE users ADD COLUMN bio TEXT DEFAULT ''");
+
   const trips = db.prepare('PRAGMA table_info(trips)').all().map(c => c.name);
   if (!trips.includes('lat')) db.exec('ALTER TABLE trips ADD COLUMN lat REAL');
   if (!trips.includes('lng')) db.exec('ALTER TABLE trips ADD COLUMN lng REAL');
   if (!trips.includes('share_code')) db.exec('ALTER TABLE trips ADD COLUMN share_code TEXT');
+  if (!trips.includes('is_public')) db.exec('ALTER TABLE trips ADD COLUMN is_public INTEGER DEFAULT 0');
+  if (!trips.includes('published_at')) db.exec('ALTER TABLE trips ADD COLUMN published_at TEXT');
+  if (!trips.includes('guide_summary')) db.exec("ALTER TABLE trips ADD COLUMN guide_summary TEXT DEFAULT ''");
+  if (!trips.includes('copy_count')) db.exec('ALTER TABLE trips ADD COLUMN copy_count INTEGER DEFAULT 0');
+  if (!trips.includes('deleted_at')) db.exec('ALTER TABLE trips ADD COLUMN deleted_at TEXT');
   // 分享码要能按码反查行程，且必须唯一（SQLite 的 ALTER TABLE 加不了 UNIQUE，用唯一索引补）
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_trips_share ON trips(share_code) WHERE share_code IS NOT NULL');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_trips_deleted ON trips(user_id, deleted_at)');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_trips_public ON trips(is_public, deleted_at)');
   const notes = db.prepare('PRAGMA table_info(notes)').all().map(c => c.name);
   if (!notes.includes('day')) db.exec('ALTER TABLE notes ADD COLUMN day INTEGER DEFAULT 1');
   const expenses = db.prepare('PRAGMA table_info(expenses)').all().map(c => c.name);

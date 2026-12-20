@@ -391,4 +391,253 @@ async function planTrip(trip, preferences, spots) {
   }
 }
 
-module.exports = { isConfigured, buildContext, ask, planTrip, quickPlan, LLM_MODEL };
+// ---------- 智能解析攻略文本 ----------
+// 把小红书 / 抖音 / 游记复制的纯文本攻略拆解成结构化行程草案（LLM 优先，离线走本地规则解析）
+const KNOWN_CITIES = Array.from(new Set(cityGuides.cityNames().concat([
+  '贵阳', '南京', '苏州', '武汉', '青岛', '哈尔滨', '三亚', '大理', '丽江',
+  '桂林', '黄山', '泉州', '福州', '天津', '郑州', '深圳', '珠海', '沈阳',
+  '大连', '长春', '合肥', '南昌', '济南', '太原', '兰州', '西宁', '银川',
+  '呼和浩特', '拉萨', '乌鲁木齐', '海口', '洛阳', '威海', '烟台', '扬州',
+  '无锡', '宁波', '珠海', '香港', '澳门', '台北', '张家界', '敦煌'
+])));
+
+const CN_NUM = { 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+const SLOT_TIMES = ['09:30', '12:00', '14:30', '17:00', '19:30', '21:00', '21:30', '22:00'];
+const PERIOD_TIME = {
+  早上: '08:30', 清晨: '08:00', 早晨: '08:30', 上午: '09:30',
+  中午: '12:00', 午餐: '12:00', 下午: '14:30', 午后: '14:30',
+  傍晚: '17:30', 晚上: '19:00', 晚间: '19:30', 晚餐: '18:30', 夜晚: '19:30'
+};
+
+function parseDayNumber(token) {
+  if (!token) return 1;
+  if (/^\d+$/.test(token)) return Number(token);
+  if (CN_NUM[token]) return CN_NUM[token];
+  return 1;
+}
+
+function detectCity(text) {
+  const s = String(text || '');
+  let best = '';
+  for (const c of KNOWN_CITIES) {
+    if (s.includes(c) && c.length > best.length) best = c;
+  }
+  if (best) return best;
+  const m = s.match(/([\u4e00-\u9fa5]{2,4})(?:市)?\s*(?:\d+|[一二两三四五六七八九十])\s*天/);
+  if (m && !/^[这那几每该本共]/.test(m[1])) return m[1];
+  return '';
+}
+
+function inferCategory(name) {
+  if (/(饭|菜|面|粉|火锅|串串|烧烤|烤肉|小吃|美食|咖啡|茶馆|奶茶|夜市|甜品|酒馆|食堂|餐厅|早茶|海鲜|酸汤|猪脚|糖水|烤鸭)/.test(name)) return '餐饮';
+  if (/(酒店|民宿|客栈|青旅|住宿|入住|退房)/.test(name)) return '住宿';
+  if (/(机场|高铁|火车站|北站|南站|东站|西站|地铁|出发|返程|抵达|大巴|乘车|轮渡)/.test(name)) return '交通';
+  return '景点';
+}
+
+function cleanStopName(raw) {
+  let s = String(raw || '')
+    .replace(/https?:\/\/\S+/gi, '')
+    .replace(/#[^\s#]+#?/g, '')
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+    .replace(/^\s*(?:\d+[.、)）]|[•·\-–—*]+|第[一二三四五六七八九十\d]+站[：:]?)\s*/, '')
+    .replace(/^[：:，,。；;\s]+|[：:，,。；;\s]+$/g, '')
+    .trim();
+  if (!s) return '';
+  // 去掉括号后极长的吐槽备注，保留地点与短说明
+  const paren = s.match(/^([^（(]{2,20})[（(]([^）)]{1,40})[）)]/);
+  if (paren) return { name: clip(paren[1].trim(), 24), note: clip(paren[2].trim(), 40) };
+  return { name: clip(s, 24), note: '' };
+}
+
+function isNoiseLine(line) {
+  const s = line.trim();
+  if (!s || s.length < 2) return true;
+  if (/^(?:tips|小贴士|注意|注意事项|预算|人均|花费|费用|交通建议|住宿建议|推荐理由|总结|温馨提示|穿搭|必带)[：:]/i.test(s)) return true;
+  if (/^(?:https?:\/\/|#)/i.test(s)) return true;
+  return false;
+}
+
+function localParseGuideText(rawText, startDate) {
+  const cleaned = String(rawText || '')
+    .replace(/\r\n/g, '\n')
+    .replace(/https?:\/\/\S+/gi, '')
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ' ');
+
+  const city = detectCity(cleaned) || '旅行地';
+  const lines = cleaned.split('\n').map(l => l.trim()).filter(Boolean);
+  let title = '';
+  let titleLineIdx = -1;
+  for (let i = 0; i < Math.min(lines.length, 3); i += 1) {
+    const l = lines[i];
+    if (!/(?:^|\s)(?:Day|D)\s*\d|^第[一二三四五六七八九十\d]+天/i.test(l) && !isNoiseLine(l)) {
+      const candidate = l.replace(/#[^\s#]+/g, '').replace(/[！!]+$/, '').trim();
+      if (candidate.length >= 3 && candidate.length <= 36) {
+        title = clip(candidate, 30);
+        titleLineIdx = i;
+        break;
+      }
+    }
+  }
+
+  const dayRe = /^(?:【?\s*(?:Day|D)\s*(\d+)\s*】?|第\s*([一二三四五六七八九十\d]+)\s*天)(?:[：:·\-\s]+(.*))?$/i;
+  const buckets = [];
+  let current = null;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (i === titleLineIdx) continue;
+    const dm = line.match(dayRe);
+    if (dm) {
+      const dayNum = parseDayNumber(dm[1] || dm[2]);
+      current = { dayNum, lines: [] };
+      buckets.push(current);
+      if (dm[3] && dm[3].trim()) current.lines.push(dm[3].trim());
+      continue;
+    }
+    if (isNoiseLine(line)) continue;
+    if (!current) {
+      current = { dayNum: 1, lines: [] };
+      buckets.push(current);
+    }
+    current.lines.push(line);
+  }
+
+  const daysItems = [];
+  for (const bucket of buckets.slice(0, 10)) {
+    const seen = new Set();
+    const items = [];
+    for (const rawLine of bucket.lines) {
+      const segs = rawLine.split(/\s*(?:→|->|-->|—>|｜|\|)\s*/);
+      for (const seg of segs) {
+        if (items.length >= 8) break;
+        let text = seg.trim();
+        let time = '';
+        const tm = text.match(/^(?:(\d{1,2}[:：]\d{2})\s*[-–~至]?\s*(?:\d{1,2}[:：]\d{2})?\s*)/);
+        if (tm) {
+          time = tm[1].replace('：', ':');
+          const parts = time.split(':');
+          time = String(parts[0]).padStart(2, '0') + ':' + String(parts[1]).padStart(2, '0');
+          text = text.slice(tm[0].length).trim();
+        } else {
+          for (const [kw, val] of Object.entries(PERIOD_TIME)) {
+            if (text.startsWith(kw)) {
+              time = val;
+              text = text.slice(kw.length).replace(/^[：:，,\s]+/, '');
+              break;
+            }
+          }
+        }
+        const subParts = segs.length === 1 && text.includes('、') && text.length <= 60
+          ? text.split(/\s*、\s*/)
+          : [text];
+        for (const sp of subParts) {
+          if (items.length >= 8) break;
+          const parsed = cleanStopName(sp);
+          if (!parsed || !parsed.name || parsed.name.length < 2) continue;
+          if (/^(?:返程|出发|自由活动|休息|回家)$/.test(parsed.name) && items.length >= 2) continue;
+          const key = parsed.name.toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const category = inferCategory(parsed.name);
+          items.push({
+            time: time || SLOT_TIMES[items.length] || '20:00',
+            name: parsed.name,
+            category,
+            note: parsed.note || (category === '餐饮' ? '参考攻略推荐餐饮' : '自攻略文本解析'),
+            duration: category === '餐饮' ? '1.5h' : '2h',
+            lat: null,
+            lng: null
+          });
+          time = '';
+        }
+      }
+    }
+    if (items.length) daysItems.push(items);
+  }
+
+  // 未分天但解析出很多地点时，按每 4 个点自动拆天
+  let finalGroups = daysItems;
+  if (daysItems.length === 1 && daysItems[0].length > 5 && buckets.length <= 1) {
+    finalGroups = [];
+    for (let i = 0; i < daysItems[0].length && finalGroups.length < 10; i += 4) {
+      finalGroups.push(daysItems[0].slice(i, i + 4).map((it, idx) => ({
+        ...it,
+        time: SLOT_TIMES[idx] || it.time
+      })));
+    }
+  }
+
+  if (!finalGroups.length) {
+    const dayMatch = cleaned.match(/(\d+)\s*天/);
+    const count = Math.min(Math.max(dayMatch ? Number(dayMatch[1]) : 3, 1), 10);
+    const dates = [];
+    for (let i = 0; i < count; i += 1) dates.push(addDaysIso(startDate, i));
+    const guide = cityGuides.findGuide(city);
+    if (guide) {
+      const plan = cityGuides.guidePlan(city, dates);
+      return { ...plan, city, title: title || plan.title };
+    }
+    return {
+      ...buildPoiPlan(dates, city, [], [], title || (city + '行程草稿'), 'rule'),
+      city
+    };
+  }
+
+  const days = finalGroups.map((items, idx) => ({
+    date: addDaysIso(startDate, idx),
+    items
+  }));
+  return {
+    title: title || (city + days.length + '日攻略'),
+    city,
+    days,
+    source: 'parser'
+  };
+}
+
+const PARSE_SYSTEM = [
+  '你是旅行攻略结构化提取助手。用户会粘贴一段游记/攻略文本。',
+  '请提取其中的目的地城市、行程标题和每日地点安排，只输出严格 JSON（不要 markdown 代码块或多余文字）：',
+  '{"title":"20字内标题","city":"城市名","days":[{"day_index":1,"items":[{"time":"09:30","name":"地点名","category":"景点","note":"简短说明","duration":"2h"}]}]}',
+  '要求：category 仅限 景点/餐饮/交通/住宿；每天 1~8 项；最多 10 天；禁止编造原文完全没提到的具体餐厅。'
+].join('\n');
+
+async function parseGuideText(input) {
+  const text = String((input && input.text) || '').trim();
+  if (text.length < 6) throw AppError.badRequest('请粘贴至少 6 个字的攻略文本');
+  if (text.length > 4000) throw AppError.badRequest('攻略文本最多 4000 字，请精简后再试');
+
+  const startDate = String((input && input.startDate) || '').trim() || addDaysIso(todayStr(), 1);
+  if (!parseISO(startDate)) throw AppError.badRequest('出发日期无效');
+
+  const fallback = localParseGuideText(text, startDate);
+  if (!isConfigured()) return fallback;
+
+  try {
+    const content = await chatCall({
+      system: PARSE_SYSTEM,
+      user: text,
+      temperature: 0.2,
+      maxTokens: 3000,
+      timeoutMs: Math.max(LLM_TIMEOUT, 25000)
+    });
+    const raw = parseJson(content);
+    const rawDays = Array.isArray(raw && raw.days) ? raw.days.slice(0, 10) : [];
+    const dates = rawDays.map((_, idx) => addDaysIso(startDate, idx));
+    if (!dates.length) return fallback;
+    const mapped = {
+      title: raw.title || fallback.title,
+      days: rawDays.map((d, idx) => ({ date: dates[idx], items: (d && d.items) || [] }))
+    };
+    const plan = normalizePlan(mapped, dates, fallback.title);
+    if (!plan.days.some(d => d.items.length)) return fallback;
+    const city = String((raw && raw.city) || '').trim().slice(0, 30) || fallback.city;
+    return { ...plan, city, source: 'llm' };
+  } catch (err) {
+    console.error('[voyage-server] 攻略解析大模型失败，已降级本地解析:', err && err.message);
+    return fallback;
+  }
+}
+
+module.exports = { isConfigured, buildContext, ask, planTrip, quickPlan, parseGuideText, localParseGuideText, LLM_MODEL };

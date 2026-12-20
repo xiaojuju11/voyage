@@ -138,7 +138,7 @@ function pageResult(rows, total, params, defaultLimit) {
 // 这些子表没有 user_id，但都能沿 trip_id / day_id 回溯到 trips.user_id。
 // 所有按 id 改删的子表资源都必须先过这一关，否则登录用户猜 id 就能操作别人的数据。
 function assertTripOwner(tripId, userId) {
-  const row = db.prepare('SELECT user_id FROM trips WHERE id=?').get(n(tripId));
+  const row = db.prepare('SELECT user_id FROM trips WHERE id=? AND deleted_at IS NULL').get(n(tripId));
   if (!row) throw AppError.notFound('行程不存在');
   if (row.user_id !== userId) throw AppError.forbidden('无权操作该行程数据');
   return row;
@@ -203,9 +203,25 @@ function isAllowedAvatarUrl(url) {
 }
 
 function getProfile(ctx) {
-  const u = db.prepare('SELECT id, nickname, avatar, created_at FROM users WHERE id = ?').get(ctx.userId);
+  const u = db.prepare('SELECT id, nickname, avatar, bio, created_at FROM users WHERE id = ?').get(ctx.userId);
   if (!u) throw AppError.notFound('用户不存在');
-  return u;
+  const tripCount = db.prepare('SELECT COUNT(*) AS c FROM trips WHERE user_id = ? AND deleted_at IS NULL').get(ctx.userId).c;
+  const publishedCount = db.prepare('SELECT COUNT(*) AS c FROM trips WHERE user_id = ? AND deleted_at IS NULL AND is_public = 1').get(ctx.userId).c;
+  const trashedCount = db.prepare('SELECT COUNT(*) AS c FROM trips WHERE user_id = ? AND deleted_at IS NOT NULL').get(ctx.userId).c;
+  const favCount = db.prepare('SELECT COUNT(*) AS c FROM favorites WHERE user_id = ?').get(ctx.userId).c;
+  const likesReceived = db.prepare(`SELECT COUNT(*) AS c FROM trip_likes l
+    JOIN trips t ON t.id = l.trip_id WHERE t.user_id = ? AND t.deleted_at IS NULL`).get(ctx.userId).c;
+  return {
+    ...u,
+    bio: u.bio || '',
+    stats: {
+      trips: tripCount,
+      published: publishedCount,
+      trashed: trashedCount,
+      favorites: favCount,
+      likes: likesReceived
+    }
+  };
 }
 
 function updateProfile(ctx) {
@@ -213,6 +229,10 @@ function updateProfile(ctx) {
   if (b.nickname !== undefined) {
     const nickname = requiredText(b.nickname, '昵称', 30);
     db.prepare('UPDATE users SET nickname = ? WHERE id = ?').run(nickname, ctx.userId);
+  }
+  if (b.bio !== undefined) {
+    const bio = String(b.bio || '').trim().slice(0, 120);
+    db.prepare('UPDATE users SET bio = ? WHERE id = ?').run(bio, ctx.userId);
   }
   if (b.avatar !== undefined) {
     const avatar = String(b.avatar || '').trim().slice(0, 1000);
@@ -329,13 +349,17 @@ function removeMember(ctx) {
 
 function listTrips(ctx) {
   const status = ctx.query.status ? String(ctx.query.status) : '';
-  const rows = db.prepare('SELECT * FROM trips WHERE user_id = ? ORDER BY start_date DESC').all(ctx.userId)
+  const onlyPublic = ctx.query.public === '1' || ctx.query.public === 'true';
+  const sql = onlyPublic
+    ? 'SELECT * FROM trips WHERE user_id = ? AND deleted_at IS NULL AND is_public = 1 ORDER BY published_at DESC, id DESC'
+    : 'SELECT * FROM trips WHERE user_id = ? AND deleted_at IS NULL ORDER BY start_date DESC';
+  const rows = db.prepare(sql).all(ctx.userId)
     .map(t => ({ ...t, status: deriveTripStatus(t.start_date, t.end_date) }));
   return status ? rows.filter(t => t.status === status) : rows;
 }
 
 function getTrip(ctx) {
-  const t = db.prepare('SELECT * FROM trips WHERE id = ? AND user_id = ?').get(n(ctx.params[0]), ctx.userId);
+  const t = db.prepare('SELECT * FROM trips WHERE id = ? AND user_id = ? AND deleted_at IS NULL').get(n(ctx.params[0]), ctx.userId);
   if (!t) throw AppError.notFound('行程不存在');
   return { ...t, status: deriveTripStatus(t.start_date, t.end_date) };
 }
@@ -407,9 +431,245 @@ function updateTrip(ctx) {
 }
 
 function deleteTrip(ctx) {
+  const r = db.prepare("UPDATE trips SET deleted_at = datetime('now'), is_public = 0 WHERE id = ? AND user_id = ? AND deleted_at IS NULL")
+    .run(n(ctx.params[0]), ctx.userId);
+  if (!r.changes) throw AppError.notFound('行程不存在');
+  return { deleted: true, trashed: true };
+}
+
+function listTrash(ctx) {
+  const rows = db.prepare(`SELECT t.*,
+      (SELECT COUNT(*) FROM trip_days d WHERE d.trip_id = t.id) AS day_count,
+      (SELECT COUNT(*) FROM day_items i JOIN trip_days d ON d.id = i.day_id WHERE d.trip_id = t.id) AS item_count
+    FROM trips t
+    WHERE t.user_id = ? AND t.deleted_at IS NOT NULL
+    ORDER BY t.deleted_at DESC, t.id DESC`).all(ctx.userId);
+  return rows.map(t => ({ ...t, status: deriveTripStatus(t.start_date, t.end_date) }));
+}
+
+function restoreTrip(ctx) {
+  const id = n(ctx.params[0]);
+  const r = db.prepare('UPDATE trips SET deleted_at = NULL WHERE id = ? AND user_id = ? AND deleted_at IS NOT NULL')
+    .run(id, ctx.userId);
+  if (!r.changes) throw AppError.notFound('回收站中未找到该行程');
+  return getTrip(ctx);
+}
+
+function permanentDeleteTrip(ctx) {
   const r = db.prepare('DELETE FROM trips WHERE id = ? AND user_id = ?').run(n(ctx.params[0]), ctx.userId);
   if (!r.changes) throw AppError.notFound('行程不存在');
-  return { deleted: true };
+  return { deleted: true, permanent: true };
+}
+
+// ---------- 攻略广场（发布 / 浏览 / 点赞 / 一键抄作业） ----------
+function publishTrip(ctx) {
+  const trip = getTrip(ctx);
+  const b = ctx.body || {};
+  const isPublic = b.public === undefined ? (trip.is_public ? 0 : 1) : (b.public ? 1 : 0);
+  const summary = b.summary !== undefined
+    ? String(b.summary || '').trim().slice(0, 160)
+    : (trip.guide_summary || '');
+  if (isPublic) {
+    const itemCount = db.prepare(`SELECT COUNT(*) AS c FROM day_items i
+      JOIN trip_days d ON d.id = i.day_id WHERE d.trip_id = ?`).get(trip.id).c;
+    if (!itemCount) throw AppError.badRequest('请先添加至少 1 个行程安排再发布到攻略广场');
+  }
+  db.prepare(`UPDATE trips SET is_public = ?, published_at = CASE WHEN ? = 1 THEN COALESCE(published_at, datetime('now')) ELSE NULL END,
+      guide_summary = ? WHERE id = ? AND user_id = ?`).run(isPublic, isPublic, summary, trip.id, ctx.userId);
+  return getTrip(ctx);
+}
+
+function optionalUserId(ctx) {
+  try {
+    const uid = userFromRequest({ headers: ctx.req.headers, query: ctx.query });
+    if (uid && db.prepare('SELECT 1 FROM users WHERE id = ?').get(uid)) return uid;
+  } catch (e) {}
+  return null;
+}
+
+function listGuides(ctx) {
+  const viewerId = optionalUserId(ctx);
+  const city = String(ctx.query.city || '').trim();
+  const keyword = String(ctx.query.keyword || '').trim();
+  const limit = Math.min(Math.max(Number(ctx.query.limit) || 20, 1), 50);
+  const offset = Math.max(Number(ctx.query.offset) || 0, 0);
+
+  const cityRows = db.prepare(`SELECT DISTINCT city FROM trips
+    WHERE is_public = 1 AND deleted_at IS NULL AND city != '' ORDER BY city`).all();
+  const cities = cityRows.map(r => r.city);
+
+  const where = ['t.is_public = 1', 't.deleted_at IS NULL'];
+  const params = [];
+  if (city) {
+    where.push('t.city = ?');
+    params.push(city);
+  }
+  if (keyword) {
+    where.push('(t.title LIKE ? OR t.city LIKE ? OR t.guide_summary LIKE ?)');
+    const like = '%' + keyword + '%';
+    params.push(like, like, like);
+  }
+  const whereSql = where.join(' AND ');
+  const total = db.prepare(`SELECT COUNT(*) AS c FROM trips t WHERE ${whereSql}`).get(...params).c;
+
+  const rows = db.prepare(`SELECT t.id, t.user_id, t.title, t.city, t.cover, t.start_date, t.end_date,
+      t.guide_summary, t.copy_count, t.published_at,
+      u.nickname AS author_name, u.avatar AS author_avatar,
+      (SELECT COUNT(*) FROM trip_days d WHERE d.trip_id = t.id) AS day_count,
+      (SELECT COUNT(*) FROM day_items i JOIN trip_days d ON d.id = i.day_id WHERE d.trip_id = t.id) AS item_count,
+      (SELECT COUNT(*) FROM trip_likes l WHERE l.trip_id = t.id) AS like_count
+    FROM trips t LEFT JOIN users u ON u.id = t.user_id
+    WHERE ${whereSql}
+    ORDER BY like_count DESC, t.published_at DESC, t.id DESC
+    LIMIT ? OFFSET ?`).all(...params, limit, offset);
+
+  const likedSet = new Set();
+  if (viewerId && rows.length) {
+    const ids = rows.map(r => r.id);
+    db.prepare(`SELECT trip_id FROM trip_likes WHERE user_id = ? AND trip_id IN (${ids.map(() => '?').join(',')})`)
+      .all(viewerId, ...ids).forEach(r => likedSet.add(r.trip_id));
+  }
+
+  const list = rows.map(r => ({
+    id: r.id,
+    title: r.title,
+    city: r.city,
+    cover: r.cover || '',
+    summary: r.guide_summary || '',
+    start_date: r.start_date,
+    end_date: r.end_date,
+    day_count: r.day_count || Math.max(1, dayCountBetween(r.start_date, r.end_date)),
+    item_count: r.item_count || 0,
+    like_count: r.like_count || 0,
+    copy_count: r.copy_count || 0,
+    liked_by_me: likedSet.has(r.id),
+    is_mine: viewerId !== null && r.user_id === viewerId,
+    author_name: r.author_name || '旅行者',
+    author_avatar: r.author_avatar || '',
+    published_at: r.published_at || ''
+  }));
+
+  return { list, total, cities, hasMore: offset + list.length < total };
+}
+
+function getGuide(ctx) {
+  const viewerId = optionalUserId(ctx);
+  const id = n(ctx.params[0]);
+  const r = db.prepare(`SELECT t.id, t.user_id, t.title, t.city, t.cover, t.transport, t.start_date, t.end_date,
+      t.guide_summary, t.copy_count, t.published_at,
+      u.nickname AS author_name, u.avatar AS author_avatar, u.bio AS author_bio,
+      (SELECT COUNT(*) FROM trip_likes l WHERE l.trip_id = t.id) AS like_count
+    FROM trips t LEFT JOIN users u ON u.id = t.user_id
+    WHERE t.id = ? AND t.is_public = 1 AND t.deleted_at IS NULL`).get(id);
+  if (!r) throw AppError.notFound('攻略不存在或已下架');
+
+  const days = db.prepare('SELECT id, day_index, date, weather, temp FROM trip_days WHERE trip_id = ? ORDER BY day_index').all(r.id);
+  const items = db.prepare(`SELECT i.day_id, i.time, i.name, i.category, i.note, i.duration, i.lat, i.lng
+    FROM day_items i JOIN trip_days d ON d.id = i.day_id
+    WHERE d.trip_id = ? ORDER BY i.day_id, i.sort_order, i.id`).all(r.id);
+  const byDay = new Map();
+  items.forEach(it => {
+    if (!byDay.has(it.day_id)) byDay.set(it.day_id, []);
+    byDay.get(it.day_id).push({
+      time: it.time || '',
+      name: it.name,
+      category: it.category || '',
+      note: it.note || '',
+      duration: it.duration || '',
+      lat: it.lat ?? null,
+      lng: it.lng ?? null
+    });
+  });
+  const liked = !!(viewerId && db.prepare('SELECT 1 FROM trip_likes WHERE trip_id = ? AND user_id = ?').get(r.id, viewerId));
+
+  return {
+    id: r.id,
+    title: r.title,
+    city: r.city,
+    cover: r.cover || '',
+    transport: r.transport || '',
+    summary: r.guide_summary || '',
+    start_date: r.start_date,
+    end_date: r.end_date,
+    day_count: days.length,
+    item_count: items.length,
+    like_count: r.like_count || 0,
+    copy_count: r.copy_count || 0,
+    liked_by_me: liked,
+    is_mine: viewerId !== null && r.user_id === viewerId,
+    author_name: r.author_name || '旅行者',
+    author_avatar: r.author_avatar || '',
+    author_bio: r.author_bio || '',
+    published_at: r.published_at || '',
+    days: days.map(d => {
+      const dayItems = byDay.get(d.id) || [];
+      return {
+        day_index: d.day_index,
+        date: d.date,
+        route: buildDayRoute(dayItems),
+        items: dayItems
+      };
+    })
+  };
+}
+
+function toggleGuideLike(ctx) {
+  const id = n(ctx.params[0]);
+  const exists = db.prepare('SELECT 1 FROM trips WHERE id = ? AND is_public = 1 AND deleted_at IS NULL').get(id);
+  if (!exists) throw AppError.notFound('攻略不存在或已下架');
+  const cur = db.prepare('SELECT id FROM trip_likes WHERE trip_id = ? AND user_id = ?').get(id, ctx.userId);
+  let liked = false;
+  if (cur) {
+    db.prepare('DELETE FROM trip_likes WHERE id = ?').run(cur.id);
+    liked = false;
+  } else {
+    db.prepare('INSERT INTO trip_likes (trip_id, user_id) VALUES (?, ?)').run(id, ctx.userId);
+    liked = true;
+  }
+  const likeCount = db.prepare('SELECT COUNT(*) AS c FROM trip_likes WHERE trip_id = ?').get(id).c;
+  return { liked, like_count: likeCount };
+}
+
+function copyGuide(ctx) {
+  const id = n(ctx.params[0]);
+  const src = db.prepare('SELECT * FROM trips WHERE id = ? AND is_public = 1 AND deleted_at IS NULL').get(id);
+  if (!src) throw AppError.notFound('攻略不存在或已下架');
+
+  const srcDays = db.prepare('SELECT * FROM trip_days WHERE trip_id = ? ORDER BY day_index').all(src.id);
+  const srcItems = db.prepare(`SELECT i.*, d.day_index FROM day_items i
+    JOIN trip_days d ON d.id = i.day_id WHERE d.trip_id = ? ORDER BY d.day_index, i.sort_order, i.id`).all(src.id);
+
+  const dayCount = Math.max(1, srcDays.length || dayCountBetween(src.start_date, src.end_date));
+  const rawStart = ctx.body && ctx.body.start_date ? String(ctx.body.start_date).trim() : '';
+  const startDate = rawStart ? validDate(rawStart, '出发日期') : isoOf(new Date(Date.now() + 86400000));
+  const startDt = parseISO(startDate);
+  const endDt = new Date(startDt.getFullYear(), startDt.getMonth(), startDt.getDate() + dayCount - 1);
+  const endDate = isoOf(endDt);
+  const title = String((ctx.body && ctx.body.title) || '').trim().slice(0, 100) || (src.title + '（我的行程）').slice(0, 100);
+  const status = deriveTripStatus(startDate, endDate);
+
+  return withTransaction(() => {
+    const r = db.prepare(`INSERT INTO trips (user_id, title, city, start_date, end_date, transport, cover, budget, status, lat, lng)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`).run(
+      ctx.userId, title, src.city, startDate, endDate, src.transport || '', src.cover || '', status, src.lat ?? null, src.lng ?? null
+    );
+    const newTripId = Number(r.lastInsertRowid);
+    syncDays(newTripId, startDate, endDate, false);
+    const newDays = db.prepare('SELECT id, day_index FROM trip_days WHERE trip_id = ? ORDER BY day_index').all(newTripId);
+    const dayMap = new Map(newDays.map(d => [d.day_index, d.id]));
+    const ins = db.prepare(`INSERT INTO day_items (day_id, time, name, category, note, duration, lat, lng, sort_order)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    const orderByDay = new Map();
+    for (const it of srcItems) {
+      const targetDayId = dayMap.get(it.day_index);
+      if (!targetDayId) continue;
+      const ord = (orderByDay.get(targetDayId) || 0) + 1;
+      orderByDay.set(targetDayId, ord);
+      ins.run(targetDayId, it.time || '', it.name, it.category || '', it.note || '', it.duration || '', it.lat ?? null, it.lng ?? null, ord);
+    }
+    db.prepare('UPDATE trips SET copy_count = COALESCE(copy_count, 0) + 1 WHERE id = ?').run(src.id);
+    return getTrip({ ...ctx, params: [String(newTripId)] });
+  });
 }
 
 // ---------- 只读分享 ----------
@@ -457,7 +717,7 @@ function findSharedTrip(rawCode) {
   const trip = db.prepare(`SELECT t.id, t.title, t.city, t.start_date, t.end_date, t.transport, t.cover,
       t.share_code, u.nickname AS owner
     FROM trips t LEFT JOIN users u ON u.id = t.user_id
-    WHERE t.share_code = ?`).get(code);
+    WHERE t.share_code = ? AND t.deleted_at IS NULL`).get(code);
   if (!trip) throw AppError.notFound('分享不存在或已关闭');
   return trip;
 }
@@ -564,7 +824,7 @@ function listDays(ctx) {
 }
 
 function assertDayOwner(dayId, userId) {
-  const day = db.prepare('SELECT d.*, t.user_id, t.city FROM trip_days d JOIN trips t ON t.id=d.trip_id WHERE d.id=?').get(n(dayId));
+  const day = db.prepare('SELECT d.*, t.user_id, t.city FROM trip_days d JOIN trips t ON t.id=d.trip_id WHERE d.id=? AND t.deleted_at IS NULL').get(n(dayId));
   if (!day) throw AppError.notFound('当天不存在');
   if (day.user_id !== userId) throw AppError.forbidden('无权操作该行程');
   return day;
@@ -1404,7 +1664,7 @@ async function assistantChat(ctx) {
   // 取真实行程上下文（限定本人，避免越权读取）
   let trip = null, budget = null, days = [], expenses = [];
   if (tripId) {
-    trip = db.prepare('SELECT * FROM trips WHERE id=? AND user_id=?').get(tripId, ctx.userId) || null;
+    trip = db.prepare('SELECT * FROM trips WHERE id=? AND user_id=? AND deleted_at IS NULL').get(tripId, ctx.userId) || null;
     if (trip) {
       budget = budgetSummary(trip); // budget 已在 SELECT * 行里，分类聚合复用 budgetSummary
       const dayRows = db.prepare('SELECT * FROM trip_days WHERE trip_id=? ORDER BY day_index').all(tripId);
@@ -1501,6 +1761,26 @@ async function quickPlan(ctx) {
 
 function plannerCities() {
   return { cities: cityGuides.cityNames() };
+}
+
+async function parsePlan(ctx) {
+  const b = ctx.body || {};
+  const draft = await llm.parseGuideText({
+    text: b.text,
+    startDate: b.start_date
+  });
+  if (draft && Array.isArray(draft.days) && draft.days.length && draft.city && draft.city !== '旅行地' && amap.keyConfigured()) {
+    const startDate = draft.days[0].date;
+    const endDate = draft.days[draft.days.length - 1].date;
+    const coords = await planCoordinates(draft.city, startDate, endDate, draft.days);
+    draft.days.forEach(d => {
+      (d.items || []).forEach(it => {
+        const g = it && it.lat == null && it.lng == null ? coords[it.name] : null;
+        if (g) { it.lat = g.lat; it.lng = g.lng; }
+      });
+    });
+  }
+  return draft;
 }
 
 async function applyAiPlan(ctx) {
@@ -1603,11 +1883,21 @@ const routes = [
   ['POST', /^\/api\/profile\/avatar$/, true,  uploadAvatar],
 
   ['GET',  /^\/api\/trips$/,           true,  listTrips],
+  ['GET',  /^\/api\/trips\/trash$/,    true,  listTrash],
   ['POST', /^\/api\/trips$/,           true,  createTrip],
   ['GET',  /^\/api\/trips\/(\d+)$/,    true,  getTrip],
   ['PUT',  /^\/api\/trips\/(\d+)$/,    true,  updateTrip],
   ['DELETE', /^\/api\/trips\/(\d+)$/,  true,  deleteTrip],
+  ['POST', /^\/api\/trips\/(\d+)\/restore$/, true, restoreTrip],
+  ['DELETE', /^\/api\/trips\/(\d+)\/permanent$/, true, permanentDeleteTrip],
+  ['POST', /^\/api\/trips\/(\d+)\/publish$/, true, publishTrip],
   ['GET',  /^\/api\/trips\/(\d+)\/days$/, true, listDays],
+
+  // 攻略广场（公开读 + 登录点赞/一键抄作业）
+  ['GET',  /^\/api\/guides$/,            false, listGuides],
+  ['GET',  /^\/api\/guides\/(\d+)$/,     false, getGuide],
+  ['POST', /^\/api\/guides\/(\d+)\/like$/, true, toggleGuideLike],
+  ['POST', /^\/api\/guides\/(\d+)\/copy$/, true, copyGuide],
   ['GET',  /^\/api\/trips\/(\d+)\/members$/, true, listMembers],
   ['POST', /^\/api\/trips\/(\d+)\/members$/, true, addMember],
   ['DELETE', /^\/api\/trips\/(\d+)\/members\/(\d+)$/, true, removeMember],
@@ -1667,6 +1957,7 @@ const routes = [
   ['POST', /^\/api\/trips\/(\d+)\/ai-plan\/apply$/, true, applyAiPlan],
   // 快速规划：不依赖已有行程，城市 + 天数直接出路线
   ['POST', /^\/api\/planner\/quick$/,   true, quickPlan],
+  ['POST', /^\/api\/planner\/parse$/,   true, parsePlan],
   ['POST', /^\/api\/planner\/save$/,    true, saveQuickPlan],
   ['GET',  /^\/api\/planner\/cities$/,  true, plannerCities],
 

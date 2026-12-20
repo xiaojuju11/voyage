@@ -423,6 +423,115 @@ function seedDemo() {
       summary.favoritesAdded += 1;
     }
 
+    // 幂等写入 3 条公开社区精选攻略（独立演示作者，不污染当前用户个人行程）
+    const communityGuides = [
+      {
+        openid: 'demo-guide-orange',
+        nickname: '小橘漫游',
+        bio: '偏好城市慢逛与老街美食',
+        title: '杭州西湖 2 日经典慢游',
+        city: '杭州',
+        cover: '/images/trips/img/hero_city.jpg',
+        summary: '避开扎堆路线，串联西湖断桥、灵隐寺与河坊街夜市，适合周末轻松出行。',
+        likes: 28,
+        copies: 14,
+        days: [
+          [
+            { time: '09:00', name: '断桥残雪', category: '景点', note: '晨间光线柔和，顺白堤慢行', duration: '90分钟', lat: 30.2589, lng: 120.1515 },
+            { time: '12:00', name: '知味观味庄', category: '餐饮', note: '尝片儿川与东坡肉', duration: '75分钟', lat: 30.2464, lng: 120.1419 },
+            { time: '14:30', name: '雷峰塔', category: '景点', note: '登塔俯瞰西湖全景', duration: '90分钟', lat: 30.2314, lng: 120.1489 },
+            { time: '18:30', name: '河坊街', category: '餐饮', note: '傍晚逛古街吃小吃', duration: '90分钟', lat: 30.2412, lng: 120.1712 }
+          ],
+          [
+            { time: '08:30', name: '灵隐寺', category: '景点', note: '早到避开高峰，先逛飞来峰', duration: '150分钟', lat: 30.2408, lng: 120.1014 },
+            { time: '12:30', name: '龙井村', category: '餐饮', note: '农家茶餐配龙井茶', duration: '90分钟', lat: 30.2233, lng: 120.1112 },
+            { time: '15:00', name: '九溪烟树', category: '景点', note: '溪水茶园徒步吸氧', duration: '120分钟', lat: 30.2072, lng: 120.1135 }
+          ]
+        ]
+      },
+      {
+        openid: 'demo-guide-aze',
+        nickname: '阿泽笔记',
+        bio: '专挖不绕路的川渝吃逛线',
+        title: '成都烟火气 3 日吃逛攻略',
+        city: '成都',
+        cover: '/images/trips/img/hero_city.jpg',
+        summary: '大熊猫基地 + 宽窄巷子 + 锦里 + 建设路夜宵，每天按片区排好不折返。',
+        likes: 46,
+        copies: 31,
+        days: [
+          [
+            { time: '09:30', name: '宽窄巷子', category: '景点', note: '青砖四合院拍照打卡', duration: '120分钟', lat: 30.6634, lng: 104.0537 },
+            { time: '12:00', name: '人民公园鹤鸣茶社', category: '餐饮', note: '体验盖碗茶与掏耳朵', duration: '90分钟', lat: 30.6584, lng: 104.0568 },
+            { time: '15:00', name: '武侯祠', category: '景点', note: '红墙竹影经典机位', duration: '90分钟', lat: 30.6461, lng: 104.0479 },
+            { time: '18:30', name: '锦里古街', category: '餐饮', note: '亮灯后氛围感十足', duration: '90分钟', lat: 30.6458, lng: 104.0499 }
+          ],
+          [
+            { time: '08:00', name: '大熊猫繁育研究基地', category: '景点', note: '尽量早入园看熊猫活跃时段', duration: '180分钟', lat: 30.7336, lng: 104.1449 },
+            { time: '12:30', name: '建设路小吃街', category: '餐饮', note: '烤脑花、锅巴土豆一站吃齐', duration: '90分钟', lat: 30.6673, lng: 104.1014 },
+            { time: '15:30', name: '太古里与春熙路', category: '景点', note: '逛街喝咖啡看大屏熊猫', duration: '150分钟', lat: 30.6538, lng: 104.0811 }
+          ],
+          [
+            { time: '09:30', name: '杜甫草堂', category: '景点', note: '清幽园林与茅屋故居', duration: '120分钟', lat: 30.6606, lng: 104.0285 },
+            { time: '12:30', name: '奎星楼街', category: '餐饮', note: '地道串串与冰粉收尾', duration: '90分钟', lat: 30.6669, lng: 104.0562 }
+          ]
+        ]
+      },
+      {
+        openid: 'demo-guide-linye',
+        nickname: '林野看海',
+        bio: '热爱海岛、日落和胶片风路线',
+        title: '厦门海风环岛 2 日路线',
+        city: '厦门',
+        cover: '/images/trips/img/hero_city.jpg',
+        summary: '鼓浪屿慢走一天、环岛路骑行追日落一天，轻松拍出清爽海边大片。',
+        likes: 33,
+        copies: 19,
+        days: [
+          [
+            { time: '09:00', name: '鼓浪屿轮渡', category: '交通', note: '提前订好船票从厦鼓码头出发', duration: '40分钟', lat: 24.4465, lng: 118.0694 },
+            { time: '10:00', name: '日光岩', category: '景点', note: '岛上制高点俯瞰红瓦海岸', duration: '90分钟', lat: 24.4449, lng: 118.0672 },
+            { time: '12:30', name: '龙头路小吃', category: '餐饮', note: '沙茶面与花生汤', duration: '75分钟', lat: 24.4468, lng: 118.0685 },
+            { time: '15:00', name: '菽庄花园', category: '景点', note: '听海钢琴博物馆与栈桥', duration: '90分钟', lat: 24.4414, lng: 118.0643 }
+          ],
+          [
+            { time: '09:30', name: '南普陀寺', category: '景点', note: '清静祈福可尝素饼', duration: '90分钟', lat: 24.4408, lng: 118.0974 },
+            { time: '12:30', name: '沙坡尾', category: '餐饮', note: '老渔港文创街区与咖啡馆', duration: '120分钟', lat: 24.4397, lng: 118.0869 },
+            { time: '16:30', name: '环岛路黄厝海滩', category: '景点', note: '沿海岸骑行等海上日落', duration: '120分钟', lat: 24.4328, lng: 118.1497 }
+          ]
+        ]
+      }
+    ];
+
+    summary.guidesAdded = 0;
+    for (const g of communityGuides) {
+      const author = ensureUser(g.openid, g.nickname);
+      db.prepare('UPDATE users SET bio = ? WHERE id = ?').run(g.bio, author.id);
+      const existsGuide = db.prepare('SELECT id FROM trips WHERE user_id = ? AND title = ?').get(author.id, g.title);
+      if (existsGuide && !FORCE) continue;
+      if (existsGuide && FORCE) db.prepare('DELETE FROM trips WHERE id = ?').run(existsGuide.id);
+
+      const gStart = isoOf(offsetDay(-3));
+      const gEnd = isoOf(offsetDay(-3 + g.days.length - 1));
+      const r = db.prepare(`INSERT INTO trips (user_id, title, city, start_date, end_date, transport, cover, budget, status, is_public, published_at, guide_summary, copy_count)
+        VALUES (?, ?, ?, ?, ?, '高铁', ?, 0, 'past', 1, datetime('now'), ?, ?)`).run(
+        author.id, g.title, g.city, gStart, gEnd, g.cover, g.summary, g.copies
+      );
+      const gid = Number(r.lastInsertRowid);
+      g.days.forEach((items, dIdx) => {
+        const dDate = isoOf(offsetDay(-3 + dIdx));
+        const dr = db.prepare('INSERT INTO trip_days (trip_id, day_index, date) VALUES (?, ?, ?)').run(gid, dIdx + 1, dDate);
+        const dayId = Number(dr.lastInsertRowid);
+        items.forEach((it, iIdx) => {
+          db.prepare('INSERT INTO day_items (day_id, time, name, category, note, duration, lat, lng, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            .run(dayId, it.time, it.name, it.category, it.note, it.duration, it.lat, it.lng, iIdx + 1);
+        });
+      });
+      // 用轻量点赞账号填充点赞数，保证榜单与点赞交互真实可测
+      db.prepare('INSERT OR IGNORE INTO trip_likes (trip_id, user_id) VALUES (?, ?)').run(gid, author.id);
+      summary.guidesAdded += 1;
+    }
+
     db.exec('COMMIT');
   } catch (err) {
     db.exec('ROLLBACK');
