@@ -232,6 +232,8 @@ Page({
   },
 
   retry() {
+    api.clearCache();
+    this.setData({ offline: false });
     this.fetchAll();
   },
 
@@ -256,10 +258,6 @@ Page({
     this.setData(Object.assign(this.buildRefreshPatch(), extra || {}));
   },
 
-  saveLocal() {
-    writeListCache(this.tripId, this.items);
-  },
-
   onFilter(e) {
     const filter = e.currentTarget.dataset.f;
     if (filter === this.data.filter) return;
@@ -269,8 +267,12 @@ Page({
   // 一键套用通用出行模板（证件/电子/衣物/洗漱/药品/杂项 共 24 项）
   applyTemplate() {
     if (this.data.templating) return;
-    if (!this.online || !this.tripId) {
-      wx.showToast({ title: '接口未连接，暂不能套用模板', icon: 'none' });
+    if (!this.tripId) {
+      wx.showToast({ title: '请先新建一段行程', icon: 'none' });
+      return;
+    }
+    if (!this.online) {
+      wx.showToast({ title: '当前离线，联网后可编辑并同步', icon: 'none' });
       return;
     }
 
@@ -296,6 +298,10 @@ Page({
   },
 
   toggle(e) {
+    if (!this.online || !this.tripId) {
+      wx.showToast({ title: '当前离线，联网后可编辑并同步', icon: 'none' });
+      return;
+    }
     const id = String(e.currentTarget.dataset.id);
     const target = this.items.filter(function (it) { return String(it.id) === id; })[0];
     if (!target) return;
@@ -323,12 +329,6 @@ Page({
       this.refresh();
     }
 
-    if (!this.online || !this.tripId) {
-      this.saveLocal();
-      wx.showToast({ title: '接口未连接，已存本地缓存', icon: 'none' });
-      return;
-    }
-
     api.checklist.toggle(id, next)
       .then(() => {
         writeListCache(this.tripId, this.items);
@@ -341,6 +341,10 @@ Page({
   },
 
   onDelete(e) {
+    if (!this.online || !this.tripId) {
+      wx.showToast({ title: '当前离线，联网后可编辑并同步', icon: 'none' });
+      return;
+    }
     const id = String(e.currentTarget.dataset.id);
     const target = this.items.filter(function (it) { return String(it.id) === id; })[0];
     if (!target) return;
@@ -351,21 +355,10 @@ Page({
       confirmColor: THEME.DANGER,
       success: (res) => {
         if (!res.confirm) return;
-
-        const removeLocal = () => {
-          this.items = this.items.filter(function (it) { return String(it.id) !== id; });
-          this.refresh();
-        };
-
-        if (!this.online || !this.tripId) {
-          removeLocal();
-          this.saveLocal();
-          return;
-        }
-
         api.checklist.remove(id)
           .then(() => {
-            removeLocal();
+            this.items = this.items.filter(function (it) { return String(it.id) !== id; });
+            this.refresh();
             writeListCache(this.tripId, this.items);
           })
           .catch((err) => {
@@ -380,6 +373,10 @@ Page({
       wx.showToast({ title: '请先新建一段行程', icon: 'none' });
       return;
     }
+    if (!this.online) {
+      wx.showToast({ title: '当前离线，联网后可编辑并同步', icon: 'none' });
+      return;
+    }
     this.setData({ addShow: true, newText: '' });
   },
 
@@ -392,20 +389,16 @@ Page({
   },
 
   saveNew() {
+    if (!this.online || !this.tripId) {
+      wx.showToast({ title: '当前离线，联网后可编辑并同步', icon: 'none' });
+      return;
+    }
     const text = (this.data.newText || '').trim();
     if (!text) {
       wx.showToast({ title: '写点要带的东西', icon: 'none' });
       return;
     }
     if (this.data.saving) return;
-
-    if (!this.online || !this.tripId) {
-      this.items = this.items.concat([{ id: 'c' + Date.now(), text: text, done: false }]);
-      this.setData(Object.assign({ addShow: false, filter: 'all' }, this.buildRefreshPatch('all')));
-      this.saveLocal();
-      wx.showToast({ title: '接口未连接，已存本地缓存', icon: 'none' });
-      return;
-    }
 
     this.setData({ saving: true });
     api.checklist.add(this.tripId, { text: text })

@@ -1,9 +1,9 @@
-/* ===== 分享海报 · 手账绘本风 ===== */
+/* ===== 分享海报 · Editorial Field Guide ===== */
 
 .ps-page {
   min-height: 100vh;
-  background: var(--paper);
-  padding: 12rpx 0 calc(68rpx + env(safe-area-inset-bottom));
+  background: var(--bg-canvas);
+  padding: 8rpx var(--space-page) calc(68rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
 }
 
@@ -11,98 +11,75 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 660rpx;
-  padding: 12rpx 28rpx 0;
+  min-height: 640rpx;
+  padding-top: 16rpx;
 }
 
-/* canvas 为原生组件，纸框阴影挂在外层容器 */
+/* canvas 为原生组件，柔和阴影挂在外层容器 */
 .ps-frame {
-  border-radius: 22rpx;
+  border-radius: var(--r-md);
   overflow: hidden;
-  background: var(--paper);
-  border: 3rpx solid var(--line);
-  box-shadow: var(--shadow-lg);
+  background: var(--bg-canvas);
+  border: 1rpx solid var(--border-hairline);
+  box-shadow: var(--elev-1);
   line-height: 0;
 }
 .ps-canvas {
   display: block;
-  background: var(--paper);
+  background: var(--bg-canvas);
 }
 
 .ps-placeholder {
   width: 100%;
-  min-height: 620rpx;
+  min-height: 560rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
 }
 .ps-placeholder__ic {
-  width: 184rpx;
-  height: 184rpx;
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: var(--r-pill);
+  background: var(--bg-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   margin-bottom: 24rpx;
 }
 .ps-placeholder__title {
-  padding: 0 40rpx;
-  font-family: var(--font-hand);
-  font-size: 36rpx;
-  font-weight: 700;
-  color: var(--ink-green);
+  padding: 0 32rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--ink-primary);
   text-align: center;
   line-height: 1.5;
 }
 .ps-placeholder__text {
-  margin-top: 16rpx;
-  padding: 0 52rpx;
-  font-size: 25rpx;
-  color: var(--sub);
+  margin-top: 12rpx;
+  padding: 0 40rpx;
+  font-size: 24rpx;
+  color: var(--ink-secondary);
   text-align: center;
-  line-height: 1.7;
+  line-height: 1.6;
 }
 
 .ps-actions {
   display: flex;
   gap: 20rpx;
-  padding: 36rpx 36rpx 0;
+  margin-top: 36rpx;
 }
-.ps-btn {
+.ps-actions__item {
   flex: 1;
-  height: 96rpx;
-  line-height: 92rpx;
-  border-radius: 999rpx;
-  text-align: center;
-  font-family: var(--font-hand);
-  font-size: 32rpx;
-  font-weight: 700;
-  letter-spacing: 2rpx;
-  box-sizing: border-box;
-  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
-.ps-btn--main {
-  background: var(--ink-green);
-  color: var(--card);
-  border: 2rpx solid var(--ink-green);
-  box-shadow: var(--shadow-btn);
-}
-.ps-btn--ghost {
-  background: var(--card);
-  color: var(--ink-green);
-  border: 2rpx dashed var(--olive-line);
-}
-.ps-btn--hover {
-  opacity: 0.9;
-  transform: translateY(2rpx);
-}
-.ps-btn.is-disabled {
-  opacity: 0.56;
-  box-shadow: none;
-  transform: none;
+.ps-actions__main {
+  flex: 1.6;
 }
 
 .ps-tip {
-  padding: 28rpx 44rpx 0;
+  margin-top: 24rpx;
   text-align: center;
-  font-size: 23rpx;
-  color: var(--muted);
-  line-height: 1.7;
+  font-size: 24rpx;
+  color: var(--ink-tertiary);
+  line-height: 1.6;
 }

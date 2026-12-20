@@ -1,4 +1,8 @@
 {
   "navigationBarTitleText": "AI 旅行规划",
-  "backgroundColor": "#FFFFFF"
+  "backgroundColor": "#FAFAF8",
+  "usingComponents": {
+    "app-icon": "/components/app-icon/app-icon",
+    "loading": "/components/loading/loading"
+  }
 }

@@ -265,6 +265,7 @@ Page({
   },
 
   retry() {
+    if (typeof api.clearCache === 'function') api.clearCache();
     this.fetchTrips();
   },
 
@@ -282,7 +283,7 @@ Page({
     if (app && app.globalData) app.globalData.currentTripId = id;
     const pages = getCurrentPages();
     const prev = pages.length >= 2 ? pages[pages.length - 2] : null;
-    if (prev && prev.route === 'pages/trip-detail/trip-detail' && String(prev.tripId || '') === String(id)) {
+    if (prev && prev.route === 'subpages/trip-detail/trip-detail' && String(prev.tripId || '') === String(id)) {
       nav.navigateBack({ delta: 1 });
       return;
     }

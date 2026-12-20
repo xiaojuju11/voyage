@@ -1,55 +1,54 @@
 <view class="csh-page csh-tab-page profile-page">
-  <!-- 标准用户卡片 -->
-  <view class="card profile-card">
-    <button class="profile-row" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="openEditProfile">
+  <view class="profile-card">
+    <button class="profile-row" hover-class="row-hover" hover-start-time="10" hover-stay-time="60" bindtap="openEditProfile">
       <image wx:if="{{avatarUrl}}" class="avatar" src="{{avatarUrl}}" mode="aspectFill" binderror="avatarFailed" />
       <view wx:else class="avatar">{{avatarText}}</view>
       <view class="user-details">
         <view class="nickname">{{nickname}}</view>
         <view class="user-status">{{userStatus}}</view>
       </view>
-      <view class="edit-pill">
-        <app-icon name="edit" size="26" />
+      <view class="edit-btn">
+        <app-icon name="edit" size="24" />
         <text>编辑</text>
       </view>
     </button>
 
     <view wx:if="{{tripCount !== null || favCount !== null}}" class="profile-stats">
-      <button class="stat-item" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="goTrips">
-        <view class="stat-num">{{tripCount !== null ? tripCount : 0}}</view>
+      <button class="stat-item" hover-class="row-hover" hover-start-time="10" hover-stay-time="60" bindtap="goTrips">
+        <view class="stat-num tnum">{{tripCount !== null ? tripCount : 0}}</view>
         <view class="stat-label">段行程</view>
       </button>
       <view class="stat-divider"></view>
-      <button class="stat-item" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="goFavorites">
-        <view class="stat-num">{{favCount !== null ? favCount : 0}}</view>
+      <button class="stat-item" hover-class="row-hover" hover-start-time="10" hover-stay-time="60" bindtap="goFavorites">
+        <view class="stat-num tnum">{{favCount !== null ? favCount : 0}}</view>
         <view class="stat-label">个收藏</view>
       </button>
     </view>
   </view>
 
   <view class="list-card">
-    <button class="menu-row" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="goBudget">
-      <app-icon name="wallet" size="38" />
+    <button class="menu-row" hover-class="row-hover" hover-start-time="10" hover-stay-time="60" bindtap="goBudget">
+      <app-icon name="wallet" size="34" />
       <text class="menu-row__text">旅行账本</text>
-      <app-icon name="chevron" size="28" />
+      <app-icon name="chevron-right" size="26" />
     </button>
-    <button class="menu-row" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="goAssistant">
-      <app-icon name="spark" size="38" />
-      <text class="menu-row__text">AI 旅行助手</text>
-      <app-icon name="chevron" size="28" />
+    <button class="menu-row" hover-class="row-hover" hover-start-time="10" hover-stay-time="60" bindtap="goAssistant">
+      <app-icon name="sparkle" size="34" />
+      <text class="menu-row__text">旅行助手</text>
+      <app-icon name="chevron-right" size="26" />
     </button>
   </view>
 
-  <view class="list-card settings-card">
-    <button class="menu-row" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="openClear">
-      <app-icon name="trash" size="38" />
+  <view class="list-card">
+    <button class="menu-row" hover-class="row-hover" hover-start-time="10" hover-stay-time="60" bindtap="openClear">
+      <app-icon name="trash" size="34" />
       <text class="menu-row__text">清除缓存</text>
-      <app-icon name="chevron" size="28" />
+      <app-icon name="chevron-right" size="26" />
     </button>
-    <button class="menu-row" hover-class="menu-row--hover" hover-start-time="10" hover-stay-time="60" bindtap="goAbout">
-      <app-icon name="info" size="38" />
+    <button class="menu-row" hover-class="row-hover" hover-start-time="10" hover-stay-time="60" bindtap="goAbout">
+      <app-icon name="info" size="34" />
       <text class="menu-row__text">关于 Voyage</text>
-      <app-icon name="chevron" size="28" />
+      <app-icon name="chevron-right" size="26" />
     </button>
   </view>
 </view>
@@ -57,21 +56,22 @@
 <view wx:if="{{editVisible}}" class="overlay dialog-overlay" bindtap="closeEditProfile" catchtouchmove="noop">
   <view class="dialog" catchtap="noop" aria-role="dialog" aria-label="修改昵称">
     <view class="dialog-title">修改昵称</view>
-    <view class="dialog-description">输入你希望在旅行手账与分摊结算中显示的名字</view>
+    <view class="dialog-description">输入你希望在行程与分摊结算中显示的名字</view>
     <input
       class="nick-input"
       type="nickname"
       value="{{nickInput}}"
       maxlength="20"
       placeholder="请输入昵称"
+      placeholder-class="nick-ph"
       focus="{{editVisible}}"
       bindinput="onNickInput"
       confirm-type="done"
       bindconfirm="saveProfile"
     />
     <view class="dialog-actions">
-      <button class="cancel-button" bindtap="closeEditProfile" disabled="{{savingNick}}">取消</button>
-      <button class="confirm-button" bindtap="saveProfile" disabled="{{savingNick}}" loading="{{savingNick}}">保存</button>
+      <button class="v-btn v-btn--secondary dialog-btn" hover-class="v-btn--hover" bindtap="closeEditProfile" disabled="{{savingNick}}">取消</button>
+      <button class="v-btn v-btn--primary dialog-btn" hover-class="v-btn--hover" bindtap="saveProfile" disabled="{{savingNick}}" loading="{{savingNick}}">保存</button>
     </view>
   </view>
 </view>
@@ -79,10 +79,10 @@
 <view wx:if="{{clearVisible}}" class="overlay dialog-overlay" bindtap="closeClear" catchtouchmove="noop">
   <view class="dialog" catchtap="noop" aria-role="dialog" aria-label="清除缓存确认">
     <view class="dialog-title">清除缓存？</view>
-    <view class="dialog-description">将清除本机的图片和临时数据。已保存的行程和收藏会保留。</view>
+    <view class="dialog-description">将清除本机的临时图片与缓存数据。已保存的行程和收藏会保留。</view>
     <view class="dialog-actions">
-      <button class="cancel-button" bindtap="closeClear" disabled="{{clearing}}">取消</button>
-      <button class="confirm-button" bindtap="confirmClear" disabled="{{clearing}}" loading="{{clearing}}">确认清除</button>
+      <button class="v-btn v-btn--secondary dialog-btn" hover-class="v-btn--hover" bindtap="closeClear" disabled="{{clearing}}">取消</button>
+      <button class="v-btn v-btn--primary dialog-btn" hover-class="v-btn--hover" bindtap="confirmClear" disabled="{{clearing}}" loading="{{clearing}}">确认清除</button>
     </view>
   </view>
 </view>

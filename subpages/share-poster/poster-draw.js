@@ -1,11 +1,9 @@
 'use strict';
 
-// 分享海报的绘制逻辑 —— 纯 canvas 2d，不碰 wx API，方便页面层单独处理加载与保存。
-//
-// 设计稿固定 750 × 1180（约 2:3.15，接近朋友圈竖图），绘制时按这个坐标系写死数值，
-// 由调用方 ctx.scale() 缩放到实际像素，所以这里所有数字都可以直接当「设计稿标注」看。
-//
-// 风格跟随全站手账绘本：米黄纸底 + 深绿标题 + 橄榄绿正文 + 虚线边框 + 胶带贴纸。
+// 分享海报绘制层 —— Editorial Field Guide（现代旅行杂志海报）
+// 纯 canvas 2d，不碰 wx API，方便页面层单独处理加载与导出。
+// 设计稿固定 750 × 1180，由调用方 ctx.scale(2, 2) 导出 1500 × 2360 PNG。
+// 色值全部同步自 utils/theme.js。
 
 const THEME = require('../../utils/theme.js');
 
@@ -13,21 +11,22 @@ const W = 750;
 const H = 1180;
 
 const C = {
-  paper: THEME.PAPER,
-  board: THEME.CARD,
-  border: THEME.LINE,
-  green: THEME.INK_GREEN,
-  olive: THEME.OLIVE,
-  muted: THEME.MUTED,
-  ink: THEME.TEXT,
-  tape: THEME.TAPE
+  canvas: THEME.BG_CANVAS,
+  surface: THEME.BG_SURFACE,
+  subtle: THEME.BG_SUBTLE,
+  accentSoft: THEME.BG_ACCENT_SOFT,
+  brand: THEME.BRAND,
+  brandMuted: THEME.BRAND_MUTED,
+  ink: THEME.INK_PRIMARY,
+  secondary: THEME.INK_SECONDARY,
+  tertiary: THEME.INK_TERTIARY,
+  hairline: THEME.BORDER_HAIRLINE,
+  strong: THEME.BORDER_STRONG
 };
 
-// 封面插画池。行程没有自定义封面时，按分享码确定性地挑一张 ——
-// 同一份行程每次生成海报都是同一张图，不会刷新一次换一个样。
+// 封面摄影池：行程没有自定义封面时按分享码确定性挑选，保证每次导出一致。
 const COVERS = [
   '/images/story/hero-river.jpg',
-  '/images/story/picnic.jpg',
   '/images/story/chengdu-teahouse.jpg',
   '/images/trips/img/hero_city.jpg',
   '/images/trips/img/hero_chengdu.jpg'
@@ -58,7 +57,6 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-// 逐字绘制实现字间距（canvas 的 letterSpacing 在低版本基础库上没有）
 function drawSpaced(ctx, text, x, y, gap) {
   let cx = x;
   for (let i = 0; i < text.length; i += 1) {
@@ -80,7 +78,6 @@ function ellipsis(ctx, text, maxW) {
   return s + '…';
 }
 
-// 按宽度折行，超过 maxLines 的部分用省略号收尾
 function wrapLines(ctx, text, maxW, maxLines) {
   const chars = Array.from(String(text || ''));
   const lines = [];
@@ -92,7 +89,7 @@ function wrapLines(ctx, text, maxW, maxLines) {
     if (line && ctx.measureText(next).width > maxW) {
       lines.push(line);
       line = chars[i];
-      if (lines.length === maxLines) break; // 行数用尽，后面的字不再放
+      if (lines.length === maxLines) break;
     } else {
       line = next;
       consumed = i + 1;
@@ -105,7 +102,6 @@ function wrapLines(ctx, text, maxW, maxLines) {
   }
   if (!lines.length) return [''];
 
-  // 还有没放下的字，最后一行补省略号
   if (consumed < chars.length) {
     let last = lines[lines.length - 1] || '';
     while (last.length > 1 && ctx.measureText(last + '…').width > maxW) {
@@ -116,7 +112,6 @@ function wrapLines(ctx, text, maxW, maxLines) {
   return lines;
 }
 
-// cover 裁剪：按比例填满目标区域并居中裁切，不变形
 function drawCover(ctx, img, x, y, w, h) {
   const iw = img.width || 1;
   const ih = img.height || 1;
@@ -126,22 +121,14 @@ function drawCover(ctx, img, x, y, w, h) {
   ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h);
 }
 
-// 斜贴的纸胶带
-function tape(ctx, cx, cy, width, height, deg) {
+function hLine(ctx, x1, x2, y, color, width) {
   ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate((deg * Math.PI) / 180);
-  ctx.fillStyle = C.tape;
-  ctx.fillRect(-width / 2, -height / 2, width, height);
-  // 两端撕口：一小段浅色斜线
-  ctx.strokeStyle = 'rgba(255,253,245,0.5)';
-  ctx.lineWidth = 2;
-  for (let i = -width / 2 + 6; i < width / 2; i += 12) {
-    ctx.beginPath();
-    ctx.moveTo(i, -height / 2 + 4);
-    ctx.lineTo(i + 6, height / 2 - 4);
-    ctx.stroke();
-  }
+  ctx.strokeStyle = color || C.hairline;
+  ctx.lineWidth = width || 1;
+  ctx.beginPath();
+  ctx.moveTo(x1, y);
+  ctx.lineTo(x2, y);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -149,162 +136,158 @@ function tape(ctx, cx, cy, width, height, deg) {
 // d = { title, city, range, dayCount, itemCount, owner, code, days: [{label, dateText, route}],
 //       qr: { rows, size, clickable } | null, cover: Image | null }
 function drawPoster(ctx, d) {
+  const M = 56; // 杂志页边距
+  const innerW = W - M * 2;
+
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
 
-  // 纸底
-  ctx.fillStyle = C.paper;
+  // 暖石白画布底
+  ctx.fillStyle = C.canvas;
   ctx.fillRect(0, 0, W, H);
 
-  // 纸面淡网格（很浅，只为不显得空）
-  ctx.strokeStyle = 'rgba(211, 201, 170, 0.28)';
-  ctx.lineWidth = 1;
-  for (let y = 26; y < H; y += 40) {
-    ctx.beginPath();
-    ctx.moveTo(26, y);
-    ctx.lineTo(W - 26, y);
-    ctx.stroke();
-  }
-
-  // 内侧虚线框
+  // 精细 1px 实线外框
   ctx.save();
-  ctx.strokeStyle = C.border;
-  ctx.lineWidth = 2;
-  ctx.setLineDash([10, 9]);
-  roundRect(ctx, 26, 26, W - 52, H - 52, 22);
-  ctx.stroke();
+  ctx.strokeStyle = C.hairline;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(24.5, 24.5, W - 49, H - 49);
   ctx.restore();
 
-  // 抬头
-  ctx.fillStyle = C.muted;
-  ctx.font = '600 22px "PingFang SC", sans-serif';
-  drawSpaced(ctx, 'VOYAGE', 62, 96, 11);
+  // 顶部刊头 Masthead
+  ctx.fillStyle = C.brand;
+  ctx.font = '600 20px "PingFang SC", sans-serif';
+  drawSpaced(ctx, 'VOYAGE', M, 76, 9);
+
+  ctx.fillStyle = C.tertiary;
+  ctx.font = '500 18px "PingFang SC", sans-serif';
   ctx.textAlign = 'right';
-  ctx.fillText('旅行手账', W - 62, 96);
+  ctx.fillText('FIELD GUIDE · 旅行指南', W - M, 76);
   ctx.textAlign = 'left';
 
-  // 标题（最多两行，居中）
-  ctx.fillStyle = C.green;
-  ctx.font = '700 44px "Songti SC", "Noto Serif CJK SC", serif';
-  const titleLines = wrapLines(ctx, d.title || '我的旅行计划', W - 140, 2);
-  let y = 190;
-  titleLines.forEach((line) => {
-    centerText(ctx, line, W / 2, y);
-    y += 56;
+  hLine(ctx, M, W - M, 94, C.hairline, 1);
+
+  // 主标题（衬线 Display，左对齐杂志排版）
+  ctx.fillStyle = C.brand;
+  ctx.font = '600 44px Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", serif';
+  const titleLines = wrapLines(ctx, d.title || '我的旅行计划', innerW, 2);
+  let lastTitleY = 152;
+  titleLines.forEach((line, idx) => {
+    lastTitleY = 152 + idx * 54;
+    ctx.fillText(line, M, lastTitleY);
   });
 
-  // 副信息：日期 · 城市 · 天数（超长就省略，绝不越出虚线框）
-  const subY = y + 12;
+  // 副信息：日期 · 城市 · 天数
   const subParts = [];
   if (d.range) subParts.push(d.range);
   if (d.city) subParts.push(d.city);
   if (d.dayCount) subParts.push(d.dayCount + ' 天');
+  if (d.itemCount) subParts.push(d.itemCount + ' 个安排');
+  const subY = lastTitleY + 38;
   if (subParts.length) {
-    ctx.fillStyle = C.olive;
-    ctx.font = '400 26px "PingFang SC", sans-serif';
-    const subText = ellipsis(ctx, subParts.join('  ·  '), W - 130);
-    centerText(ctx, subText, W / 2, subY);
+    ctx.fillStyle = C.secondary;
+    ctx.font = '400 22px "PingFang SC", sans-serif';
+    ctx.fillText(ellipsis(ctx, subParts.join('  ·  '), innerW), M, subY);
   }
 
-  // 封面
-  const coverY = subY + 34;
-  const coverH = 300;
+  // 封面摄影区（单行标题略增高，保持杂志网格均衡）
+  const coverY = subY + 26;
+  const coverH = titleLines.length > 1 ? 330 : 374;
   ctx.save();
-  roundRect(ctx, 62, coverY, W - 124, coverH, 16);
+  roundRect(ctx, M, coverY, innerW, coverH, 8);
   ctx.clip();
   if (d.cover) {
-    drawCover(ctx, d.cover, 62, coverY, W - 124, coverH);
-    // 叠一层极淡的暖色，压住照片的冷调，和纸底合得上
-    ctx.fillStyle = 'rgba(250, 245, 229, 0.14)';
-    ctx.fillRect(62, coverY, W - 124, coverH);
+    drawCover(ctx, d.cover, M, coverY, innerW, coverH);
   } else {
-    // 没有封面时留一块「待贴照片」的位置，比大片色块更像手账
-    ctx.fillStyle = '#E9F0DF';
-    ctx.fillRect(62, coverY, W - 124, coverH);
-    ctx.save();
-    ctx.strokeStyle = 'rgba(168, 185, 138, 0.9)';
-    ctx.lineWidth = 3;
-    ctx.setLineDash([9, 9]);
-    roundRect(ctx, 86, coverY + 24, W - 172, coverH - 48, 12);
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.fillStyle = C.olive;
-    ctx.font = '400 32px "PingFang SC", sans-serif';
-    centerText(ctx, (d.city || '这段旅程') + ' 的照片还没贴', W / 2, coverY + coverH / 2 + 4);
-    ctx.fillStyle = C.muted;
-    ctx.font = '400 22px "PingFang SC", sans-serif';
-    centerText(ctx, '在行程里设一张封面会更好看', W / 2, coverY + coverH / 2 + 44);
+    ctx.fillStyle = C.subtle;
+    ctx.fillRect(M, coverY, innerW, coverH);
+    ctx.fillStyle = C.brand;
+    ctx.font = '500 28px Georgia, "Songti SC", serif';
+    centerText(ctx, d.city || 'VOYAGE', W / 2, coverY + coverH / 2 - 4);
+    ctx.fillStyle = C.tertiary;
+    ctx.font = '400 20px "PingFang SC", sans-serif';
+    centerText(ctx, '在行程中设置封面以展示摄影作品', W / 2, coverY + coverH / 2 + 34);
   }
   ctx.restore();
 
-  // 封面描边
   ctx.save();
-  ctx.strokeStyle = 'rgba(56, 87, 55, 0.18)';
-  ctx.lineWidth = 2;
-  roundRect(ctx, 62, coverY, W - 124, coverH, 16);
+  ctx.strokeStyle = C.hairline;
+  ctx.lineWidth = 1;
+  roundRect(ctx, M, coverY, innerW, coverH, 8);
   ctx.stroke();
   ctx.restore();
 
-  // 胶带压在封面上沿
-  tape(ctx, W / 2, coverY + 2, 176, 38, -3);
+  // 日程表头
+  const listHeadY = coverY + coverH + 44;
+  ctx.fillStyle = C.tertiary;
+  ctx.font = '500 18px "PingFang SC", sans-serif';
+  drawSpaced(ctx, 'ITINERARY', M, listHeadY, 4);
+  ctx.textAlign = 'right';
+  ctx.fillText('行程概览', W - M, listHeadY);
+  ctx.textAlign = 'left';
 
-  // 日程摘要（最多 3 天）
-  const rows = (d.days || []).slice(0, 3);
-  let ry = coverY + coverH + 58;
-  rows.forEach((day) => {
-    // D 徽章
-    ctx.fillStyle = C.green;
-    roundRect(ctx, 62, ry - 25, 62, 32, 16);
-    ctx.fill();
-    ctx.fillStyle = C.board;
-    ctx.font = '700 19px "PingFang SC", sans-serif';
-    centerText(ctx, day.label || 'D', 62 + 31, ry - 3);
+  hLine(ctx, M, W - M, listHeadY + 14, C.brand, 1.5);
 
-    // 日期 + 路线
-    ctx.fillStyle = C.ink;
-    ctx.font = '600 25px "PingFang SC", sans-serif';
-    const left = day.dateText || '';
-    const route = day.route || (day.places || []).join(' → ') || '这天还没有安排';
-    const text = left ? left + '   ' + route : route;
-    ctx.fillText(ellipsis(ctx, text, W - 62 - 146), 146, ry);
+  // 日程行（最多 4 天，精细 1px 实线分隔）
+  const rows = (d.days || []).slice(0, 4);
+  let ry = listHeadY + 14;
+  if (!rows.length) {
+    ctx.fillStyle = C.tertiary;
+    ctx.font = '400 22px "PingFang SC", sans-serif';
+    ctx.fillText('暂未添加每日安排', M, ry + 48);
+    ry += 78;
+  } else {
+    rows.forEach((day, idx) => {
+      const rowMid = ry + 30;
+      // 左列 D1..D4
+      ctx.fillStyle = C.brand;
+      ctx.font = '600 21px "PingFang SC", monospace';
+      ctx.fillText(day.label || ('D' + (idx + 1)), M, rowMid + 5);
 
-    ry += 56;
-  });
+      // 中列日期
+      ctx.fillStyle = C.secondary;
+      ctx.font = '400 20px "PingFang SC", monospace';
+      const dateStr = day.dateText || '';
+      ctx.fillText(ellipsis(ctx, dateStr, 140), M + 58, rowMid + 5);
 
-  // 分割线紧跟自己后面的内容，日程少也不在中间留一道断层
-  const lineY = ry + 14;
-  ctx.save();
-  ctx.strokeStyle = C.border;
-  ctx.lineWidth = 2;
-  ctx.setLineDash([7, 9]);
-  ctx.beginPath();
-  ctx.moveTo(62, lineY);
-  ctx.lineTo(W - 62, lineY);
-  ctx.stroke();
-  ctx.restore();
+      // 右列路线
+      ctx.fillStyle = C.ink;
+      ctx.font = '500 22px "PingFang SC", sans-serif';
+      const route = day.route || (day.places || []).join(' · ') || '自由安排';
+      ctx.fillText(ellipsis(ctx, route, innerW - 204), M + 204, rowMid + 5);
 
-  // 二维码白卡：跟着分割线走，但不超过固定的底部位置（908），避免和落款挤在一起
-  const qrBox = { x: 62, y: Math.min(lineY + 34, 908), s: 176 };
-  ctx.fillStyle = '#FFFFFF';
-  roundRect(ctx, qrBox.x, qrBox.y, qrBox.s, qrBox.s, 14);
+      ry += 56;
+      if (idx < rows.length - 1) {
+        hLine(ctx, M, W - M, ry, C.hairline, 1);
+      }
+    });
+  }
+
+  // 底部二维码区（锚定在下方固定网格位置，确保与日程行永不重叠）
+  const footerTop = Math.max(900, ry + 20);
+  hLine(ctx, M, W - M, footerTop, C.hairline, 1);
+
+  const qrSize = 150;
+  const qrX = M;
+  const qrY = footerTop + 28;
+
+  ctx.fillStyle = C.surface;
+  roundRect(ctx, qrX, qrY, qrSize, qrSize, 6);
   ctx.fill();
   ctx.save();
-  ctx.strokeStyle = C.border;
-  ctx.lineWidth = 2;
-  roundRect(ctx, qrBox.x, qrBox.y, qrBox.s, qrBox.s, 14);
+  ctx.strokeStyle = C.hairline;
+  ctx.lineWidth = 1;
+  roundRect(ctx, qrX, qrY, qrSize, qrSize, 6);
   ctx.stroke();
   ctx.restore();
 
   if (d.qr && d.qr.rows && d.qr.rows.length) {
     const size = d.qr.size;
-    const inner = 152;
-    // 模块边长取整，避免半像素导致的模糊；留白用居中偏移消化
+    const inner = 136;
     const cell = Math.max(1, Math.floor(inner / size));
     const drawn = cell * size;
-    const ox = Math.round(qrBox.x + (qrBox.s - drawn) / 2);
-    const oy = Math.round(qrBox.y + (qrBox.s - drawn) / 2);
-    ctx.fillStyle = '#000000';
+    const ox = Math.round(qrX + (qrSize - drawn) / 2);
+    const oy = Math.round(qrY + (qrSize - drawn) / 2);
+    ctx.fillStyle = C.ink;
     for (let r = 0; r < size; r += 1) {
       const row = d.qr.rows[r];
       for (let c = 0; c < size; c += 1) {
@@ -312,35 +295,38 @@ function drawPoster(ctx, d) {
       }
     }
   } else {
-    // 二维码没拿到时不留白框：写清怎么找到这份计划
-    ctx.fillStyle = C.olive;
-    ctx.font = '600 22px "PingFang SC", sans-serif';
-    centerText(ctx, '打开小程序', qrBox.x + qrBox.s / 2, qrBox.y + 78);
-    centerText(ctx, '输入分享码', qrBox.x + qrBox.s / 2, qrBox.y + 112);
+    ctx.fillStyle = C.brandMuted;
+    ctx.font = '500 20px "PingFang SC", sans-serif';
+    centerText(ctx, '打开小程序', qrX + qrSize / 2, qrY + 70);
+    centerText(ctx, '输入分享码', qrX + qrSize / 2, qrY + 100);
   }
 
-  // 右侧说明（跟随二维码垂直位置）
-  const tx = 268;
-  ctx.fillStyle = C.green;
-  ctx.font = '700 30px "PingFang SC", sans-serif';
-  ctx.fillText(d.qr && d.qr.clickable ? '扫码查看完整行程' : '打开 Voyage 输入分享码', tx, qrBox.y + 62);
+  // 二维码右侧文字说明
+  const tx = qrX + qrSize + 36;
+  ctx.fillStyle = C.ink;
+  ctx.font = '600 26px "PingFang SC", sans-serif';
+  ctx.fillText(d.qr && d.qr.clickable ? '扫码查看完整行程' : '打开 Voyage 输入分享码', tx, qrY + 48);
 
-  ctx.fillStyle = C.olive;
-  ctx.font = '700 40px monospace';
-  drawSpaced(ctx, String(d.code || '').toUpperCase(), tx, qrBox.y + 120, 7);
+  ctx.fillStyle = C.brand;
+  ctx.font = '600 38px "SF Mono", Menlo, monospace';
+  drawSpaced(ctx, String(d.code || '').toUpperCase(), tx, qrY + 104, 6);
 
-  ctx.fillStyle = C.muted;
-  ctx.font = '400 24px "PingFang SC", sans-serif';
+  ctx.fillStyle = C.secondary;
+  ctx.font = '400 20px "PingFang SC", sans-serif';
   const meta = [];
   if (d.dayCount) meta.push(d.dayCount + ' 天');
   if (d.itemCount) meta.push(d.itemCount + ' 个安排');
-  if (d.owner) meta.push(d.owner + ' 出品');
-  ctx.fillText(ellipsis(ctx, meta.join(' · '), W - 62 - tx), tx, qrBox.y + 162);
+  if (d.owner) meta.push(d.owner + ' 整理');
+  ctx.fillText(ellipsis(ctx, meta.join(' · '), W - M - tx), tx, qrY + 144);
 
   // 底部落款
-  ctx.fillStyle = C.muted;
-  ctx.font = '400 22px "PingFang SC", sans-serif';
-  centerText(ctx, 'Voyage · 把旅行写成一页手账', W / 2, 1142);
+  hLine(ctx, M, W - M, 1106, C.hairline, 1);
+  ctx.fillStyle = C.tertiary;
+  ctx.font = '400 18px "PingFang SC", sans-serif';
+  ctx.fillText('Voyage · Editorial Travel Guide', M, 1136);
+  ctx.textAlign = 'right';
+  ctx.fillText('行记只读分享', W - M, 1136);
+  ctx.textAlign = 'left';
 }
 
 module.exports = { W, H, C, COVERS, coverOf, drawPoster };

@@ -1,24 +1,26 @@
-/* 加入行程弹层 */
+/* 加入行程弹层（Editorial Field Guide） */
 .empty-description {
   font-size: 26rpx;
-  color: var(--sub);
+  color: var(--ink-secondary);
   text-align: center;
-  padding: 28rpx 0;
+  padding: 24rpx 0;
   line-height: 1.6;
+}
+.empty-description__text {
+  margin-bottom: 24rpx;
 }
 
 .trip-option {
   display: flex;
   align-items: center;
   gap: 16rpx;
-  padding: 24rpx 26rpx;
-  border-radius: 16rpx;
-  border: 2rpx solid var(--olive-line);
-  background: var(--card-green);
-  color: var(--ink-green);
+  padding: 24rpx;
+  border-radius: var(--r-md);
+  border: 1rpx solid var(--border-brand);
+  background: var(--bg-accent-soft);
+  color: var(--brand);
   font-size: 28rpx;
-  font-weight: 700;
-  transition: opacity 0.14s ease;
+  font-weight: 600;
 }
 .trip-option__text {
   flex: 1;
@@ -27,14 +29,41 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.trip-option .arrow {
-  margin-left: auto;
-  border-color: var(--olive);
+
+.city-warning {
+  font-size: 24rpx;
+  line-height: 1.5;
+  color: var(--warning);
+  padding: 16rpx 20rpx;
+  margin-top: 14rpx;
+  background: var(--warning-bg);
+  border: 1rpx solid var(--warning-line);
+  border-radius: var(--r-sm);
+}
+
+button.join-create {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  width: 100%;
+  min-height: 80rpx;
+  margin: 8rpx 0;
+  font-size: 26rpx;
+  font-weight: 500;
+  color: var(--brand-muted);
+  text-align: left;
+}
+
+.join-hint {
+  font-size: 24rpx;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+  margin-bottom: 16rpx;
 }
 
 .day-list {
   max-height: 34vh;
-  margin: 20rpx 0 28rpx;
+  margin: 4rpx 0 24rpx;
 }
 
 button.day-option {
@@ -42,51 +71,67 @@ button.day-option {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 24rpx 26rpx;
-  margin-bottom: 14rpx;
-  background: var(--card);
-  border: 2rpx solid var(--line-hand);
-  border-radius: 16rpx;
-  color: var(--text);
-  font-size: 27rpx;
-  font-weight: 600;
+  padding: 24rpx;
+  margin-bottom: 12rpx;
+  background: var(--bg-surface);
+  border: 1rpx solid var(--border-hairline);
+  border-radius: var(--r-md);
+  color: var(--ink-primary);
+  font-size: 28rpx;
+  font-weight: 500;
   box-sizing: border-box;
-  transition: background 0.1s ease-out, border-color 0.1s ease-out, transform 0.08s ease-out;
+  transition: background-color 0.1s ease-out, border-color 0.1s ease-out;
 }
 button.day-option:last-child {
   margin-bottom: 0;
 }
 button.day-option.selected {
-  border-color: var(--olive-line);
-  color: var(--ink-green);
-  background: var(--olive-soft);
-  font-weight: 700;
+  border-color: var(--border-brand);
+  color: var(--brand);
+  background: var(--bg-accent-soft);
+  font-weight: 600;
 }
 button.day-option[disabled] {
-  color: var(--muted);
-  background: var(--paper-2);
-  border-style: dashed;
-  border-color: var(--line-soft);
+  color: var(--ink-tertiary);
+  background: var(--bg-subtle);
+  border-color: var(--border-hairline);
   opacity: 0.78;
 }
 
 .joined-tag {
-  font-size: 22rpx;
-  font-weight: 600;
-  color: var(--muted);
+  font-size: 24rpx;
+  font-weight: 500;
+  color: var(--ink-tertiary);
   padding: 4rpx 14rpx;
-  border-radius: 999rpx;
-  background: var(--card);
-  border: 2rpx solid var(--line-soft);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  border: 1rpx solid var(--border-hairline);
 }
 
-button.join-create { width: 100% !important; min-height: 78rpx; font-size: 26rpx; color: var(--olive); text-align: left; line-height: 78rpx; }
-.sheet button.day-option, .sheet button.primary-button { width: 100% !important; margin-left: 0; margin-right: 0; }
-.sheet button.close-button { width: 72rpx !important; }
-.sheet .day-list { max-height: 30vh; margin: 0 0 22rpx; }
-.sheet .sheet-subtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-.sheet .close-button { display: flex; align-items: center; justify-content: center; }
-.sheet button.text-button { width: auto !important; padding: 20rpx 28rpx; color: var(--ink-green); }
-.sheet button.join-create { min-height: 84rpx; line-height: 84rpx; }
-.city-warning { font-size: 24rpx; line-height: 1.45; color: var(--warning); padding: 12rpx 0 0; }
+.sheet button.close-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72rpx;
+  height: 72rpx;
+}
+.sheet button.day-option,
+.sheet button.primary-button {
+  width: 100%;
+}
+.sheet button.join-text-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12rpx;
+  padding: 16rpx 32rpx;
+  border-radius: var(--r-md);
+  font-size: 26rpx;
+  font-weight: 500;
+  color: var(--brand);
+}
+.sheet .sheet-subtitle {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

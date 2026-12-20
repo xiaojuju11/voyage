@@ -1,80 +1,108 @@
-<!-- 出行清单（s03 · Owner: yzh）—— 只改本目录 -->
-<view class="page">
-  <page-head variant="hand" title="出行清单" left="/images/story/backpack.png" right="/images/story/leaf.png" />
+<view class="cl-page">
+  <page-head
+    compact
+    eyebrow="出行清单"
+    sub="{{hasTrip ? trip.range + ' · ' + trip.days + '天' : '出发前核对随身物品'}}"
+  />
 
-  <view class="tripbar" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goTrip">
-    <view class="ic ic--bag"></view>
+  <view class="tripbar" hover-class="cl-hover" hover-start-time="10" hover-stay-time="60" bindtap="goTrip">
+    <view class="tripbar__icon">
+      <app-icon name="backpack" size="36" />
+    </view>
     <view class="tripbar__main">
       <view class="tripbar__name">{{trip.name}}</view>
-      <view class="tripbar__meta" wx:if="{{hasTrip}}">{{trip.range}} · {{trip.days}}天</view>
+      <view class="tripbar__meta tnum" wx:if="{{hasTrip}}">{{trip.range}} · {{trip.days}}天</view>
     </view>
-    <view class="chev"></view>
+    <app-icon name="chevron-right" size="28" />
   </view>
 
-  <!-- 接口没连上时的轻提示，点一下重试 -->
-  <view class="offtip" wx:if="{{offline}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="retry">
-    <view class="offtip__dot"></view>
-    <text class="offtip__text">{{errorMsg || '接口未连接'}} · 点击重试</text>
+  <view class="offline-bar" wx:if="{{offline}}">
+    <text class="offline-bar__text">当前离线，已切为只读，联网后可编辑并同步</text>
+    <view class="offline-bar__btn" bindtap="retry">重试</view>
   </view>
 
-  <view class="progress-card">
-    <view class="progress__head">
-      <view class="progress__title">准备进度</view>
-      <view class="progress__count">已完成 {{doneCount}} / {{totalCount}}</view>
-    </view>
-    <view class="progress">
-      <view class="progress__bar" style="width: {{percent}}%"></view>
-    </view>
-  </view>
+  <loading wx:if="{{loading}}" rows="{{4}}" text="正在读取清单…" />
 
-  <view class="tagbar">
-    <view class="chip {{filter === 'all' ? 'on' : ''}}" data-f="all" bindtap="onFilter">全部</view>
-    <view class="chip {{filter === 'todo' ? 'on' : ''}}" data-f="todo" bindtap="onFilter">待完成</view>
-    <picker wx:if="{{trips.length > 1}}" style="margin-left: auto;" mode="selector" range="{{tripNames}}" value="{{tripIndex}}" bindchange="onTripPick">
-      <view class="tpl-link">切换行程 ▾</view>
-    </picker>
-    <view class="tpl-link {{templating ? 'is-busy' : ''}}" style="margin-left: {{trips.length > 1 ? '20rpx' : 'auto'}};" wx:if="{{hasTrip}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="applyTemplate">
-      {{templating ? '套用中…' : '套用模板'}}
-    </view>
-  </view>
-
-  <view class="hintlink" wx:if="{{!hasTrip && !loading}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goCreate">
-    还没有行程，先新建一个 ›
-  </view>
-
-  <view class="list">
-    <view
-      class="item"
-      wx:for="{{visibleItems}}"
-      wx:key="id"
-      data-id="{{item.id}}"
-      bindlongpress="onDelete"
-    >
-      <view class="checkbox {{item.done ? 'on' : ''}}" data-id="{{item.id}}" catchtap="toggle">
-        <view class="tick" wx:if="{{item.done}}"></view>
+  <block wx:else>
+    <view class="progress-card">
+      <view class="progress__head">
+        <text class="progress__title">准备进度</text>
+        <text class="progress__count tnum">已完成 {{doneCount}} / {{totalCount}}</text>
       </view>
-      <text class="item__text {{item.done ? 'done' : ''}}">{{item.text}}</text>
+      <view class="progress-track">
+        <view class="progress__bar" style="width: {{percent}}%"></view>
+      </view>
     </view>
-    <empty
-      wx:if="{{!visibleItems.length}}"
-      small
-      plain
-      icon="book"
-      title="这里还没有事项"
-      desc="点下方「添加事项」，或右上角套用出行模板"
-    />
-  </view>
 
-  <button class="btn" hover-class="btn--hover" hover-start-time="10" hover-stay-time="60" bindtap="openAdd">
-    <view class="ic ic--plus-w"></view>
-    <text>添加事项</text>
-  </button>
+    <view class="toolbar">
+      <view class="seg">
+        <view class="seg__item {{filter === 'all' ? 'on' : ''}}" data-f="all" bindtap="onFilter">全部</view>
+        <view class="seg__item {{filter === 'todo' ? 'on' : ''}}" data-f="todo" bindtap="onFilter">待完成</view>
+      </view>
+      <view class="toolbar__actions">
+        <picker wx:if="{{trips.length > 1}}" mode="selector" range="{{tripNames}}" value="{{tripIndex}}" bindchange="onTripPick">
+          <view class="tool-link">
+            <text>切换行程</text>
+            <view class="chev-down"></view>
+          </view>
+        </picker>
+        <view class="tool-link {{templating || offline ? 'is-muted' : ''}}" wx:if="{{hasTrip}}" hover-class="cl-hover" hover-start-time="10" hover-stay-time="60" bindtap="applyTemplate">
+          {{templating ? '套用中…' : '套用模板'}}
+        </view>
+      </view>
+    </view>
+
+    <view class="hintlink" wx:if="{{!hasTrip}}" hover-class="cl-hover" hover-start-time="10" hover-stay-time="60" bindtap="goCreate">
+      <text>还没有行程，先新建一个</text>
+      <app-icon name="chevron-right" size="26" />
+    </view>
+
+    <view class="cl-list">
+      <view
+        class="cl-item"
+        wx:for="{{visibleItems}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindlongpress="onDelete"
+      >
+        <view class="checkbox {{item.done ? 'on' : ''}} {{offline ? 'is-ro' : ''}}" data-id="{{item.id}}" catchtap="toggle">
+          <app-icon wx:if="{{item.done}}" name="check-w" size="24" />
+        </view>
+        <text class="cl-item__text {{item.done ? 'done' : ''}}">{{item.text}}</text>
+      </view>
+      <empty
+        wx:if="{{!visibleItems.length}}"
+        compact
+        icon="list"
+        title="这里还没有事项"
+        desc="{{offline ? '联网后可添加物品或套用模板' : '点下方「添加事项」，或右上角套用出行模板'}}"
+      />
+    </view>
+
+    <view class="cl-hint" wx:if="{{visibleItems.length && !offline}}">长按事项可删除</view>
+
+    <view class="cl-footer">
+      <app-button
+        type="primary"
+        size="lg"
+        block
+        icon="plus-w"
+        disabled="{{offline}}"
+        bind:tap="openAdd"
+      >{{offline ? '离线只读' : '添加事项'}}</app-button>
+    </view>
+  </block>
 
   <view class="mask {{addShow ? 'show' : ''}}" bindtap="closeAdd"></view>
   <view class="sheet {{addShow ? 'show' : ''}}" style="bottom: {{kb}}rpx">
     <view class="grabber"></view>
-    <view class="sheet__title">添加事项</view>
-    <view class="sheet__sub">出发前别忘了带的东西</view>
+    <view class="sheet__head">
+      <text class="sheet__title">添加事项</text>
+      <view class="sheet__close" bindtap="closeAdd">
+        <app-icon name="close" size="34" />
+      </view>
+    </view>
+    <view class="sheet__sub">出发前需要核对的随身物品</view>
     <input
       class="sheet__input"
       value="{{newText}}"
@@ -86,7 +114,8 @@
       bindinput="onNewText"
       bindconfirm="saveNew"
     />
-    <button class="btn" hover-class="btn--hover" hover-start-time="10" hover-stay-time="60" bindtap="saveNew">保存</button>
+    <view class="sheet__btn">
+      <app-button type="primary" size="lg" block loading="{{saving}}" bind:tap="saveNew">保存</app-button>
+    </view>
   </view>
-
 </view>

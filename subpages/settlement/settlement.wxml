@@ -1,17 +1,19 @@
 <view class="st-page">
-  <page-head variant="tight"
-    title="费用分摊"
-    sub="{{tripTitle}}"
-    left="/images/story/leaf.png"
-    right="/images/story/ticket.png"
+  <page-head
+    compact
+    eyebrow="费用分摊"
+    sub="{{noTrip ? '新建行程并记账后自动生成结算方案' : tripTitle}}"
   />
+
   <view wx:if="{{offline}}" class="offline-bar">
-    <text class="offline-bar__text">后端未连接，暂无法同步结算方案 · 启动后端后可重试</text>
+    <text class="offline-bar__text">当前离线，暂无法同步最新结算方案，联网后可重试</text>
     <view class="offline-bar__btn" bindtap="retry">重试</view>
   </view>
 
+  <loading wx:if="{{loading}}" rows="{{3}}" text="正在计算结算方案…" />
   <empty
-    wx:if="{{noTrip}}"
+    wx:elif="{{noTrip}}"
+    icon="users"
     title="还没有行程"
     desc="先新建一段旅程并记账后，这里会自动算出结算方案"
     action-text="去新建行程"
@@ -20,102 +22,117 @@
   />
 
   <block wx:else>
-
-  <!-- 伙伴插画横幅 + 已分摊总额 -->
-  <view class="st-hero">
-    <image class="st-hero__img" src="/images/story/picnic.jpg" mode="aspectFill" />
-    <view class="st-total">
-      <text class="st-total__label">已分摊总额</text>
-      <text class="st-total__money">¥ {{totalSplit}}</text>
-    </view>
-  </view>
-
-  <!-- 结算方案：谁该转给谁（借鉴开源项目 travel-expense-split 的债务看板） -->
-  <view class="st-card st-plan">
-    <view class="st-card__head">
-      <text class="st-card__title">结算方案</text>
-      <view class="st-card__actions">
-        <text class="st-card__meta" wx:if="{{transferCount}}">{{transferCount}} 笔转账</text>
-        <text class="st-copy" bindtap="copySummary">复制清单</text>
+    <!-- 总额概览白卡 -->
+    <view class="st-hero">
+      <view class="st-hero__top">
+        <text class="st-hero__label">已分摊总额</text>
+        <text class="st-hero__status {{settled ? 'is-settled' : ''}}">
+          {{settled ? '已账平' : (transferCount ? ('待转 ' + transferCount + ' 笔') : '暂无待结算')}}
+        </text>
       </view>
+      <view class="st-hero__amount tnum">¥{{totalSplit}}</view>
+      <view class="st-hero__sub tnum">{{summary.length}} 位成员 · {{details.length}} 笔分摊明细</view>
     </view>
 
-    <view wx:if="{{settled}}" class="st-plan__done">
-      <text class="st-plan__done-icon">✓</text>
-      <text>已账平，无需转账</text>
-    </view>
-
-    <view wx:elif="{{transfers.length}}">
-      <view class="st-plan__row" wx:for="{{transfers}}" wx:key="index">
-        <view class="st-plan__people">
-          <view class="st-plan__avatar">{{item.from_initial}}</view>
-          <text class="st-plan__name">{{item.from_nickname}}</text>
-          <text class="st-plan__arrow">→</text>
-          <view class="st-plan__avatar is-to">{{item.to_initial}}</view>
-          <text class="st-plan__name">{{item.to_nickname}}</text>
-        </view>
-        <view class="st-plan__right">
-          <text class="st-plan__money">¥{{item.amount}}</text>
-          <view wx:if="{{!offline && item.from}}" class="st-pay-btn" data-index="{{index}}" bindtap="markPaid">标记已还</view>
+    <!-- 结算流向卡：谁付给谁 -->
+    <view class="st-section">
+      <view class="st-section__head">
+        <text class="st-section__title">结算方案</text>
+        <view class="st-copy" hover-class="st-hover" hover-start-time="10" hover-stay-time="60" bindtap="copySummary">
+          <app-icon name="copy" size="26" />
+          <text>复制清单</text>
         </view>
       </view>
-    </view>
 
-    <empty wx:else compact title="还没有账目，记一笔后自动生成结算方案" action-text="去记一笔" bind:action="goExpenseEdit" />
-    <view class="st-plan__note">按「实付 − 应分摊 + 已还款」的差额计算，转账笔数已压到最少</view>
-  </view>
+      <view class="st-card">
+        <view wx:if="{{settled}}" class="st-done">
+          <view class="st-done__icon">
+            <app-icon name="check" size="30" />
+          </view>
+          <text class="st-done__text">全员已账平，无需转账</text>
+        </view>
 
-  <!-- 已登记还款记录 -->
-  <view class="st-card" wx:if="{{payments.length}}">
-    <view class="st-card__head">
-      <text class="st-card__title">已登记还款</text>
-      <text class="st-card__meta">{{payments.length}} 笔</text>
-    </view>
-    <view class="st-detail" wx:for="{{payments}}" wx:key="id">
-      <view class="st-detail__main">
-        <view class="st-detail__name">{{item.from_nickname}} 已转给 {{item.to_nickname}}</view>
-        <view class="st-detail__meta">已计入净额冲抵</view>
+        <view wx:elif="{{transfers.length}}">
+          <view class="st-transfer" wx:for="{{transfers}}" wx:key="index">
+            <view class="st-transfer__flow">
+              <view class="st-avatar">{{item.from_initial}}</view>
+              <text class="st-transfer__name">{{item.from_nickname}}</text>
+              <view class="st-transfer__arrow">
+                <app-icon name="chevron-right" size="24" />
+              </view>
+              <view class="st-avatar is-to">{{item.to_initial}}</view>
+              <text class="st-transfer__name">{{item.to_nickname}}</text>
+            </view>
+            <view class="st-transfer__right">
+              <text class="st-transfer__money tnum">¥{{item.amount}}</text>
+              <view wx:if="{{!offline && item.from}}" class="st-pay-btn" hover-class="st-hover" hover-start-time="10" hover-stay-time="60" data-index="{{index}}" bindtap="markPaid">标记已还</view>
+            </view>
+          </view>
+        </view>
+
+        <empty wx:else compact icon="receipt" title="还没有账目，记一笔后自动生成结算方案" action-text="去记一笔" bind:action="goExpenseEdit" />
       </view>
-      <view class="st-pay__right">
-        <text class="st-detail__money">¥{{item.amount}}</text>
-        <text class="st-undo" data-id="{{item.id}}" bindtap="undoPayment">撤销</text>
-      </view>
+      <view class="st-note">按「实付 − 应分摊 + 已还款」的净额计算，已自动合并为最少转账笔数。</view>
     </view>
-  </view>
 
-  <!-- 按成员汇总 -->
-  <view class="st-card" wx:if="{{summary.length}}">
-    <view class="st-card__head">
-      <text class="st-card__title">按成员汇总</text>
-      <text class="st-card__meta">{{summary.length}} 位成员</text>
-    </view>
-    <view class="st-members">
-      <view class="st-member" wx:for="{{summary}}" wx:key="user_id">
-        <view class="st-member__avatar">{{item.initial}}</view>
-        <view class="st-member__info">
-          <text class="st-member__name">{{item.nickname}} · 应分摊 ¥{{item.total}}</text>
-          <text class="st-member__net is-{{item.netClass}}">{{item.netText}}</text>
+    <!-- 已登记还款记录 -->
+    <view class="st-section" wx:if="{{payments.length}}">
+      <view class="st-section__head">
+        <text class="st-section__title">已登记还款</text>
+        <text class="st-section__meta tnum">{{payments.length}} 笔</text>
+      </view>
+      <view class="st-list">
+        <view class="st-detail" wx:for="{{payments}}" wx:key="id">
+          <view class="st-detail__main">
+            <view class="st-detail__name">{{item.from_nickname}} 转给 {{item.to_nickname}}</view>
+            <view class="st-detail__meta">已计入净额冲抵</view>
+          </view>
+          <view class="st-pay__right">
+            <text class="st-detail__money tnum">¥{{item.amount}}</text>
+            <text wx:if="{{!offline}}" class="st-undo" data-id="{{item.id}}" bindtap="undoPayment">撤销</text>
+          </view>
         </view>
       </view>
     </view>
-  </view>
 
-  <!-- 分摊明细 -->
-  <view class="st-card">
-    <view class="st-card__head">
-      <text class="st-card__title">分摊明细</text>
-      <text class="st-card__meta">{{details.length}} 笔记录</text>
-    </view>
-    <empty wx:if="{{!details.length}}" compact title="暂无分摊明细" />
-    <view class="st-detail" wx:for="{{details}}" wx:key="id">
-      <view class="st-detail__main">
-        <view class="st-detail__name">{{item.note}}（{{item.nickname}}）</view>
-        <view class="st-detail__meta">{{item.category}} · 账目总额 ¥{{item.amount}}</view>
+    <!-- 成员净额汇总 -->
+    <view class="st-section" wx:if="{{summary.length}}">
+      <view class="st-section__head">
+        <text class="st-section__title">按成员汇总</text>
+        <text class="st-section__meta tnum">{{summary.length}} 位成员</text>
       </view>
-      <text class="st-detail__money">¥{{item.share}}</text>
+      <view class="st-list">
+        <view class="st-member" wx:for="{{summary}}" wx:key="user_id">
+          <view class="st-member__left">
+            <view class="st-member__avatar">{{item.initial}}</view>
+            <view class="st-member__info">
+              <text class="st-member__name">{{item.nickname}}</text>
+              <text class="st-member__share tnum">应分摊 ¥{{item.total}}{{item.paid !== null ? (' · 实付 ¥' + item.paid) : ''}}</text>
+            </view>
+          </view>
+          <text class="st-member__net tnum is-{{item.netClass}}">{{item.netText}}</text>
+        </view>
+      </view>
     </view>
-  </view>
 
-  <view class="st-foot">合计 {{details.length}} 笔分摊明细</view>
+    <!-- 分摊明细 -->
+    <view class="st-section">
+      <view class="st-section__head">
+        <text class="st-section__title">分摊明细</text>
+        <text class="st-section__meta tnum">{{details.length}} 笔</text>
+      </view>
+      <view class="st-list">
+        <empty wx:if="{{!details.length}}" compact icon="receipt" title="暂无分摊明细" />
+        <view class="st-detail" wx:for="{{details}}" wx:key="id">
+          <view class="st-detail__main">
+            <view class="st-detail__name">{{item.note}}（{{item.nickname}}）</view>
+            <view class="st-detail__meta tnum">{{item.category}} · 账目总额 ¥{{item.amount}}</view>
+          </view>
+          <text class="st-detail__money tnum">¥{{item.share}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="st-foot tnum">合计 {{details.length}} 笔分摊明细</view>
   </block>
 </view>

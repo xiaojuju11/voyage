@@ -1,4 +1,4 @@
-const mock = require('./mock.js');
+const { catList: DEFAULT_CATS } = require('./categories.js');
 const api = require('../../utils/api.js');
 const { resolveCurrentTrip, invalidateTripCaches } = require('../../utils/trip.js');
 const { todayStr } = require('../../utils/date.js');
@@ -35,7 +35,7 @@ const SPLIT_MODES = [
 Page({
   data: {
     tripId: null,
-    catList: mock.catList,
+    catList: DEFAULT_CATS,
     catIndex: 0,
     splitModes: SPLIT_MODES,
     splitIndex: 0,
@@ -52,6 +52,7 @@ Page({
     memberPrompt: false,
     memberName: '',
     addingMember: false,
+    removingMemberId: null,
     saving: false,
     deleting: false,
     loading: true,
@@ -72,6 +73,7 @@ Page({
     }
     if (options && options.expenseId) {
       this.setData({ expenseId: options.expenseId, isEdit: true });
+      wx.setNavigationBarTitle({ title: '编辑账目' });
     }
     this.loadMembers();
   },
@@ -129,6 +131,7 @@ Page({
         id: m.id,
         name: m.nickname || ('成员' + m.id),
         me: !!m.is_me,
+        isOwner: !!m.is_owner,
         selected: true,
         share: 1,
         amount: ''
@@ -193,6 +196,7 @@ Page({
           id: m.id,
           name: m.nickname || ('成员' + m.id),
           me: !!m.is_me,
+          isOwner: !!m.is_owner,
           selected: prev ? prev.selected : true,
           share: prev ? prev.share : 1,
           amount: prev ? prev.amount : ''
@@ -209,6 +213,63 @@ Page({
       this.setData({ addingMember: false });
       wx.showToast({ title: (err && err.message) || '添加失败', icon: 'none' });
     }
+  },
+  removeMember(e) {
+    if (!this.data.membersLoaded || !this.data.tripId) {
+      wx.showToast({ title: '连接后端后可管理旅伴', icon: 'none' });
+      return;
+    }
+    if (this.data.addingMember || this.data.removingMemberId || this.data.saving || this.data.deleting) return;
+    const id = Number(e.currentTarget.dataset.id);
+    const target = this.data.members.find(m => m.id === id);
+    if (!target) return;
+    if (target.isOwner || target.me) {
+      wx.showToast({ title: '行程创建者不可移除', icon: 'none' });
+      return;
+    }
+    wx.showModal({
+      title: '移除旅伴',
+      content: `确定将「${target.name}」移出本行程？若已关联账目或结算记录将无法移除。`,
+      confirmText: '移除',
+      confirmColor: THEME.DANGER,
+      success: (res) => {
+        if (!res.confirm) return;
+        this.setData({ removingMemberId: id });
+        const prevSelectedMap = {};
+        this.data.members.forEach(m => { prevSelectedMap[String(m.id)] = m; });
+        const prevPayer = this.data.members[this.data.payerIndex];
+        api.trips.removeMember(this.data.tripId, id)
+          .then((list) => {
+            const members = (list || []).map(m => {
+              const prev = prevSelectedMap[String(m.id)];
+              return {
+                id: m.id,
+                name: m.nickname || ('成员' + m.id),
+                me: !!m.is_me,
+                isOwner: !!m.is_owner,
+                selected: prev ? prev.selected : true,
+                share: prev ? prev.share : 1,
+                amount: prev ? prev.amount : ''
+              };
+            });
+            let payerIndex = prevPayer && prevPayer.id !== id
+              ? members.findIndex(m => m.id === prevPayer.id)
+              : -1;
+            if (payerIndex < 0) payerIndex = Math.max(0, members.findIndex(m => m.me));
+            this.setData(Object.assign(
+              { members, payerIndex, removingMemberId: null },
+              this.calcPatch(members, this.data.form.money)
+            ));
+            invalidateTripCaches(this.data.tripId);
+            writeMembersCache(this.data.tripId, members);
+            wx.showToast({ title: '已移除「' + target.name + '」', icon: 'success' });
+          })
+          .catch((err) => {
+            this.setData({ removingMemberId: null });
+            wx.showToast({ title: (err && err.message) || '移除失败', icon: 'none', duration: 2600 });
+          });
+      }
+    });
   },
   noop() {},
 
@@ -323,7 +384,7 @@ Page({
   },
 
   async saveBill() {
-    if (this.data.saving || this.data.deleting || !this.data.membersLoaded || this.data.addingMember) return;
+    if (this.data.saving || this.data.deleting || !this.data.membersLoaded || this.data.addingMember || this.data.removingMemberId) return;
     const amount = Number(this.data.form.money);
     if (!Number.isFinite(amount) || amount <= 0 || !/^\d+(?:\.\d{0,2})?$/.test(this.data.form.money)) {
       wx.showToast({ title: '请输入有效的消费金额', icon: 'none' });

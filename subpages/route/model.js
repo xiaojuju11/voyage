@@ -101,12 +101,12 @@ function buildStopMarkers(stops) {
     height: 32,
     callout: {
       content: (idx + 1) + '. ' + s.name,
-      color: THEME.INK_GREEN,
-      fontSize: 11,
-      borderRadius: 10,
-      bgColor: THEME.CARD,
+      color: THEME.BRAND,
+      fontSize: 12,
+      borderRadius: 8,
+      bgColor: THEME.BG_SURFACE,
       borderWidth: 1,
-      borderColor: THEME.LINE,
+      borderColor: THEME.BORDER_HAIRLINE,
       padding: 6,
       display: 'ALWAYS'
     }
@@ -134,20 +134,20 @@ function buildMarkers(fromPoint, toPoint, fromName, toName) {
       height: 32,
       callout: {
         content: name,
-        color: THEME.INK_GREEN,
-        fontSize: 11,
-        borderRadius: 10,
-        bgColor: THEME.CARD,
+        color: THEME.BRAND,
+        fontSize: 12,
+        borderRadius: 8,
+        bgColor: THEME.BG_SURFACE,
         borderWidth: 1,
-        borderColor: THEME.LINE,
+        borderColor: THEME.BORDER_HAIRLINE,
         padding: 6,
         display: 'ALWAYS'
       }
     });
   };
 
-  push(fromPoint, fromName, THEME.INK_GREEN, 1);
-  push(toPoint, toName, THEME.OLIVE, 2);
+  push(fromPoint, fromName, THEME.BRAND, 1);
+  push(toPoint, toName, THEME.BRAND_MUTED, 2);
   return list;
 }
 

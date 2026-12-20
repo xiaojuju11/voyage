@@ -1,7 +1,8 @@
 {
   "navigationBarTitleText": "旅行助手",
-  "backgroundColor": "#FFFFFF",
+  "backgroundColor": "#FAFAF8",
   "usingComponents": {
+    "app-icon": "/components/app-icon/app-icon",
     "page-head": "/components/page-head/page-head"
   }
 }

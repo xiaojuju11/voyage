@@ -1,161 +1,221 @@
 <view class="eb-page">
-  <!-- 手账风页头 -->
-  <page-head variant="tight"
-    title="{{isEdit ? '编辑账目' : '记一笔'}}"
-    sub="{{isEdit ? '修改金额、分摊或日期' : '记录旅途中的每一笔开销'}}"
-    left="/images/story/leaf.png"
-    right="/images/story/ticket.png"
-    right-width="104rpx"
-    right-height="80rpx"
+  <page-head
+    compact
+    eyebrow="{{isEdit ? '编辑账目' : '新增支出'}}"
+    sub="{{isEdit ? '修改金额、分摊方式或日期' : '记录旅途中的每一笔开销'}}"
   />
 
   <loading wx:if="{{loading}}" rows="{{4}}" text="正在读取账目…" />
-  <empty wx:elif="{{loadError}}" title="{{loadError}}" action-text="重试" bind:action="retry" />
+  <empty wx:elif="{{loadError}}" icon="info" title="{{loadError}}" action-text="重试" action-primary bind:action="retry" />
+
   <block wx:else>
-  <!-- 封面横幅 + 叠层金额卡 -->
-  <view class="eb-hero">
-    <image class="eb-hero__img" src="/images/story/picnic.jpg" mode="aspectFill" />
+    <!-- 金额输入卡 -->
     <view class="eb-amount">
-      <view class="eb-amount__label">消费金额</view>
+      <view class="eb-amount__label">消费金额（元）</view>
       <view class="eb-amount__row">
         <text class="eb-amount__cur">¥</text>
-        <input class="eb-amount__input" placeholder="0.00" type="digit" bindinput="onMoneyInput" value="{{form.money}}" />
-      </view>
-    </view>
-  </view>
-
-  <!-- 表单卡：图标 + 标签 + 值，虚线分隔 -->
-  <view class="eb-form">
-    <view class="eb-row">
-      <view class="eb-row__ico">✎</view>
-      <text class="eb-row__label">消费名称</text>
-      <input class="eb-row__input" placeholder="输入消费项目名称" bindinput="onNameInput" value="{{form.name}}" />
-    </view>
-    <view class="eb-row">
-      <view class="eb-row__ico">✂</view>
-      <text class="eb-row__label">分类</text>
-      <picker class="eb-row__picker" bindchange="onCatChange" value="{{catIndex}}" range="{{catList}}">
-        <view class="eb-row__val">{{catList[catIndex]}} ›</view>
-      </picker>
-    </view>
-    <view class="eb-row">
-      <view class="eb-row__ico">☺</view>
-      <text class="eb-row__label">垫付人</text>
-      <picker class="eb-row__picker" bindchange="onPayerChange" value="{{payerIndex}}" range="{{members}}" range-key="name">
-        <view class="eb-row__val">{{members[payerIndex] ? (members[payerIndex].name + (members[payerIndex].me ? '（我）' : '')) : '我'}} ›</view>
-      </picker>
-    </view>
-    <view class="eb-row">
-      <view class="eb-row__ico">▤</view>
-      <text class="eb-row__label">分摊方式</text>
-      <picker class="eb-row__picker" bindchange="onSplitChange" value="{{splitIndex}}" range="{{splitModes}}" range-key="label">
-        <view class="eb-row__val">{{splitModes[splitIndex].label}} ›</view>
-      </picker>
-    </view>
-    <view class="eb-row">
-      <view class="eb-row__ico">▣</view>
-      <text class="eb-row__label">发生日期</text>
-      <picker class="eb-row__picker" mode="date" bindchange="onDateChange" value="{{form.date}}">
-        <view class="eb-row__val">{{form.date}} ›</view>
-      </picker>
-    </view>
-    <view class="eb-row">
-      <view class="eb-row__ico">☰</view>
-      <text class="eb-row__label">备注</text>
-      <input class="eb-row__input" placeholder="选填" bindinput="onRemarkInput" value="{{form.remark}}" />
-    </view>
-  </view>
-
-  <!-- 参与分摊人：来自后端行程成员；「我自己承担」时整体置灰 -->
-  <view class="eb-part {{splitType === 'none' ? 'is-off' : ''}}">
-    <view class="eb-part__head">
-      <text class="eb-part__title">参与分摊人</text>
-      <text class="eb-part__hint">{{splitHint}}</text>
-    </view>
-    <view class="eb-part__body">
-      <view class="eb-tags">
-        <view
-          wx:for="{{members}}"
-          wx:key="id"
-          class="eb-tag {{item.selected && splitType !== 'none' ? 'on' : ''}}"
-          bindtap="toggleSelect"
-          data-id="{{item.id}}"
-        >
-          <text wx:if="{{item.selected && splitType !== 'none'}}" class="eb-tag__check">✓</text>
-          <text>{{item.name}}{{item.me ? '（我）' : ''}}</text>
-        </view>
-        <view wx:if="{{!members.length}}" class="eb-tag eb-tag--empty">加载中…</view>
-        <view wx:if="{{membersLoaded && splitType !== 'none'}}" class="eb-tag eb-tag--add" catchtap="openAddMember">+ 添加旅伴</view>
+        <input
+          class="eb-amount__input tnum"
+          placeholder="0.00"
+          placeholder-class="eb-ph"
+          type="digit"
+          bindinput="onMoneyInput"
+          value="{{form.money}}"
+        />
       </view>
     </view>
 
-    <!-- 按份额：每人份额可加减，总额按份额比例分配 -->
-    <view wx:if="{{splitType === 'by_share'}}" class="eb-sub">
-      <view class="eb-sub__row" wx:for="{{picked}}" wx:key="id">
-        <text class="eb-sub__name">{{item.name}}{{item.me ? '（我）' : ''}}</text>
-        <view class="eb-step">
-          <view class="eb-step__btn" data-id="{{item.id}}" data-delta="-1" bindtap="stepShare">−</view>
-          <text class="eb-step__num">{{item.share}} 份</text>
-          <view class="eb-step__btn" data-id="{{item.id}}" data-delta="1" bindtap="stepShare">+</view>
-        </view>
+    <!-- 账目信息表单（左标签 + 右输入/选择 + 1rpx 实线分割） -->
+    <view class="eb-form">
+      <view class="eb-row">
+        <text class="eb-row__label">消费名称</text>
+        <input
+          class="eb-row__input"
+          placeholder="例如：晚餐、地铁票"
+          placeholder-class="eb-ph"
+          bindinput="onNameInput"
+          value="{{form.name}}"
+        />
       </view>
-      <view wx:if="{{!picked.length}}" class="eb-sub__empty">先在上面勾选参与分摊的人</view>
-      <view wx:else class="eb-sub__foot">
-        共 {{shareTotal}} 份 · 每份约 ¥{{perShare}}
+      <view class="eb-row">
+        <text class="eb-row__label">分类</text>
+        <picker class="eb-row__picker" bindchange="onCatChange" value="{{catIndex}}" range="{{catList}}">
+          <view class="eb-row__val">
+            <text>{{catList[catIndex]}}</text>
+            <app-icon name="chevron-right" size="26" />
+          </view>
+        </picker>
+      </view>
+      <view class="eb-row">
+        <text class="eb-row__label">垫付人</text>
+        <picker class="eb-row__picker" bindchange="onPayerChange" value="{{payerIndex}}" range="{{members}}" range-key="name">
+          <view class="eb-row__val">
+            <text>{{members[payerIndex] ? (members[payerIndex].name + (members[payerIndex].me ? '（我）' : '')) : '我'}}</text>
+            <app-icon name="chevron-right" size="26" />
+          </view>
+        </picker>
+      </view>
+      <view class="eb-row">
+        <text class="eb-row__label">分摊方式</text>
+        <picker class="eb-row__picker" bindchange="onSplitChange" value="{{splitIndex}}" range="{{splitModes}}" range-key="label">
+          <view class="eb-row__val">
+            <text>{{splitModes[splitIndex].label}}</text>
+            <app-icon name="chevron-right" size="26" />
+          </view>
+        </picker>
+      </view>
+      <view class="eb-row">
+        <text class="eb-row__label">发生日期</text>
+        <picker class="eb-row__picker" mode="date" bindchange="onDateChange" value="{{form.date}}">
+          <view class="eb-row__val">
+            <text class="tnum">{{form.date}}</text>
+            <app-icon name="chevron-right" size="26" />
+          </view>
+        </picker>
+      </view>
+      <view class="eb-row">
+        <text class="eb-row__label">备注</text>
+        <input
+          class="eb-row__input"
+          placeholder="选填"
+          placeholder-class="eb-ph"
+          bindinput="onRemarkInput"
+          value="{{form.remark}}"
+        />
       </view>
     </view>
 
-    <!-- 自定义金额：逐人填写，实时显示合计与差额 -->
-    <view wx:if="{{splitType === 'by_custom'}}" class="eb-sub">
-      <view class="eb-sub__row" wx:for="{{picked}}" wx:key="id">
-        <text class="eb-sub__name">{{item.name}}{{item.me ? '（我）' : ''}}</text>
-        <view class="eb-money">
-          <text class="eb-money__cur">¥</text>
-          <input
-            class="eb-money__input"
-            type="digit"
-            value="{{item.amount}}"
+    <!-- 参与分摊人 -->
+    <view class="eb-part {{splitType === 'none' ? 'is-off' : ''}}">
+      <view class="eb-part__head">
+        <text class="eb-part__title">参与分摊人</text>
+        <text class="eb-part__hint">{{splitHint}}</text>
+      </view>
+      <view class="eb-part__panel">
+        <view class="eb-tags">
+          <view
+            wx:for="{{members}}"
+            wx:key="id"
+            class="eb-tag {{item.selected && splitType !== 'none' ? 'on' : ''}}"
+            bindtap="toggleSelect"
             data-id="{{item.id}}"
-            placeholder="0.00"
-            placeholder-class="eb-money__ph"
-            bindinput="onAmountInput"
-          />
+          >
+            <app-icon wx:if="{{item.selected && splitType !== 'none'}}" name="check" size="24" />
+            <text class="eb-tag__name">{{item.name}}{{item.me ? '（我）' : ''}}</text>
+            <view
+              wx:if="{{membersLoaded && !item.isOwner && !item.me}}"
+              class="eb-tag__rm"
+              data-id="{{item.id}}"
+              catchtap="removeMember"
+            >
+              <app-icon name="close" size="22" />
+            </view>
+          </view>
+          <view wx:if="{{!members.length}}" class="eb-tag eb-tag--empty">加载中…</view>
+          <view wx:if="{{membersLoaded && splitType !== 'none'}}" class="eb-tag eb-tag--add" catchtap="openAddMember">
+            <app-icon name="plus" size="24" />
+            <text>添加旅伴</text>
+          </view>
+        </view>
+        <view wx:if="{{membersLoaded && members.length > 1}}" class="eb-part__note">点击可切换是否参与分摊；点击旅伴右侧叉号可移除未记账旅伴。</view>
+      </view>
+
+      <!-- 按份额 -->
+      <view wx:if="{{splitType === 'by_share'}}" class="eb-sub">
+        <view class="eb-sub__row" wx:for="{{picked}}" wx:key="id">
+          <text class="eb-sub__name">{{item.name}}{{item.me ? '（我）' : ''}}</text>
+          <view class="eb-step">
+            <view class="eb-step__btn" data-id="{{item.id}}" data-delta="-1" bindtap="stepShare">
+              <app-icon name="minus" size="24" />
+            </view>
+            <text class="eb-step__num tnum">{{item.share}} 份</text>
+            <view class="eb-step__btn" data-id="{{item.id}}" data-delta="1" bindtap="stepShare">
+              <app-icon name="plus" size="24" />
+            </view>
+          </view>
+        </view>
+        <view wx:if="{{!picked.length}}" class="eb-sub__empty">请先在上方勾选参与分摊的成员</view>
+        <view wx:else class="eb-sub__foot tnum">
+          共 {{shareTotal}} 份 · 每份约 ¥{{perShare}}
         </view>
       </view>
-      <view wx:if="{{!picked.length}}" class="eb-sub__empty">先在上面勾选参与分摊的人</view>
-      <view wx:else class="eb-sub__foot">
-        <text class="{{customOk ? 'eb-sub__ok' : (form.money ? 'eb-sub__bad' : '')}}">
-          合计 ¥{{customTotal}} / 金额 ¥{{form.money || '0.00'}}{{customOk ? ' ✓' : ''}}
-        </text>
-        <view class="eb-sub__fill" hover-class="eb-sub__fill--hover" hover-start-time="10" hover-stay-time="60" bindtap="onFillEven">按人数平分</view>
+
+      <!-- 自定义金额 -->
+      <view wx:if="{{splitType === 'by_custom'}}" class="eb-sub">
+        <view class="eb-sub__row" wx:for="{{picked}}" wx:key="id">
+          <text class="eb-sub__name">{{item.name}}{{item.me ? '（我）' : ''}}</text>
+          <view class="eb-money">
+            <text class="eb-money__cur">¥</text>
+            <input
+              class="eb-money__input tnum"
+              type="digit"
+              value="{{item.amount}}"
+              data-id="{{item.id}}"
+              placeholder="0.00"
+              placeholder-class="eb-ph"
+              bindinput="onAmountInput"
+            />
+          </view>
+        </view>
+        <view wx:if="{{!picked.length}}" class="eb-sub__empty">请先在上方勾选参与分摊的成员</view>
+        <view wx:else class="eb-sub__foot">
+          <text class="tnum {{customOk ? 'eb-sub__ok' : (form.money ? 'eb-sub__bad' : '')}}">
+            合计 ¥{{customTotal}} / 金额 ¥{{form.money || '0.00'}}{{customOk ? '（已对齐）' : ''}}
+          </text>
+          <view class="eb-sub__fill" hover-class="eb-hover" hover-start-time="10" hover-stay-time="60" bindtap="onFillEven">按人数平分</view>
+        </view>
+      </view>
+
+      <view wx:if="{{!membersLoaded}}" class="eb-part__offline">暂未读取到行程旅伴，请先创建行程或联网重试</view>
+    </view>
+
+    <view class="eb-actions">
+      <app-button
+        type="primary"
+        size="lg"
+        block
+        loading="{{saving}}"
+        disabled="{{saving || deleting || addingMember || !!removingMemberId}}"
+        bind:tap="saveBill"
+      >{{saving ? '保存中…' : (isEdit ? '保存修改' : '保存账单')}}</app-button>
+      <view wx:if="{{isEdit}}" class="eb-actions__del">
+        <app-button
+          type="danger"
+          size="md"
+          block
+          loading="{{deleting}}"
+          disabled="{{saving || deleting}}"
+          bind:tap="deleteBill"
+        >{{deleting ? '删除中…' : '删除这笔账目'}}</app-button>
       </view>
     </view>
 
-    <view wx:if="{{!membersLoaded}}" class="eb-part__offline">暂未读取到行程旅伴（请先创建行程或连接后端）</view>
-  </view>
-
-  <button class="eb-save" disabled="{{saving || deleting || addingMember}}" bindtap="saveBill">{{saving ? '保存中...' : (isEdit ? '保存修改' : '保存账单')}}</button>
-  <view wx:if="{{isEdit}}" class="eb-delete" hover-class="eb-delete--hover" hover-start-time="10" hover-stay-time="60" bindtap="deleteBill">{{deleting ? '删除中…' : '删除这笔账目'}}</view>
-
-  <view wx:if="{{memberPrompt}}" class="eb-mask" bindtap="closeAddMember" catchtouchmove="noop">
-    <view class="eb-modal" catchtap="noop">
-      <view class="eb-modal__title">添加旅伴</view>
-      <view class="eb-modal__desc">输入同行伙伴的称呼，添加后即可在记账时选为垫付人或分摊人</view>
-      <input
-        class="eb-modal__input"
-        value="{{memberName}}"
-        placeholder="输入旅伴昵称"
-        maxlength="20"
-        focus="{{memberPrompt}}"
-        bindinput="onMemberName"
-        confirm-type="done"
-        bindconfirm="submitAddMember"
-      />
-      <view class="eb-modal__actions">
-        <view class="eb-modal__btn" bindtap="closeAddMember">取消</view>
-        <view class="eb-modal__btn is-ok" bindtap="submitAddMember">{{addingMember ? '添加中…' : '确认添加'}}</view>
+    <!-- 添加旅伴弹窗 -->
+    <view wx:if="{{memberPrompt}}" class="eb-mask" bindtap="closeAddMember" catchtouchmove="noop">
+      <view class="eb-modal" catchtap="noop">
+        <view class="eb-modal__head">
+          <text class="eb-modal__title">添加旅伴</text>
+          <view class="eb-modal__close" bindtap="closeAddMember">
+            <app-icon name="close" size="34" />
+          </view>
+        </view>
+        <view class="eb-modal__desc">输入同行伙伴的昵称，添加后即可在记账时选为垫付人或分摊人</view>
+        <input
+          class="eb-modal__input"
+          value="{{memberName}}"
+          placeholder="输入旅伴昵称"
+          placeholder-class="eb-ph"
+          maxlength="20"
+          focus="{{memberPrompt}}"
+          bindinput="onMemberName"
+          confirm-type="done"
+          bindconfirm="submitAddMember"
+        />
+        <view class="eb-modal__actions">
+          <view class="eb-modal__btn" bindtap="closeAddMember">取消</view>
+          <view class="eb-modal__btn is-ok" bindtap="submitAddMember">{{addingMember ? '添加中…' : '确认添加'}}</view>
+        </view>
       </view>
     </view>
-  </view>
   </block>
 </view>

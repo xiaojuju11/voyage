@@ -1,28 +1,31 @@
-/* ===== 只读分享页 · 手账绘本风 ===== */
+/* ===== 只读分享页 · Editorial Field Guide ===== */
 
 .sh-page {
   min-height: 100vh;
-  padding: 16rpx 28rpx calc(72rpx + env(safe-area-inset-bottom));
-  background: var(--paper);
+  padding: 8rpx var(--space-page) calc(72rpx + env(safe-area-inset-bottom));
+  background: var(--bg-canvas);
   box-sizing: border-box;
 }
 
-/* 来源条 */
+/* 来源摘要条 */
 .sh-banner {
-  position: relative;
   display: flex;
   align-items: center;
-  gap: 16rpx;
-  margin: 8rpx 0 26rpx;
-  padding: 24rpx 26rpx;
-  background: var(--card-green);
-  border: 2rpx solid var(--olive-line);
-  border-radius: 22rpx;
-  box-shadow: var(--shadow);
+  gap: 18rpx;
+  margin: 12rpx 0 var(--space-section);
+  padding: 24rpx 28rpx;
+  background: var(--bg-surface);
+  border: 1rpx solid var(--border-hairline);
+  border-radius: var(--r-lg);
 }
-.sh-banner__ic {
-  width: 66rpx;
-  height: 66rpx;
+.sh-banner__icon {
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: var(--r-md);
+  background: var(--bg-accent-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
 }
 .sh-banner__main {
@@ -30,191 +33,169 @@
   min-width: 0;
 }
 .sh-banner__owner {
-  font-family: var(--font-hand);
-  font-size: 31rpx;
-  font-weight: 700;
-  color: var(--ink-green);
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--ink-primary);
 }
 .sh-banner__meta {
-  margin-top: 6rpx;
-  font-size: 23rpx;
-  color: var(--sub);
-  font-variant-numeric: tabular-nums;
+  margin-top: 4rpx;
+  font-size: 24rpx;
+  color: var(--ink-secondary);
 }
 .sh-badge {
   flex: none;
-  padding: 6rpx 20rpx;
-  border-radius: 999rpx;
-  border: 2rpx dashed var(--olive-line);
-  background: var(--card-warm);
-  font-size: 21rpx;
-  font-weight: 700;
-  color: var(--olive);
-  letter-spacing: 1rpx;
+  padding: 4rpx 14rpx;
+  border-radius: var(--r-sm);
+  background: var(--bg-subtle);
+  border: 1rpx solid var(--border-hairline);
+  font-size: 24rpx;
+  font-weight: 500;
+  color: var(--ink-secondary);
 }
 
-/* 每天一张手账纸卡 */
+/* 按天日程区块 */
 .sh-day {
-  margin: 0 0 22rpx;
-  padding: 24rpx 26rpx 20rpx;
-  background: var(--card);
-  border: 2rpx solid var(--line-soft);
-  border-radius: 20rpx;
-  box-shadow: var(--shadow);
+  margin-bottom: var(--space-section);
 }
 .sh-day__head {
   display: flex;
   align-items: center;
-  gap: 12rpx;
+  gap: 14rpx;
+  padding-bottom: 16rpx;
+  border-bottom: 1rpx solid var(--border-hairline);
 }
 .sh-day__label {
   flex: none;
-  padding: 4rpx 16rpx;
-  border-radius: 999rpx;
-  background: var(--ink-green);
-  color: var(--card);
-  font-family: var(--font-serif);
-  font-size: 22rpx;
-  font-weight: 700;
+  padding: 4rpx 14rpx;
+  border-radius: var(--r-sm);
+  background: var(--brand);
+  color: var(--bg-surface);
+  font-size: 24rpx;
+  font-weight: 600;
 }
 .sh-day__date {
-  font-family: var(--font-hand);
-  font-size: 29rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-  font-variant-numeric: tabular-nums;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--ink-primary);
 }
 .sh-day__weather {
   margin-left: auto;
-  font-size: 22rpx;
-  color: var(--sub);
+  font-size: 24rpx;
+  color: var(--ink-secondary);
 }
 .sh-day__route {
-  margin-top: 12rpx;
-  padding: 10rpx 16rpx;
-  border-radius: 12rpx;
-  background: var(--paper-2);
-  font-size: 22rpx;
-  color: var(--sub);
+  margin-top: 16rpx;
+  padding: 14rpx 20rpx;
+  border-radius: var(--r-md);
+  background: var(--bg-subtle);
+  font-size: 24rpx;
+  color: var(--ink-secondary);
   line-height: 1.5;
 }
 .sh-day__empty {
-  margin-top: 18rpx;
-  padding: 14rpx 0;
-  font-size: 24rpx;
-  color: var(--muted);
-  text-align: center;
+  padding: 28rpx 0;
+  font-size: 26rpx;
+  color: var(--ink-tertiary);
 }
 
-/* 单条安排 */
+/* 极简时间轴 */
+.sh-timeline {
+  padding-top: 24rpx;
+}
 .sh-plan {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 16rpx;
-  margin-top: 18rpx;
-  padding-top: 18rpx;
-  border-top: 2rpx dashed var(--line-soft);
 }
 .sh-plan__time {
   flex: none;
-  width: 92rpx;
-  font-family: var(--font-serif);
-  font-size: 24rpx;
-  font-weight: 700;
-  color: var(--olive);
+  width: 96rpx;
+  font-size: 26rpx;
+  font-weight: 500;
+  color: var(--ink-primary);
   padding-top: 2rpx;
-  font-variant-numeric: tabular-nums;
+}
+.sh-plan__rail {
+  flex: none;
+  width: 20rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.sh-plan__dot {
+  margin-top: 12rpx;
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: var(--r-pill);
+  background: var(--bg-surface);
+  border: 2rpx solid var(--brand-muted);
+  box-sizing: border-box;
+  flex: none;
+}
+.sh-plan__dot.is-first {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.sh-plan__line {
+  flex: 1;
+  width: 1rpx;
+  background: var(--border-hairline);
+  margin: 8rpx 0 0;
+  min-height: 28rpx;
 }
 .sh-plan__main {
   flex: 1;
   min-width: 0;
+  padding-bottom: 28rpx;
+}
+.sh-plan__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12rpx;
 }
 .sh-plan__name {
-  font-size: 28rpx;
-  font-weight: 700;
-  color: var(--ink-green);
+  flex: 1;
+  min-width: 0;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--ink-primary);
   line-height: 1.4;
-}
-.sh-plan__note {
-  margin-top: 6rpx;
-  font-size: 23rpx;
-  color: var(--sub);
-  line-height: 1.55;
 }
 .sh-plan__cat {
   flex: none;
-  padding: 4rpx 16rpx;
-  border-radius: 999rpx;
-  background: var(--card-green);
-  border: 2rpx solid var(--line-soft);
-  font-size: 21rpx;
-  font-weight: 600;
-  color: var(--ink-green);
+  padding: 2rpx 12rpx;
+  border-radius: var(--r-sm);
+  background: var(--bg-subtle);
+  font-size: 24rpx;
+  font-weight: 400;
+  color: var(--ink-secondary);
+}
+.sh-plan__note {
+  margin-top: 6rpx;
+  font-size: 24rpx;
+  color: var(--ink-secondary);
+  line-height: 1.55;
 }
 
-/* 生成海报：次要入口，虚线暖白卡 */
-.sh-poster {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12rpx;
-  margin: 34rpx 0 0;
-  height: 90rpx;
-  border-radius: 999rpx;
-  background: var(--card);
-  border: 2rpx dashed var(--olive-line);
-  font-family: var(--font-hand);
-  font-size: 29rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
+.sh-actions {
+  margin-top: 24rpx;
 }
-.sh-poster--hover {
-  opacity: 0.88;
-  transform: scale(0.985);
-}
-.sh-poster__ic {
-  width: 38rpx;
-  height: 38rpx;
-}
-
-/* 底部主号召 */
-.sh-cta {
-  margin: 22rpx 0 0;
-  height: 96rpx;
-  line-height: 92rpx;
-  text-align: center;
-  border-radius: 999rpx;
-  background: var(--ink-green);
-  border: 2rpx solid var(--ink-green);
-  font-family: var(--font-hand);
-  font-size: 32rpx;
-  font-weight: 700;
-  letter-spacing: 2rpx;
-  color: var(--card);
-  box-shadow: var(--shadow-btn);
-  box-sizing: border-box;
-  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
-}
-.sh-cta--hover {
-  opacity: 0.92;
-  transform: translateY(3rpx);
-  box-shadow: 0 2rpx 0 rgba(30, 52, 31, 0.2);
+.sh-actions__gap {
+  margin-top: 20rpx;
 }
 
 .sh-foot {
-  margin-top: 24rpx;
+  margin-top: 40rpx;
   text-align: center;
-  font-size: 22rpx;
-  color: var(--muted);
-  letter-spacing: 2rpx;
+  font-size: 24rpx;
+  color: var(--ink-tertiary);
 }
 
-/* 错误态次要按钮 */
 .sh-link {
-  margin-top: 20rpx;
-  font-size: 25rpx;
-  font-weight: 600;
-  color: var(--olive);
-  text-decoration: underline;
+  margin-top: 24rpx;
+  font-size: 26rpx;
+  font-weight: 500;
+  color: var(--brand-muted);
+  text-align: center;
 }

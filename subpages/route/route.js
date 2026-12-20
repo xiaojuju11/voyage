@@ -8,6 +8,7 @@ const model = require('./model.js');
 const THEME = require('../../utils/theme.js');
 
 const API_MODE = { car: 'driving', walk: 'walking' };
+const COVER_CHIP_STYLE = `background:${THEME.BG_SURFACE};border:1px solid ${THEME.BORDER_HAIRLINE};color:${THEME.BRAND};`;
 
 Page({
   data: {
@@ -26,7 +27,8 @@ Page({
     mapScale: 14,
     stops: [],
     legs: [],
-    legIndex: 0
+    legIndex: 0,
+    coverChipStyle: COVER_CHIP_STYLE
   },
 
   onLoad(options) {
@@ -228,7 +230,7 @@ Page({
     const avgLat = activeStops.reduce((s, p) => s + p.lat, 0) / activeStops.length;
     const avgLng = activeStops.reduce((s, p) => s + p.lng, 0) / activeStops.length;
     const polyline = parsed.points && parsed.points.length
-      ? [{ points: parsed.points, color: THEME.INK_GREEN, width: 6, arrowLine: true }]
+      ? [{ points: parsed.points, color: THEME.BRAND, width: 6, arrowLine: true }]
       : [];
     this.setData({
       from: activeStops[0].name,
@@ -302,7 +304,7 @@ Page({
       ? { lat: (ends.from.lat + ends.to.lat) / 2, lng: (ends.from.lng + ends.to.lng) / 2 }
       : this.data.mapCenter;
     const polyline = parsed.points && parsed.points.length
-      ? [{ points: parsed.points, color: THEME.INK_GREEN, width: 6, arrowLine: true }]
+      ? [{ points: parsed.points, color: THEME.BRAND, width: 6, arrowLine: true }]
       : [];
 
     this.setData({
@@ -333,7 +335,7 @@ Page({
         const more = stops.length - offset > 6;
         const count = more ? 5 : 6;
         wx.showActionSheet({
-          itemList: stops.slice(offset, offset + count).map((s, i) => (offset + i + 1) + '. ' + s.name).concat(more ? ['更多站点 ›'] : []),
+          itemList: stops.slice(offset, offset + count).map((s, i) => (offset + i + 1) + '. ' + s.name).concat(more ? ['更多站点'] : []),
           success: (res) => {
             if (more && res.tapIndex === count) return showStops(offset + count);
             const picked = stops[offset + res.tapIndex];

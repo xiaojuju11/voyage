@@ -1,185 +1,285 @@
-/* ===== 我的行程 · 原生清晰白底风格 ===== */
+/* ===== 行程列表 —— Editorial Field Guide ===== */
 .page.trips {
-  padding: 16rpx 32rpx calc(156rpx + env(safe-area-inset-bottom));
+  padding: 12rpx var(--space-page) calc(156rpx + env(safe-area-inset-bottom));
+  background: var(--bg-canvas);
+  box-sizing: border-box;
 }
 
-.summary-bar, .chips, .hero-card__top, .hero-card__foot, .create, .hero-card__arrow {
+.press {
+  opacity: 0.8;
+}
+
+/* 顶部紧凑上下文操作条（不重复原生导航栏大标题） */
+.summary-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16rpx;
+  min-height: 76rpx;
+  margin-bottom: 12rpx;
 }
-.summary-bar { margin: 4rpx 0 26rpx; }
-.trips-title { font-weight: 600; font-size: 40rpx; color: var(--ink-green); }
-.list-actions { display: flex; align-items: center; gap: 10rpx; }
-.trips .overflow { width: 80rpx !important; line-height: 84rpx; color: var(--ink-green); font-size: 27rpx; letter-spacing: 3rpx; }
-button.create {
-  gap: 10rpx;
-  background: var(--ink-green);
-  color: white;
-  font-weight: 600;
-  padding: 0 26rpx;
-  height: 80rpx;
-  border-radius: 16rpx;
+
+.summary-text {
+  flex: 1;
+  min-width: 0;
   font-size: 26rpx;
+  color: var(--ink-secondary);
+  line-height: 1.4;
 }
-.chips { gap: 10rpx; border-bottom: 1rpx solid var(--line); margin-bottom: 28rpx; }
-button.chip { flex: 1; line-height: 82rpx; color: var(--sub); font-size: 27rpx; }
-button.chip.on { color: var(--ink-green); font-weight: 600; }
-button.chip.on::before { content: ''; position: absolute; bottom: 0; left: 32%; right: 32%; height: 4rpx; background: var(--ink-green); }
+
+.list-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+button.overflow {
+  width: 64rpx;
+  height: 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-md);
+}
+
+/* 深松绿下划线筛选 Tabs */
+.chips {
+  display: flex;
+  align-items: center;
+  border-bottom: 1rpx solid var(--border-hairline);
+  margin-bottom: 28rpx;
+}
+
+button.chip {
+  flex: 1;
+  position: relative;
+  height: 84rpx;
+  line-height: 84rpx;
+  text-align: center;
+  color: var(--ink-secondary);
+  font-size: 28rpx;
+  font-weight: 400;
+}
+
+button.chip.on {
+  color: var(--brand);
+  font-weight: 600;
+}
+
+button.chip.on::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 28%;
+  right: 28%;
+  height: 3rpx;
+  border-radius: 2rpx;
+  background: var(--brand);
+}
+
+/* 主行程封面卡 */
 button.hero-card {
   display: block;
   position: relative;
   width: 100%;
-  height: 390rpx;
+  height: 392rpx;
   padding: 0;
   overflow: hidden;
-  border-radius: 20rpx;
+  border-radius: var(--r-lg);
   text-align: left;
-  background: var(--ink-green);
-  color: white;
+  background: var(--bg-subtle);
+  color: #FFFFFF;
 }
-.hero-card__img { width: 100%; height: 100%; display: block; }
+
+.hero-card__img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hero-card__scrim {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--scrim-photo);
+  pointer-events: none;
+}
+
 .hero-card__body {
   position: absolute;
-  top: 0; bottom: 0; left: 0; right: 0;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 30rpx 32rpx 34rpx;
-  background: linear-gradient(180deg,rgba(9,30,23,.44),transparent 36%,rgba(6,28,22,.15) 50%,rgba(6,28,22,.92));
+  padding: 28rpx 32rpx 30rpx;
 }
-.pill {
+
+.hero-card__top,
+.hero-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hero-status {
   display: inline-flex;
   align-items: center;
-  padding: 8rpx 18rpx;
-  border-radius: 36rpx;
-  background: rgba(255,255,255,.94);
-  color: var(--ink-green);
-  font-size: 23rpx;
-  font-weight: 600;
+  height: 48rpx;
+  padding: 0 18rpx;
+  border-radius: var(--r-sm);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--brand);
+  font-size: 24rpx;
+  font-weight: 500;
 }
-.hero-card__days { font-size: 25rpx; font-weight: 600; }
-.hero-card__text { flex: 1; min-width: 0; margin-right: 20rpx; }
-.hero-card__name { font: bold 49rpx/1.3 var(--font-serif); }
-.hero-card__meta { margin-top: 10rpx; font-size: 26rpx; }
-.hero-card__name, .hero-card__meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hero-card__arrow { justify-content: center; width: 76rpx; height: 76rpx; background: white; border-radius: 50%; }
 
-/* 分段标题 */
+.hero-card__days {
+  font-size: 24rpx;
+  font-weight: 500;
+  color: #FFFFFF;
+  padding: 4rpx 14rpx;
+  border-radius: var(--r-sm);
+  background: rgba(16, 24, 20, 0.32);
+}
+
+.hero-card__text {
+  flex: 1;
+  min-width: 0;
+  margin-right: 20rpx;
+}
+
+.hero-card__name {
+  font-family: var(--font-display);
+  font-size: 48rpx;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.4rpx;
+  color: #FFFFFF;
+}
+
+.hero-card__meta {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.hero-card__name,
+.hero-card__meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hero-card__arrow {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64rpx;
+  height: 64rpx;
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: var(--r-pill);
+}
+
+/* 更多旅程分段标题 */
 .section {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin: 34rpx 4rpx 16rpx;
-}
-.section__title {
-  font-size: 32rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-}
-.section__count {
-  font-size: 23rpx;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
+  margin: var(--space-section) 0 16rpx;
 }
 
-/* 行程列表小卡 */
+.section__title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.section__count {
+  font-size: 24rpx;
+  color: var(--ink-tertiary);
+}
+
+/* 无框编辑感通栏列表 + 1rpx 实线分割 */
+.trip-list {
+  border-top: 1rpx solid var(--border-hairline);
+}
+
 button.trip-card {
   display: flex;
   align-items: center;
   width: 100%;
   text-align: left;
-  gap: 18rpx;
-  padding: 22rpx 0;
-  border-bottom: 1rpx solid var(--line-soft);
+  gap: 20rpx;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid var(--border-hairline);
   box-sizing: border-box;
-  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
 }
+
 .trip-card__thumb {
-  width: 108rpx;
-  height: 108rpx;
-  border-radius: 14rpx;
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: var(--r-md);
   flex: none;
-  background: var(--card-green);
-  border: 1rpx solid var(--line-soft);
+  background: var(--bg-subtle);
 }
+
 .trip-card__main {
   flex: 1;
   min-width: 0;
 }
+
 .trip-card__name {
-  font-size: 31rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-  line-height: 1.3;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .trip-card__meta {
   margin-top: 8rpx;
-  font-size: 23rpx;
-  color: var(--sub);
-  font-variant-numeric: tabular-nums;
+  font-size: 24rpx;
+  color: var(--ink-secondary);
+  line-height: 1.4;
 }
+
 .trip-card__right {
   display: flex;
   align-items: center;
   gap: 10rpx;
   flex: none;
 }
-.pill--soft {
-  background: var(--card-green);
-  border-color: var(--line-hand);
-  color: var(--sub);
-  font-weight: 600;
-}
-.pill--upcoming {
-  background: var(--ink-green);
-  border-color: var(--ink-green);
-  color: white;
-  font-weight: 700;
+
+.status-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 44rpx;
+  padding: 0 14rpx;
+  border-radius: var(--r-sm);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  font-size: 24rpx;
+  font-weight: 500;
 }
 
-/* 底部操作组 */
+.status-tag--upcoming {
+  background: var(--bg-accent-soft);
+  border: 1rpx solid var(--border-brand);
+  color: var(--brand);
+}
+
+/* 空态主操作 */
 .actions-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 18rpx;
   margin-top: 28rpx;
-}
-/* 离线提示条 */
-.offline {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16rpx;
-  margin-bottom: 18rpx;
-  padding: 16rpx 22rpx;
-  background: var(--warning-bg);
-  border: 2rpx solid var(--warning-line);
-  border-radius: 14rpx;
-}
-.offline__text {
-  flex: 1;
-  font-size: 23rpx;
-  line-height: 1.45;
-  color: var(--warning);
-}
-button.offline__btn {
-  flex: none;
-  width: auto;
-  padding: 8rpx 22rpx;
-  border-radius: 999rpx;
-  background: var(--olive-soft);
-  border: 1rpx solid var(--olive-line);
-  font-size: 24rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-}
-.card-hover {
-  opacity: 0.9;
-  transform: scale(0.985);
 }
 
 /* 分享码弹窗 */
@@ -194,69 +294,73 @@ button.offline__btn {
   align-items: center;
   justify-content: center;
   z-index: 1200;
-  padding: 40rpx;
+  padding: var(--space-page);
   box-sizing: border-box;
 }
+
 .modal {
   width: 100%;
   max-width: 630rpx;
-  background: var(--card);
-  border: 2rpx solid var(--line);
-  border-radius: 26rpx;
-  padding: 38rpx 34rpx 34rpx;
+  background: var(--bg-surface);
+  border: 1rpx solid var(--border-hairline);
+  border-radius: var(--r-lg);
+  padding: 36rpx var(--space-page) var(--space-page);
   box-sizing: border-box;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--elev-2);
 }
+
+.modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
 .modal__title {
-  font-family: var(--font-hand);
-  font-size: 36rpx;
-  font-weight: 700;
-  color: var(--ink-green);
+  font-size: 34rpx;
+  font-weight: 600;
+  color: var(--ink-primary);
 }
+
+button.modal__close {
+  width: 60rpx;
+  height: 60rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-pill);
+}
+
 .modal__desc {
-  margin-top: 10rpx;
-  font-size: 25rpx;
-  line-height: 1.6;
-  color: var(--sub);
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  line-height: 1.55;
+  color: var(--ink-secondary);
 }
+
 .modal__input {
   margin-top: 24rpx;
   height: 88rpx;
   padding: 0 24rpx;
-  background: var(--paper-2);
-  border: 2rpx solid var(--line);
-  border-radius: 14rpx;
+  background: var(--bg-canvas);
+  border: 1rpx solid var(--border-strong);
+  border-radius: var(--r-md);
   font-size: 28rpx;
-  color: var(--text);
+  color: var(--ink-primary);
   box-sizing: border-box;
-}
-.modal__actions {
-  display: flex;
-  gap: 18rpx;
-  margin-top: 30rpx;
-}
-button.modal__btn {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 84rpx;
-  border-radius: 999rpx;
-  font-size: 28rpx;
-  font-weight: 700;
-  box-sizing: border-box;
-  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
-}
-button.modal__btn--cancel {
-  background: var(--paper-2);
-  border: 2rpx solid var(--line-hand);
-  color: var(--sub);
-}
-button.modal__btn--ok {
-  background: var(--ink-green);
-  border: 2rpx solid var(--ink-green);
-  color: #FFFFFF;
 }
 
-.trips button { width: auto !important; margin-left: 0; margin-right: 0; }
-.trips button.hero-card, .trips button.trip-card { width: 100% !important; }
+.modal__ph {
+  color: var(--ink-tertiary);
+}
+
+.modal__actions {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 28rpx;
+}
+
+.modal__action {
+  flex: 1;
+  min-width: 0;
+}

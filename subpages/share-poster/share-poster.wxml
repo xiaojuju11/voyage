@@ -1,14 +1,11 @@
 <view class="ps-page">
   <page-head
-    variant="tight"
-    title="分享海报"
+    compact
+    eyebrow="分享海报"
     sub="保存后可将只读行程发给朋友"
-    left="/images/story/camera.png"
-    right="/images/story/ticket.png"
   />
 
   <view class="ps-stage">
-    <!-- canvas 只在需要绘制/已绘制时挂载，避免加载态占位错位 -->
     <view wx:if="{{stage === 'drawing' || stage === 'ready'}}" class="ps-frame">
       <canvas
         type="2d"
@@ -19,33 +16,32 @@
     </view>
 
     <view wx:if="{{stage === 'loading'}}" class="ps-placeholder">
-      <loading rows="6" />
-      <view class="ps-placeholder__text">正在把这趟旅行画成一张图…</view>
+      <loading rows="5" text="正在排版海报…" />
     </view>
 
-    <view wx:if="{{stage === 'error'}}" class="ps-placeholder ps-placeholder--error">
-      <app-icon class="ps-placeholder__ic" name="info" size="56" />
+    <view wx:if="{{stage === 'error'}}" class="ps-placeholder">
+      <view class="ps-placeholder__ic">
+        <app-icon name="info" size="56" />
+      </view>
       <view class="ps-placeholder__title">{{error}}</view>
-      <view class="ps-placeholder__text">海报是从只读分享里生成的，分享关闭后就画不出来了</view>
+      <view class="ps-placeholder__text">海报基于只读分享生成，关闭分享后将无法绘制</view>
     </view>
   </view>
 
   <view wx:if="{{stage === 'ready'}}" class="ps-actions">
-    <view class="ps-btn ps-btn--ghost" hover-class="ps-btn--hover" hover-start-time="10" hover-stay-time="60" bindtap="preview">预览</view>
-    <view
-      class="ps-btn ps-btn--main {{saving ? 'is-disabled' : ''}}"
-      hover-class="ps-btn--hover"
-      hover-start-time="10"
-      hover-stay-time="60"
-      bindtap="save"
-    >{{saving ? '正在保存…' : '保存到相册'}}</view>
+    <view class="ps-actions__item">
+      <app-button type="secondary" size="lg" block bind:tap="preview">预览</app-button>
+    </view>
+    <view class="ps-actions__item ps-actions__main">
+      <app-button type="primary" size="lg" block loading="{{saving}}" disabled="{{saving}}" bind:tap="save">{{saving ? '保存中…' : '保存到相册'}}</app-button>
+    </view>
   </view>
 
   <view wx:if="{{stage === 'error'}}" class="ps-actions">
-    <view class="ps-btn ps-btn--main" hover-class="ps-btn--hover" hover-start-time="10" hover-stay-time="60" bindtap="retry">重新生成</view>
+    <app-button type="primary" size="lg" block bind:tap="retry">重新生成</app-button>
   </view>
 
-  <view wx:if="{{stage === 'ready'}}" class="ps-tip">
+  <view wx:if="{{stage === 'ready'}}" class="ps-tip tnum">
     1500 × 2360 PNG · {{clickable ? '扫码即可查看只读行程' : '在行记「行程」页输入海报上的 8 位分享码'}}
   </view>
 </view>

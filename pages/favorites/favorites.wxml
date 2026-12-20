@@ -1,13 +1,20 @@
 <view class="csh-page csh-tab-page discover">
   <view class="top">
-    <button class="tab {{panel === 'discover' ? 'active' : ''}}" data-panel="discover" bindtap="selectPanel">找景点</button>
-    <button class="tab {{panel === 'saved' ? 'active' : ''}}" data-panel="saved" bindtap="selectPanel">我的收藏<text wx:if="{{spots.length}}" class="count">{{spots.length}}</text></button>
+    <button class="tab {{panel === 'discover' ? 'active' : ''}}" data-panel="discover" bindtap="selectPanel">
+      <text>找景点</text>
+    </button>
+    <button class="tab {{panel === 'saved' ? 'active' : ''}}" data-panel="saved" bindtap="selectPanel">
+      <text>我的收藏</text>
+      <text wx:if="{{spots.length}}" class="count tnum">{{spots.length}}</text>
+    </button>
   </view>
   <block wx:if="{{panel === 'discover'}}">
     <view class="search">
-      <view class="magnifier"></view>
-      <input value="{{keyword}}" maxlength="50" class="search-field" placeholder="输入城市或景点，如杭州、西湖" confirm-type="search" bindinput="setKeyword" bindconfirm="searchPlaces" aria-label="城市或景点名称" />
-      <button wx:if="{{keyword || searched}}" class="clear" bindtap="browseSpots" aria-label="清空搜索">×</button>
+      <app-icon name="search" size="32" />
+      <input value="{{keyword}}" maxlength="50" class="search-field" placeholder="输入城市或景点，如杭州、西湖" placeholder-class="search-ph" confirm-type="search" bindinput="setKeyword" bindconfirm="searchPlaces" aria-label="城市或景点名称" />
+      <button wx:if="{{keyword || searched}}" class="clear" bindtap="browseSpots" aria-label="清空搜索">
+        <app-icon name="close" size="28" />
+      </button>
       <button class="submit" hover-class="press" bindtap="searchPlaces">搜索</button>
     </view>
     <view class="caption" wx:if="{{searched}}">
@@ -23,21 +30,32 @@
       <button wx:if="{{libraryOffline}}" class="link" bindtap="searchPlaces">重试</button>
     </view>
     <loading wx:if="{{discoveryLoading}}" text="正在查找景点…" rows="{{3}}" />
-    <empty wx:elif="{{discoveryError}}" title="暂时无法读取景点" desc="请检查网络或稍后重试" action-text="重新加载" bind:action="searchPlaces" />
-    <empty wx:elif="{{!discoverySpots.length && !highlights.length}}" title="没有找到匹配的景点" desc="{{searchAvailable ? '试试城市全名或更短的景点名' : '当前仅搜索本地地点库，试试杭州、成都或北京'}}" action-text="浏览地点库" bind:action="browseSpots" />
+    <empty wx:elif="{{discoveryError}}" icon="map-pin" title="暂时无法读取景点" desc="请检查网络或稍后重试" action-text="重新加载" bind:action="searchPlaces" />
+    <empty wx:elif="{{!discoverySpots.length && !highlights.length}}" icon="search" title="没有找到匹配的景点" desc="{{searchAvailable ? '试试城市全名或更短的景点名' : '当前仅搜索本地地点库，试试杭州、成都或北京'}}" action-text="浏览地点库" bind:action="browseSpots" />
     <block wx:if="{{highlights.length}}">
       <view class="caption"><text class="heading">旅行灵感</text></view>
       <scroll-view class="features" scroll-x show-scrollbar="{{false}}">
         <view wx:for="{{highlights}}" wx:key="id" class="feature">
-          <button class="poster" data-group="highlights" data-index="{{index}}" bindtap="openSpot" hover-class="press">
-            <image wx:if="{{item.image}}" src="{{item.image}}" mode="aspectFill" binderror="photoError" data-id="{{item.id}}" data-group="highlights" data-index="{{index}}" />
-            <view class="shade">
-              <view class="locality">{{item.city}}</view>
-              <view class="feature-name">{{item.name}}</view>
-              <view class="feature-score">{{item.rating ? '★ ' + item.rating + '  ' + (item.ratingLabel || '本地参考') : '暂无评分'}}</view>
+          <view class="feature-media">
+            <button class="poster" data-group="highlights" data-index="{{index}}" bindtap="openSpot" hover-class="press" aria-label="查看{{item.name}}详情">
+              <image wx:if="{{item.image}}" class="poster-img" src="{{item.image}}" mode="aspectFill" binderror="photoError" data-id="{{item.id}}" data-group="highlights" data-index="{{index}}" />
+            </button>
+            <button class="plus" data-group="highlights" data-index="{{index}}" bindtap="joinPlace" hover-class="press" aria-label="将{{item.name}}加入行程">
+              <app-icon name="plus" size="30" />
+            </button>
+          </view>
+          <button class="feature-meta" data-group="highlights" data-index="{{index}}" bindtap="openSpot" hover-class="press">
+            <view class="locality">{{item.city}}</view>
+            <view class="feature-name">{{item.name}}</view>
+            <view class="feature-score-row">
+              <block wx:if="{{item.rating}}">
+                <app-icon name="star-filled" size="22" />
+                <text class="feature-score tnum">{{item.rating}}</text>
+                <text class="feature-score-label">{{item.ratingLabel || '本地参考'}}</text>
+              </block>
+              <text wx:else class="hint">暂无评分</text>
             </view>
           </button>
-          <button class="plus" data-group="highlights" data-index="{{index}}" bindtap="joinPlace" aria-label="将{{item.name}}加入行程">＋</button>
         </view>
       </scroll-view>
     </block>
@@ -45,27 +63,43 @@
   </block>
   <block wx:else>
     <loading wx:if="{{loading}}" text="正在读取收藏…" rows="{{2}}" />
-    <empty wx:elif="{{loadError}}" title="{{loadError}}" action-text="重新加载" bind:action="loadFavorites" />
-    <view wx:elif="{{offline}}" class="source">正在查看收藏缓存<button class="link" bindtap="loadFavorites">重试</button></view>
-    <empty wx:elif="{{!spots.length}}" icon="star" title="还没有收藏的地点" desc="点开景点详情，点亮星标就能收藏。" action-text="去找景点" bind:action="browseSpots" />
+    <empty wx:elif="{{loadError}}" icon="info" title="{{loadError}}" action-text="重新加载" bind:action="loadFavorites" />
+    <view wx:elif="{{offline}}" class="offline-bar">
+      <text class="offline-bar__text">正在查看收藏缓存</text>
+      <view class="offline-bar__btn" bindtap="loadFavorites">重试</view>
+    </view>
+    <empty wx:elif="{{!spots.length}}" icon="star" title="还没有收藏的地点" desc="点开景点详情，点亮星标即可收藏。" action-text="去找景点" action-primary bind:action="browseSpots" />
   </block>
-  <view wx:for="{{panel === 'saved' ? spots : discoverySpots}}" wx:key="id" class="place">
-    <button class="place-body" data-group="{{panel === 'saved' ? 'spots' : 'discoverySpots'}}" data-index="{{index}}" bindtap="openSpot" hover-class="press" aria-label="查看{{item.name}}详情">
-      <view wx:if="{{item.image}}" class="art">
-        <image src="{{item.image}}" mode="aspectFill" lazy-load binderror="photoError" data-group="{{panel === 'saved' ? 'spots' : 'discoverySpots'}}" data-index="{{index}}" data-id="{{item.id}}" />
+  <view class="place-list" wx:if="{{panel === 'saved' ? spots.length : discoverySpots.length}}">
+    <view wx:for="{{panel === 'saved' ? spots : discoverySpots}}" wx:key="id" class="place">
+      <button class="place-body" data-group="{{panel === 'saved' ? 'spots' : 'discoverySpots'}}" data-index="{{index}}" bindtap="openSpot" hover-class="press" aria-label="查看{{item.name}}详情">
+        <view wx:if="{{item.image}}" class="art">
+          <image class="art-img" src="{{item.image}}" mode="aspectFill" lazy-load binderror="photoError" data-group="{{panel === 'saved' ? 'spots' : 'discoverySpots'}}" data-index="{{index}}" data-id="{{item.id}}" />
+        </view>
+        <view class="info">
+          <view class="name">{{item.name}}</view>
+          <view wx:if="{{item.rating && item.rating !== '0'}}" class="score-row">
+            <app-icon name="star-filled" size="24" />
+            <text class="score tnum">{{item.rating}}</text>
+            <text class="hint">{{item.ratingLabel || '本地参考'}}</text>
+          </view>
+          <view wx:else class="hint">暂无评分</view>
+          <view class="address">{{item.displayAddress || item.address || item.city || item.category}}</view>
+        </view>
+      </button>
+      <view class="row-actions">
+        <button wx:if="{{panel === 'saved'}}" class="icon-action" data-id="{{item.favoriteId}}" disabled="{{!!busyId}}" bindtap="removeFavorite" hover-class="press" aria-label="取消收藏{{item.name}}">
+          <app-icon name="star-filled" size="34" />
+        </button>
+        <button class="icon-action" hover-class="press" data-group="{{panel === 'saved' ? 'spots' : 'discoverySpots'}}" data-index="{{index}}" bindtap="joinPlace" aria-label="将{{item.name}}加入行程">
+          <app-icon name="plus" size="34" />
+        </button>
       </view>
-      <view class="info">
-        <view class="name">{{item.name}}</view>
-        <view wx:if="{{item.rating && item.rating !== '0'}}" class="score">★ {{item.rating}}<text class="hint">{{item.ratingLabel || '本地参考'}}</text></view>
-        <view wx:else class="hint">暂无评分</view>
-        <view class="address">{{item.displayAddress || item.address || item.city || item.category}}</view>
-      </view>
-    </button>
-    <view class="row-actions">
-      <button wx:if="{{panel === 'saved'}}" class="unsave" data-id="{{item.favoriteId}}" disabled="{{!!busyId}}" bindtap="removeFavorite" aria-label="取消收藏{{item.name}}">★</button>
-      <button class="add" hover-class="press" data-group="{{panel === 'saved' ? 'spots' : 'discoverySpots'}}" data-index="{{index}}" bindtap="joinPlace" aria-label="将{{item.name}}加入行程"><app-icon name="plus" size="39" /></button>
     </view>
   </view>
-  <button wx:if="{{panel === 'discover' && remainingPlaces}}" class="more" bindtap="expandPlaces">展开其余 {{remainingPlaces}} 个地点 ↓</button>
+  <button wx:if="{{panel === 'discover' && remainingPlaces}}" class="more" hover-class="press" bindtap="expandPlaces">
+    <text class="tnum">展开其余 {{remainingPlaces}} 个地点</text>
+    <app-icon name="arrow-down" size="26" />
+  </button>
 </view>
 <include src="./join.wxml" />

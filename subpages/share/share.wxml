@@ -1,63 +1,73 @@
 <view class="sh-page">
   <page-head
-    variant="wide"
+    eyebrow="只读分享"
     title="{{trip ? trip.title : '旅行计划'}}"
     sub="{{trip ? trip.city : ''}}{{range ? ' · ' + range : ''}}"
-    left="/images/story/signpost.png"
-    right="/images/story/leaf.png"
   />
 
-  <empty wx:if="{{loading}}" title="正在打开这份旅行计划…" />
+  <loading wx:if="{{loading}}" rows="{{4}}" text="正在打开这份旅行计划…" />
 
   <empty
     wx:elif="{{error}}"
+    icon="info"
     title="{{error}}"
     desc="可能对方已经关闭了分享，或者链接不完整"
     action-text="重新加载"
     action-primary
     bind:action="retry"
   >
-    <view slot="actions" class="sh-link" bindtap="goHome">先去首页看看</view>
+    <view slot="actions" class="sh-link" bindtap="goHome">返回首页</view>
   </empty>
 
   <block wx:else>
-    <!-- 来源条：说明这是别人分享的计划，右上角标「只读」 -->
+    <!-- 来源摘要卡 -->
     <view class="sh-banner">
-      <app-icon class="sh-banner__ic" name="note" size="44" />
+      <view class="sh-banner__icon">
+        <app-icon name="compass" size="36" />
+      </view>
       <view class="sh-banner__main">
-        <view class="sh-banner__owner">{{trip.owner}} 分享的旅行计划</view>
-        <view class="sh-banner__meta">{{trip.day_count}} 天 · {{totalItems}} 个安排{{trip.transport ? ' · ' + trip.transport : ''}}</view>
+        <view class="sh-banner__owner">{{trip.owner}} 分享的行程</view>
+        <view class="sh-banner__meta tnum">{{trip.day_count}} 天 · {{totalItems}} 个安排{{trip.transport ? ' · ' + trip.transport : ''}}</view>
       </view>
       <view class="sh-badge">只读</view>
     </view>
 
-    <!-- 按天时间轴 -->
+    <!-- 按天编辑感时间轴 -->
     <view wx:for="{{days}}" wx:key="key" class="sh-day">
       <view class="sh-day__head">
-        <text class="sh-day__label">{{item.label}}</text>
-        <text class="sh-day__date">{{item.dateText}}</text>
-        <text wx:if="{{item.weather}}" class="sh-day__weather">{{item.weather}}{{item.temp ? ' ' + item.temp : ''}}</text>
+        <text class="sh-day__label tnum">{{item.label}}</text>
+        <text class="sh-day__date tnum">{{item.dateText}}</text>
+        <text wx:if="{{item.weather}}" class="sh-day__weather tnum">{{item.weather}}{{item.temp ? ' ' + item.temp : ''}}</text>
       </view>
       <view wx:if="{{item.route}}" class="sh-day__route">{{item.route}}</view>
 
-      <view wx:for="{{item.items}}" wx:for-item="plan" wx:key="k" class="sh-plan">
-        <text class="sh-plan__time">{{plan.time}}</text>
-        <view class="sh-plan__main">
-          <view class="sh-plan__name">{{plan.name}}</view>
-          <view wx:if="{{plan.note}}" class="sh-plan__note">{{plan.note}}</view>
+      <view class="sh-timeline" wx:if="{{item.items.length}}">
+        <view wx:for="{{item.items}}" wx:for-item="plan" wx:for-index="idx" wx:key="k" class="sh-plan">
+          <text class="sh-plan__time tnum">{{plan.time}}</text>
+          <view class="sh-plan__rail">
+            <view class="sh-plan__dot {{idx === 0 ? 'is-first' : ''}}"></view>
+            <view class="sh-plan__line" wx:if="{{idx < item.items.length - 1}}"></view>
+          </view>
+          <view class="sh-plan__main">
+            <view class="sh-plan__top">
+              <view class="sh-plan__name">{{plan.name}}</view>
+              <text wx:if="{{plan.category}}" class="sh-plan__cat">{{plan.category}}</text>
+            </view>
+            <view wx:if="{{plan.note}}" class="sh-plan__note">{{plan.note}}</view>
+          </view>
         </view>
-        <text wx:if="{{plan.category}}" class="sh-plan__cat">{{plan.category}}</text>
       </view>
 
-      <view wx:if="{{!item.items.length}}" class="sh-day__empty">这天还没有安排</view>
+      <view wx:else class="sh-day__empty">这天还没有安排</view>
     </view>
 
-    <view class="sh-poster" hover-class="sh-poster--hover" hover-start-time="10" hover-stay-time="60" bindtap="makePoster">
-      <app-icon class="sh-poster__ic" name="camera" size="34" />
-      <text>生成分享海报</text>
+    <view class="sh-actions">
+      <app-button type="secondary" size="lg" block icon="camera" bind:tap="makePoster">生成分享海报</app-button>
+      <view class="sh-actions__gap">
+        <app-button type="primary" size="lg" block bind:tap="goHome">我也要规划一段旅程</app-button>
+      </view>
     </view>
 
-    <view class="sh-cta" hover-class="sh-cta--hover" hover-start-time="10" hover-stay-time="60" bindtap="goHome">我也要规划一段旅程</view>
-    <view class="sh-foot">由 Voyage 旅行手账生成</view>
+    <view class="sh-foot">Voyage · 现代旅行手册</view>
   </block>
 </view>

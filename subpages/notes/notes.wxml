@@ -1,73 +1,114 @@
-<!-- 备忘录（s04 · Owner: yzh）—— 只改本目录 -->
-<view class="page">
-  <page-head variant="hand" title="旅行备忘录" left="/images/story/notebook.png" right="/images/story/rabbit.png" />
+<view class="nt-page">
+  <page-head
+    compact
+    eyebrow="旅行备忘录"
+    sub="{{hasTrip ? trip.range + ' · ' + trip.days + '天' : '记录旅途中的提醒和想法'}}"
+  >
+    <view slot="action" wx:if="{{trips.length > 1}}">
+      <picker mode="selector" range="{{tripNames}}" value="{{tripIndex}}" bindchange="onTripPick">
+        <view class="trip-pick">
+          <text>切换行程</text>
+          <view class="chev-down"></view>
+        </view>
+      </picker>
+    </view>
+  </page-head>
 
-  <view class="tripbar" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goTrip">
-    <view class="ic ic--bag"></view>
+  <view class="tripbar" hover-class="nt-hover" hover-start-time="10" hover-stay-time="60" bindtap="goTrip">
+    <view class="tripbar__icon">
+      <app-icon name="note" size="34" />
+    </view>
     <view class="tripbar__main">
       <view class="tripbar__name">{{trip.name}}</view>
-      <view class="tripbar__meta" wx:if="{{hasTrip}}">{{trip.range}} · {{trip.days}}天</view>
+      <view class="tripbar__meta tnum" wx:if="{{hasTrip}}">{{trip.range}} · {{trip.days}}天</view>
     </view>
-    <view class="chev"></view>
+    <app-icon name="chevron-right" size="28" />
   </view>
 
-  <picker wx:if="{{trips.length > 1}}" mode="selector" range="{{tripNames}}" value="{{tripIndex}}" bindchange="onTripPick">
-    <view class="hintlink">切换行程（当前：{{trip.name}}）▾</view>
-  </picker>
-
-  <!-- 接口没连上时的轻提示，点一下重试 -->
-  <view class="offtip" wx:if="{{offline}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="retry">
-    <view class="offtip__dot"></view>
-    <text class="offtip__text">{{errorMsg || '接口未连接'}} · 点击重试</text>
+  <view class="offline-bar" wx:if="{{offline}}">
+    <text class="offline-bar__text">当前离线，已切为只读，联网后可编辑并同步</text>
+    <view class="offline-bar__btn" bindtap="retry">重试</view>
   </view>
 
-  <view class="hintlink" wx:if="{{!hasTrip && !loading}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goCreate">
-    还没有行程，先新建一个 ›
-  </view>
+  <loading wx:if="{{loading}}" rows="{{3}}" text="正在读取备忘…" />
 
-  <scroll-view scroll-x class="tagbar">
-    <view class="chip {{filter === 0 ? 'on' : ''}}" data-d="0" bindtap="onFilter">全部</view>
-    <view
-      wx:for="{{dayOptions}}"
-      wx:key="*this"
-      class="chip {{filter === item ? 'on' : ''}}"
-      data-d="{{item}}"
-      bindtap="onFilter"
-    >第{{item}}天</view>
-  </scroll-view>
-
-  <view class="note" wx:for="{{visibleNotes}}" wx:key="id" data-id="{{item.id}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="openNote">
-    <view class="note__ic ic ic--{{item.icon}}"></view>
-    <view class="note__main">
-      <view class="note__title">{{item.title}}</view>
-      <view class="note__desc">{{item.content}}</view>
+  <block wx:else>
+    <view class="hintlink" wx:if="{{!hasTrip}}" hover-class="nt-hover" hover-start-time="10" hover-stay-time="60" bindtap="goCreate">
+      <text>还没有行程，先新建一个</text>
+      <app-icon name="chevron-right" size="26" />
     </view>
-    <view class="chev"></view>
-  </view>
 
-  <empty
-    wx:if="{{!visibleNotes.length}}"
-    small
-    plain
-    icon="book"
-    title="这里还没有备忘"
-    desc="点下方「新建备忘」记下这一天的提醒和想法"
-  />
+    <scroll-view scroll-x class="day-tabs" show-scrollbar="{{false}}">
+      <view class="day-tab {{filter === 0 ? 'on' : ''}}" data-d="0" bindtap="onFilter">全部</view>
+      <view
+        wx:for="{{dayOptions}}"
+        wx:key="*this"
+        class="day-tab tnum {{filter === item ? 'on' : ''}}"
+        data-d="{{item}}"
+        bindtap="onFilter"
+      >第{{item}}天</view>
+    </scroll-view>
 
-  <button class="btn" hover-class="btn--hover" hover-start-time="10" hover-stay-time="60" bindtap="openAdd">
-    <view class="ic ic--plus-w"></view>
-    <text>新建备忘</text>
-  </button>
+    <view class="note-list" wx:if="{{visibleNotes.length}}">
+      <view
+        class="note-card"
+        wx:for="{{visibleNotes}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        hover-class="nt-hover"
+        hover-start-time="10"
+        hover-stay-time="60"
+        bindtap="openNote"
+      >
+        <view class="note-card__icon">
+          <app-icon name="{{item.icon}}" size="34" />
+        </view>
+        <view class="note-card__main">
+          <view class="note-card__head">
+            <text class="note-card__title">{{item.title}}</text>
+            <text class="note-card__day tnum">D{{item.day}}</text>
+          </view>
+          <view class="note-card__desc" wx:if="{{item.content}}">{{item.content}}</view>
+        </view>
+        <app-icon name="chevron-right" size="26" />
+      </view>
+    </view>
+
+    <empty
+      wx:else
+      compact
+      icon="note"
+      title="这里还没有备忘"
+      desc="{{offline ? '联网后可记录提醒和想法' : '点下方「新建备忘」记下这一天的提醒和想法'}}"
+    />
+
+    <view class="nt-footer">
+      <app-button
+        type="primary"
+        size="lg"
+        block
+        icon="plus-w"
+        disabled="{{offline}}"
+        bind:tap="openAdd"
+      >{{offline ? '离线只读' : '新建备忘'}}</app-button>
+    </view>
+  </block>
 
   <view class="mask {{sheetShow ? 'show' : ''}}" bindtap="closeSheet"></view>
   <view class="sheet {{sheetShow ? 'show' : ''}}" style="bottom: {{kb}}rpx">
     <view class="grabber"></view>
-    <view class="sheet__title">{{editingId ? '编辑备忘' : '新建备忘'}}</view>
-    <view class="sheet__sub">写下这一天的提醒和想法</view>
+    <view class="sheet__head">
+      <text class="sheet__title">{{offline ? '查看备忘' : (editingId ? '编辑备忘' : '新建备忘')}}</text>
+      <view class="sheet__close" bindtap="closeSheet">
+        <app-icon name="close" size="34" />
+      </view>
+    </view>
+    <view class="sheet__sub">{{offline ? '当前离线，联网后可编辑并同步' : '写下这一天的提醒和想法'}}</view>
 
     <input
       class="sheet__input"
       value="{{draft.title}}"
+      disabled="{{offline}}"
       maxlength="20"
       placeholder="输入备忘标题"
       placeholder-class="ph"
@@ -76,18 +117,30 @@
     <textarea
       class="sheet__textarea"
       value="{{draft.content}}"
+      disabled="{{offline}}"
       maxlength="200"
       placeholder="记录提醒或想法"
       placeholder-class="ph"
       bindinput="onContent"
     />
 
-    <picker mode="selector" range="{{dayOptions}}" value="{{draft.day - 1}}" bindchange="onDayPick">
-      <view class="days">归属日期 · 第 {{draft.day}} 天  ›</view>
+    <picker wx:if="{{!offline}}" mode="selector" range="{{dayOptions}}" value="{{draft.day - 1}}" bindchange="onDayPick">
+      <view class="day-pick">
+        <text class="day-pick__label">归属日期</text>
+        <view class="day-pick__val">
+          <text class="tnum">第 {{draft.day}} 天</text>
+          <app-icon name="chevron-right" size="26" />
+        </view>
+      </view>
     </picker>
+    <view wx:else class="day-pick">
+      <text class="day-pick__label">归属日期</text>
+      <text class="day-pick__val tnum">第 {{draft.day}} 天</text>
+    </view>
 
-    <button class="btn" hover-class="btn--hover" hover-start-time="10" hover-stay-time="60" bindtap="saveNote">保存</button>
-    <view class="danger" wx:if="{{editingId}}" bindtap="deleteNote">删除这条备忘</view>
+    <view class="sheet__btn" wx:if="{{!offline}}">
+      <app-button type="primary" size="lg" block loading="{{saving}}" bind:tap="saveNote">保存</app-button>
+    </view>
+    <view class="sheet__del" wx:if="{{editingId && !offline}}" bindtap="deleteNote">删除这条备忘</view>
   </view>
-
 </view>

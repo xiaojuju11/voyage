@@ -3,87 +3,136 @@
     <view class="brand" style="height: {{headerHeight}}px;">行记<text class="wordmark">Voyage</text></view>
   </view>
 
-  <button wx:if="{{offline}}" class="offtip" hover-class="press" bindtap="retry">
-    暂时无法同步，正在查看本机数据 · 点此重试
+  <button wx:if="{{offline}}" class="offline-bar" hover-class="press" bindtap="retry">
+    <text class="offline-bar__text">暂时无法同步，正在查看本机数据</text>
+    <text class="offline-bar__btn">重试</text>
   </button>
+
   <view class="destination">
-    <view class="search-icon"></view>
-    <input class="destination-field" value="{{destination}}" maxlength="50" placeholder="想去哪儿？输入城市或景点" placeholder-class="placeholder" aria-label="搜索城市或景点" bindinput="typeDestination" bindconfirm="explore" confirm-type="search" />
+    <app-icon name="search" size="32" />
+    <input
+      class="destination-field"
+      value="{{destination}}"
+      maxlength="50"
+      placeholder="输入城市或景点"
+      placeholder-class="placeholder"
+      aria-label="搜索城市或景点"
+      bindinput="typeDestination"
+      bindconfirm="explore"
+      confirm-type="search"
+    />
     <button class="find" bindtap="explore" hover-class="press">搜索</button>
   </view>
+
   <view class="cities">
-    <button wx:for="{{cities}}" wx:key="*this" class="city" data-city="{{item}}" bindtap="explore" hover-class="press" aria-label="查找{{item}}景点">{{item}}</button>
+    <button
+      wx:for="{{cities}}"
+      wx:key="*this"
+      class="city"
+      data-city="{{item}}"
+      bindtap="explore"
+      hover-class="press"
+      aria-label="查找{{item}}景点"
+    >{{item}}</button>
   </view>
 
   <button class="cover" hover-class="press" bindtap="openCover" disabled="{{loading && !hasTrip}}">
     <image class="photo" src="{{hasTrip ? trip.cover : '/images/story/hero-river.jpg'}}" mode="aspectFill" />
+    <view class="cover__scrim"></view>
     <view class="cover__text">
       <view class="cover__title">{{hasTrip ? trip.name : (loading ? '正在同步行程…' : '下一站，去哪儿？')}}</view>
-      <view wx:if="{{hasTrip}}" class="dates">{{trip.range}} · {{trip.days}} 天</view>
+      <view wx:if="{{hasTrip}}" class="dates tnum">{{trip.range}} · {{trip.days}} 天</view>
       <view class="cover__actions" wx:if="{{hasTrip || !loading}}">
-        <view wx:if="{{hasTrip}}" class="badge"><view class="pin"></view>{{trip.badge}}</view>
-        <view class="cover__open">{{hasTrip ? '查看行程' : '＋ 新建行程'}}</view>
+        <view wx:if="{{hasTrip}}" class="cover__status tnum">{{trip.badge}}</view>
+        <view class="cover__open">{{hasTrip ? '查看行程' : '新建行程'}}</view>
       </view>
     </view>
   </button>
+
   <button wx:if="{{hasTrip && trip.badge !== '已结束' && (routeText || tip)}}" class="route" bindtap="goRoute" hover-class="press">
-    <app-icon name="route" size="34" />
-    <view class="route-main">
-      <view wx:if="{{routeText}}" class="route-value">{{routeLabel}} · {{routeText}}</view>
-      <view wx:if="{{tip}}" class="tip">{{tip}}</view>
+    <view class="route-icon">
+      <app-icon name="route" size="32" />
     </view>
-    <app-icon name="chevron" size="24" />
+    <view class="route-main">
+      <view wx:if="{{routeText}}" class="route-value tnum">{{routeLabel}} · {{routeText}}</view>
+      <view wx:if="{{tip}}" class="tip tnum">{{tip}}</view>
+    </view>
+    <app-icon name="chevron" size="28" />
   </button>
 
   <view class="entries">
     <button class="entry" wx:for="{{entries}}" wx:key="path" data-path="{{item.path}}" bindtap="goPage" hover-class="press">
-      <view class="entry-icon entry-icon--{{item.icon}}"></view>
-      <text>{{item.title}}</text>
+      <app-icon name="{{item.icon}}" size="42" />
+      <text class="entry-label">{{item.title}}</text>
     </button>
   </view>
 
   <view class="section">
     <button class="heading" bindtap="goTrips" hover-class="press" aria-label="查看全部行程">我的行程</button>
     <button class="calendar" bindtap="goCalendar" hover-class="press" aria-label="打开旅行日历">
-      <app-icon name="cal" size="30" />日历
+      <app-icon name="cal" size="28" />
+      <text>日历</text>
     </button>
   </view>
+
   <view class="grid" wx:if="{{recentTrips.length}}">
     <button wx:for="{{recentTrips}}" wx:key="id" class="journey" data-index="{{index}}" bindtap="goDetail" hover-class="press">
       <view class="journey__image">
         <image class="photo" src="{{item.cover}}" mode="aspectFill" />
+        <view class="journey__scrim"></view>
         <view class="journey__caption">
-          <text class="badge">{{item.status}}</text>
+          <text class="journey__status">{{item.status}}</text>
           <view class="journey__name">{{item.name}}</view>
         </view>
       </view>
       <view class="journey__body">
-        <view class="journey__date">{{item.date}}</view>
-        <view class="duration">{{item.duration}}</view>
+        <view class="journey__date tnum">{{item.date}}</view>
+        <view class="duration tnum">{{item.duration}}</view>
       </view>
     </button>
     <button wx:if="{{recentTrips.length === 1}}" class="create" bindtap="goCreate" hover-class="press">
-      <app-icon name="plus" size="46" />新建行程
+      <app-icon name="plus" size="40" />
+      <text>新建行程</text>
     </button>
   </view>
   <view wx:elif="{{loading}}" class="empty">正在读取行程…</view>
   <view wx:else class="empty">{{offline ? '暂时没有可查看的缓存行程' : '新建的旅程会显示在这里'}}</view>
 
   <block wx:if="{{featured.length}}">
-    <view class="section">
+    <view class="section section--spaced">
       <button class="heading" bindtap="explore" hover-class="press" aria-label="浏览更多景点">发现好去处</button>
+      <button class="more-link" bindtap="explore" hover-class="press">
+        <text>全部</text>
+        <app-icon name="chevron" size="24" />
+      </button>
     </view>
     <view class="grid">
       <view class="place" wx:for="{{featured}}" wx:key="id">
-        <button class="snapshot" data-index="{{index}}" bindtap="openFeatured" hover-class="press">
-          <image class="photo" src="{{item.image}}" mode="aspectFill" lazy-load />
-          <view class="snapshot__caption">
-            <view class="snapshot__name">{{item.name}}</view>
-            <view class="snapshot__meta">{{item.city}}{{item.rating ? ' · ★ ' + item.rating : ''}}</view>
+        <view class="place__media">
+          <button class="snapshot" data-index="{{index}}" bindtap="openFeatured" hover-class="press">
+            <image class="photo" src="{{item.image}}" mode="aspectFill" lazy-load />
+          </button>
+          <button
+            wx:if="{{!favoritesOffline}}"
+            class="save"
+            bindtap="toggleFavorite"
+            data-index="{{index}}"
+            disabled="{{savingFavorite}}"
+            hover-class="press"
+            aria-label="{{item.favoriteId ? '取消收藏' : '收藏'}}{{item.name}}"
+          >
+            <app-icon name="{{item.favoriteId ? 'star-filled' : 'star-w'}}" size="30" />
+          </button>
+        </view>
+        <button class="place__body" data-index="{{index}}" bindtap="openFeatured" hover-class="press">
+          <view class="place__name">{{item.name}}</view>
+          <view class="place__meta">
+            <text class="place__city">{{item.city}}</text>
+            <view wx:if="{{item.rating}}" class="place__rating tnum">
+              <app-icon name="star-filled" size="24" />
+              <text>{{item.rating}}</text>
+            </view>
           </view>
-        </button>
-        <button wx:if="{{!favoritesOffline}}" class="save {{item.favoriteId ? 'saved' : ''}}" bindtap="toggleFavorite" data-index="{{index}}" disabled="{{savingFavorite}}" hover-class="press" aria-label="{{item.favoriteId ? '取消收藏' : '收藏'}}{{item.name}}">
-          <view class="star"></view>
         </button>
       </view>
     </view>

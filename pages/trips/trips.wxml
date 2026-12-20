@@ -1,18 +1,20 @@
-<!-- 行程 Tab —— 原生微信小程序规范版 -->
+<!-- 行程 Tab —— Editorial Field Guide -->
 <view class="page trips">
-
-  <view wx:if="{{offline}}" class="offline">
-    <text class="offline__text">{{errorMsg}}</text>
-    <button class="offline__btn" catchtap="retry">重试</button>
+  <view wx:if="{{offline}}" class="offline-bar">
+    <text class="offline-bar__text">{{errorMsg}}</text>
+    <button class="offline-bar__btn" catchtap="retry">重试</button>
   </view>
 
   <view class="summary-bar">
-    <text class="trips-title">我的行程</text>
+    <text class="summary-text tnum">{{summary}}</text>
     <view class="list-actions">
-      <button class="create" bindtap="goCreate" hover-class="card-hover" wx:if="{{totalCount}}"><app-icon name="plus-w" size="26" />新建行程</button>
-      <button class="overflow" bindtap="openTripMenu" hover-class="card-hover" aria-label="更多行程操作">•••</button>
+      <app-button wx:if="{{totalCount}}" type="primary" size="sm" icon="plus-w" iconSize="26" bind:tap="goCreate">新建行程</app-button>
+      <button class="overflow" bindtap="openTripMenu" hover-class="press" aria-label="更多行程操作">
+        <app-icon name="more" size="38" />
+      </button>
     </view>
   </view>
+
   <view class="chips">
     <button
       wx:for="{{filters}}"
@@ -23,29 +25,31 @@
     >{{item.label}}</button>
   </view>
 
-
   <!-- 主行程卡 -->
   <button
     wx:if="{{heroTrip}}"
     class="hero-card"
     data-id="{{heroTrip.id}}"
     bindtap="openTrip"
-    hover-class="card-hover"
+    hover-class="press"
     hover-start-time="10"
     hover-stay-time="60"
   >
     <image class="hero-card__img" src="{{heroTrip.cover}}" mode="aspectFill" />
+    <view class="hero-card__scrim"></view>
     <view class="hero-card__body">
       <view class="hero-card__top">
-        <text class="pill">{{heroTrip.statusText}}</text>
-        <text class="hero-card__days">{{heroTrip.duration}}</text>
+        <text class="hero-status tnum">{{heroTrip.statusText}}</text>
+        <text class="hero-card__days tnum">{{heroTrip.duration}}</text>
       </view>
       <view class="hero-card__foot">
         <view class="hero-card__text">
           <view class="hero-card__name">{{heroTrip.name}}</view>
-          <view class="hero-card__meta">{{heroTrip.city}} · {{heroTrip.dateText}}</view>
+          <view class="hero-card__meta tnum">{{heroTrip.city}} · {{heroTrip.dateText}}</view>
         </view>
-        <view class="hero-card__arrow"><app-icon name="chevron" size="36" /></view>
+        <view class="hero-card__arrow">
+          <app-icon name="chevron" size="30" />
+        </view>
       </view>
     </view>
   </button>
@@ -53,36 +57,38 @@
   <block wx:if="{{listTrips.length}}">
     <view class="section">
       <view class="section__title">更多旅程</view>
-      <view class="section__count">{{listTrips.length}} 段</view>
+      <view class="section__count tnum">{{listTrips.length}} 段</view>
     </view>
 
-    <button
-      wx:for="{{listTrips}}"
-      wx:key="id"
-      class="trip-card"
-      data-id="{{item.id}}"
-      bindtap="openTrip"
-      hover-class="card-hover"
-      hover-start-time="10"
-      hover-stay-time="60"
-    >
-      <image class="trip-card__thumb" src="{{item.cover}}" mode="aspectFill" lazy-load />
-      <view class="trip-card__main">
-        <view class="trip-card__name">{{item.name}}</view>
-        <view class="trip-card__meta">{{item.dateText}} · {{item.duration}}</view>
-      </view>
-      <view class="trip-card__right">
-        <text class="pill pill--soft {{item.status === 'upcoming' ? 'pill--upcoming' : ''}}">{{item.statusText}}</text>
-        <app-icon name="chevron" size="26" />
-      </view>
-    </button>
+    <view class="trip-list">
+      <button
+        wx:for="{{listTrips}}"
+        wx:key="id"
+        class="trip-card"
+        data-id="{{item.id}}"
+        bindtap="openTrip"
+        hover-class="press"
+        hover-start-time="10"
+        hover-stay-time="60"
+      >
+        <image class="trip-card__thumb" src="{{item.cover}}" mode="aspectFill" lazy-load />
+        <view class="trip-card__main">
+          <view class="trip-card__name">{{item.name}}</view>
+          <view class="trip-card__meta tnum">{{item.dateText}} · {{item.duration}}</view>
+        </view>
+        <view class="trip-card__right">
+          <text class="status-tag tnum {{item.status === 'upcoming' ? 'status-tag--upcoming' : ''}}">{{item.statusText}}</text>
+          <app-icon name="chevron" size="26" />
+        </view>
+      </button>
+    </view>
   </block>
 
   <loading wx:if="{{loading && !hasFiltered}}" rows="{{3}}" text="正在读取行程…" />
 
   <empty
     wx:elif="{{!hasFiltered}}"
-    image="/images/story/picnic.jpg"
+    icon="bag"
     title="{{filter === 'all' ? '还没有行程' : '这个分类下还没有行程'}}"
     desc="{{filter === 'all' ? '选好目的地和日期，开始规划第一段旅程' : '换个筛选条件，或者新建一段旅程'}}"
   />
@@ -94,12 +100,18 @@
 
 <view wx:if="{{sharePrompt}}" class="mask" bindtap="closeSharePrompt" catchtouchmove="noop">
   <view class="modal" catchtap="noop">
-    <view class="modal__title">输入分享码</view>
-    <view class="modal__desc">输入好友发来的 8 位分享码（或分享链接）即可只读查看行程</view>
+    <view class="modal__head">
+      <view class="modal__title">输入分享码</view>
+      <button class="modal__close" bindtap="closeSharePrompt" aria-label="关闭">
+        <app-icon name="close" size="34" />
+      </button>
+    </view>
+    <view class="modal__desc">输入好友发来的 8 位分享码或分享链接，即可只读查看行程</view>
     <input
       class="modal__input"
       value="{{shareInput}}"
       placeholder="输入 8 位分享码或链接"
+      placeholder-class="modal__ph"
       maxlength="240"
       focus="{{sharePrompt}}"
       bindinput="onShareInput"
@@ -107,8 +119,12 @@
       bindconfirm="submitShareCode"
     />
     <view class="modal__actions">
-      <button class="modal__btn modal__btn--cancel" bindtap="closeSharePrompt">取消</button>
-      <button class="modal__btn modal__btn--ok" bindtap="submitShareCode">查看行程</button>
+      <view class="modal__action">
+        <app-button type="secondary" size="md" block bind:tap="closeSharePrompt">取消</app-button>
+      </view>
+      <view class="modal__action">
+        <app-button type="primary" size="md" block bind:tap="submitShareCode">查看行程</app-button>
+      </view>
     </view>
   </view>
 </view>

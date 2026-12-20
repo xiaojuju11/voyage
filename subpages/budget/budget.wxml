@@ -1,21 +1,35 @@
-<view class="page-wrap">
-  <page-head variant="hand" title="旅行账本" left="/images/story/budget-coin.jpg" right="/images/story/leaf.png" />
-  <view class="trip-bar">
-    <picker wx:if="{{trips.length > 1}}" mode="selector" range="{{tripNames}}" value="{{tripIndex}}" bindchange="onTripPick">
-      <text class="trip-bar__title">{{tripTitle}} ▾</text>
+<view class="bg-page">
+  <page-head
+    compact
+    eyebrow="旅行账本"
+    title="{{noTrip ? '暂无行程' : ''}}"
+    sub="{{noTrip ? '先新建一段旅程后再开始记账' : (offline ? '当前离线，展示本地缓存' : (budget > 0 ? '共 ' + billCount + ' 笔 · 预算已用 ' + progressPct + '%' : '共 ' + billCount + ' 笔支出'))}}"
+  >
+    <view slot="action" wx:if="{{!noTrip && budget === 0 && !offline}}">
+      <app-button type="ghost" size="sm" bind:tap="goSetBudget">设置预算</app-button>
+    </view>
+  </page-head>
+
+  <view class="trip-bar" wx:if="{{!noTrip}}">
+    <picker wx:if="{{trips.length > 1}}" class="trip-bar__picker" mode="selector" range="{{tripNames}}" value="{{tripIndex}}" bindchange="onTripPick">
+      <view class="trip-bar__select">
+        <text class="trip-bar__title">{{tripTitle}}</text>
+        <view class="chev-down"></view>
+      </view>
     </picker>
     <text wx:else class="trip-bar__title">{{tripTitle}}</text>
     <text wx:if="{{offline}}" class="offline-tag">离线缓存</text>
-    <text wx:elif="{{!noTrip && budget === 0}}" class="trip-bar__set" bindtap="goSetBudget">设置总预算 ›</text>
   </view>
+
   <view wx:if="{{offline}}" class="offline-bar">
-    <text class="offline-bar__text">后端未连接，暂无法同步最新账目 · 启动后端后可重试</text>
+    <text class="offline-bar__text">当前离线，暂无法同步最新账目，联网后可重试</text>
     <view class="offline-bar__btn" bindtap="retry">重试</view>
   </view>
 
   <loading wx:if="{{loading}}" rows="{{3}}" text="正在读取账本…" />
   <empty
     wx:elif="{{noTrip}}"
+    icon="wallet"
     title="还没有行程"
     desc="先新建一段旅程，再开始记账和规划预算"
     action-text="去新建行程"
@@ -24,110 +38,134 @@
   />
 
   <block wx:else>
-
-  <view class="big-amount">
-    <view class="money">¥{{spent}}</view>
-    <view class="cap">实际支出 · 共 {{billCount}} 笔</view>
-    <view class="progress-wrap" wx:if="{{budget > 0}}">
-      <view class="progress-track">
+    <!-- 清爽纯白编辑风总额卡 -->
+    <view class="hero-card">
+      <view class="hero-card__top">
+        <text class="hero-card__label">实际支出</text>
+        <text class="hero-card__meta tnum" wx:if="{{budget > 0}}">已用 {{progressPct}}%</text>
+        <text class="hero-card__meta" wx:else>未设预算</text>
+      </view>
+      <view class="hero-card__amount tnum">¥{{spent}}</view>
+      <view class="progress-track" wx:if="{{budget > 0}}">
         <view class="progress-fill {{overBudget ? 'is-over' : ''}}" style="width: {{progressPct > 100 ? 100 : progressPct}}%;"></view>
       </view>
-      <text class="progress-text">已用 {{progressPct}}%</text>
-    </view>
-  </view>
-
-  <view class="card">
-    <view class="split3">
-      <view class="split3-item">
-        <text class="split3-label">总预算</text>
-        <text class="split3-val">¥{{budget}}</text>
-      </view>
-      <view class="split3-item">
-        <text class="split3-label">已支出</text>
-        <text class="split3-val">¥{{spent}}</text>
-      </view>
-      <view class="split3-item">
-        <text class="split3-label">{{overBudget ? '超支' : '剩余可用'}}</text>
-        <text class="split3-val {{overBudget ? 'is-danger' : 'is-primary'}}">{{budget > 0 ? '¥' + (overBudget ? -remaining : remaining) : '未设置'}}</text>
+      <view class="v-divider hero-card__divider"></view>
+      <view class="split3">
+        <view class="split3__item">
+          <text class="split3__label">总预算</text>
+          <text class="split3__val tnum">{{budget > 0 ? '¥' + budget : '未设置'}}</text>
+        </view>
+        <view class="split3__item">
+          <text class="split3__label">已支出</text>
+          <text class="split3__val tnum">¥{{spent}}</text>
+        </view>
+        <view class="split3__item">
+          <text class="split3__label">{{overBudget ? '超支金额' : '剩余可用'}}</text>
+          <text class="split3__val tnum {{overBudget ? 'is-danger' : (budget > 0 ? 'is-brand' : 'is-muted')}}">{{budget > 0 ? '¥' + (overBudget ? -remaining : remaining) : '未设置'}}</text>
+        </view>
       </view>
     </view>
 
-    <view class="receive-block" bindtap="goSettlement">
-      <text>查看费用分摊与结算</text>
-      <text class="receive-money">分摊明细</text>
-      <text class="arrow">›</text>
-    </view>
-  </view>
-
-  <view class="stat-grid" wx:if="{{categories.length}}">
-    <view class="stat-card" wx:for="{{categories}}" wx:key="category">
-      <view class="cat-badge">{{item.icon}}</view>
-      <view class="stat-info">
-        <view class="muted-small">{{item.category}} · {{item.count}}笔</view>
-        <view class="cat-money">¥{{item.total}}</view>
+    <!-- 分摊与结算通栏入口 -->
+    <view class="settle-entry" bindtap="goSettlement" hover-class="row-hover" hover-start-time="10" hover-stay-time="60">
+      <view class="settle-entry__left">
+        <app-icon name="users" size="36" />
+        <view class="settle-entry__text">
+          <text class="settle-entry__title">费用分摊与结算</text>
+          <text class="settle-entry__sub">查看成员净额与转账方案</text>
+        </view>
       </view>
+      <app-icon name="chevron-right" size="30" />
     </view>
-  </view>
 
-  <view class="card bill-card">
-    <view class="bill-head">
-      <text class="bill-title">记账明细</text>
-      <text wx:if="{{!offline && billList.length}}" class="bill-tip">点账目可编辑</text>
-      <view class="view-switch">
-        <view class="view-switch__item {{viewMode === 'list' ? 'on' : ''}}" data-mode="list" bindtap="switchView">列表</view>
-        <view class="view-switch__item {{viewMode === 'day' ? 'on' : ''}}" data-mode="day" bindtap="switchView">按天</view>
+    <!-- 分类统计 -->
+    <view class="section" wx:if="{{categories.length}}">
+      <view class="section__head">
+        <text class="section__title">分类统计</text>
       </view>
-    </view>
-    <empty wx:if="{{!billList.length}}" compact title="暂无记账记录，点击下方记一笔" />
-
-    <!-- 列表视图 -->
-    <block wx:if="{{viewMode === 'list'}}">
-      <view wx:for="{{billList}}" wx:key="id" class="bill-row" data-id="{{item.id}}" bindtap="editBill" hover-class="bill-row--hover" hover-start-time="10" hover-stay-time="60">
-        <view class="bill-left">
-          <view class="bill-icon">{{item.icon}}</view>
-          <view>
-            <view class="bill-name">{{item.name}}</view>
-            <view class="bill-meta">{{item.category}} · {{item.payer}}付款{{item.spent_on ? ' · ' + item.spent_on : ''}}</view>
+      <view class="cat-grid">
+        <view class="cat-item" wx:for="{{categories}}" wx:key="category">
+          <view class="cat-item__icon">
+            <app-icon name="{{item.icon}}" size="34" />
+          </view>
+          <view class="cat-item__info">
+            <view class="cat-item__label tnum">{{item.category}} · {{item.count}}笔</view>
+            <view class="cat-item__money tnum">¥{{item.total}}</view>
           </view>
         </view>
-        <text class="bill-money">¥{{item.money}}</text>
       </view>
-    </block>
+    </view>
 
-    <!-- 按天视图：借鉴开源 travelbook 的账本日历分组 -->
-    <block wx:else>
-      <view class="day-group" wx:for="{{dayGroups}}" wx:key="date" wx:for-item="group">
-        <view class="day-head">
-          <view class="day-head__left">
-            <text class="day-date">{{group.label}}</text>
-            <text class="day-count">{{group.count}} 笔</text>
+    <!-- 记账明细（通栏 1rpx 实线列表） -->
+    <view class="section">
+      <view class="section__head">
+        <view class="section__title-wrap">
+          <text class="section__title">记账明细</text>
+          <text wx:if="{{!offline && billList.length}}" class="section__hint">点击可编辑</text>
+        </view>
+        <view class="view-switch">
+          <view class="view-switch__item {{viewMode === 'list' ? 'on' : ''}}" data-mode="list" bindtap="switchView">列表</view>
+          <view class="view-switch__item {{viewMode === 'day' ? 'on' : ''}}" data-mode="day" bindtap="switchView">按天</view>
+        </view>
+      </view>
+
+      <view class="bill-panel">
+        <empty wx:if="{{!billList.length}}" compact icon="receipt" title="暂无记账记录，点击下方记一笔" />
+
+        <!-- 列表视图 -->
+        <block wx:elif="{{viewMode === 'list'}}">
+          <view wx:for="{{billList}}" wx:key="id" class="bill-row" data-id="{{item.id}}" bindtap="editBill" hover-class="row-hover" hover-start-time="10" hover-stay-time="60">
+            <view class="bill-row__left">
+              <view class="bill-row__icon">
+                <app-icon name="{{item.icon}}" size="34" />
+              </view>
+              <view class="bill-row__info">
+                <view class="bill-row__name">{{item.name}}</view>
+                <view class="bill-row__meta tnum">{{item.category}} · {{item.payer}}付款{{item.spent_on ? ' · ' + item.spent_on : ''}}</view>
+              </view>
+            </view>
+            <text class="bill-row__money tnum">¥{{item.money}}</text>
           </view>
-          <text class="day-total">¥{{group.total}}</text>
-        </view>
-        <view class="day-bar">
-          <view class="day-bar__fill" style="width: {{group.pct}}%;"></view>
-        </view>
-        <view wx:for="{{group.items}}" wx:key="id" class="bill-row bill-row--nested" data-id="{{item.id}}" bindtap="editBill" hover-class="bill-row--hover" hover-start-time="10" hover-stay-time="60">
-          <view class="bill-left">
-            <view class="bill-icon">{{item.icon}}</view>
-            <view>
-              <view class="bill-name">{{item.name}}</view>
-              <view class="bill-meta">{{item.category}} · {{item.payer}}付款</view>
+        </block>
+
+        <!-- 按天视图 -->
+        <block wx:else>
+          <view class="day-group" wx:for="{{dayGroups}}" wx:key="date" wx:for-item="group">
+            <view class="day-head">
+              <view class="day-head__left">
+                <text class="day-date tnum">{{group.label}}</text>
+                <text class="day-count tnum">{{group.count}} 笔</text>
+              </view>
+              <text class="day-total tnum">¥{{group.total}}</text>
+            </view>
+            <view class="day-bar">
+              <view class="day-bar__fill" style="width: {{group.pct}}%;"></view>
+            </view>
+            <view wx:for="{{group.items}}" wx:key="id" class="bill-row bill-row--nested" data-id="{{item.id}}" bindtap="editBill" hover-class="row-hover" hover-start-time="10" hover-stay-time="60">
+              <view class="bill-row__left">
+                <view class="bill-row__icon">
+                  <app-icon name="{{item.icon}}" size="34" />
+                </view>
+                <view class="bill-row__info">
+                  <view class="bill-row__name">{{item.name}}</view>
+                  <view class="bill-row__meta">{{item.category}} · {{item.payer}}付款</view>
+                </view>
+              </view>
+              <text class="bill-row__money tnum">¥{{item.money}}</text>
             </view>
           </view>
-          <text class="bill-money">¥{{item.money}}</text>
-        </view>
+        </block>
+
+        <view
+          wx:if="{{hasMore}}"
+          class="bill-more {{loadingMore ? 'is-loading' : ''}}"
+          bindtap="loadMoreBills"
+        >{{loadingMore ? '加载中…' : '加载更多（还有 ' + (billTotal - billList.length) + ' 笔）'}}</view>
       </view>
-    </block>
+    </view>
 
-    <!-- 分页：还有账目时给「加载更多」，避免首屏把几百笔一次拉完 -->
-    <view
-      wx:if="{{hasMore}}"
-      class="bill-more {{loadingMore ? 'is-loading' : ''}}"
-      bindtap="loadMoreBills"
-    >{{loadingMore ? '加载中…' : '加载更多（还有 ' + (billTotal - billList.length) + ' 笔）'}}</view>
-  </view>
-
-  <button class="main-btn" bindtap="goExpenseEdit">+ 记一笔</button>
+    <view class="bg-footer">
+      <app-button type="primary" size="lg" block icon="plus-w" bind:tap="goExpenseEdit">记一笔</app-button>
+    </view>
   </block>
 </view>

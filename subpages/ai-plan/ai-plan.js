@@ -227,7 +227,7 @@ Page({
       title: '导入到行程',
       content: '将把 ' + this.data.itemCount + ' 个安排写入行程时间轴，导入后仍可手动增删。',
       confirmText: '导入',
-      confirmColor: THEME.INK_GREEN,
+      confirmColor: THEME.BRAND,
       success: (res) => {
         if (!res.confirm) return;
         this.setData({ applying: true });
@@ -264,7 +264,7 @@ Page({
       title: '保存为新行程',
       content: '将创建「' + city + '」' + this.data.days + ' 天行程，并写入 ' + this.data.itemCount + ' 个安排。',
       confirmText: '创建',
-      confirmColor: THEME.INK_GREEN,
+      confirmColor: THEME.BRAND,
       success: (res) => {
         if (!res.confirm || this.data.saving) return;
         this.setData({ saving: true });

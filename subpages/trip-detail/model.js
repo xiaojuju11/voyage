@@ -241,7 +241,10 @@ function fetchStay(tripId, city, nights) {
   return api.stays
     .get(tripId)
     .then(function (raw) {
-      if (!raw || !raw.name) return readStayCache(tripId, fallback);
+      if (!raw || !raw.name) {
+        removeStayCache(tripId);
+        return fallback;
+      }
       const stay = normalizeStay(raw, fallback);
       writeStayCache(tripId, stay);
       return stay;

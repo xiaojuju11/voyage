@@ -6,6 +6,7 @@
     "page-head": "/components/page-head/page-head",
     "empty": "/components/empty/empty",
     "loading": "/components/loading/loading",
-    "app-icon": "/components/app-icon/app-icon"
+    "app-icon": "/components/app-icon/app-icon",
+    "app-button": "/components/app-button/app-button"
   }
 }

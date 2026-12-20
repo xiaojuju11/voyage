@@ -4,6 +4,7 @@ const local = require('./local');
 const api = require('../../utils/api');
 const nav = require('../../utils/nav');
 const THEME = require('../../utils/theme');
+const { syncTabBar } = require('../../utils/tabbar');
 
 module.exports = () => ({
   data: {
@@ -46,9 +47,7 @@ module.exports = () => ({
   },
 
   onShow() {
-    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
-      this.getTabBar().setData({ selected: 2, joinOpen: this.data.joinVisible });
-    }
+    syncTabBar(this, 2, this.data.joinVisible);
     this.loadFavorites();
     const state = getApp().globalData;
     if (!this.searchChecked) this.configReady = this.checkSearch();
@@ -227,7 +226,7 @@ module.exports = () => ({
       title: '取消收藏？',
       content: '取消后，可在地点详情中重新收藏。',
       confirmText: '取消收藏',
-      confirmColor: THEME.INK_GREEN,
+      confirmColor: THEME.BRAND,
       success: async result => {
         try {
           if (!result.confirm) return;

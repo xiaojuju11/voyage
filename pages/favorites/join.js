@@ -3,11 +3,11 @@ const model = require('./model');
 const nav = require('../../utils/nav');
 const { pickActiveTrip } = require('../../utils/trip');
 const { todayStr } = require('../../utils/date');
+const { setTabBarHidden } = require('../../utils/tabbar');
 
 // 自定义底栏是独立层，不能只依靠页面内的 z-index。
 function setBar(page, joinOpen) {
-  const bar = typeof page.getTabBar === 'function' && page.getTabBar();
-  if (bar) bar.setData({ joinOpen });
+  setTabBarHidden(page, joinOpen);
 }
 
 const cityOf = row => String(row && row.city || '').trim().replace(/市$/, '');

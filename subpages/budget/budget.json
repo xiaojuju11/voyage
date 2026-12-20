@@ -1,9 +1,11 @@
 {
-  "navigationBarTitleText": "预算",
-  "backgroundColor": "#FFFFFF",
+  "navigationBarTitleText": "旅行账本",
+  "backgroundColor": "#FAFAF8",
   "usingComponents": {
     "page-head": "/components/page-head/page-head",
     "loading": "/components/loading/loading",
-    "empty": "/components/empty/empty"
+    "empty": "/components/empty/empty",
+    "app-icon": "/components/app-icon/app-icon",
+    "app-button": "/components/app-button/app-button"
   }
 }

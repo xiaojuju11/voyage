@@ -68,6 +68,7 @@ Page({
   },
 
   retry() {
+    api.clearCache();
     if (this.data.code) this.load(this.data.code);
   },
 

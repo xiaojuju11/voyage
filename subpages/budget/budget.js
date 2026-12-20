@@ -1,10 +1,10 @@
-const mock = require('./mock.js');
+const { catIcons } = require('./categories.js');
 const api = require('../../utils/api.js');
 const nav = require('../../utils/nav.js');
 const { groupByDay } = require('../../utils/ledger.js');
 const { resolveCurrentTrip } = require('../../utils/trip.js');
 
-const CAT_ICONS = mock.catIcons;
+const CAT_ICONS = catIcons;
 const CACHE_PREFIX = 'voyage.budget.cache.';
 
 // 记账明细分页：首屏 20 条，点「加载更多」再取下一页
@@ -39,7 +39,7 @@ function toBill(e) {
     id: e.id,
     name: e.note || e.category || '消费',
     category: e.category || '其他',
-    icon: CAT_ICONS[e.category] || '🧾',
+    icon: CAT_ICONS[e.category] || 'receipt',
     payer: e.payer || '我',
     spent_on: e.spent_on || '',
     money: Number(e.amount || 0)
@@ -226,7 +226,7 @@ Page({
         category: c.category || '其他',
         total: Number(c.total || 0),
         count: Number(c.count || 0),
-        icon: CAT_ICONS[c.category] || '🧾'
+        icon: CAT_ICONS[c.category] || 'receipt'
       }));
 
       const page = toPage(expenseRes);

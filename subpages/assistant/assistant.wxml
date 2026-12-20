@@ -1,42 +1,44 @@
-<view class="page-wrap">
-  <page-head variant="hand" title="旅行助手" left="/images/story/frog.png" right="/images/story/sun.png" />
-  <view class="top-hero">
-    <view class="hero-badge">AI 旅行助手</view>
-    <view class="hero-title">随时帮你调整行程与查贴士</view>
-    <view class="hero-sub">点击下方快捷问题，或直接输入你的旅行疑问</view>
+<view class="assistant-page">
+  <page-head compact title="旅行助手" sub="选择行程后提问天气、路线节奏、餐饮或预算" />
+
+  <view class="context-card">
+    <app-icon name="map-pin" size="30" />
+    <picker wx:if="{{trips.length > 1}}" class="context-picker" bindchange="onTripChange" value="{{tripIndex}}" range="{{trips}}" range-key="title">
+      <view class="context-picker__inner">
+        <text class="context-text">{{tripTitle}}</text>
+        <app-icon name="chevron-right" size="26" />
+      </view>
+    </picker>
+    <text wx:else class="context-text">{{tripTitle}}</text>
+    <text wx:if="{{offline}}" class="offline-tag">离线</text>
   </view>
 
-  <view class="card head-card">
-    <text class="icon-pin">📍</text>
-    <picker wx:if="{{trips.length > 1}}" class="head-picker" bindchange="onTripChange" value="{{tripIndex}}" range="{{trips}}" range-key="title">
-      <text class="head-text">{{tripTitle}} ▾</text>
-    </picker>
-    <text wx:else class="head-text">{{tripTitle}}</text>
-    <text wx:if="{{offline}}" class="offline-tag">离线模式</text>
-  </view>
   <view wx:if="{{offline}}" class="offline-bar">
-    <text class="offline-bar__text">后端未连接 · 启动后端后可重试重新加载</text>
+    <text class="offline-bar__text">后端未连接，恢复网络后可重试</text>
     <view class="offline-bar__btn" bindtap="retry">重试</view>
   </view>
 
-  <view class="suggest-section">
+  <view class="suggest-card">
     <view
       wx:for="{{suggestList}}"
       wx:key="id"
-      class="suggest-card"
+      class="suggest-row"
       data-text="{{item.text}}"
       bindtap="onTapSuggest"
+      hover-class="row-hover"
     >
-      <view class="icon-box">{{item.icon}}</view>
-      <text class="card-text">{{item.text}}</text>
-      <text class="arrow">›</text>
+      <view class="icon-box">
+        <app-icon name="{{item.icon}}" size="30" />
+      </view>
+      <text class="suggest-text">{{item.text}}</text>
+      <app-icon name="chevron-right" size="26" />
     </view>
   </view>
 
-  <view class="chat-list" wx:if="{{messages.length}}">
+  <view class="chat-list" wx:if="{{messages.length || sending}}">
     <view class="chat-head">
       <text class="chat-title">对话记录</text>
-      <text wx:if="{{!offline}}" class="chat-clear" bindtap="clearChat">清空记录</text>
+      <button wx:if="{{!offline && messages.length}}" class="chat-clear" bindtap="clearChat">清空记录</button>
     </view>
     <view
       wx:for="{{messages}}"
@@ -48,19 +50,24 @@
       </view>
     </view>
     <view wx:if="{{sending}}" class="msg-row is-bot">
-      <view class="msg-bubble bubble-bot is-thinking">正在思考中...</view>
+      <view class="msg-bubble bubble-bot sending-box">
+        <text class="sending-label">正在整理回复…</text>
+        <view class="skel-line skel-line--long"></view>
+        <view class="skel-line skel-line--short"></view>
+      </view>
     </view>
   </view>
 
   <view class="input-bar">
     <input
       class="chat-input"
-      placeholder="问问天气、美食、路线或预算..."
+      placeholder="问问天气、美食、路线或预算"
+      placeholder-class="chat-ph"
       value="{{inputText}}"
       confirm-type="send"
       bindinput="onInputChange"
       bindconfirm="onSend"
     />
-    <button class="send-btn" disabled="{{sending}}" bindtap="onSend">发送</button>
+    <button class="v-btn v-btn--primary send-btn" hover-class="v-btn--hover" disabled="{{sending}}" bindtap="onSend">发送</button>
   </view>
 </view>

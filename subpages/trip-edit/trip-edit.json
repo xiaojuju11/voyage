@@ -3,6 +3,8 @@
   "usingComponents": {
     "empty": "/components/empty/empty",
     "loading": "/components/loading/loading",
-    "page-head": "/components/page-head/page-head"
+    "page-head": "/components/page-head/page-head",
+    "app-icon": "/components/app-icon/app-icon",
+    "app-button": "/components/app-button/app-button"
   }
 }

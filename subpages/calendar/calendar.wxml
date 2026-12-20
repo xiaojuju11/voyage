@@ -1,27 +1,25 @@
-<!-- 旅行日历（手账绘本风） -->
+<!-- 旅行日历 —— Editorial Field Guide -->
 <view class="page cal-page">
-  <page-head variant="hand" title="旅行日历" left="/images/story/leaf.png" right="/images/story/sun.png" />
-
   <view class="head">
-    <view class="h1">{{monthText}}</view>
-    <view class="pill {{filterOn ? 'on' : ''}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="toggleFilter">
-      <view class="ic ic--filter"></view>
+    <view class="h1 tnum">{{monthText}}</view>
+    <view class="filter-btn {{filterOn ? 'on' : ''}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="toggleFilter">
+      <app-icon name="filter" size="26" />
       <text>{{filterOn ? '仅行程日' : '筛选'}}</text>
     </view>
   </view>
 
   <view class="cal">
     <view class="cal__head">
-      <view class="cal__arrow" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="prevMonth">
-        <view class="chev chev--l"></view>
+      <view class="cal__arrow" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="prevMonth" aria-label="上个月">
+        <app-icon name="chevron-left" size="30" />
       </view>
-      <view class="cal__month">{{month}} 月</view>
-      <view class="cal__arrow" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="nextMonth">
-        <view class="chev"></view>
+      <view class="cal__month tnum">{{month}} 月</view>
+      <view class="cal__arrow" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="nextMonth" aria-label="下个月">
+        <app-icon name="chevron-right" size="30" />
       </view>
     </view>
 
-    <!-- 独立星期行：确保首尾圆角与 7 列等宽精准对齐 -->
+    <!-- 星期表头 -->
     <view class="cal__week">
       <view class="wd" wx:for="{{week}}" wx:key="*this">{{item}}</view>
     </view>
@@ -38,28 +36,31 @@
           hover-stay-time="50"
           bindtap="onDay"
         >
-          <view class="day__num">{{item.day}}</view>
+          <view class="day__num tnum">{{item.day}}</view>
           <view class="day__dot" wx:if="{{item.trip}}"></view>
         </view>
       </block>
     </view>
   </view>
 
-  <view class="link" wx:if="{{!isCurrentMonth}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="backToMonth">回到本月 ›</view>
+  <view class="link" wx:if="{{!isCurrentMonth}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="backToMonth">
+    <text>回到本月</text>
+    <app-icon name="chevron" size="24" />
+  </view>
 
   <view class="dayinfo" wx:if="{{selectedShow}}">
-    <view class="dayinfo__label">{{selectedLabel}}</view>
+    <view class="dayinfo__label tnum">{{selectedLabel}}</view>
     <view class="dayinfo__detail">{{selectedDetail}}</view>
   </view>
 
-  <!-- 接口未连接轻提示 -->
-  <view class="offtip" wx:if="{{offline}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="retry">
-    <view class="offtip__dot"></view>
-    <text class="offtip__text">{{errorMsg || '接口未连接'}} · 点击重试</text>
+  <!-- 离线提示 -->
+  <view class="offline-bar" wx:if="{{offline}}" bindtap="retry">
+    <text class="offline-bar__text">{{errorMsg || '接口未连接'}}</text>
+    <text class="offline-bar__btn">重试</text>
   </view>
 
   <block wx:if="{{hasTrip}}">
-    <scroll-view wx:if="{{tripList.length > 1}}" class="trip-pills" scroll-x enable-flex>
+    <scroll-view wx:if="{{tripList.length > 1}}" class="trip-pills" scroll-x enable-flex show-scrollbar="{{false}}">
       <view
         wx:for="{{tripList}}"
         wx:key="id"
@@ -70,12 +71,12 @@
     </scroll-view>
 
     <view class="tagbar">
-      <view class="pill pill--soft">
-        <view class="ic ic--pin"></view>
+      <view class="tag">
+        <app-icon name="pin" size="24" />
         <text>{{trip.city}}</text>
       </view>
-      <view class="pill pill--soft">
-        <view class="ic ic--train"></view>
+      <view class="tag">
+        <app-icon name="train" size="24" />
         <text>{{trip.transport}}</text>
       </view>
     </view>
@@ -84,13 +85,14 @@
       <image class="thumb" src="/images/story/hero-river.jpg" mode="aspectFill" />
       <view class="tripcard__main">
         <view class="tripcard__name">{{trip.name}}</view>
-        <view class="tripcard__meta">{{trip.range}} · {{trip.days}}天</view>
+        <view class="tripcard__meta tnum">{{trip.range}} · {{trip.days}} 天</view>
       </view>
-      <view class="chev"></view>
+      <app-icon name="chevron" size="26" />
     </view>
   </block>
 
   <view class="hintlink" wx:elif="{{!loading}}" hover-class="press" hover-start-time="10" hover-stay-time="60" bindtap="goCreate">
-    还没有行程，先去新建一个 ›
+    <text>还没有行程，先去新建一个</text>
+    <app-icon name="chevron" size="24" />
   </view>
 </view>

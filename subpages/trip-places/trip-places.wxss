@@ -1,2 +1,2 @@
 @import "../../pages/favorites/favorites.wxss";
-.discover { padding-bottom: calc(40rpx + env(safe-area-inset-bottom)); }
+.discover { padding-bottom: calc(48rpx + env(safe-area-inset-bottom)); }

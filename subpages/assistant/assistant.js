@@ -1,16 +1,7 @@
-const mock = require('./mock.js');
+const suggestions = require('./suggestions.js');
 const api = require('../../utils/api.js');
 const { resolveCurrentTrip } = require('../../utils/trip.js');
 const THEME = require('../../utils/theme.js');
-
-const SUGGEST_ICONS = ['🌦️', '⏱️', '🍜', '💡'];
-
-function withIcons(list) {
-  return (list || []).map((item, idx) => ({
-    ...item,
-    icon: SUGGEST_ICONS[idx % SUGGEST_ICONS.length]
-  }));
-}
 
 Page({
   data: {
@@ -18,7 +9,7 @@ Page({
     tripTitle: '自由旅行咨询',
     trips: [],
     tripIndex: 0,
-    suggestList: withIcons(mock.buildSuggestions(null)),
+    suggestList: suggestions.buildSuggestions(null),
     messages: [],
     inputText: '',
     sending: false,
@@ -54,7 +45,7 @@ Page({
         tripTitle: activeTrip ? (activeTrip.title || activeTrip.city || title) : '自由旅行咨询',
         trips,
         tripIndex,
-        suggestList: withIcons(mock.buildSuggestions(activeTrip)),
+        suggestList: suggestions.buildSuggestions(activeTrip),
         messages,
         offline: false
       });
@@ -73,7 +64,7 @@ Page({
       tripId: t.id,
       tripTitle: t.title || t.city || '当前行程',
       tripIndex: idx,
-      suggestList: withIcons(mock.buildSuggestions(t))
+      suggestList: suggestions.buildSuggestions(t)
     });
     this.initAssistant();
   },
@@ -97,6 +88,7 @@ Page({
   },
 
   retry() {
+    api.clearCache();
     this.setData({ offline: false });
     this.initAssistant();
   },
@@ -127,7 +119,7 @@ Page({
 
     try {
       const res = await api.assistant.chat(question, this.data.tripId);
-      const reply = (res && res.answer) || '我收到你的问题啦，请稍后再试。';
+      const reply = (res && res.answer) || '已收到你的问题，请稍后再试。';
       const botMsg = { id: Date.now() + 1, role: 'assistant', content: reply };
       this.setData({
         messages: [...this.data.messages, botMsg],
@@ -138,7 +130,7 @@ Page({
       const fallbackMsg = {
         id: Date.now() + 1,
         role: 'assistant',
-        content: '当前离线或后端未启动，暂无法连接助手服务；请启动本地后端后再试。'
+        content: '当前离线或后端未启动，暂无法连接助手服务，请稍后重试。'
       };
       this.setData({
         messages: [...this.data.messages, fallbackMsg],

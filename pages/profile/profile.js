@@ -5,6 +5,7 @@
 const api = require('../../utils/api.js');
 const auth = require('../../utils/auth.js');
 const nav = require('../../utils/nav.js');
+const { syncTabBar, setTabBarHidden } = require('../../utils/tabbar.js');
 
 // 只清临时缓存前缀，不动 token / user 与各模块业务数据。
 function isTransientKey(key) {
@@ -39,9 +40,7 @@ Page({
   },
 
   onShow() {
-    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
-      this.getTabBar().setData({ selected: 3 });
-    }
+    syncTabBar(this, 3, this.data.editVisible || this.data.clearVisible);
     this.refreshUser();
   },
 
@@ -86,9 +85,12 @@ Page({
   onHide() {
     this.closeClear();
     this.closeEditProfile();
+    setTabBarHidden(this, false);
   },
 
-  onUnload() {},
+  onUnload() {
+    setTabBarHidden(this, false);
+  },
 
   openEditProfile() {
     if (!auth.getToken()) {
@@ -162,16 +164,7 @@ Page({
   },
 
   setTabBarCovered(covered) {
-    const tabBar = this.getTabBar();
-    if (!tabBar) return;
-    // 自定义导航与页面分层渲染。临时移出导航，避免确认框打开时仍可点击。
-    // 通过组件动画操作现有实例，关闭时恢复，不修改公共组件文件。
-    if (covered) {
-      const windowHeight = wx.getWindowInfo().windowHeight;
-      tabBar.animate('.tabbar', [{ translateY: 0 }, { translateY: windowHeight }], 1);
-    } else {
-      tabBar.clearAnimation('.tabbar');
-    }
+    setTabBarHidden(this, covered);
   },
 
   closeClear() {
@@ -184,7 +177,8 @@ Page({
     if (this.data.clearing) return;
     this.setData({ clearing: true });
     try {
-      // 1) 清 cache 前缀的临时 key（保留登录态与业务数据）
+      // 1) 清空内存接口缓存与 cache 前缀的临时 key（保留登录态与业务数据）
+      api.clearCache(true);
       const keys = wx.getStorageInfoSync().keys || [];
       keys.filter(isTransientKey).forEach(key => wx.removeStorageSync(key));
       // 2) 清本机临时图片文件，对应弹层文案"图片和临时数据"

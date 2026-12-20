@@ -1,41 +1,87 @@
-<view class="csh-page">
+<view class="csh-page spot-page">
   <loading wx:if="{{loading}}" text="正在加载地点详情…" rows="{{2}}" />
-  <empty wx:elif="{{loadError}}" icon="pin" title="{{loadError}}" action-text="重试" action-primary bind:action="loadSpot">
+  <empty wx:elif="{{loadError}}" icon="map-pin" title="{{loadError}}" action-text="重试" action-primary bind:action="loadSpot">
     <view slot="actions" class="empty-actions">
-      <button class="text-button" bindtap="goFavorites">返回上一页</button>
+      <button class="back-link" bindtap="goFavorites">返回上一页</button>
     </view>
   </empty>
   <block wx:elif="{{spot}}">
-    <view class="hero-wrap">
-      <image wx:if="{{spot.image}}" class="hero" src="{{spot.image}}" mode="aspectFill" binderror="onPhotoError" />
-      <view class="spot-summary">
-        <view class="spot-heading">
-          <view class="spot-city">{{spot.city ? spot.city + ' · ' : ''}}{{spot.category}}</view>
-          <view class="spot-name">{{spot.name}}</view>
-        </view>
-        <button
-          class="star-button {{favorite ? 'is-on' : ''}}"
-          bindtap="toggleFavorite"
-          disabled="{{favoriteBusy || favoritesOffline || checkingFavorite}}"
-          aria-label="{{favorite ? '取消收藏' : '收藏地点'}}"
-        >
-          <view class="icon {{favorite ? 'icon-star-filled' : 'icon-star'}}"></view>
-        </button>
+    <view class="hero-media">
+      <image wx:if="{{spot.image}}" class="hero-img" src="{{spot.image}}" mode="aspectFill" binderror="onPhotoError" />
+      <view wx:else class="hero-placeholder">
+        <app-icon name="map-pin" size="56" />
+        <text class="hero-placeholder__text">{{spot.city || spot.category || '目的地'}}</text>
       </view>
     </view>
-    <view wx:if="{{favoritesOffline}}" class="data-note">收藏服务暂不可用</view>
-    <view class="card information">
-      <view class="info-row"><view class="icon icon-star"></view><text class="info-label">{{spot.rating ? (spot.ratingLabel || '本地参考') : '景点评分'}}</text><text class="info-value rating-value">{{spot.rating ? '★ ' + spot.rating + ' / 5' : '暂无评分'}}</text></view>
-      <view wx:if="{{spot.source === 'guide' && spot.description}}" class="info-row"><text class="info-label">游玩建议</text><text class="info-value">{{spot.description}}</text></view>
-      <view class="info-row"><view class="icon icon-pin"></view><text class="info-label">地址</text><text class="info-value">{{spot.address || spot.city || '暂无地址'}}</text></view>
-      <view wx:if="{{spot.openingHours}}" class="info-row"><view class="icon icon-clock"></view><text class="info-label">开放时间</text><text class="info-value">{{spot.openingHours}}</text></view>
-      <view wx:if="{{spot.ticketPrice}}" class="info-row"><view class="icon icon-ticket"></view><text class="info-label">参考票价</text><text class="info-value">{{spot.ticketPrice}}</text></view>
 
-      <view wx:if="{{spot.source === 'amap'}}" class="info-row"><view class="icon icon-phone"></view><text class="info-label">电话</text><text class="info-value">{{spot.phone || '暂无电话'}}</text></view>
-      <view wx:if="{{spot.source === 'amap' && mapAvailable}}" class="info-row"><view class="icon icon-compass"></view><text class="info-label">经纬度</text><text class="info-value">{{spot.longitude}}, {{spot.latitude}}</text></view>
+    <view class="spot-header">
+      <view class="spot-heading">
+        <view class="spot-eyebrow">{{spot.city ? spot.city + ' · ' : ''}}{{spot.category}}</view>
+        <view class="spot-name">{{spot.name}}</view>
+      </view>
+      <button
+        class="star-button {{favorite ? 'is-on' : ''}}"
+        bindtap="toggleFavorite"
+        disabled="{{favoriteBusy || favoritesOffline || checkingFavorite}}"
+        aria-label="{{favorite ? '取消收藏' : '收藏地点'}}"
+      >
+        <app-icon name="{{favorite ? 'star-filled' : 'star'}}" size="36" />
+      </button>
     </view>
-    <button class="primary-button join-button" bindtap="openJoin"><text class="plus">＋</text>加入行程</button>
-    <button wx:if="{{mapAvailable}}" class="text-button map-button" bindtap="viewMap">查看地图<view class="arrow"></view></button>
+
+    <view wx:if="{{favoritesOffline}}" class="offline-bar">
+      <text class="offline-bar__text">收藏服务暂不可用</text>
+    </view>
+
+    <view class="card information">
+      <view class="info-row">
+        <app-icon name="{{spot.rating ? 'star-filled' : 'star'}}" size="32" />
+        <text class="info-label">{{spot.rating ? (spot.ratingLabel || '本地参考') : '景点评分'}}</text>
+        <text class="info-value tnum {{spot.rating ? 'rating-value' : ''}}">{{spot.rating ? spot.rating + ' / 5' : '暂无评分'}}</text>
+      </view>
+      <view wx:if="{{spot.source === 'guide' && spot.description}}" class="info-row">
+        <app-icon name="info" size="32" />
+        <text class="info-label">游玩建议</text>
+        <text class="info-value">{{spot.description}}</text>
+      </view>
+      <view class="info-row">
+        <app-icon name="map-pin" size="32" />
+        <text class="info-label">地址</text>
+        <text class="info-value">{{spot.address || spot.city || '暂无地址'}}</text>
+      </view>
+      <view wx:if="{{spot.openingHours}}" class="info-row">
+        <app-icon name="clock" size="32" />
+        <text class="info-label">开放时间</text>
+        <text class="info-value tnum">{{spot.openingHours}}</text>
+      </view>
+      <view wx:if="{{spot.ticketPrice}}" class="info-row">
+        <app-icon name="ticket" size="32" />
+        <text class="info-label">参考票价</text>
+        <text class="info-value tnum">{{spot.ticketPrice}}</text>
+      </view>
+      <view wx:if="{{spot.source === 'amap'}}" class="info-row">
+        <app-icon name="phone" size="32" />
+        <text class="info-label">电话</text>
+        <text class="info-value tnum">{{spot.phone || '暂无电话'}}</text>
+      </view>
+      <view wx:if="{{spot.source === 'amap' && mapAvailable}}" class="info-row">
+        <app-icon name="compass" size="32" />
+        <text class="info-label">经纬度</text>
+        <text class="info-value tnum">{{spot.longitude}}, {{spot.latitude}}</text>
+      </view>
+    </view>
+
+    <view class="spot-footer-space"></view>
+    <view class="spot-bottom-bar">
+      <button wx:if="{{mapAvailable}}" class="v-btn v-btn--secondary map-button" hover-class="v-btn--hover" bindtap="viewMap">
+        <app-icon name="map-pin" size="30" />
+        <text>查看地图</text>
+      </button>
+      <button class="v-btn v-btn--primary join-button" hover-class="v-btn--hover" bindtap="openJoin">
+        <app-icon name="plus-w" size="30" />
+        <text>加入行程</text>
+      </button>
+    </view>
   </block>
 </view>
 

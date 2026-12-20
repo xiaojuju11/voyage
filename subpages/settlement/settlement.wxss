@@ -1,242 +1,235 @@
-/* ===== 费用分摊与结算 · 手账绘本风 ===== */
+/* ===== 费用分摊与结算 · Editorial Field Guide ===== */
 
 .st-page {
-  background: var(--paper);
   min-height: 100vh;
-  padding: 16rpx 28rpx calc(72rpx + env(safe-area-inset-bottom));
+  background: var(--bg-canvas);
+  padding: 8rpx var(--space-page) calc(72rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
 }
 
-/* 顶部伙伴插画 + 叠层总额便签 */
+.st-hover {
+  opacity: 0.78;
+}
+
+/* 总额概览卡 */
 .st-hero {
-  position: relative;
-  margin-top: 10rpx;
+  margin-top: 20rpx;
+  padding: 32rpx;
+  background: var(--bg-surface);
+  border: 1rpx solid var(--border-hairline);
+  border-radius: var(--r-lg);
 }
-.st-hero__img {
-  display: block;
-  width: 100%;
-  height: 276rpx;
-  border: 3rpx solid #CDD9B3;
-  border-radius: 22rpx;
-  background: var(--card-green);
-  box-shadow: var(--shadow);
-  box-sizing: border-box;
-}
-.st-total {
-  position: absolute;
-  left: 22rpx;
-  right: 22rpx;
-  bottom: -34rpx;
+.st-hero__top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 22rpx 30rpx;
-  background: var(--card-yellow);
-  border: 2rpx solid #DEC792;
-  border-radius: 18rpx;
-  box-shadow: var(--shadow-lg);
+  gap: 16rpx;
 }
-.st-total__label {
-  font-family: var(--font-hand);
-  font-size: 30rpx;
-  font-weight: 700;
-  color: #7A5C24;
+.st-hero__label {
+  font-size: 24rpx;
+  font-weight: 500;
+  color: var(--ink-secondary);
 }
-.st-total__money {
-  font-family: var(--font-serif);
-  font-size: 48rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-  font-variant-numeric: tabular-nums;
+.st-hero__status {
+  padding: 4rpx 14rpx;
+  border-radius: var(--r-sm);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  font-size: 24rpx;
+  font-weight: 500;
+}
+.st-hero__status.is-settled {
+  background: var(--success-bg);
+  color: var(--success);
+}
+.st-hero__amount {
+  margin-top: 12rpx;
+  font-family: var(--font-sans);
+  font-size: 64rpx;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -1rpx;
+  color: var(--ink-primary);
+}
+.st-hero__sub {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: var(--ink-tertiary);
 }
 
-/* 卡片分组：仅首张卡预留叠层便签高度，后续卡片保持 24rpx 舒适呼吸感 */
-.st-card {
-  margin-top: 24rpx;
-  padding: 28rpx 28rpx;
-  background: var(--card);
-  border: 2rpx solid var(--line-soft);
-  border-radius: 20rpx;
-  box-shadow: var(--shadow);
-  box-sizing: border-box;
+/* 区块容器 */
+.st-section {
+  margin-top: var(--space-section);
 }
-.st-plan {
-  margin-top: 62rpx;
-}
-.st-card__head {
+.st-section__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12rpx;
-  padding-bottom: 18rpx;
-  border-bottom: 2rpx dashed var(--line-soft);
+  gap: 16rpx;
+  margin-bottom: 18rpx;
 }
-.st-card__title {
-  font-family: var(--font-hand);
-  font-size: 36rpx;
-  font-weight: 700;
-  color: var(--ink-green);
+.st-section__title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: var(--ink-primary);
 }
-.st-card__meta {
-  font-size: 22rpx;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.st-card__actions {
-  display: flex;
-  align-items: center;
-  gap: 14rpx;
+.st-section__meta {
+  font-size: 24rpx;
+  color: var(--ink-tertiary);
 }
 .st-copy {
-  padding: 8rpx 22rpx;
-  border-radius: 999rpx;
-  background: var(--card-green);
-  border: 2rpx solid var(--olive-line);
-  color: var(--ink-green);
-  font-size: 22rpx;
-  font-weight: 700;
-  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
-}
-
-/* 结算转账行 */
-.st-plan__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12rpx;
-  padding: 22rpx 0;
-  border-bottom: 2rpx dashed var(--line-soft);
-}
-.st-plan__row:last-child {
-  border-bottom: none;
-}
-.st-plan__people {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8rpx;
-  min-width: 0;
-  flex: 1;
+  padding: 8rpx 18rpx;
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  border: 1rpx solid var(--border-strong);
+  font-size: 24rpx;
+  font-weight: 500;
+  color: var(--ink-primary);
 }
-.st-plan__avatar {
-  width: 54rpx;
-  height: 54rpx;
-  flex: none;
-  border-radius: 50%;
-  background: var(--olive-soft);
-  color: var(--ink-green);
-  font-family: var(--font-hand);
-  font-size: 25rpx;
-  font-weight: 700;
+
+/* 结算方案白卡 */
+.st-card {
+  padding: 8rpx 28rpx;
+  background: var(--bg-surface);
+  border: 1rpx solid var(--border-hairline);
+  border-radius: var(--r-lg);
+}
+.st-done {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2rpx solid var(--olive-line);
+  gap: 14rpx;
+  padding: 40rpx 0;
 }
-.st-plan__avatar.is-to {
-  background: var(--card-yellow);
-  border-color: #DEC792;
-  color: #7A5C24;
+.st-done__icon {
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: var(--r-pill);
+  background: var(--success-bg);
+  border: 1rpx solid var(--border-brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.st-plan__name {
-  font-size: 26rpx;
+.st-done__text {
+  font-size: 28rpx;
   font-weight: 600;
-  color: var(--text);
-  max-width: 136rpx;
+  color: var(--success);
+}
+
+.st-transfer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid var(--border-hairline);
+}
+.st-transfer:last-child {
+  border-bottom: none;
+}
+.st-transfer__flow {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  flex: 1;
+  min-width: 0;
+}
+.st-avatar {
+  width: 48rpx;
+  height: 48rpx;
+  flex: none;
+  border-radius: var(--r-pill);
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+  font-size: 24rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.st-avatar.is-to {
+  background: var(--bg-accent-soft);
+  color: var(--brand);
+}
+.st-transfer__name {
+  font-size: 26rpx;
+  font-weight: 500;
+  color: var(--ink-primary);
+  max-width: 112rpx;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.st-plan__arrow {
-  font-size: 24rpx;
-  color: var(--muted);
-  margin: 0 2rpx;
+.st-transfer__arrow {
+  display: inline-flex;
+  align-items: center;
   flex: none;
 }
-.st-plan__right {
+.st-transfer__right {
   display: flex;
   align-items: center;
-  gap: 12rpx;
+  gap: 14rpx;
   flex: none;
 }
-.st-plan__money {
-  font-family: var(--font-serif);
-  font-size: 32rpx;
-  font-weight: 700;
-  color: var(--ink-green);
-  font-variant-numeric: tabular-nums;
+.st-transfer__money {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--ink-primary);
 }
 .st-pay-btn {
-  padding: 10rpx 22rpx;
-  border-radius: 999rpx;
-  background: var(--ink-green);
-  border: 2rpx solid var(--ink-green);
-  color: var(--card);
-  font-size: 22rpx;
-  font-weight: 700;
-  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
+  padding: 10rpx 18rpx;
+  border-radius: var(--r-sm);
+  background: var(--brand);
+  color: var(--bg-surface);
+  font-size: 24rpx;
+  font-weight: 500;
+  line-height: 1.2;
 }
-.st-plan__note {
-  margin-top: 16rpx;
-  padding-top: 14rpx;
-  border-top: 2rpx dashed var(--line-soft);
-  font-size: 22rpx;
-  color: var(--muted);
-  line-height: 1.6;
-}
-.st-plan__done {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14rpx;
-  padding: 36rpx 0 20rpx;
-  font-family: var(--font-hand);
-  font-size: 30rpx;
-  font-weight: 700;
-  color: var(--success);
-}
-.st-plan__done-icon {
-  width: 48rpx;
-  height: 48rpx;
-  border-radius: 50%;
-  background: var(--success-bg);
-  border: 2rpx solid var(--olive-line);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 26rpx;
-  font-weight: 700;
+.st-note {
+  margin-top: 14rpx;
+  font-size: 24rpx;
+  line-height: 1.55;
+  color: var(--ink-tertiary);
 }
 
-/* 按成员汇总 */
-.st-members {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20rpx;
-  padding-top: 20rpx;
+/* 通栏 1rpx 实线列表 */
+.st-list {
+  border-top: 1rpx solid var(--border-hairline);
+  border-bottom: 1rpx solid var(--border-hairline);
 }
+
+/* 成员净额行 */
 .st-member {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 16rpx;
-  flex: 1 1 260rpx;
-  min-width: 240rpx;
-  padding: 16rpx 18rpx;
-  background: var(--paper-2);
-  border: 2rpx solid var(--line-soft);
-  border-radius: 16rpx;
-  box-sizing: border-box;
+  padding: 22rpx 4rpx;
+  border-bottom: 1rpx solid var(--border-hairline);
+}
+.st-member:last-child {
+  border-bottom: none;
+}
+.st-member__left {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  flex: 1;
+  min-width: 0;
 }
 .st-member__avatar {
-  width: 72rpx;
-  height: 72rpx;
+  width: 60rpx;
+  height: 60rpx;
   flex: none;
-  border-radius: 50%;
-  background: var(--olive-soft);
-  border: 2rpx solid var(--olive-line);
-  color: var(--ink-green);
-  font-family: var(--font-hand);
-  font-size: 30rpx;
-  font-weight: 700;
+  border-radius: var(--r-pill);
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+  font-size: 26rpx;
+  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -246,32 +239,33 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6rpx;
+  gap: 4rpx;
 }
 .st-member__name {
-  font-size: 23rpx;
-  color: var(--sub);
-  white-space: nowrap;
+  font-size: 28rpx;
+  font-weight: 500;
+  color: var(--ink-primary);
   overflow: hidden;
   text-overflow: ellipsis;
-  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.st-member__share {
+  font-size: 24rpx;
+  color: var(--ink-secondary);
 }
 .st-member__net {
-  font-family: var(--font-serif);
+  flex: none;
   font-size: 28rpx;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 .st-member__net.is-in {
-  color: var(--danger);
-}
-.st-member__net.is-out {
   color: var(--success);
 }
+.st-member__net.is-out {
+  color: var(--danger);
+}
 .st-member__net.is-even {
-  color: var(--muted);
-  font-family: inherit;
-  font-size: 23rpx;
+  color: var(--ink-tertiary);
   font-weight: 500;
 }
 
@@ -281,36 +275,32 @@
   align-items: center;
   justify-content: space-between;
   gap: 16rpx;
-  padding: 22rpx 0;
-  border-bottom: 2rpx dashed var(--line-soft);
+  padding: 22rpx 4rpx;
+  border-bottom: 1rpx solid var(--border-hairline);
 }
 .st-detail:last-child {
   border-bottom: none;
-  padding-bottom: 4rpx;
 }
 .st-detail__main {
   flex: 1;
   min-width: 0;
 }
 .st-detail__name {
-  font-size: 27rpx;
-  color: var(--ink-green);
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: 28rpx;
+  font-weight: 500;
+  color: var(--ink-primary);
+  line-height: 1.45;
 }
 .st-detail__meta {
-  font-size: 22rpx;
-  color: var(--sub);
-  margin-top: 6rpx;
-  font-variant-numeric: tabular-nums;
+  margin-top: 4rpx;
+  font-size: 24rpx;
+  color: var(--ink-secondary);
 }
 .st-detail__money {
-  font-family: var(--font-serif);
-  font-size: 31rpx;
-  font-weight: 700;
-  color: var(--ink-green);
   flex: none;
-  font-variant-numeric: tabular-nums;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--ink-primary);
 }
 .st-pay__right {
   display: flex;
@@ -319,26 +309,18 @@
   flex: none;
 }
 .st-undo {
-  font-size: 23rpx;
-  font-weight: 600;
+  font-size: 24rpx;
+  font-weight: 500;
   color: var(--danger);
   padding: 6rpx 16rpx;
-  border-radius: 999rpx;
+  border-radius: var(--r-sm);
   background: var(--danger-bg);
-  border: 2rpx solid var(--danger-line);
+  border: 1rpx solid var(--danger-line);
 }
 
 .st-foot {
   text-align: center;
-  font-size: 23rpx;
-  color: var(--muted);
-  margin-top: 28rpx;
-  font-variant-numeric: tabular-nums;
-}
-.st-footer {
-  display: block;
-  width: 260rpx;
-  height: 70rpx;
-  margin: 24rpx auto 0;
-  opacity: 0.9;
+  font-size: 24rpx;
+  color: var(--ink-tertiary);
+  margin-top: 32rpx;
 }

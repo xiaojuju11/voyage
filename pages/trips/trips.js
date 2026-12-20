@@ -4,6 +4,7 @@
 const api = require('../../utils/api.js');
 const { pickActiveTrip } = require('../../utils/trip');
 const nav = require('../../utils/nav.js');
+const { syncTabBar, setTabBarHidden } = require('../../utils/tabbar.js');
 const model = require('./model.js');
 const CACHE_KEY = 'voyage.trips.cache';
 
@@ -57,10 +58,16 @@ Page({
   },
 
   onShow() {
-    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
-      this.getTabBar().setData({ selected: 1 });
-    }
+    syncTabBar(this, 1, this.data.sharePrompt);
     this.fetchTrips();
+  },
+
+  onHide() {
+    setTabBarHidden(this, false);
+  },
+
+  onUnload() {
+    setTabBarHidden(this, false);
   },
 
   onPullDownRefresh() {
@@ -166,11 +173,13 @@ Page({
   },
 
   openSharePrompt() {
+    setTabBarHidden(this, true);
     this.setData({ sharePrompt: true, shareInput: '' });
   },
 
   closeSharePrompt() {
     this.setData({ sharePrompt: false });
+    setTabBarHidden(this, false);
   },
 
   onShareInput(e) {
@@ -186,6 +195,7 @@ Page({
       return;
     }
     this.setData({ sharePrompt: false });
+    setTabBarHidden(this, false);
     nav.navigateTo({ url: '/subpages/share/share?code=' + matched[1] });
   },
 

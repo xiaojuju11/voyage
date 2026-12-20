@@ -5,6 +5,7 @@ const api = require('../../utils/api.js');
 const nav = require('../../utils/nav.js');
 const { parseISO, midnight, daysBetween, dateText } = require('../../utils/date.js');
 const { pickActiveTrip, TRIPS_CACHE_KEY } = require('../../utils/trip.js');
+const { syncTabBar } = require('../../utils/tabbar.js');
 const CACHE_KEY = 'voyage.home.cache';
 
 const { coverForCity } = require('../../utils/covers');
@@ -191,9 +192,7 @@ Page({
   },
 
   onShow() {
-    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
-      this.getTabBar().setData({ selected: 0 });
-    }
+    syncTabBar(this, 0, false);
     this.fetchTrip();
   },
 

@@ -160,6 +160,11 @@ Page({
             weatherLive: false
           });
           model.writeTripCache(tripId, rawTrip, rawDays);
+        } else if (this.pendingDayId && trip) {
+          const nextIdx = this.resolveDayIndex(trip, this.data.dayIndex);
+          if (nextIdx !== this.data.dayIndex && trip.days[nextIdx]) {
+            this.setData({ dayIndex: nextIdx, currentDay: trip.days[nextIdx], weatherPick: nextIdx });
+          }
         }
         this.loadStay(trip);
         this.loadWeather(trip);
@@ -325,13 +330,25 @@ Page({
     return { nights, text: nights > 0 ? '共 ' + nights + ' 晚' : '当日住宿' };
   },
 
+  resolveDayIndex(trip, keepIndex) {
+    const days = (trip && trip.days) || [];
+    if (!days.length) return 0;
+    if (this.pendingDayId) {
+      const target = String(this.pendingDayId);
+      const found = days.findIndex(d => String(d.id) === target);
+      this.pendingDayId = '';
+      if (found >= 0) return found;
+    }
+    return Math.min(Math.max(Number(keepIndex) || 0, 0), days.length - 1);
+  },
+
   applyTrip(trip, keepIndex, extra) {
     const city = trip.city || '';
     const span = this.staySpanOf(trip.days);
     const cached = model.readStayCache(trip.id, model.defaultStay(city, span.nights));
-    const total = trip.days.length;
-    const index = total ? Math.min(Math.max(Number(keepIndex) || 0, 0), total - 1) : 0;
+    const index = this.resolveDayIndex(trip, keepIndex);
     const day = trip.days[index] || emptyDay();
+    const shareCode = trip.shareCode || '';
 
     this.setData(Object.assign({
       trip,
@@ -340,11 +357,16 @@ Page({
       weatherPick: index,
       editing: false,
       sheet: '',
-      shareCode: trip.shareCode || '',
+      shareCode,
       stay: cached,
       staySpanText: span.text
     }, extra || {}));
     wx.setNavigationBarTitle({ title: trip.name });
+    if (shareCode) {
+      if (typeof wx.showShareMenu === 'function') wx.showShareMenu({ menus: ['shareAppMessage'] });
+    } else if (typeof wx.hideShareMenu === 'function') {
+      wx.hideShareMenu({ menus: ['shareAppMessage'] });
+    }
   },
 
   // 住宿：接口优先，失败沿用本地缓存
@@ -361,8 +383,8 @@ Page({
 
   // ---------- D1 / D2 ... ----------
   onDay(e) {
-    if (this.orderDirty || this.savingOrder || this.data.optimizing) {
-      wx.showToast({ title: '请先完成当天排序', icon: 'none' });
+    if (this.data.editing || this.orderDirty || this.savingOrder || this.data.optimizing) {
+      wx.showToast({ title: '请先完成当天调整', icon: 'none' });
       return;
     }
     const index = Number(e.currentTarget.dataset.index);
@@ -523,7 +545,10 @@ Page({
   },
 
   pickWeather(e) {
-    if (this.orderDirty || this.savingOrder || this.data.optimizing) return;
+    if (this.data.editing || this.orderDirty || this.savingOrder || this.data.optimizing) {
+      wx.showToast({ title: '请先完成当天调整', icon: 'none' });
+      return;
+    }
     const index = Number(e.currentTarget.dataset.index);
     const day = this.data.trip.days[index];
     if (!day) return;
@@ -751,6 +776,10 @@ Page({
     if (panel === 'map') return this.openRoute();
     if (panel === 'budget') return this.goBudget();
     this.setData({ detailPanel: panel });
+  },
+
+  openDiscover() {
+    this.changePanel({ currentTarget: { dataset: { panel: 'discover' } } });
   },
 
   openAiPlan() {

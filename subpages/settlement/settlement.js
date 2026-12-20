@@ -78,6 +78,7 @@ Page({
   },
 
   retry() {
+    api.clearCache();
     this.setData({ offline: false });
     this.loadSettlement();
   },
@@ -163,8 +164,8 @@ Page({
 
     wx.showModal({
       title: '确认已还款',
-      content: `登记「${tr.from_nickname} → ${tr.to_nickname}」已转账 ¥${tr.amount}？`,
-      confirmColor: THEME.INK_GREEN,
+      content: `登记「${tr.from_nickname} 转给 ${tr.to_nickname}」已转账 ¥${tr.amount}？`,
+      confirmColor: THEME.BRAND,
       success: (res) => {
         if (!res.confirm) return;
         this.paying = true;
@@ -212,7 +213,7 @@ Page({
   copySummary() {
     const lines = [`【${this.data.tripTitle}】费用结算方案（总消费 ¥${this.data.totalSplit}）`];
     if (this.data.settled) {
-      lines.push('✓ 全员已账平，无需转账');
+      lines.push('全员已账平，无需转账');
     } else if (this.data.transfers.length) {
       lines.push(`共 ${this.data.transfers.length} 笔转账：`);
       this.data.transfers.forEach((t, i) => {

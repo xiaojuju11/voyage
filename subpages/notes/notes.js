@@ -213,6 +213,8 @@ Page({
   },
 
   retry() {
+    api.clearCache();
+    this.setData({ offline: false });
     this.fetchNotes();
   },
 
@@ -249,6 +251,10 @@ Page({
   },
 
   openAdd() {
+    if (!this.online) {
+      wx.showToast({ title: '当前离线，联网后可编辑并同步', icon: 'none' });
+      return;
+    }
     this.setData({
       sheetShow: true,
       editingId: '',
@@ -286,6 +292,10 @@ Page({
   // 保存：新增 POST /notes，编辑 PUT /notes/:id；day 随 body 一起提交，由服务端持久化
   saveNote() {
     if (this.data.saving) return;
+    if (!this.online) {
+      wx.showToast({ title: '当前离线，联网后可编辑并同步', icon: 'none' });
+      return;
+    }
 
     const draft = this.data.draft;
     const title = (draft.title || '').trim();
@@ -297,21 +307,6 @@ Page({
     }
 
     const editingId = this.data.editingId;
-
-    if (!this.online) {
-      this.notes = editingId
-        ? this.notes.map(function (n) {
-            return String(n.id) === editingId
-              ? { id: n.id, tripId: n.tripId || '', title: title, content: content, day: day, icon: iconOf(title, content) }
-              : n;
-          })
-        : [{ id: 'n' + Date.now(), tripId: this.tripId || '', title: title, content: content, day: day, icon: iconOf(title, content) }].concat(this.notes);
-      this.setData(Object.assign({ sheetShow: false, editingId: '' }, this.buildRefreshPatch()));
-      this.saveLocal();
-      wx.showToast({ title: '接口未连接，已存本地缓存', icon: 'none' });
-      return;
-    }
-
     const body = { title: title, body: content, day: day };
     if (!editingId && this.tripId) body.trip_id = this.tripId;
 
@@ -358,6 +353,10 @@ Page({
   },
 
   deleteNote() {
+    if (!this.online) {
+      wx.showToast({ title: '当前离线，联网后可编辑并同步', icon: 'none' });
+      return;
+    }
     const id = this.data.editingId;
     if (!id) return;
 
@@ -367,21 +366,10 @@ Page({
       confirmColor: THEME.DANGER,
       success: (res) => {
         if (!res.confirm) return;
-
-        const removeLocal = () => {
-          this.notes = this.notes.filter(function (n) { return String(n.id) !== id; });
-          this.setData(Object.assign({ sheetShow: false, editingId: '' }, this.buildRefreshPatch()));
-        };
-
-        if (!this.online) {
-          removeLocal();
-          this.saveLocal();
-          return;
-        }
-
         api.notes.remove(id)
           .then(() => {
-            removeLocal();
+            this.notes = this.notes.filter(function (n) { return String(n.id) !== id; });
+            this.setData(Object.assign({ sheetShow: false, editingId: '' }, this.buildRefreshPatch()));
             this.saveLocal();
           })
           .catch((err) => {

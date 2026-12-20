@@ -41,6 +41,7 @@ Page({
   },
 
   retry() {
+    api.clearCache();
     if (this.data.code) this.load(this.data.code);
   },
 
@@ -102,7 +103,7 @@ Page({
       return {
         label: 'D' + (i + 1),
         dateText: dateText(d.date) || ('第' + (i + 1) + '天'),
-        route: d.route || names.slice(0, 3).join(' → ')
+        route: d.route || names.slice(0, 3).join(' · ')
       };
     });
 

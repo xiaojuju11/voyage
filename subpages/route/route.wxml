@@ -1,11 +1,10 @@
-<!-- 路线与地图 s07（Owner: ljy）—— 驾车/步行与 D1/D2 共用同一套分段控件规范 -->
+<!-- 路线与地图 —— Editorial Field Guide -->
 <view class="page route-page">
-  <page-head variant="wide"
-    title="路线与地图"
+  <page-head
+    compact
     sub="{{from && to ? (from + ' → ' + to) : (from || '暂未指定路线起终点')}}"
-    left="/images/story/signpost.png"
-    right="/images/story/leaf.png"
   />
+
   <view class="seg">
     <view
       wx:for="{{segs}}"
@@ -14,22 +13,22 @@
       data-key="{{item.key}}"
       bindtap="onMode"
     >
-      <app-icon class="seg__ic" name="{{item.icon}}" size="34" />
+      <app-icon name="{{item.icon}}" size="32" />
       <text>{{item.label}}</text>
     </view>
   </view>
 
-  <scroll-view wx:if="{{legs.length}}" class="legs" scroll-x enable-flex>
+  <scroll-view wx:if="{{legs.length}}" class="legs" scroll-x enable-flex show-scrollbar="{{false}}">
     <view
       wx:for="{{legs}}"
       wx:key="key"
-      class="leg {{legIndex === index ? 'on' : ''}}"
+      class="leg tnum {{legIndex === index ? 'on' : ''}}"
       data-index="{{index}}"
       bindtap="onLeg"
     >{{item.label}}</view>
   </scroll-view>
 
-  <!-- 真实地图（微信原生 <map>，无需 key）：key 配置成功后展示 -->
+  <!-- 真实地图（微信原生 <map>） -->
   <view wx:if="{{mapReady}}" class="map">
     <map
       class="map__canvas"
@@ -43,11 +42,11 @@
       enable-zoom="{{true}}"
       enable-scroll="{{true}}"
     >
-      <cover-view class="map__chip map__chip--cover">{{active.duration}} · {{active.distance}}</cover-view>
+      <cover-view class="map__chip map__chip--cover tnum" style="{{coverChipStyle}}">{{active.duration}} · {{active.distance}}</cover-view>
     </map>
   </view>
 
-  <!-- 示意底图：尚未获取到真实地图坐标时展示 -->
+  <!-- 示意底图 -->
   <view wx:else class="map">
     <image class="map__img" src="/images/trips/img/map_route.jpg" mode="aspectFill" />
     <view wx:if="{{from}}" class="map__pin map__pin--from">
@@ -58,27 +57,28 @@
       <view class="map__dot map__dot--to"></view>
       <view class="map__label">{{to}}</view>
     </view>
-    <view class="map__chip">{{active.duration}} · {{active.distance}}</view>
+    <view class="map__chip tnum">{{active.duration}} · {{active.distance}}</view>
   </view>
 
   <view class="info">
     <view class="info__title">{{from && to ? (from + ' → ' + to) : (from || '请先在行程安排中添加至少两个地点')}}</view>
     <view class="info__chips">
-      <view class="pill">
-        <app-icon class="pill__ic" name="clock" size="26" />
+      <view class="pill tnum">
+        <app-icon name="clock" size="26" />
         <text>预计 {{active.duration}}</text>
       </view>
-      <view class="pill">
-        <app-icon class="pill__ic" name="pin" size="26" />
+      <view class="pill tnum">
+        <app-icon name="pin" size="26" />
         <text>约 {{active.distance}}</text>
       </view>
     </view>
   </view>
 
-  <view class="btn" bindtap="openNavigation" hover-class="btn-hover" hover-start-time="10" hover-stay-time="60">
-    <app-icon class="btn__ic" name="route-w" size="34" />
-    <text>打开地图导航</text>
+  <view class="route-actions">
+    <app-button type="primary" size="lg" block icon="route-w" iconSize="32" bind:tap="openNavigation">打开地图导航</app-button>
+    <view wx:if="{{routeFailed}}" class="route-retry">
+      <app-button type="secondary" size="md" block bind:tap="retryRoute">重新计算</app-button>
+    </view>
   </view>
   <view class="note">{{note}}</view>
-  <button wx:if="{{routeFailed}}" class="btn" bindtap="retryRoute">重新计算</button>
 </view>
