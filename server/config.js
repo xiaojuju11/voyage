@@ -6,6 +6,7 @@
 // 环境变量清单见 server/.env.example（只有占位值，不含真实密钥）。
 
 const path = require('node:path');
+const os = require('node:os');
 
 function num(name, fallback, min, max) {
   const raw = process.env[name];
@@ -100,7 +101,12 @@ const config = {
   CORS_ORIGINS,
 
   // 数据库路径固定，允许通过 DB_PATH 覆盖（便于测试隔离）
-  DB_PATH: process.env.DB_PATH || path.join(__dirname, 'data', 'voyage.db')
+  DB_PATH: process.env.DB_PATH || path.join(__dirname, 'data', 'voyage.db'),
+  AVATAR_DIR: process.env.AVATAR_DIR || (
+    (process.env.DB_PATH || '') === ':memory:'
+      ? path.join(os.tmpdir(), 'voyage-avatars-test')
+      : path.join(path.dirname(process.env.DB_PATH || path.join(__dirname, 'data', 'voyage.db')), 'avatars')
+  )
 };
 
 // 启动摘要：只打印「是否配置」，绝不打印密钥本身

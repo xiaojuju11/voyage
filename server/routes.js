@@ -4,6 +4,8 @@
 
 const { db } = require('./db');
 const crypto = require('crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const { login, isMockMode, userFromRequest } = require('./auth');
 const { ok, fail, readBody } = require('./http-utils');
 const amap = require('./amap');
@@ -167,6 +169,39 @@ async function authLogin(ctx) {
   return { ...result, mockMode: isMockMode };
 }
 
+const AVATAR_DIR = config.AVATAR_DIR;
+const AVATAR_PREFIX = '/uploads/avatars/';
+const AVATAR_NAME_RE = /^[a-zA-Z0-9_-]+\.(jpg|png|webp|gif)$/;
+const AVATAR_MAX_BYTES = 600 * 1024;
+
+function detectImageExt(buf) {
+  if (!buf || buf.length < 12) return null;
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47 &&
+      buf[4] === 0x0D && buf[5] === 0x0A && buf[6] === 0x1A && buf[7] === 0x0A) return 'png';
+  if (buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF) return 'jpg';
+  if (buf.subarray(0, 6).toString('ascii') === 'GIF87a' ||
+      buf.subarray(0, 6).toString('ascii') === 'GIF89a') return 'gif';
+  if (buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buf.subarray(8, 12).toString('ascii') === 'WEBP') return 'webp';
+  return null;
+}
+
+function removeLocalAvatarFile(avatarUrl) {
+  if (typeof avatarUrl !== 'string' || !avatarUrl.startsWith(AVATAR_PREFIX)) return;
+  const filename = avatarUrl.slice(AVATAR_PREFIX.length);
+  if (!AVATAR_NAME_RE.test(filename)) return;
+  try {
+    const filePath = path.join(AVATAR_DIR, filename);
+    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+  } catch {}
+}
+
+function isAllowedAvatarUrl(url) {
+  if (!url) return true;
+  if (url.startsWith(AVATAR_PREFIX)) return AVATAR_NAME_RE.test(url.slice(AVATAR_PREFIX.length));
+  return /^https?:\/\/.{1,1000}$/i.test(url);
+}
+
 function getProfile(ctx) {
   const u = db.prepare('SELECT id, nickname, avatar, created_at FROM users WHERE id = ?').get(ctx.userId);
   if (!u) throw AppError.notFound('用户不存在');
@@ -180,9 +215,34 @@ function updateProfile(ctx) {
     db.prepare('UPDATE users SET nickname = ? WHERE id = ?').run(nickname, ctx.userId);
   }
   if (b.avatar !== undefined) {
-    const avatar = String(b.avatar || '').slice(0, 1000);
+    const avatar = String(b.avatar || '').trim().slice(0, 1000);
+    if (!isAllowedAvatarUrl(avatar)) throw AppError.badRequest('头像地址无效');
+    const prev = db.prepare('SELECT avatar FROM users WHERE id = ?').get(ctx.userId);
     db.prepare('UPDATE users SET avatar = ? WHERE id = ?').run(avatar, ctx.userId);
+    if (prev && prev.avatar && prev.avatar !== avatar) removeLocalAvatarFile(prev.avatar);
   }
+  return getProfile(ctx);
+}
+
+function uploadAvatar(ctx) {
+  const raw = String((ctx.body && ctx.body.dataUrl) || '').trim();
+  const match = /^data:image\/(?:png|jpe?g|webp|gif);base64,([A-Za-z0-9+/=\s]+)$/i.exec(raw);
+  if (!match) throw AppError.badRequest('请上传 PNG / JPG / WebP / GIF 格式的头像图片');
+  const buf = Buffer.from(match[1].replace(/\s+/g, ''), 'base64');
+  if (!buf.length) throw AppError.badRequest('头像图片内容为空');
+  if (buf.length > AVATAR_MAX_BYTES) throw AppError.badRequest('图片太大，请换一张不超过 600KB 的图片');
+  const ext = detectImageExt(buf);
+  if (!ext) throw AppError.badRequest('文件不是有效的图片格式');
+
+  fs.mkdirSync(AVATAR_DIR, { recursive: true });
+  const filename = `${ctx.userId}-${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
+  const fullPath = path.join(AVATAR_DIR, filename);
+  fs.writeFileSync(fullPath, buf);
+
+  const prev = db.prepare('SELECT avatar FROM users WHERE id = ?').get(ctx.userId);
+  const nextUrl = AVATAR_PREFIX + filename;
+  db.prepare('UPDATE users SET avatar = ? WHERE id = ?').run(nextUrl, ctx.userId);
+  if (prev && prev.avatar && prev.avatar !== nextUrl) removeLocalAvatarFile(prev.avatar);
   return getProfile(ctx);
 }
 
@@ -1540,6 +1600,7 @@ const routes = [
 
   ['GET',  /^\/api\/profile$/,         true,  getProfile],
   ['PUT',  /^\/api\/profile$/,         true,  updateProfile],
+  ['POST', /^\/api\/profile\/avatar$/, true,  uploadAvatar],
 
   ['GET',  /^\/api\/trips$/,           true,  listTrips],
   ['POST', /^\/api\/trips$/,           true,  createTrip],

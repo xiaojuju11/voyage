@@ -12,6 +12,53 @@ function isTransientKey(key) {
   return /^voyage\..*\.cache(?:\.|$)/.test(key);
 }
 
+function guessImageMime(filePath) {
+  const lower = String(filePath || '').toLowerCase();
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.gif')) return 'image/gif';
+  return 'image/jpeg';
+}
+
+function compressImage(filePath, quality) {
+  return new Promise(resolve => {
+    if (typeof wx.compressImage !== 'function') return resolve(filePath);
+    wx.compressImage({
+      src: filePath,
+      quality,
+      success: res => resolve((res && res.tempFilePath) || filePath),
+      fail: () => resolve(filePath)
+    });
+  });
+}
+
+function readFileBase64(filePath) {
+  return new Promise((resolve, reject) => {
+    const fs = typeof wx.getFileSystemManager === 'function' ? wx.getFileSystemManager() : null;
+    if (!fs) return reject(new Error('当前环境不支持读取图片文件'));
+    fs.readFile({
+      filePath,
+      encoding: 'base64',
+      success: res => resolve((res && res.data) || ''),
+      fail: () => reject(new Error('读取头像文件失败，请重试'))
+    });
+  });
+}
+
+async function readAvatarDataUrl(filePath) {
+  const MAX_BYTES = 590 * 1024;
+  let target = await compressImage(filePath, 72);
+  let b64 = await readFileBase64(target);
+  let bytes = Math.floor(b64.length * 3 / 4);
+  if (bytes > MAX_BYTES) {
+    target = await compressImage(target, 42);
+    b64 = await readFileBase64(target);
+    bytes = Math.floor(b64.length * 3 / 4);
+  }
+  if (bytes > MAX_BYTES) throw new Error('图片太大，请换一张小一点的图片');
+  return 'data:' + guessImageMime(target) + ';base64,' + b64;
+}
+
 Page({
   data: {
     nickname: '旅行者',
@@ -22,6 +69,10 @@ Page({
     favCount: null,
     editVisible: false,
     nickInput: '',
+    draftAvatar: '',
+    draftAvatarText: '旅',
+    avatarChanged: false,
+    avatarCleared: false,
     savingNick: false,
     clearVisible: false,
     clearing: false
@@ -33,7 +84,7 @@ Page({
     const nickname = u.nickname || '旅行者';
     this.setData({
       nickname,
-      avatarUrl: u.avatar || '',
+      avatarUrl: api.resolveUrl(u.avatar),
       avatarText: nickname.slice(0, 1),
       userStatus: auth.getToken() ? '微信已登录' : '暂未登录'
     });
@@ -57,7 +108,7 @@ Page({
       const nickname = u.nickname || '旅行者';
       const patch = {
         nickname,
-        avatarUrl: u.avatar || '',
+        avatarUrl: api.resolveUrl(u.avatar),
         avatarText: nickname.slice(0, 1),
         userStatus: auth.getToken() ? '微信已登录' : '暂未登录'
       };
@@ -76,7 +127,7 @@ Page({
     const nickname = u.nickname || '旅行者';
     this.setData({
       nickname,
-      avatarUrl: u.avatar || '',
+      avatarUrl: api.resolveUrl(u.avatar),
       avatarText: nickname.slice(0, 1),
       userStatus: auth.getToken() ? '微信已登录' : '暂未登录'
     });
@@ -98,17 +149,40 @@ Page({
       return;
     }
     this.setTabBarCovered(true);
-    this.setData({ editVisible: true, nickInput: this.data.nickname || '' });
+    this.setData({
+      editVisible: true,
+      nickInput: this.data.nickname || '',
+      draftAvatar: this.data.avatarUrl || '',
+      draftAvatarText: (this.data.nickname || '旅').slice(0, 1),
+      avatarChanged: false,
+      avatarCleared: false
+    });
   },
 
   closeEditProfile() {
     if (this.data.savingNick || !this.data.editVisible) return;
-    this.setData({ editVisible: false });
+    this.setData({ editVisible: false, avatarChanged: false, avatarCleared: false });
     this.setTabBarCovered(false);
   },
 
+  onChooseAvatar(e) {
+    const url = e && e.detail && e.detail.avatarUrl;
+    if (!url) return;
+    this.setData({ draftAvatar: url, avatarChanged: true, avatarCleared: false });
+  },
+
+  clearAvatar() {
+    if (this.data.savingNick) return;
+    this.setData({ draftAvatar: '', avatarChanged: true, avatarCleared: true });
+  },
+
+  draftAvatarFailed() {
+    this.setData({ draftAvatar: '' });
+  },
+
   onNickInput(e) {
-    this.setData({ nickInput: e.detail.value });
+    const val = e.detail.value || '';
+    this.setData({ nickInput: val, draftAvatarText: (val.trim() || '旅').slice(0, 1) });
   },
 
   async saveProfile() {
@@ -120,13 +194,26 @@ Page({
     }
     this.setData({ savingNick: true });
     try {
-      const updated = await api.auth.updateProfile({ nickname });
+      let updated = null;
+      if (this.data.avatarChanged && !this.data.avatarCleared && this.data.draftAvatar) {
+        const dataUrl = await readAvatarDataUrl(this.data.draftAvatar);
+        updated = await api.auth.uploadAvatar(dataUrl);
+      }
+      const patch = {};
+      if (nickname !== this.data.nickname || !updated) patch.nickname = nickname;
+      if (this.data.avatarChanged && this.data.avatarCleared) patch.avatar = '';
+      if (Object.keys(patch).length) {
+        updated = await api.auth.updateProfile(patch);
+      }
       const prev = auth.getUser() || {};
-      try { wx.setStorageSync(auth.USER_KEY, Object.assign({}, prev, updated)); } catch (e) {}
-      this.applyUser(updated);
-      this.setData({ editVisible: false, savingNick: false });
+      const merged = Object.assign({}, prev, updated || { nickname });
+      try { wx.setStorageSync(auth.USER_KEY, merged); } catch (e) {}
+      const app = getApp();
+      if (app && app.globalData) app.globalData.userInfo = merged;
+      this.applyUser(merged);
+      this.setData({ editVisible: false, savingNick: false, avatarChanged: false, avatarCleared: false });
       this.setTabBarCovered(false);
-      wx.showToast({ title: '昵称已更新', icon: 'success' });
+      wx.showToast({ title: '资料已更新', icon: 'success' });
     } catch (err) {
       this.setData({ savingNick: false });
       wx.showToast({ title: (err && err.message) || '保存失败，请重试', icon: 'none' });

@@ -203,10 +203,18 @@ const put = (path, data, opts) => request(path, 'PUT', data, opts);
 const del = (path, data, opts) => request(path, 'DELETE', data, opts);
 
 // ---------- 业务接口方法（按 17 屏分组，队友直接调用） ----------
+function resolveUrl(url) {
+  const s = String(url || '').trim();
+  if (!s) return '';
+  if (/^\/uploads\//.test(s)) return (activeHost || BASE_URL) + s;
+  return s;
+}
+
 const auth = {
   login: code => post('/auth/login', { code }, { skipAuth: true }),
   profile: () => get('/profile'),
-  updateProfile: data => put('/profile', data)
+  updateProfile: data => put('/profile', data),
+  uploadAvatar: dataUrl => post('/profile/avatar', { dataUrl })
 };
 
 const trips = {
@@ -322,6 +330,6 @@ const amap = {
 
 module.exports = {
   BASE_URL, HOST, USE_LOCAL,
-  registerAuth, clearCache, get, post, put, del, request,
+  registerAuth, clearCache, resolveUrl, get, post, put, del, request,
   auth, trips, stays, spots, finance, share, checklist, notes, assistant, planner, amap
 };

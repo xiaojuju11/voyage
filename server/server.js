@@ -3,6 +3,8 @@
 
 const http = require('node:http');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const config = require('./config');
 const { dispatch, getSharedTrip } = require('./routes');
 const { serveShare } = require('./share-page');
@@ -24,6 +26,31 @@ function log(level, msg, fields) {
   });
   if (level === 'error') console.error(line);
   else console.log(line);
+}
+
+const AVATAR_DIR = config.AVATAR_DIR;
+const AVATAR_MIME = {
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif'
+};
+
+function serveAvatar(res, filename) {
+  if (!/^[a-zA-Z0-9_-]+\.(jpg|png|webp|gif)$/.test(filename)) {
+    return fail(res, '头像不存在', 404, 404);
+  }
+  const fullPath = path.join(AVATAR_DIR, filename);
+  if (!fs.existsSync(fullPath)) return fail(res, '头像不存在', 404, 404);
+  const data = fs.readFileSync(fullPath);
+  const mime = AVATAR_MIME[path.extname(filename).toLowerCase()] || 'application/octet-stream';
+  res.writeHead(200, {
+    'Content-Type': mime,
+    'Content-Length': data.length,
+    'Cache-Control': 'public, max-age=86400',
+    'X-Content-Type-Options': 'nosniff'
+  });
+  res.end(data);
 }
 
 // ---------- CORS ----------
@@ -84,6 +111,9 @@ const server = http.createServer(async (req, res) => {
   }
 
   try {
+    if (req.method === 'GET' && pathname.startsWith('/uploads/avatars/')) {
+      return serveAvatar(res, pathname.slice('/uploads/avatars/'.length));
+    }
     if (req.method === 'GET' && pathname.startsWith('/s/')) {
       const code = pathname.slice(3).replace(/\/$/, '').toLowerCase();
       return serveShare(res, () => getSharedTrip({ params: [code] }));
