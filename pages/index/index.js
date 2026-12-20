@@ -15,9 +15,24 @@ const { normalizeTrips } = require('../trips/model');
 
 const ENTRIES = [
   { title: '智能规划', path: '/subpages/ai-plan/ai-plan', icon: 'compass' },
+  { title: '智能解析', path: '/subpages/ai-plan/ai-plan?mode=parse', icon: 'sparkle' },
   { title: '出行清单', path: '/subpages/checklist/checklist', icon: 'list' },
   { title: '预算统计', path: '/subpages/budget/budget', icon: 'wallet' }
 ];
+
+function computeOverviewStats(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  if (!list.length) return { trips: 0, cities: 0, days: 0 };
+  const cities = new Set();
+  let days = 0;
+  for (const r of list) {
+    const city = String((r && (r.city || r.dest)) || '').trim();
+    if (city) cities.add(city);
+    const d = datesOf(r);
+    if (d) days += Math.max(1, daysBetween(d.start, d.end) + 1);
+  }
+  return { trips: list.length, cities: cities.size, days };
+}
 
 // 首页标题与微信右上角胶囊对齐，给不同机型的状态栏留出空间。
 function headerMetrics() {
@@ -152,6 +167,7 @@ Page({
     headerHeight: 36,
     cities: ['杭州', '成都', '厦门'],
     recentTrips: [],
+    stats: { trips: 0, cities: 0, days: 0 },
     favoritesOffline: true,
     savingFavorite: false,
     featured: [],
@@ -182,6 +198,7 @@ Page({
           cover: cachedTrip.cover
         },
         recentTrips: tripCards(cachedTrips()),
+        stats: computeOverviewStats(cachedTrips()),
         hasTrip: true,
         routeLabel: cached.routeLabel || '日程安排',
         routeText: cached.routeText || '',
@@ -231,6 +248,7 @@ Page({
           this.setData({
             trip: null,
             recentTrips: [],
+            stats: { trips: 0, cities: 0, days: 0 },
             hasTrip: false,
             routeLabel: '日程安排',
             routeText: '',
@@ -273,6 +291,7 @@ Page({
         };
 
         const recentTrips = tripCards(rows);
+        const stats = computeOverviewStats(rows);
         const cur = this.data;
         const sameTrip = cur.trip &&
           String(cur.trip.id) === String(viewTrip.id) &&
@@ -283,6 +302,9 @@ Page({
           cur.trip.cover === viewTrip.cover;
         const sameView = sameTrip &&
           JSON.stringify(cur.recentTrips) === JSON.stringify(recentTrips) &&
+          cur.stats.trips === stats.trips &&
+          cur.stats.cities === stats.cities &&
+          cur.stats.days === stats.days &&
           cur.hasTrip === true &&
           cur.routeLabel === details.routeLabel &&
           cur.routeText === details.routeText &&
@@ -295,6 +317,7 @@ Page({
           this.setData({
             trip: viewTrip,
             recentTrips,
+            stats,
             hasTrip: true,
             routeLabel: details.routeLabel,
             routeText: details.routeText,

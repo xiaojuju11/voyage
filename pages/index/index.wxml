@@ -62,9 +62,26 @@
 
   <view class="entries">
     <button class="entry" wx:for="{{entries}}" wx:key="path" data-path="{{item.path}}" bindtap="goPage" hover-class="press">
-      <app-icon name="{{item.icon}}" size="42" />
+      <app-icon name="{{item.icon}}" size="40" />
       <text class="entry-label">{{item.title}}</text>
     </button>
+  </view>
+
+  <view wx:if="{{stats.trips > 0}}" class="overview-strip">
+    <view class="overview-item">
+      <text class="overview-num tnum">{{stats.trips}}</text>
+      <text class="overview-label">段行程</text>
+    </view>
+    <view class="overview-sep"></view>
+    <view class="overview-item">
+      <text class="overview-num tnum">{{stats.cities}}</text>
+      <text class="overview-label">座城市</text>
+    </view>
+    <view class="overview-sep"></view>
+    <view class="overview-item">
+      <text class="overview-num tnum">{{stats.days}}</text>
+      <text class="overview-label">天旅程</text>
+    </view>
   </view>
 
   <view class="section">

@@ -62,13 +62,20 @@ async function readAvatarDataUrl(filePath) {
 Page({
   data: {
     nickname: '旅行者',
+    bio: '',
     avatarUrl: '',
     avatarText: '旅',
     userStatus: '暂未登录',
     tripCount: null,
     favCount: null,
+    likeCount: null,
+    contentTab: 'trips',
+    myTrips: [],
+    publishedTrips: [],
+    trashTrips: [],
     editVisible: false,
     nickInput: '',
+    bioInput: '',
     draftAvatar: '',
     draftAvatarText: '旅',
     avatarChanged: false,
@@ -99,24 +106,50 @@ Page({
   async refreshUser() {
     try {
       if (!auth.getToken()) await auth.login();
-      const [user, trips, favs] = await Promise.all([
+      const [user, trips, favs, trash] = await Promise.all([
         api.auth.profile(),
         api.trips.list().catch(() => null),
-        api.spots.favorites({ limit: 1 }).catch(() => null)
+        api.spots.favorites({ limit: 1 }).catch(() => null),
+        api.trips.trash().catch(() => null)
       ]);
       const u = user || {};
+      const stats = u.stats || {};
       const nickname = u.nickname || '旅行者';
       const patch = {
         nickname,
+        bio: u.bio || '',
         avatarUrl: api.resolveUrl(u.avatar),
         avatarText: nickname.slice(0, 1),
         userStatus: auth.getToken() ? '微信已登录' : '暂未登录'
       };
-      if (Array.isArray(trips)) patch.tripCount = trips.length;
+      if (Array.isArray(trips)) {
+        const formatRow = (t) => ({
+          id: t.id,
+          title: t.title || t.city || '未命名行程',
+          city: t.city || '',
+          dateRange: (t.start_date || '') + (t.end_date ? ' ~ ' + t.end_date : ''),
+          is_public: !!t.is_public,
+          deleted_at: t.deleted_at || ''
+        });
+        patch.myTrips = trips.map(formatRow);
+        patch.publishedTrips = trips.filter(t => t.is_public).map(formatRow);
+        patch.tripCount = trips.length;
+      } else if (typeof stats.trips === 'number') {
+        patch.tripCount = stats.trips;
+      }
+      if (Array.isArray(trash)) {
+        patch.trashTrips = trash.map(t => ({
+          id: t.id,
+          title: t.title || t.city || '未命名行程',
+          city: t.city || '',
+          dateRange: (t.start_date || '') + (t.end_date ? ' ~ ' + t.end_date : ''),
+          itemCount: t.item_count || 0
+        }));
+      }
       if (favs && typeof favs.total === 'number') patch.favCount = favs.total;
-      const cur = this.data;
-      const changed = Object.keys(patch).some(k => cur[k] !== patch[k]);
-      if (changed) this.setData(patch);
+      else if (typeof stats.favorites === 'number') patch.favCount = stats.favorites;
+      if (typeof stats.likes === 'number') patch.likeCount = stats.likes;
+      this.setData(patch);
     } catch (e) {
       this.applyUser(auth.getUser());
     }
@@ -127,6 +160,7 @@ Page({
     const nickname = u.nickname || '旅行者';
     this.setData({
       nickname,
+      bio: u.bio || '',
       avatarUrl: api.resolveUrl(u.avatar),
       avatarText: nickname.slice(0, 1),
       userStatus: auth.getToken() ? '微信已登录' : '暂未登录'
@@ -152,6 +186,7 @@ Page({
     this.setData({
       editVisible: true,
       nickInput: this.data.nickname || '',
+      bioInput: this.data.bio || '',
       draftAvatar: this.data.avatarUrl || '',
       draftAvatarText: (this.data.nickname || '旅').slice(0, 1),
       avatarChanged: false,
@@ -185,6 +220,55 @@ Page({
     this.setData({ nickInput: val, draftAvatarText: (val.trim() || '旅').slice(0, 1) });
   },
 
+  onBioInput(e) {
+    this.setData({ bioInput: e.detail.value || '' });
+  },
+
+  switchContentTab(e) {
+    const tab = e.currentTarget.dataset.tab;
+    if (tab && tab !== this.data.contentTab) this.setData({ contentTab: tab });
+  },
+
+  openMyTrip(e) {
+    const id = e.currentTarget.dataset.id;
+    if (!id) return;
+    nav.navigateTo({ url: '/subpages/trip-detail/trip-detail?tripId=' + encodeURIComponent(id) });
+  },
+
+  restoreTrashed(e) {
+    const id = e.currentTarget.dataset.id;
+    if (!id) return;
+    api.trips.restore(id)
+      .then(() => {
+        const { invalidateTripCaches } = require('../../utils/trip');
+        invalidateTripCaches(id);
+        wx.showToast({ title: '已恢复行程', icon: 'success' });
+        this.refreshUser();
+      })
+      .catch(err => wx.showToast({ title: (err && err.message) || '恢复失败', icon: 'none' }));
+  },
+
+  permanentDeleteTrashed(e) {
+    const id = e.currentTarget.dataset.id;
+    const title = e.currentTarget.dataset.title || '该行程';
+    if (!id) return;
+    wx.showModal({
+      title: '彻底删除？',
+      content: '彻底删除「' + title + '」后将无法再恢复。',
+      confirmText: '彻底删除',
+      confirmColor: '#A63A2E',
+      success: (res) => {
+        if (!res.confirm) return;
+        api.trips.removePermanent(id)
+          .then(() => {
+            wx.showToast({ title: '已彻底删除', icon: 'success' });
+            this.refreshUser();
+          })
+          .catch(err => wx.showToast({ title: (err && err.message) || '删除失败', icon: 'none' }));
+      }
+    });
+  },
+
   async saveProfile() {
     if (this.data.savingNick) return;
     const nickname = (this.data.nickInput || '').trim();
@@ -201,6 +285,8 @@ Page({
       }
       const patch = {};
       if (nickname !== this.data.nickname || !updated) patch.nickname = nickname;
+      const bio = (this.data.bioInput || '').trim().slice(0, 120);
+      if (bio !== this.data.bio) patch.bio = bio;
       if (this.data.avatarChanged && this.data.avatarCleared) patch.avatar = '';
       if (Object.keys(patch).length) {
         updated = await api.auth.updateProfile(patch);

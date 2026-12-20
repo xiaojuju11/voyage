@@ -2,15 +2,27 @@
 // 填偏好 → 生成结构化草稿 → 预览确认 → 一键导入时间轴。
 // 与聊天助手的区别：这里输出可直接落库的 { 日期, 时间, 地点 } 结构，而不是一段文字。
 //
-// 两种模式：
+// 三种模式：
 //   trip  模式（?tripId=x）：为已有行程排日程，生成后「导入到行程」；
-//   quick 模式（无参数）：只有目的地和天数也能用，「保存为新行程」一步建行程 + 导入。
+//   quick 模式（无参数）：只有目的地和天数也能用，「保存为新行程」一步建行程 + 导入；
+//   parse 模式（?mode=parse）：粘贴攻略文本（小红书/抖音/公众号），自动解析成行程草案并保存。
 const api = require('../../utils/api.js');
 const { invalidateTripCaches } = require('../../utils/trip.js');
 const { isoOf, offsetDay } = require('../../utils/date.js');
 const THEME = require('../../utils/theme.js');
 
 const PRESET_TEXTS = ['少走路', '亲子', '美食优先', '文艺打卡', '想看夜景'];
+const SAMPLE_GUIDE_TEXT = [
+  '成都 3 天 2 晚慢逛吃喝攻略',
+  'Day 1：宽窄巷子 → 人民公园鹤鸣茶社 → 奎星楼街吃串串',
+  'Day 2：',
+  '08:30 大熊猫繁育研究基地',
+  '12:30 建设路小吃街',
+  '15:00 太古里春熙路',
+  '19:00 九眼桥看夜景',
+  'Day 3：武侯祠 → 锦里古街 → 返程',
+  'Tips：熊猫基地建议早去，人均预算 1200 元'
+].join('\n');
 
 Page({
   data: {
@@ -35,9 +47,10 @@ Page({
     itemCount: 0,
     source: '',
     error: '',
-    // quick 模式专属
+    // quick / parse 模式专属
     cities: [],
     cityInput: '',
+    guideText: '',
     days: 3,
     startDate: '',
     minDate: ''
@@ -45,6 +58,7 @@ Page({
 
   onLoad(options) {
     const tripId = (options && options.tripId) || '';
+    const modeOpt = (options && options.mode) || '';
     this._rawTripId = tripId;
     this.setData({ presets: PRESET_TEXTS.map(text => ({ text, on: false })), startDate: isoOf(offsetDay(1)), minDate: isoOf(offsetDay(0)) });
     this.loadCities();
@@ -52,6 +66,8 @@ Page({
     if (tripId) {
       this.setData({ mode: 'trip' });
       this.loadTrip(tripId);
+    } else if (modeOpt === 'parse') {
+      this.setData({ mode: 'parse' });
     } else {
       this.setData({ mode: 'quick' });
     }
@@ -135,6 +151,30 @@ Page({
     this.setData({ cityInput: e.detail.value });
   },
 
+  onGuideText(e) {
+    this.setData({ guideText: e.detail.value || '' });
+  },
+
+  fillSampleGuide() {
+    this.setData({ guideText: SAMPLE_GUIDE_TEXT });
+  },
+
+  pasteGuideText() {
+    if (typeof wx.getClipboardData !== 'function') return;
+    wx.getClipboardData({
+      success: (res) => {
+        const text = String((res && res.data) || '').trim();
+        if (!text) {
+          wx.showToast({ title: '剪贴板为空', icon: 'none' });
+          return;
+        }
+        this.setData({ guideText: text.slice(0, 4000) });
+        wx.showToast({ title: '已粘贴剪贴板内容', icon: 'none' });
+      },
+      fail: () => wx.showToast({ title: '读取剪贴板失败', icon: 'none' })
+    });
+  },
+
   pickCity(e) {
     this.setData({ cityInput: e.currentTarget.dataset.city });
   },
@@ -160,7 +200,7 @@ Page({
     const plan = (res && res.days) || [];
     const itemCount = plan.reduce((s, d) => s + ((d.items || []).length), 0);
     if (!itemCount) return this.failPlan(new Error('没有生成安排，请换个偏好再试'));
-    this.setData({
+    const patch = {
       plan,
       planTitle: (res && res.title) || '',
       dayCount: plan.length,
@@ -169,7 +209,12 @@ Page({
       generated: true,
       editingPlan: false,
       loading: false
-    });
+    };
+    if (this.data.mode === 'parse') {
+      if (res && res.city) patch.cityInput = res.city;
+      patch.days = plan.length;
+    }
+    this.setData(patch);
     wx.pageScrollTo({ scrollTop: 0, duration: 180 });
   },
 
@@ -180,6 +225,19 @@ Page({
   async generate() {
     if (this.data.loading || this.data.saving || this.data.applying || this.data.tripLoading) return;
     wx.pageScrollTo({ scrollTop: 0, duration: 180 });
+
+    if (this.data.mode === 'parse') {
+      const text = (this.data.guideText || '').trim();
+      if (text.length < 6) {
+        wx.showToast({ title: '请粘贴至少 6 个字的攻略文本', icon: 'none' });
+        return;
+      }
+      this.setData({ loading: true, error: '', generated: false });
+      return api.planner.parse({
+        text,
+        start_date: this.data.startDate
+      }).then(this.acceptPlan.bind(this)).catch(this.failPlan.bind(this));
+    }
 
     if (this.data.mode === 'quick') {
       const city = (this.data.cityInput || '').trim();

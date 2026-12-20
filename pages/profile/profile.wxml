@@ -5,7 +5,7 @@
       <view wx:else class="avatar">{{avatarText}}</view>
       <view class="user-details">
         <view class="nickname">{{nickname}}</view>
-        <view class="user-status">{{userStatus}}</view>
+        <view class="user-status">{{bio || userStatus}}</view>
       </view>
       <view class="edit-btn">
         <app-icon name="edit" size="24" />
@@ -16,14 +16,69 @@
     <view wx:if="{{tripCount !== null || favCount !== null}}" class="profile-stats">
       <button class="stat-item" hover-class="row-hover" hover-start-time="10" hover-stay-time="60" bindtap="goTrips">
         <view class="stat-num tnum">{{tripCount !== null ? tripCount : 0}}</view>
-        <view class="stat-label">段行程</view>
+        <view class="stat-label">行程</view>
       </button>
       <view class="stat-divider"></view>
       <button class="stat-item" hover-class="row-hover" hover-start-time="10" hover-stay-time="60" bindtap="goFavorites">
         <view class="stat-num tnum">{{favCount !== null ? favCount : 0}}</view>
-        <view class="stat-label">个收藏</view>
+        <view class="stat-label">收藏</view>
       </button>
+      <view class="stat-divider"></view>
+      <view class="stat-item stat-item--static">
+        <view class="stat-num tnum">{{likeCount !== null ? likeCount : 0}}</view>
+        <view class="stat-label">获赞</view>
+      </view>
     </view>
+  </view>
+
+  <view class="content-card">
+    <view class="content-tabs">
+      <button class="content-tab {{contentTab === 'trips' ? 'on' : ''}}" data-tab="trips" bindtap="switchContentTab">我的行程<text wx:if="{{myTrips.length}}" class="content-count tnum">{{myTrips.length}}</text></button>
+      <button class="content-tab {{contentTab === 'published' ? 'on' : ''}}" data-tab="published" bindtap="switchContentTab">已发布<text wx:if="{{publishedTrips.length}}" class="content-count tnum">{{publishedTrips.length}}</text></button>
+      <button class="content-tab {{contentTab === 'trash' ? 'on' : ''}}" data-tab="trash" bindtap="switchContentTab">回收站<text wx:if="{{trashTrips.length}}" class="content-count tnum">{{trashTrips.length}}</text></button>
+    </view>
+
+    <block wx:if="{{contentTab === 'trips'}}">
+      <view wx:if="{{!myTrips.length}}" class="content-empty">还没有行程，去首页新建或智能解析一段攻略</view>
+      <view wx:else class="content-list">
+        <button wx:for="{{myTrips}}" wx:key="id" class="content-row" data-id="{{item.id}}" bindtap="openMyTrip" hover-class="row-hover">
+          <view class="content-row__main">
+            <view class="content-row__title">{{item.title}}<text wx:if="{{item.is_public}}" class="pub-tag">已发布</text></view>
+            <view class="content-row__meta tnum">{{item.city}} · {{item.dateRange}}</view>
+          </view>
+          <app-icon name="chevron-right" size="24" />
+        </button>
+      </view>
+    </block>
+
+    <block wx:elif="{{contentTab === 'published'}}">
+      <view wx:if="{{!publishedTrips.length}}" class="content-empty">还没有发布公开攻略，打开任意行程详情即可发布到攻略广场</view>
+      <view wx:else class="content-list">
+        <button wx:for="{{publishedTrips}}" wx:key="id" class="content-row" data-id="{{item.id}}" bindtap="openMyTrip" hover-class="row-hover">
+          <view class="content-row__main">
+            <view class="content-row__title">{{item.title}}</view>
+            <view class="content-row__meta tnum">{{item.city}} · {{item.dateRange}}</view>
+          </view>
+          <app-icon name="chevron-right" size="24" />
+        </button>
+      </view>
+    </block>
+
+    <block wx:else>
+      <view wx:if="{{!trashTrips.length}}" class="content-empty">回收站是空的，删除的行程会暂存这里防止误删</view>
+      <view wx:else class="content-list">
+        <view wx:for="{{trashTrips}}" wx:key="id" class="content-row content-row--trash">
+          <view class="content-row__main">
+            <view class="content-row__title">{{item.title}}</view>
+            <view class="content-row__meta tnum">{{item.city}} · {{item.itemCount}} 项安排</view>
+          </view>
+          <view class="trash-ops">
+            <button class="trash-btn trash-btn--restore" data-id="{{item.id}}" bindtap="restoreTrashed">恢复</button>
+            <button class="trash-btn trash-btn--del" data-id="{{item.id}}" data-title="{{item.title}}" bindtap="permanentDeleteTrashed">彻底删除</button>
+          </view>
+        </view>
+      </view>
+    </block>
   </view>
 
   <view class="list-card">
@@ -87,6 +142,16 @@
       placeholder="请输入昵称"
       placeholder-class="nick-ph"
       bindinput="onNickInput"
+      confirm-type="done"
+      bindconfirm="saveProfile"
+    />
+    <input
+      class="nick-input bio-input"
+      value="{{bioInput}}"
+      maxlength="120"
+      placeholder="一句话简介（选填，会显示在攻略作者栏）"
+      placeholder-class="nick-ph"
+      bindinput="onBioInput"
       confirm-type="done"
       bindconfirm="saveProfile"
     />

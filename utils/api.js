@@ -219,10 +219,14 @@ const auth = {
 
 const trips = {
   list: params => get('/trips', params),
+  trash: () => get('/trips/trash'),
   get: id => get('/trips/' + id),
   create: data => post('/trips', data),
   update: (id, data) => put('/trips/' + id, data),
   remove: id => del('/trips/' + id),
+  restore: id => post('/trips/' + id + '/restore', {}),
+  removePermanent: id => del('/trips/' + id + '/permanent'),
+  publish: (id, data) => post('/trips/' + id + '/publish', data || {}),
   days: (id, options) => get('/trips/' + id + '/days', undefined, options),
   members: id => get('/trips/' + id + '/members'),
   addMember: (id, nickname) => post('/trips/' + id + '/members', { nickname }),
@@ -308,8 +312,17 @@ const planner = {
   generate: (tripId, preferences) => post('/trips/' + tripId + '/ai-plan', { preferences }),
   apply: (tripId, days) => post('/trips/' + tripId + '/ai-plan/apply', { days }),
   quick: data => post('/planner/quick', data),
+  parse: data => post('/planner/parse', data),
   save: data => post('/planner/save', data),
   cities: () => get('/planner/cities', undefined, { cacheTtl: 300000 })
+};
+
+// 攻略广场（公开读 + 登录点赞/一键抄作业）
+const guides = {
+  list: params => get('/guides', params, { skipAuth: !getToken() }),
+  get: id => get('/guides/' + id, undefined, { skipAuth: !getToken() }),
+  like: id => post('/guides/' + id + '/like', {}),
+  copy: (id, data) => post('/guides/' + id + '/copy', data || {})
 };
 
 // 高德地图代理（Owner: zxj）—— 只调我们自己的后端，key 永远不出现在小程序里。
@@ -331,5 +344,5 @@ const amap = {
 module.exports = {
   BASE_URL, HOST, USE_LOCAL,
   registerAuth, clearCache, resolveUrl, get, post, put, del, request,
-  auth, trips, stays, spots, finance, share, checklist, notes, assistant, planner, amap
+  auth, trips, stays, spots, finance, share, checklist, notes, assistant, planner, guides, amap
 };

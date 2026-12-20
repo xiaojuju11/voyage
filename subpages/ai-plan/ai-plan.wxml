@@ -1,18 +1,42 @@
 <view class="ai-page">
   <view class="ai-head">
-    <view class="ai-eyebrow">{{generated ? '路线草稿' : '行程规划'}}</view>
-    <view class="ai-title">{{generated || loading ? (mode === 'quick' ? cityInput : city) : (mode === 'quick' ? '规划新的旅程' : '为已有行程排期')}}</view>
-    <view class="ai-sub" wx:if="{{!generated && !loading}}">{{mode === 'quick' ? '填写目的地、天数与偏好，生成可编辑的每日安排' : '结合已有行程日期与偏好，生成可导入的日程草稿'}}</view>
+    <view class="ai-eyebrow">{{generated ? '路线草稿' : (mode === 'parse' ? '智能解析' : '行程规划')}}</view>
+    <view class="ai-title">{{generated || loading ? (mode === 'trip' ? city : (cityInput || '解析攻略')) : (mode === 'parse' ? '粘贴攻略生成行程' : (mode === 'quick' ? '规划新的旅程' : '为已有行程排期'))}}</view>
+    <view class="ai-sub" wx:if="{{!generated && !loading}}">{{mode === 'parse' ? '粘贴小红书 / 抖音 / 游记文字，自动拆解城市、天数和地点安排' : (mode === 'quick' ? '填写目的地、天数与偏好，生成可编辑的每日安排' : '结合已有行程日期与偏好，生成可导入的日程草稿')}}</view>
   </view>
 
   <block wx:if="{{!generated && !loading}}">
     <view class="form-card">
       <view class="mode-tabs">
         <view class="mode-tab {{mode === 'quick' ? 'on' : ''}}" data-mode="quick" bindtap="switchMode">新建旅程</view>
+        <view class="mode-tab {{mode === 'parse' ? 'on' : ''}}" data-mode="parse" bindtap="switchMode">解析攻略</view>
         <view class="mode-tab {{mode === 'trip' ? 'on' : ''}}" data-mode="trip" bindtap="switchMode">已有行程</view>
       </view>
 
-      <block wx:if="{{mode === 'quick'}}">
+      <block wx:if="{{mode === 'parse'}}">
+        <view class="field-label">攻略文本</view>
+        <textarea
+          class="pref parse-area"
+          value="{{guideText}}"
+          maxlength="4000"
+          placeholder="粘贴包含 Day1 / Day2 或景点路线的攻略文字（支持 → 分隔、时间前缀）…"
+          placeholder-class="pref-ph"
+          bindinput="onGuideText"
+        ></textarea>
+        <view class="parse-tools">
+          <button class="tag" bindtap="pasteGuideText">粘贴剪贴板</button>
+          <button class="tag" bindtap="fillSampleGuide">填入示例</button>
+        </view>
+        <picker class="qdate" mode="date" value="{{startDate}}" start="{{minDate}}" bindchange="onDate">
+          <view class="qdate__val">
+            <text class="qdate__label">出发日期</text>
+            <text class="qdate__text tnum">{{startDate}}</text>
+            <app-icon name="chevron-right" size="26" />
+          </view>
+        </picker>
+      </block>
+
+      <block wx:elif="{{mode === 'quick'}}">
         <view class="field-label">目的地与天数</view>
         <view class="qrow">
           <input
@@ -67,30 +91,32 @@
         </picker>
       </block>
 
-      <view class="field-label">旅行偏好</view>
-      <textarea
-        class="pref"
-        value="{{preferences}}"
-        maxlength="200"
-        placeholder="例如：两人慢节奏逛老街，留出下午茶时间（选填）"
-        placeholder-class="pref-ph"
-        bindinput="onPref"
-      ></textarea>
+      <block wx:if="{{mode !== 'parse'}}">
+        <view class="field-label">旅行偏好</view>
+        <textarea
+          class="pref"
+          value="{{preferences}}"
+          maxlength="200"
+          placeholder="例如：两人慢节奏逛老街，留出下午茶时间（选填）"
+          placeholder-class="pref-ph"
+          bindinput="onPref"
+        ></textarea>
 
-      <view class="tag-group">
-        <view class="tags">
-          <view
-            class="tag {{item.on ? 'on' : ''}}"
-            wx:for="{{presets}}"
-            wx:key="text"
-            data-text="{{item.text}}"
-            bindtap="pickPreset"
-          >{{item.text}}</view>
+        <view class="tag-group">
+          <view class="tags">
+            <view
+              class="tag {{item.on ? 'on' : ''}}"
+              wx:for="{{presets}}"
+              wx:key="text"
+              data-text="{{item.text}}"
+              bindtap="pickPreset"
+            >{{item.text}}</view>
+          </view>
         </view>
-      </view>
+      </block>
 
-      <button class="v-btn v-btn--primary v-btn--block main-btn" hover-class="v-btn--hover" bindtap="generate" disabled="{{tripLoading}}">生成路线预览</button>
-      <view class="preview-note">预览确认后再{{mode === 'quick' ? '保存为新行程' : '导入至当前行程'}}</view>
+      <button class="v-btn v-btn--primary v-btn--block main-btn" hover-class="v-btn--hover" bindtap="generate" disabled="{{tripLoading}}">{{mode === 'parse' ? '智能解析为行程' : '生成路线预览'}}</button>
+      <view class="preview-note">预览确认后再{{mode === 'trip' ? '导入至当前行程' : '保存为新行程'}}</view>
     </view>
   </block>
 
@@ -100,13 +126,17 @@
 
   <block wx:else>
     <view class="preview-bar">
-      <text class="preview-bar__range tnum">{{mode === 'quick' ? startDate + ' 出发' : range}}</text>
+      <text class="preview-bar__range tnum">{{mode === 'trip' ? range : (startDate + ' 出发')}}</text>
       <button bindtap="generate" disabled="{{saving || applying}}" class="regenerate" hover-class="v-btn--hover">
         <app-icon name="refresh" size="24" />
         <text>重新生成</text>
       </button>
     </view>
 
+    <view class="src-hint" wx:if="{{source === 'parser' && generated}}">
+      <app-icon name="info" size="26" />
+      <text>已从攻略文本提取每日安排，保存前可精简草稿</text>
+    </view>
     <view class="src-hint" wx:if="{{source === 'guide' && generated}}">
       <app-icon name="info" size="26" />
       <text>已按城市精选路线生成，可预览并调整</text>
@@ -178,9 +208,9 @@
     </view>
 
     <view class="actions">
-      <button class="v-btn v-btn--secondary ghost-btn" hover-class="v-btn--hover" bindtap="reset" disabled="{{saving || applying}}">修改偏好</button>
+      <button class="v-btn v-btn--secondary ghost-btn" hover-class="v-btn--hover" bindtap="reset" disabled="{{saving || applying}}">{{mode === 'parse' ? '返回修改' : '修改偏好'}}</button>
       <button
-        wx:if="{{mode === 'quick'}}"
+        wx:if="{{mode !== 'trip'}}"
         class="v-btn v-btn--primary submit-btn"
         hover-class="v-btn--hover"
         bindtap="save"

@@ -187,6 +187,7 @@ function buildTrip(tripId, rawTrip, rawDays) {
     rangeText: formatRange(start, end),
     // 非空表示这个行程已开启只读分享，页面据此把入口文案改成「分享已开启」
     shareCode: raw.share_code || '',
+    isPublic: !!raw.is_public,
     days
   };
 }

@@ -10,6 +10,12 @@ module.exports = () => ({
   data: {
     ...join.initial(),
     panel: 'discover',
+    guides: [],
+    guideCities: [],
+    guideCity: '',
+    guidesLoading: false,
+    guidesError: '',
+    likingGuideId: null,
     notice: '',
     searched: '',
     spots: [],
@@ -66,6 +72,7 @@ module.exports = () => ({
       }
       if (entry && entry.panel === 'saved') this.setData({ panel: 'saved' });
     }
+    if (this.data.panel === 'guides') this.loadGuides(this.data.guideCity);
     if (this.resumeJoin) {
       this.resumeJoin = false;
       this.openJoin();
@@ -123,7 +130,67 @@ module.exports = () => ({
   },
 
   selectPanel(event) {
-    this.setData({ panel: event.currentTarget.dataset.panel });
+    const panel = event.currentTarget.dataset.panel;
+    this.setData({ panel });
+    if (panel === 'guides' && !this.guidesLoaded) this.loadGuides(this.data.guideCity);
+  },
+
+  async loadGuides(city) {
+    const targetCity = city !== undefined ? city : (this.data.guideCity || '');
+    const request = {};
+    this.guidesRequest = request;
+    this.setData({ guidesLoading: !this.data.guides.length, guidesError: '', guideCity: targetCity });
+    try {
+      const res = await api.guides.list({ city: targetCity || undefined, limit: 30 });
+      if (this.unloaded || this.guidesRequest !== request) return;
+      this.guidesLoaded = true;
+      const list = ((res && res.list) || []).map(g => ({
+        ...g,
+        author_avatar: g.author_avatar ? api.resolveUrl(g.author_avatar) : '',
+        cover: g.cover || '/images/trips/img/hero_city.jpg'
+      }));
+      this.setData({
+        guides: list,
+        guideCities: (res && res.cities) || this.data.guideCities,
+        guidesLoading: false,
+        guidesError: ''
+      });
+    } catch (err) {
+      if (this.unloaded || this.guidesRequest !== request) return;
+      this.setData({ guidesLoading: false, guidesError: (err && err.message) || '攻略读取失败' });
+    }
+  },
+
+  filterGuideCity(event) {
+    const city = event.currentTarget.dataset.city || '';
+    if (city === this.data.guideCity && this.guidesLoaded) return;
+    this.loadGuides(city);
+  },
+
+  openGuide(event) {
+    const id = event.currentTarget.dataset.id;
+    if (!id) return;
+    nav.navigateTo({ url: '/subpages/guide-detail/guide-detail?id=' + encodeURIComponent(id) });
+  },
+
+  async toggleGuideLike(event) {
+    const id = event.currentTarget.dataset.id;
+    if (!id || this.data.likingGuideId) return;
+    try {
+      const auth = require('../../utils/auth');
+      if (!auth.getToken()) await auth.login();
+      this.setData({ likingGuideId: id });
+      const res = await api.guides.like(id);
+      const guides = this.data.guides.map(g => (
+        String(g.id) === String(id)
+          ? { ...g, liked_by_me: !!res.liked, like_count: Number(res.like_count || 0) }
+          : g
+      ));
+      this.setData({ guides, likingGuideId: null });
+    } catch (err) {
+      this.setData({ likingGuideId: null });
+      wx.showToast({ title: (err && err.message) || '点赞失败', icon: 'none' });
+    }
   },
 
   searchPlaces() {

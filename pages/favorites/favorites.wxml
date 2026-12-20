@@ -1,5 +1,8 @@
 <view class="csh-page csh-tab-page discover">
   <view class="top">
+    <button class="tab {{panel === 'guides' ? 'active' : ''}}" data-panel="guides" bindtap="selectPanel">
+      <text>攻略</text>
+    </button>
     <button class="tab {{panel === 'discover' ? 'active' : ''}}" data-panel="discover" bindtap="selectPanel">
       <text>找景点</text>
     </button>
@@ -8,7 +11,38 @@
       <text wx:if="{{spots.length}}" class="count tnum">{{spots.length}}</text>
     </button>
   </view>
-  <block wx:if="{{panel === 'discover'}}">
+  <block wx:if="{{panel === 'guides'}}">
+    <scroll-view wx:if="{{guideCities.length > 0}}" class="cities" scroll-x show-scrollbar="{{false}}">
+      <button class="city {{!guideCity ? 'on' : ''}}" bindtap="filterGuideCity" data-city="">全部</button>
+      <button wx:for="{{guideCities}}" wx:key="*this" class="city {{guideCity === item ? 'on' : ''}}" bindtap="filterGuideCity" data-city="{{item}}">{{item}}</button>
+    </scroll-view>
+    <loading wx:if="{{guidesLoading}}" text="正在加载攻略广场…" rows="{{3}}" />
+    <empty wx:elif="{{guidesError}}" icon="info" title="{{guidesError}}" action-text="重新加载" bind:action="loadGuides" />
+    <empty wx:elif="{{!guides.length}}" icon="compass" title="还没有公开攻略" desc="可以在「行程详情」把你的旅行路线发布到这里" />
+    <view wx:else class="guide-grid">
+      <view wx:for="{{guides}}" wx:key="id" class="guide-card">
+        <button class="guide-card__hit" data-id="{{item.id}}" bindtap="openGuide" hover-class="press">
+          <view class="guide-card__media">
+            <image class="guide-card__img" src="{{item.cover}}" mode="aspectFill" lazy-load />
+            <view class="guide-card__badge tnum">{{item.city}} · {{item.day_count}}天</view>
+          </view>
+          <view class="guide-card__title">{{item.title}}</view>
+        </button>
+        <view class="guide-card__foot">
+          <view class="guide-author">
+            <image wx:if="{{item.author_avatar}}" class="guide-avatar" src="{{item.author_avatar}}" mode="aspectFill" />
+            <view wx:else class="guide-avatar guide-avatar--text">{{item.author_name ? item.author_name[0] : '旅'}}</view>
+            <text class="guide-author__name">{{item.author_name}}</text>
+          </view>
+          <button class="guide-like {{item.liked_by_me ? 'is-on' : ''}}" data-id="{{item.id}}" catchtap="toggleGuideLike" disabled="{{likingGuideId === item.id}}">
+            <app-icon name="{{item.liked_by_me ? 'star-filled' : 'star'}}" size="26" />
+            <text class="tnum">{{item.like_count}}</text>
+          </button>
+        </view>
+      </view>
+    </view>
+  </block>
+  <block wx:elif="{{panel === 'discover'}}">
     <view class="search">
       <app-icon name="search" size="32" />
       <input value="{{keyword}}" maxlength="50" class="search-field" placeholder="输入城市或景点，如杭州、西湖" placeholder-class="search-ph" confirm-type="search" bindinput="setKeyword" bindconfirm="searchPlaces" aria-label="城市或景点名称" />
@@ -70,7 +104,7 @@
     </view>
     <empty wx:elif="{{!spots.length}}" icon="star" title="还没有收藏的地点" desc="点开景点详情，点亮星标即可收藏。" action-text="去找景点" action-primary bind:action="browseSpots" />
   </block>
-  <view class="place-list" wx:if="{{panel === 'saved' ? spots.length : discoverySpots.length}}">
+  <view class="place-list" wx:if="{{panel !== 'guides' && (panel === 'saved' ? spots.length : discoverySpots.length)}}">
     <view wx:for="{{panel === 'saved' ? spots : discoverySpots}}" wx:key="id" class="place">
       <button class="place-body" data-group="{{panel === 'saved' ? 'spots' : 'discoverySpots'}}" data-index="{{index}}" bindtap="openSpot" hover-class="press" aria-label="查看{{item.name}}详情">
         <view wx:if="{{item.image}}" class="art">

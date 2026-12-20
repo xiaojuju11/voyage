@@ -1,0 +1,63 @@
+<view class="gd-page">
+  <loading wx:if="{{loading}}" rows="{{4}}" text="正在读取攻略…" />
+  <empty wx:elif="{{error}}" icon="info" title="{{error}}" action-text="重新加载" bind:action="loadGuide" />
+  <block wx:elif="{{guide}}">
+    <view class="gd-hero">
+      <image class="gd-hero__img" src="{{guide.cover || '/images/trips/img/hero_city.jpg'}}" mode="aspectFill" />
+      <view class="gd-hero__scrim"></view>
+      <view class="gd-hero__body">
+        <view class="gd-city">{{guide.city}} · {{guide.day_count}} 天 {{guide.item_count}} 项</view>
+        <view class="gd-title">{{guide.title}}</view>
+      </view>
+    </view>
+
+    <view class="gd-author-card">
+      <image wx:if="{{guide.author_avatar}}" class="gd-avatar" src="{{guide.author_avatar}}" mode="aspectFill" />
+      <view wx:else class="gd-avatar gd-avatar--text">{{guide.author_name ? guide.author_name[0] : '旅'}}</view>
+      <view class="gd-author-main">
+        <view class="gd-author-name">{{guide.author_name}}</view>
+        <view class="gd-author-bio">{{guide.author_bio || '分享了一段实用旅行路线'}}</view>
+      </view>
+      <view class="gd-copy-stat tnum">{{guide.copy_count || 0}} 人已复制</view>
+    </view>
+
+    <view wx:if="{{guide.summary}}" class="gd-summary">{{guide.summary}}</view>
+
+    <picker class="gd-date-bar" mode="date" value="{{copyStartDate}}" start="{{minDate}}" bindchange="onPickStartDate">
+      <view class="gd-date-inner">
+        <app-icon name="cal" size="28" />
+        <text class="gd-date-label">抄作业出发日期</text>
+        <text class="gd-date-val tnum">{{copyStartDate}}</text>
+        <app-icon name="chevron-right" size="24" />
+      </view>
+    </picker>
+
+    <view class="gd-day" wx:for="{{guide.days}}" wx:key="day_index" wx:for-item="day">
+      <view class="gd-day__head">
+        <text class="gd-day__badge tnum">D{{day.day_index}}</text>
+        <text class="gd-day__route">{{day.route || '自由安排'}}</text>
+      </view>
+      <view class="gd-item" wx:for="{{day.items}}" wx:key="name" wx:for-item="it">
+        <text class="gd-item__time tnum">{{it.time || '--:--'}}</text>
+        <view class="gd-item__main">
+          <view class="gd-item__top">
+            <text class="gd-item__name">{{it.name}}</text>
+            <text wx:if="{{it.category}}" class="gd-item__cat">{{it.category}}</text>
+          </view>
+          <view wx:if="{{it.note || it.duration}}" class="gd-item__note tnum">{{it.duration}}{{it.duration && it.note ? ' · ' : ''}}{{it.note}}</view>
+        </view>
+      </view>
+      <view wx:if="{{!day.items.length}}" class="gd-empty">当日暂未安排具体地点</view>
+    </view>
+
+    <view class="gd-bar">
+      <button class="gd-like {{guide.liked_by_me ? 'is-on' : ''}}" bindtap="onToggleLike" disabled="{{liking}}" hover-class="press">
+        <app-icon name="{{guide.liked_by_me ? 'star-filled' : 'star'}}" size="34" />
+        <text class="tnum">{{guide.like_count || 0}}</text>
+      </button>
+      <button class="v-btn v-btn--primary gd-copy-btn" bindtap="onCopyGuide" disabled="{{copying}}" loading="{{copying}}" hover-class="v-btn--hover">
+        {{copying ? '正在复制…' : '一键复制成我的行程'}}
+      </button>
+    </view>
+  </block>
+</view>

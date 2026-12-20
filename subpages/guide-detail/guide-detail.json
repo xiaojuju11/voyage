@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "攻略详情",
+  "usingComponents": {
+    "app-icon": "/components/app-icon/app-icon",
+    "app-button": "/components/app-button/app-button",
+    "loading": "/components/loading/loading",
+    "empty": "/components/empty/empty"
+  }
+}

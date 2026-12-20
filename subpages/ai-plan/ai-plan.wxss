@@ -517,3 +517,16 @@ button.item__del {
 .actions .submit-btn {
   flex: 1;
 }
+
+.form-card .parse-area {
+  min-height: 260rpx;
+}
+.parse-tools {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: 14rpx;
+}
+.parse-tools .tag {
+  margin: 0;
+}

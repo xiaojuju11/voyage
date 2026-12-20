@@ -25,6 +25,7 @@
         "trip-places/trip-places",
         "share/share",
         "share-poster/share-poster",
+        "guide-detail/guide-detail",
         "about/about"
       ]
     }

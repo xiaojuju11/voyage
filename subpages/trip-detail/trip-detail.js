@@ -67,7 +67,9 @@ Page({
     favPicks: [],
     saving: false,
     optimizing: false,
-    shareCode: ''
+    shareCode: '',
+    isPublic: false,
+    publishing: false
   },
 
   onLoad(options) {
@@ -358,6 +360,7 @@ Page({
       editing: false,
       sheet: '',
       shareCode,
+      isPublic: !!trip.isPublic,
       stay: cached,
       staySpanText: span.text
     }, extra || {}));
@@ -939,7 +942,38 @@ Page({
     nav.navigateTo({ url: '/subpages/share-poster/share-poster?code=' + code });
   },
 
-  // 删除行程：级联删掉 days/items/账目/清单等（后端 ON DELETE CASCADE），二次确认
+  async togglePublish() {
+    if (this.data.publishing) return;
+    const trip = this.data.trip;
+    if (!trip || !trip.id || this.data.offline) {
+      wx.showToast({ title: '离线状态下不可操作', icon: 'none' });
+      return;
+    }
+    const nextPublic = !this.data.isPublic;
+    wx.showModal({
+      title: nextPublic ? '发布到攻略广场' : '取消发布攻略',
+      content: nextPublic
+        ? '发布后其他用户可在「发现 → 攻略」浏览此行程日程（不含预算、账目和备忘），并点赞或一键复制。确定发布？'
+        : '取消发布后将从攻略广场下架，你的私人行程不受影响。',
+      confirmText: nextPublic ? '立即发布' : '下架',
+      confirmColor: nextPublic ? THEME.BRAND : THEME.DANGER,
+      success: async (res) => {
+        if (!res.confirm) return;
+        this.setData({ publishing: true });
+        try {
+          const updated = await api.trips.publish(trip.id, { public: nextPublic });
+          invalidateTripCaches(trip.id);
+          this.setData({ isPublic: !!(updated && updated.is_public), 'trip.isPublic': !!(updated && updated.is_public), publishing: false });
+          wx.showToast({ title: nextPublic ? '已发布到攻略广场' : '已取消发布', icon: 'success' });
+        } catch (err) {
+          this.setData({ publishing: false });
+          wx.showToast({ title: (err && err.message) || '操作失败', icon: 'none' });
+        }
+      }
+    });
+  },
+
+  // 删除行程：软删除移入回收站，可在「我的 → 回收站」恢复或彻底删除
   deleteTrip() {
     if (this.deletingTrip) return;
     const trip = this.data.trip;
@@ -948,20 +982,21 @@ Page({
       return;
     }
     wx.showModal({
-      title: '删除行程',
-      content: '「' + (trip.name || '这个行程') + '」及其中所有日程、账目、清单都会被删除，无法恢复。确定删除？',
+      title: '移入回收站',
+      content: '「' + (trip.name || '这个行程') + '」将被移入回收站，可在「我的 → 回收站」中一键恢复或彻底删除。确定移除？',
+      confirmText: '移入回收站',
       confirmColor: THEME.DANGER,
       success: (res) => {
         if (!res.confirm) return;
         this.deletingTrip = true;
-        wx.showLoading({ title: '删除中…', mask: true });
+        wx.showLoading({ title: '移除中…', mask: true });
         api.trips.remove(trip.id)
           .then(() => {
             invalidateTripCaches(trip.id);
             const app = getApp();
             if (app && app.globalData) app.globalData.currentTripId = null;
             wx.hideLoading();
-            wx.showToast({ title: '已删除', icon: 'success' });
+            wx.showToast({ title: '已移入回收站', icon: 'success' });
             setTimeout(() => wx.switchTab({ url: '/pages/trips/trips' }), 800);
           })
           .catch(err => {

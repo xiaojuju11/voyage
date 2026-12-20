@@ -204,6 +204,19 @@
           <app-icon name="chevron" size="26" />
         </view>
 
+        <view class="group-row" bindtap="togglePublish" hover-class="press" hover-start-time="10" hover-stay-time="60">
+          <view class="group-row__ic">
+            <app-icon name="compass" size="34" />
+          </view>
+          <view class="group-row__main">
+            <view class="group-row__title">{{isPublic ? '已发布到攻略广场' : '发布到攻略广场'}}</view>
+            <view class="group-row__desc">{{isPublic ? '仅公开日程，点击可下架' : '脱敏公开日程，供他人参考或复制'}}</view>
+          </view>
+          <view class="group-row__ops">
+            <view class="op-btn {{isPublic ? 'op-btn--danger' : ''}}">{{isPublic ? '下架' : '发布'}}</view>
+          </view>
+        </view>
+
         <view class="group-row group-row--last" bindtap="openShare" hover-class="press" hover-start-time="10" hover-stay-time="60">
           <view class="group-row__ic">
             <app-icon name="share" size="34" />

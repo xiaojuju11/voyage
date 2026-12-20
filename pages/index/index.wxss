@@ -295,9 +295,42 @@
 }
 
 .entry-label {
-  font-size: 26rpx;
+  font-size: 24rpx;
   font-weight: 500;
   color: var(--ink-primary);
+}
+
+/* 出行总览轻量统计条 */
+.overview-strip {
+  display: flex;
+  align-items: center;
+  margin-top: 16rpx;
+  padding: 20rpx 12rpx;
+  background: var(--bg-surface);
+  border: 1rpx solid var(--border-hairline);
+  border-radius: var(--r-lg);
+}
+.overview-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4rpx;
+}
+.overview-num {
+  font-size: 34rpx;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--brand);
+}
+.overview-label {
+  font-size: 24rpx;
+  color: var(--ink-secondary);
+}
+.overview-sep {
+  width: 1rpx;
+  height: 44rpx;
+  background: var(--border-hairline);
 }
 
 /* 区块头 */
