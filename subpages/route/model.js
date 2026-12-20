@@ -11,6 +11,30 @@ const MODES = [
   { key: 'walk', label: '步行', icon: 'walk' }
 ];
 
+// 按天分配高对比度显著配色（避开地图底图常见的浅绿/浅蓝/浅灰）
+const DAY_COLORS = [
+  '#EA580C', // D1 活力橙
+  '#2563EB', // D2 宝石蓝
+  '#E11D48', // D3 玫瑰红
+  '#7C3AED', // D4 紫罗兰
+  '#059669', // D5 翡翠绿
+  '#D97706', // D6 琥珀金
+  '#0891B2', // D7 湖泊青
+  '#BE123C'  // D8 绯红
+];
+const CROSS_DAY_COLOR = '#64748B';
+
+function colorForDay(dayIndex) {
+  const idx = Math.max(0, Number(dayIndex) || 0);
+  return DAY_COLORS[idx % DAY_COLORS.length];
+}
+
+function isValidCoord(point) {
+  const lat = Number(point && point.lat);
+  const lng = Number(point && point.lng);
+  return Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0);
+}
+
 const DEFAULT_ROUTE = {
   from: '',
   to: '',
@@ -91,26 +115,133 @@ function parseDirection(data) {
   };
 }
 
-function buildStopMarkers(stops) {
-  return (stops || []).map((s, idx) => ({
-    id: idx + 1,
-    latitude: Number(s.lat),
-    longitude: Number(s.lng),
-    iconPath: PIN_ICON,
-    width: 26,
-    height: 32,
-    callout: {
-      content: (idx + 1) + '. ' + s.name,
-      color: THEME.BRAND,
-      fontSize: 12,
-      borderRadius: 8,
-      bgColor: THEME.BG_SURFACE,
-      borderWidth: 1,
-      borderColor: THEME.BORDER_HAIRLINE,
-      padding: 6,
-      display: 'ALWAYS'
+function buildStopMarkers(stops, options) {
+  const opts = options || {};
+  const color = opts.color || DAY_COLORS[0];
+  const prefix = opts.prefix || '';
+  const activeId = opts.activeId || 0;
+  return (stops || []).map((s, idx) => {
+    const id = Number(s.markerId) || (idx + 1);
+    const isFocused = activeId && activeId === id;
+    const label = prefix ? (prefix + '-' + (idx + 1)) : String(idx + 1);
+    return {
+      id,
+      latitude: Number(s.lat),
+      longitude: Number(s.lng),
+      iconPath: PIN_ICON,
+      width: isFocused ? 32 : 26,
+      height: isFocused ? 38 : 32,
+      zIndex: isFocused ? 20 : idx + 1,
+      callout: {
+        content: label + ' ' + s.name,
+        color: '#FFFFFF',
+        fontSize: isFocused ? 13 : 12,
+        borderRadius: 12,
+        bgColor: isFocused ? '#111827' : (s.color || color),
+        borderWidth: 2,
+        borderColor: '#FFFFFF',
+        padding: isFocused ? 8 : 6,
+        display: 'ALWAYS'
+      }
+    };
+  });
+}
+
+function buildRoutePolyline(points, color, dashed) {
+  if (!Array.isArray(points) || points.length < 2) return null;
+  const lineColor = color || DAY_COLORS[0];
+  return {
+    points,
+    color: lineColor,
+    width: dashed ? 5 : 8,
+    borderColor: '#FFFFFF',
+    borderWidth: dashed ? 1 : 2,
+    dottedLine: !!dashed,
+    arrowLine: true
+  };
+}
+
+function buildConnectorPolyline(fromStop, toStop) {
+  if (!isValidCoord(fromStop) || !isValidCoord(toStop)) return null;
+  return {
+    points: [
+      { latitude: Number(fromStop.lat), longitude: Number(fromStop.lng) },
+      { latitude: Number(toStop.lat), longitude: Number(toStop.lng) }
+    ],
+    color: CROSS_DAY_COLOR,
+    width: 4,
+    dottedLine: true,
+    arrowLine: true
+  };
+}
+
+function buildOverviewMarkersAndLines(days, options) {
+  const opts = options || {};
+  const activeId = opts.activeId || 0;
+  const roadMap = opts.roadMap || {};
+  const markers = [];
+  const polylines = [];
+  const includePoints = [];
+  let prevLastStop = null;
+  let seqId = 1;
+
+  (days || []).forEach((day, dIdx) => {
+    const color = day.color || colorForDay(dIdx);
+    const located = (day.stops || []).filter(isValidCoord);
+    if (!located.length) return;
+
+    if (prevLastStop) {
+      const connector = buildConnectorPolyline(prevLastStop, located[0]);
+      if (connector) polylines.push(connector);
     }
-  }));
+
+    const tagged = located.map((s, sIdx) => {
+      const markerId = s.markerId || seqId;
+      seqId += 1;
+      includePoints.push({ latitude: Number(s.lat), longitude: Number(s.lng) });
+      return Object.assign({}, s, { markerId, color, label: day.label + '-' + (sIdx + 1) });
+    });
+
+    tagged.forEach((s) => {
+      const isFocused = activeId && activeId === s.markerId;
+      markers.push({
+        id: s.markerId,
+        latitude: Number(s.lat),
+        longitude: Number(s.lng),
+        iconPath: PIN_ICON,
+        width: isFocused ? 32 : 26,
+        height: isFocused ? 38 : 32,
+        zIndex: isFocused ? 30 : s.markerId,
+        callout: {
+          content: s.label + ' ' + s.name,
+          color: '#FFFFFF',
+          fontSize: isFocused ? 13 : 12,
+          borderRadius: 12,
+          bgColor: isFocused ? '#111827' : color,
+          borderWidth: 2,
+          borderColor: '#FFFFFF',
+          padding: isFocused ? 8 : 6,
+          display: 'ALWAYS'
+        }
+      });
+    });
+
+    for (let i = 0; i < located.length - 1; i += 1) {
+      const legKey = day.id + ':' + i;
+      const road = roadMap[legKey];
+      const line = road && road.points && road.points.length >= 2
+        ? buildRoutePolyline(road.points, color, false)
+        : buildRoutePolyline([
+            { latitude: Number(located[i].lat), longitude: Number(located[i].lng) },
+            { latitude: Number(located[i + 1].lat), longitude: Number(located[i + 1].lng) }
+          ], color, true);
+      if (line) polylines.push(line);
+    }
+
+    prevLastStop = located[located.length - 1];
+  });
+
+  return { markers, polylines, includePoints };
 }
 
 // 用真实路线覆盖某个模式（不修改入参）
@@ -178,10 +309,17 @@ function parseQuery(options) {
 
 module.exports = {
   MODES,
+  DAY_COLORS,
+  CROSS_DAY_COLOR,
+  colorForDay,
+  isValidCoord,
   DEFAULT_ROUTE,
   buildPaths,
   buildMarkers,
   buildStopMarkers,
+  buildRoutePolyline,
+  buildConnectorPolyline,
+  buildOverviewMarkersAndLines,
   parseDirection,
   withDirection,
   formatCoord,

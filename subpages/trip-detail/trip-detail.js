@@ -773,7 +773,7 @@ Page({
         '&city=' + encodeURIComponent(this.data.trip.city || '');
       return nav.navigateTo({ url: '/subpages/trip-places/trip-places?' + query });
     }
-    if (panel === 'map') return this.openRoute();
+    if (panel === 'map') return this.openRoute({ scope: 'all' });
     if (panel === 'budget') return this.goBudget();
     this.setData({ detailPanel: panel });
   },
@@ -789,7 +789,7 @@ Page({
     });
   },
 
-  openRoute() {
+  openRoute(opts) {
     const trip = this.data.trip;
     if (!trip) return;
     const day = this.data.currentDay || {};
@@ -798,10 +798,12 @@ Page({
     const last = plans[plans.length - 1];
     const lat = route.lat || (last && last.lat) || 0;
     const lng = route.lng || (last && last.lng) || 0;
+    const scope = (opts && opts.scope) || 'all';
 
     const query = [
       'tripId=' + encodeURIComponent(this.tripId || ''),
       'dayId=' + encodeURIComponent(day.id || ''),
+      'scope=' + encodeURIComponent(scope),
       'from=' + encodeURIComponent(route.from || ''),
       'to=' + encodeURIComponent(route.to || ''),
       'city=' + encodeURIComponent(trip.city || ''),

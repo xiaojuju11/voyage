@@ -1,4 +1,4 @@
-/* ===== 路线与地图 —— Editorial Field Guide ===== */
+/* ===== 路线总览与地图 —— 按天高对比度配色串联 ===== */
 .route-page {
   min-height: 100vh;
   padding: 12rpx var(--space-page) calc(64rpx + env(safe-area-inset-bottom));
@@ -6,11 +6,52 @@
   box-sizing: border-box;
 }
 
+/* 按天总览切换 */
+.day-tabs {
+  display: flex;
+  white-space: nowrap;
+  margin-top: 10rpx;
+  padding: 4rpx 0 6rpx;
+}
+
+.day-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  flex: none;
+  margin-right: 12rpx;
+  padding: 12rpx 22rpx;
+  border-radius: var(--r-pill);
+  background: var(--bg-surface);
+  border: 2rpx solid var(--border-hairline);
+  color: var(--ink-secondary);
+  font-size: 25rpx;
+  font-weight: 500;
+  box-sizing: border-box;
+}
+
+.day-tab.on {
+  font-weight: 700;
+  box-shadow: 0 4rpx 12rpx rgba(20, 24, 21, 0.08);
+}
+
+.day-tab__dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  flex: none;
+}
+
+.day-tab__sub {
+  font-size: 21rpx;
+  opacity: 0.78;
+}
+
 /* 驾车 / 步行分段切换 */
 .seg {
   display: flex;
   gap: 8rpx;
-  margin-top: 16rpx;
+  margin-top: 14rpx;
   padding: 6rpx;
   background: var(--bg-subtle);
   border-radius: var(--r-md);
@@ -18,13 +59,13 @@
 
 .seg__btn {
   flex: 1;
-  height: 74rpx;
+  height: 70rpx;
   border-radius: var(--r-sm);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10rpx;
-  font-size: 28rpx;
+  font-size: 27rpx;
   font-weight: 500;
   color: var(--ink-secondary);
 }
@@ -40,7 +81,7 @@
 .legs {
   display: flex;
   white-space: nowrap;
-  margin-top: 20rpx;
+  margin-top: 16rpx;
   padding: 4rpx 0;
 }
 
@@ -49,7 +90,7 @@
   align-items: center;
   flex: none;
   margin-right: 12rpx;
-  padding: 10rpx 22rpx;
+  padding: 10rpx 20rpx;
   border-radius: var(--r-md);
   background: var(--bg-surface);
   border: 1rpx solid var(--border-hairline);
@@ -65,14 +106,14 @@
   font-weight: 600;
 }
 
-/* 地图容器 */
+/* 地图容器（加高便于查看全程彩色路线） */
 .map {
   position: relative;
-  height: 580rpx;
+  height: 680rpx;
   border: 1rpx solid var(--border-hairline);
   border-radius: var(--r-lg);
   overflow: hidden;
-  margin-top: 20rpx;
+  margin-top: 16rpx;
   background: var(--bg-subtle);
 }
 
@@ -83,14 +124,23 @@
   height: 100%;
 }
 
-/* cover-view 原生层通过 JS 绑定 utils/theme.js 色值，此处仅保留布局 */
 .map__chip--cover {
   position: absolute;
   left: 20rpx;
   top: 20rpx;
   border-radius: var(--r-md);
   font-size: 24rpx;
-  font-weight: 500;
+  font-weight: 600;
+  padding: 10rpx 20rpx;
+}
+
+.map__reset {
+  position: absolute;
+  right: 20rpx;
+  top: 20rpx;
+  border-radius: var(--r-md);
+  font-size: 24rpx;
+  font-weight: 600;
   padding: 10rpx 20rpx;
 }
 
@@ -121,11 +171,11 @@
 }
 
 .map__dot--from {
-  background: var(--brand-muted);
+  background: #2563EB;
 }
 
 .map__dot--to {
-  background: var(--brand);
+  background: #EA580C;
 }
 
 .map__label {
@@ -143,7 +193,6 @@
   white-space: nowrap;
 }
 
-/* 示意底图浮层 */
 .map__chip {
   position: absolute;
   left: 20rpx;
@@ -152,9 +201,9 @@
   border-radius: var(--r-md);
   background: var(--bg-surface);
   border: 1rpx solid var(--border-hairline);
-  color: var(--brand);
+  color: var(--ink-primary);
   font-size: 24rpx;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* 路线信息卡 */
@@ -162,12 +211,12 @@
   background: var(--bg-surface);
   border: 1rpx solid var(--border-hairline);
   border-radius: var(--r-lg);
-  padding: 28rpx 32rpx;
-  margin-top: 20rpx;
+  padding: 26rpx 28rpx;
+  margin-top: 18rpx;
 }
 
 .info__title {
-  font-size: 32rpx;
+  font-size: 31rpx;
   font-weight: 600;
   color: var(--ink-primary);
   line-height: 1.35;
@@ -179,8 +228,8 @@
 
 .info__chips {
   display: flex;
-  gap: 12rpx;
-  margin-top: 16rpx;
+  gap: 10rpx;
+  margin-top: 14rpx;
   flex-wrap: wrap;
 }
 
@@ -188,27 +237,184 @@
   display: inline-flex;
   align-items: center;
   gap: 8rpx;
-  padding: 8rpx 18rpx;
+  padding: 8rpx 16rpx;
   border-radius: var(--r-sm);
   background: var(--bg-accent-soft);
   border: 1rpx solid var(--border-brand);
   color: var(--brand);
-  font-size: 24rpx;
+  font-size: 23rpx;
   font-weight: 500;
 }
 
+.pill--neutral {
+  background: var(--bg-subtle);
+  border-color: var(--border-hairline);
+  color: var(--ink-secondary);
+}
+
+.note--inline {
+  margin-top: 14rpx;
+  font-size: 23rpx;
+  line-height: 1.45;
+  color: var(--ink-tertiary);
+}
+
+/* 按天彩色串联图例清单 */
+.legend {
+  background: var(--bg-surface);
+  border: 1rpx solid var(--border-hairline);
+  border-radius: var(--r-lg);
+  padding: 26rpx 28rpx 16rpx;
+  margin-top: 18rpx;
+}
+
+.legend__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 18rpx;
+}
+
+.legend__title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.legend__sub {
+  font-size: 22rpx;
+  color: var(--ink-tertiary);
+}
+
+.lday + .lday {
+  margin-top: 22rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid var(--border-hairline);
+}
+
+.lday__head {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-bottom: 14rpx;
+}
+
+.lday__bar {
+  width: 24rpx;
+  height: 8rpx;
+  border-radius: 999rpx;
+  flex: none;
+}
+
+.lday__label {
+  font-size: 27rpx;
+  font-weight: 700;
+}
+
+.lday__date {
+  font-size: 23rpx;
+  color: var(--ink-tertiary);
+}
+
+.lday__meta {
+  margin-left: auto;
+  font-size: 22rpx;
+  color: var(--ink-secondary);
+}
+
+.lstop {
+  display: flex;
+  align-items: stretch;
+  gap: 16rpx;
+  padding: 6rpx 10rpx;
+  border-radius: var(--r-sm);
+  transition: background-color 0.12s ease;
+}
+
+.lstop.is-focused {
+  background: var(--bg-subtle);
+}
+
+.lstop__rail {
+  width: 40rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+}
+
+.lstop__badge {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  color: #FFFFFF;
+  font-size: 21rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  margin-top: 6rpx;
+}
+
+.lstop__line {
+  width: 4rpx;
+  flex: 1;
+  min-height: 22rpx;
+  border-radius: 2rpx;
+  margin: 4rpx 0 -4rpx;
+  opacity: 0.45;
+}
+
+.lstop__main {
+  flex: 1;
+  min-width: 0;
+  padding: 4rpx 0 18rpx;
+}
+
+.lstop__name {
+  font-size: 27rpx;
+  font-weight: 500;
+  color: var(--ink-primary);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lstop__sub {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: var(--ink-tertiary);
+}
+
+.lstop__warn {
+  color: var(--warning);
+}
+
+button.lstop__nav {
+  align-self: center;
+  flex: none;
+  height: 48rpx;
+  line-height: 44rpx;
+  padding: 0 18rpx;
+  margin-bottom: 12rpx;
+  border-radius: var(--r-pill);
+  border: 1rpx solid currentColor;
+  background: transparent;
+  font-size: 22rpx;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+
+button.lstop__nav::after {
+  border: none;
+}
+
 .route-actions {
-  margin-top: 28rpx;
+  margin-top: 24rpx;
 }
 
 .route-retry {
   margin-top: 16rpx;
-}
-
-.note {
-  margin-top: 20rpx;
-  text-align: center;
-  font-size: 24rpx;
-  line-height: 1.5;
-  color: var(--ink-tertiary);
 }
