@@ -1,7 +1,5 @@
 <!-- 当日计划 / 天气弹层 / 住宿弹层 / 新增安排弹层 —— Editorial Field Guide -->
 <view class="page detail">
-  <page-head wx:if="{{!trip}}" compact title="当日计划" />
-
   <loading wx:if="{{loading && !trip}}" rows="{{4}}" text="正在读取行程…" />
 
   <empty
@@ -138,10 +136,10 @@
       <!-- 新增安排 -->
       <view class="add-actions">
         <view class="add-actions__item">
-          <app-button type="soft" size="md" block icon="pin" iconSize="28" bind:tap="openDiscover">找景点</app-button>
+          <app-button type="soft" size="md" block icon="pin" icon-size="28" bind:tap="openDiscover">找景点</app-button>
         </view>
         <view class="add-actions__item">
-          <app-button type="secondary" size="md" block icon="plus" iconSize="28" bind:tap="openAdd">手动添加</app-button>
+          <app-button type="secondary" size="md" block icon="plus" icon-size="28" bind:tap="openAdd">手动添加</app-button>
         </view>
       </view>
     </block>

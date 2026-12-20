@@ -8,7 +8,7 @@
   <view class="summary-bar">
     <text class="summary-text tnum">{{summary}}</text>
     <view class="list-actions">
-      <app-button wx:if="{{totalCount}}" type="primary" size="sm" icon="plus-w" iconSize="26" bind:tap="goCreate">新建行程</app-button>
+      <app-button wx:if="{{totalCount}}" type="primary" size="sm" icon="plus-w" icon-size="26" bind:tap="goCreate">新建行程</app-button>
       <button class="overflow" bindtap="openTripMenu" hover-class="press" aria-label="更多行程操作">
         <app-icon name="more" size="38" />
       </button>

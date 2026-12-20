@@ -75,7 +75,7 @@
   </view>
 
   <view class="route-actions">
-    <app-button type="primary" size="lg" block icon="route-w" iconSize="32" bind:tap="openNavigation">打开地图导航</app-button>
+    <app-button type="primary" size="lg" block icon="route-w" icon-size="32" bind:tap="openNavigation">打开地图导航</app-button>
     <view wx:if="{{routeFailed}}" class="route-retry">
       <app-button type="secondary" size="md" block bind:tap="retryRoute">重新计算</app-button>
     </view>

@@ -53,31 +53,6 @@ page {
   --elev-1: 0 4rpx 16rpx rgba(27, 30, 28, 0.05);
   --elev-2: 0 -8rpx 28rpx rgba(27, 30, 28, 0.08);
 
-  /* ---- legacy alias - remove in Phase 3 ---- */
-  --paper: var(--bg-canvas);
-  --paper-2: var(--bg-subtle);
-  --card: var(--bg-surface);
-  --card-warm: var(--bg-surface);
-  --card-green: var(--bg-accent-soft);
-  --card-yellow: var(--warning-bg);
-  --ink-green: var(--brand);
-  --olive: var(--brand-muted);
-  --olive-soft: var(--bg-accent-soft);
-  --olive-line: var(--border-brand);
-  --text: var(--ink-primary);
-  --ink: var(--ink-primary);
-  --sub: var(--ink-secondary);
-  --muted: var(--ink-tertiary);
-  --line: var(--border-hairline);
-  --line-hand: var(--border-strong);
-  --line-soft: var(--border-hairline);
-  --tape: transparent;
-  --shadow: none;
-  --shadow-lg: var(--elev-1);
-  --shadow-btn: none;
-  --font-hand: var(--font-sans);
-  --font-serif: var(--font-display);
-
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
   font-size: 28rpx;
@@ -94,7 +69,7 @@ page {
   background-color: var(--bg-canvas);
 }
 
-/* 根治微信 style:v2 默认 button:not([size='mini']) { width: 184px } 问题，消灭 !important 补丁 */
+/* 根治微信 style:v2 默认 button:not([size='mini']) { width: 184px } 问题 */
 button,
 button:not([size='mini']) {
   box-sizing: border-box;
@@ -202,19 +177,6 @@ button.v-btn,
   height: 0;
   border-top: 1rpx solid var(--border-hairline);
   margin: 24rpx 0;
-}
-
-/* 通用精简辅助类（legacy alias - remove in Phase 3） */
-.tape {
-  display: none;
-}
-.dash-line {
-  height: 0;
-  border-top: 1rpx solid var(--border-hairline);
-  margin: 24rpx 0;
-}
-.footer-deco {
-  display: none;
 }
 
 /* 通用离线重试条（沉稳圆角矩形 + 1rpx 实线） */

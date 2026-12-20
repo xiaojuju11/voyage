@@ -32,7 +32,7 @@
 | `--scrim-photo` | `linear-gradient(180deg, rgba(16,24,20,0) 40%, rgba(16,24,20,0.68) 100%)` | — | 摄影图底部唯一合法柔和暗角 |
 | `--mask` | `rgba(20, 24, 21, 0.42)` | `MASK` | 弹层与弹窗遮罩 |
 
-> ⚠️ **过渡别名提醒**：`app.wxss` 暂保留 `--paper` / `--ink-green` / `--font-hand` 等旧别名以防 Phase 2 途中报错，**Phase 2 改造后的所有页面必须全部切换为上方新 Token，不得残留任何旧别名**，Phase 3 将统一删除旧别名。
+> ✅ **历史别名已清零（Phase 3 收口）**：所有旧 CSS 变量（`--paper` / `--ink-green` / `--font-hand` / `--tape` 等）与旧 `THEME.*` 别名已从 `app.wxss` 与 `utils/theme.js` 彻底移除，全站 100% 运行在新版 Editorial Field Guide 令牌体系上。
 
 ### 1.2 字体、字号、间距、圆角与阴影
 

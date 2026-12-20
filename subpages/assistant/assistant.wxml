@@ -1,5 +1,5 @@
 <view class="assistant-page">
-  <page-head compact title="旅行助手" sub="选择行程后提问天气、路线节奏、餐饮或预算" />
+  <page-head compact sub="选择行程后提问天气、路线节奏、餐饮或预算" />
 
   <view class="context-card">
     <app-icon name="map-pin" size="30" />
