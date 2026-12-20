@@ -58,7 +58,7 @@ button.emp__btn:not([size='mini']) {
   height: 76rpx;
   padding: 0 36rpx;
   border: 1rpx solid var(--border-strong, #CFCDC6);
-  border-radius: var(--r-md, 12rpx);
+  border-radius: var(--r-pill, 999rpx);
   background: var(--bg-surface, #FFFFFF);
   color: var(--ink-primary, #1B1E1C);
   font-family: var(--font-sans, sans-serif);
@@ -71,16 +71,16 @@ button.emp__btn::after {
   border: none;
 }
 button.emp__btn.is-primary {
-  background: var(--brand, #1C3D33);
-  border-color: var(--brand, #1C3D33);
+  background: var(--brand, #0D9488);
+  border-color: var(--brand, #0D9488);
   color: #FFFFFF;
 }
 .emp__btn--hover {
   opacity: 0.85;
 }
 button.emp__btn.is-primary.emp__btn--hover {
-  background: var(--brand-pressed, #142D25);
-  border-color: var(--brand-pressed, #142D25);
+  background: var(--brand-pressed, #0F766E);
+  border-color: var(--brand-pressed, #0F766E);
   opacity: 1;
 }
 

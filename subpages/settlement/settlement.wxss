@@ -181,8 +181,8 @@
   color: var(--ink-primary);
 }
 .st-pay-btn {
-  padding: 10rpx 18rpx;
-  border-radius: var(--r-sm);
+  padding: 10rpx 22rpx;
+  border-radius: var(--r-pill);
   background: var(--brand);
   color: var(--bg-surface);
   font-size: 24rpx;

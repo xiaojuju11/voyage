@@ -55,6 +55,6 @@
 }
 
 .tab.on {
-  color: var(--brand, #1C3D33);
+  color: var(--brand, #0D9488);
   font-weight: 600;
 }

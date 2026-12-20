@@ -23,7 +23,7 @@
   font-family: var(--font-sans, sans-serif);
   font-size: 24rpx;
   font-weight: 500;
-  color: var(--brand-muted, #4E6B60);
+  color: var(--brand-muted, #0F766E);
   line-height: 1.35;
   margin-bottom: 4rpx;
 }

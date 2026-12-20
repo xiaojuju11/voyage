@@ -208,7 +208,7 @@
   border: 1rpx solid var(--border-hairline);
   box-shadow: var(--elev-1);
 }
-.feature-meta {
+.discover .feature-meta {
   display: block;
   width: 100%;
   padding: 16rpx 4rpx 0;

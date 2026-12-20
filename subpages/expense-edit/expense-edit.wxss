@@ -368,7 +368,7 @@
   height: 80rpx;
   line-height: 78rpx;
   text-align: center;
-  border-radius: var(--r-md);
+  border-radius: var(--r-pill);
   font-size: 28rpx;
   font-weight: 500;
   background: var(--bg-surface);

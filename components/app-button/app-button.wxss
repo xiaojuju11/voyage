@@ -10,7 +10,7 @@ button.app-btn:not([size='mini']) {
   margin: 0;
   padding: 0 32rpx;
   height: 88rpx;
-  border-radius: var(--r-md, 12rpx);
+  border-radius: var(--r-pill, 999rpx);
   font-family: var(--font-sans, sans-serif);
   font-size: 28rpx;
   font-weight: 500;
@@ -51,34 +51,40 @@ button.app-btn--lg:not([size='mini']) {
   font-size: 28rpx;
 }
 
-.app-btn--primary {
-  background: var(--brand, #1C3D33);
-  border-color: var(--brand, #1C3D33);
+button.app-btn--primary,
+button.app-btn--primary:not([size='mini']) {
+  background: var(--brand, #0D9488);
+  border-color: var(--brand, #0D9488);
   color: #FFFFFF;
 }
 
-.app-btn--secondary,
-.app-btn--outline {
+button.app-btn--secondary,
+button.app-btn--secondary:not([size='mini']),
+button.app-btn--outline,
+button.app-btn--outline:not([size='mini']) {
   background: var(--bg-surface, #FFFFFF);
   border-color: var(--border-strong, #CFCDC6);
   color: var(--ink-primary, #1B1E1C);
 }
 
-.app-btn--soft {
-  background: var(--bg-accent-soft, #EDF2EF);
-  border-color: var(--border-brand, #B8C9C0);
-  color: var(--brand, #1C3D33);
+button.app-btn--soft,
+button.app-btn--soft:not([size='mini']) {
+  background: var(--bg-accent-soft, #EBF7F6);
+  border-color: var(--border-brand, #B2E2DC);
+  color: var(--brand, #0D9488);
 }
 
-.app-btn--ghost {
+button.app-btn--ghost,
+button.app-btn--ghost:not([size='mini']) {
   background: transparent;
   border-color: transparent;
-  color: var(--brand-muted, #4E6B60);
+  color: var(--brand-muted, #0F766E);
   height: auto;
   padding: 12rpx 16rpx;
 }
 
-.app-btn--danger {
+button.app-btn--danger,
+button.app-btn--danger:not([size='mini']) {
   background: var(--danger-bg, #F9EEEB);
   border-color: var(--danger-line, #E6C4BE);
   color: var(--danger, #A63A2E);
@@ -89,8 +95,8 @@ button.app-btn--lg:not([size='mini']) {
 }
 
 .app-btn--primary.app-btn--hover {
-  background: var(--brand-pressed, #142D25);
-  border-color: var(--brand-pressed, #142D25);
+  background: var(--brand-pressed, #0F766E);
+  border-color: var(--brand-pressed, #0F766E);
   opacity: 1;
 }
 

@@ -211,7 +211,7 @@ button.chat-clear {
   color: var(--ink-tertiary);
   font-size: 26rpx;
 }
-.send-btn {
+.input-bar .send-btn {
   flex: none;
   height: 76rpx;
   min-width: 120rpx;

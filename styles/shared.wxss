@@ -63,7 +63,7 @@ button.primary-button {
   background: var(--brand);
   color: #FFFFFF;
   border: 1rpx solid var(--brand);
-  border-radius: var(--r-md);
+  border-radius: var(--r-pill);
   font-family: var(--font-sans);
   font-size: 28rpx;
   font-weight: 500;

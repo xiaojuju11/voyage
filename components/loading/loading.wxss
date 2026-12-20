@@ -35,7 +35,7 @@
   width: 12rpx;
   height: 12rpx;
   border-radius: var(--r-pill, 999rpx);
-  background: var(--brand-muted, #4E6B60);
+  background: var(--brand-muted, #0F766E);
   animation: ldg-breath 1.15s ease-in-out infinite;
 }
 

@@ -257,8 +257,8 @@ button.regenerate {
   align-items: center;
   gap: 8rpx;
   height: 64rpx;
-  padding: 0 20rpx;
-  border-radius: var(--r-sm);
+  padding: 0 24rpx;
+  border-radius: var(--r-pill);
   background: var(--bg-accent-soft);
   border: 1rpx solid var(--border-brand);
   color: var(--brand);
@@ -510,10 +510,10 @@ button.item__del {
   box-shadow: var(--elev-2);
   box-sizing: border-box;
 }
-.ghost-btn {
+.actions .ghost-btn {
   flex: none;
   min-width: 196rpx;
 }
-.submit-btn {
+.actions .submit-btn {
   flex: 1;
 }

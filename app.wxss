@@ -1,17 +1,17 @@
 /* ============================================================
    Voyage 全局设计系统 —— Editorial Field Guide（现代编辑感旅行手册）
-   画布 #FAFAF8 · 卡片 #FFFFFF · 松墨深绿 #1C3D33 · 1rpx 实线分割
+   画布 #FAFAF8 · 卡片 #FFFFFF · 清新湖青蓝 #0D9488 · 1rpx 实线分割
    ============================================================ */
 page {
   /* ---- 1. Color Tokens（全局唯一事实来源，与 utils/theme.js 同步） ---- */
   --bg-canvas: #FAFAF8;
   --bg-surface: #FFFFFF;
   --bg-subtle: #F2F1EC;
-  --bg-accent-soft: #EDF2EF;
+  --bg-accent-soft: #EBF7F6;
 
-  --brand: #1C3D33;
-  --brand-pressed: #142D25;
-  --brand-muted: #4E6B60;
+  --brand: #0D9488;
+  --brand-pressed: #0F766E;
+  --brand-muted: #0F766E;
 
   --ink-primary: #1B1E1C;
   --ink-secondary: #555956;
@@ -19,7 +19,7 @@ page {
 
   --border-hairline: #E6E5E0;
   --border-strong: #CFCDC6;
-  --border-brand: #B8C9C0;
+  --border-brand: #B2E2DC;
 
   --success: #2B6240;
   --success-bg: #ECF3EE;
@@ -103,7 +103,7 @@ button.v-btn,
   gap: 10rpx;
   height: 88rpx;
   padding: 0 32rpx;
-  border-radius: var(--r-md);
+  border-radius: var(--r-pill);
   border: 1rpx solid transparent;
   font-family: var(--font-sans);
   font-size: 28rpx;
@@ -111,53 +111,54 @@ button.v-btn,
   line-height: 1.2;
   transition: opacity 0.1s ease-out, background-color 0.1s ease-out;
 }
-.v-btn--block {
+.v-btn.v-btn--block {
   display: flex;
   width: 100%;
 }
-.v-btn--sm {
+.v-btn.v-btn--sm {
   height: 64rpx;
   padding: 0 24rpx;
   font-size: 24rpx;
 }
-.v-btn--md {
+.v-btn.v-btn--md {
   height: 76rpx;
   padding: 0 28rpx;
   font-size: 26rpx;
 }
-.v-btn--primary {
+.v-btn.v-btn--primary {
   background: var(--brand);
   border-color: var(--brand);
   color: #FFFFFF;
 }
-.v-btn--secondary {
+.v-btn.v-btn--secondary {
   background: var(--bg-surface);
   border-color: var(--border-strong);
   color: var(--ink-primary);
 }
-.v-btn--ghost {
+.v-btn.v-btn--ghost {
   background: transparent;
   border-color: transparent;
   color: var(--brand-muted);
   height: auto;
   padding: 12rpx 16rpx;
 }
-.v-btn--danger {
+.v-btn.v-btn--danger {
   background: var(--danger-bg);
   border-color: var(--danger-line);
   color: var(--danger);
 }
-.v-btn--hover {
+.v-btn.v-btn--hover {
   opacity: 0.85;
 }
-.v-btn--primary.v-btn--hover {
+.v-btn.v-btn--primary.v-btn--hover {
   background: var(--brand-pressed);
   opacity: 1;
 }
-.v-btn--secondary.v-btn--hover {
+.v-btn.v-btn--secondary.v-btn--hover {
   background: var(--bg-subtle);
   opacity: 1;
 }
+button.v-btn[disabled],
 .v-btn[disabled] {
   background: var(--bg-subtle);
   border-color: var(--border-hairline);
@@ -179,7 +180,8 @@ button.v-btn,
   margin: 24rpx 0;
 }
 
-/* 通用离线重试条（沉稳圆角矩形 + 1rpx 实线） */
+/* 通用离线重试条（沉稳圆角矩形 + 1rpx 实线；兼容 <button class="offline-bar">） */
+button.offline-bar,
 .offline-bar {
   display: flex;
   align-items: center;
