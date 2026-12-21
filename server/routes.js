@@ -439,15 +439,62 @@ function deriveTripStatus(startDate, endDate) {
   return 'upcoming';
 }
 
-function createTrip(ctx, initialPlan = null) {
+// 自动为目的地城市匹配真实地标封面图（本地景点库优先 → 高德景点实图 → 空字符串回退中性风景）
+const cityCoverCache = new Map();
+async function resolveCityCover(rawCity) {
+  const city = String(rawCity || '').trim().replace(/市$/, '');
+  if (!city || city === '旅行地') return '';
+  if (cityCoverCache.has(city)) return cityCoverCache.get(city);
+
+  try {
+    const dbRow = db.prepare(`SELECT cover FROM spots
+      WHERE (city = ? OR city = ?) AND cover LIKE 'https://%'
+      ORDER BY rating DESC, id ASC LIMIT 1`).get(city, city + '市');
+    if (dbRow && dbRow.cover) {
+      cityCoverCache.set(city, dbRow.cover);
+      return dbRow.cover;
+    }
+  } catch (e) {}
+
+  if (!amap.keyConfigured()) return '';
+
+  const guide = cityGuides.findGuide(city);
+  const landmark = guide ? (cityGuides.guideSpots(guide)[0] || '') : '';
+  const keyword = landmark ? `${city} ${landmark}` : `${city} 旅游景点`;
+  try {
+    const res = await Promise.race([
+      amap.search({ query: { keyword, scenic: '1', page: 1 } }),
+      new Promise(resolve => setTimeout(() => resolve(null), 3000))
+    ]);
+    const list = (res && Array.isArray(res.list) ? res.list : [])
+      .filter(p => p && Array.isArray(p.photos) && p.photos.length && /^https:\/\//i.test(p.photos[0].url))
+      .sort((a, b) => {
+        const aOfficial = /store\.is\.autonavi\.com/i.test(a.photos[0].url) ? 1 : 0;
+        const bOfficial = /store\.is\.autonavi\.com/i.test(b.photos[0].url) ? 1 : 0;
+        if (aOfficial !== bOfficial) return bOfficial - aOfficial;
+        return (b.rating || 0) - (a.rating || 0);
+      });
+    const url = list[0] ? list[0].photos[0].url : '';
+    if (url) {
+      if (cityCoverCache.size >= 200) cityCoverCache.delete(cityCoverCache.keys().next().value);
+      cityCoverCache.set(city, url);
+    }
+    return url;
+  } catch (e) {
+    return '';
+  }
+}
+
+async function createTrip(ctx, initialPlan = null) {
   const b = ctx.body;
   const v = checkTripInput(b);
   const status = b.status || deriveTripStatus(v.startDate, v.endDate);
   const { lat, lng } = sanitizeCoordPair(b.lat, b.lng);
+  const cover = String(b.cover || '').trim() || await resolveCityCover(v.city);
   return withTransaction(() => {
     const r = db.prepare(`INSERT INTO trips (user_id,title,city,start_date,end_date,transport,cover,budget,status,lat,lng)
       VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(ctx.userId, v.title, v.city, v.startDate, v.endDate,
-        b.transport || '', b.cover || '', v.budget, status,
+        b.transport || '', cover, v.budget, status,
         lat, lng);
     // 按日期范围生成每天的记录，保证「当日计划」页开箱即有 D1/D2/D3
     syncDays(Number(r.lastInsertRowid), v.startDate, v.endDate, false);
@@ -463,22 +510,29 @@ function createTrip(ctx, initialPlan = null) {
   });
 }
 
-function updateTrip(ctx) {
+async function updateTrip(ctx) {
   const id = n(ctx.params[0]);
   const cur = getTrip(ctx);
   const b = ctx.body;
   // 合并后用统一规则校验，避免部分更新绕过日期/金额检查
   const v = checkTripInput({ ...cur, ...b });
   const datesChanged = v.startDate !== cur.start_date || v.endDate !== cur.end_date;
+  const cityChanged = v.city !== cur.city;
   const status = b.status !== undefined
     ? b.status
     : (datesChanged ? deriveTripStatus(v.startDate, v.endDate) : cur.status);
-  const { lat, lng } = b.lat !== undefined || b.lng !== undefined || v.city !== cur.city
+  const { lat, lng } = b.lat !== undefined || b.lng !== undefined || cityChanged
     ? sanitizeCoordPair(b.lat, b.lng) : cur;
+  let cover = b.cover !== undefined ? String(b.cover || '').trim() : (cur.cover || '');
+  if (b.cover === undefined && (cityChanged || !cover)) {
+    const resolved = await resolveCityCover(v.city);
+    if (resolved) cover = resolved;
+    else if (cityChanged) cover = '';
+  }
   return withTransaction(() => {
     db.prepare(`UPDATE trips SET title=?,city=?,start_date=?,end_date=?,transport=?,cover=?,budget=?,status=?,lat=?,lng=?
       WHERE id=? AND user_id=?`).run(v.title, v.city, v.startDate, v.endDate,
-        b.transport ?? cur.transport, b.cover ?? cur.cover, v.budget, status,
+        b.transport ?? cur.transport, cover, v.budget, status,
         lat, lng, id, ctx.userId);
     // 只有日期改了才同步天数，避免改预算/标题时顺手改动现有行程天数
     if (datesChanged) syncDays(id, v.startDate, v.endDate, true);

@@ -1,19 +1,13 @@
-const COVER_POOL = [
-  '/images/story/hero-river.jpg',
-  '/images/story/picnic.jpg',
-  '/images/story/chengdu-teahouse.jpg',
-  '/images/trips/img/hero_city.jpg',
-  '/images/trips/img/hero_chengdu.jpg'
-];
 const DEFAULT_COVER = '/images/story/hero-river.jpg';
 
+// 仅在后端未返回真实景点封面（raw.cover 为空）时兜底：
+// 绝不把其他城市哈希到成都茶馆/贵阳甲秀楼等错误地标图，其余城市统一使用中性山水风景图。
 function coverForCity(city) {
-  if (!city) return DEFAULT_COVER;
-  if (/成都/.test(city)) return '/images/story/chengdu-teahouse.jpg';
-  if (/贵阳/.test(city)) return '/images/trips/img/hero_city.jpg';
-  let hash = 0;
-  for (let i = 0; i < city.length; i += 1) hash = (hash * 31 + city.charCodeAt(i)) >>> 0;
-  return COVER_POOL[hash % COVER_POOL.length];
+  const c = String(city || '').trim();
+  if (!c) return DEFAULT_COVER;
+  if (/成都/.test(c)) return '/images/story/chengdu-teahouse.jpg';
+  if (/贵阳/.test(c)) return '/images/trips/img/hero_city.jpg';
+  return DEFAULT_COVER;
 }
 
 module.exports = { coverForCity, DEFAULT_COVER };
