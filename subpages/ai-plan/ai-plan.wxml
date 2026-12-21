@@ -1,8 +1,8 @@
 <view class="ai-page">
   <view class="ai-head">
     <view class="ai-eyebrow">{{generated ? '路线草稿' : (mode === 'parse' ? '智能解析' : '行程规划')}}</view>
-    <view class="ai-title">{{generated || loading ? (mode === 'trip' ? city : (cityInput || '解析攻略')) : (mode === 'parse' ? '粘贴攻略生成行程' : (mode === 'quick' ? '规划新的旅程' : '为已有行程排期'))}}</view>
-    <view class="ai-sub" wx:if="{{!generated && !loading}}">{{mode === 'parse' ? '粘贴小红书 / 抖音 / 游记文字，自动拆解城市、天数和地点安排' : (mode === 'quick' ? '填写目的地、天数与偏好，生成可编辑的每日安排' : '结合已有行程日期与偏好，生成可导入的日程草稿')}}</view>
+    <view class="ai-title">{{generated || loading ? (mode === 'trip' ? city : (cityInput || '提取结果')) : (mode === 'parse' ? '小红书链接 / 攻略提取' : (mode === 'quick' ? '规划新的旅程' : '为已有行程排期'))}}</view>
+    <view class="ai-sub" wx:if="{{!generated && !loading}}">{{mode === 'parse' ? '粘贴小红书分享链接、口令或攻略文字，自动提取景点与路线并勾选添加' : (mode === 'quick' ? '填写目的地、天数与偏好，生成可编辑的每日安排' : '结合已有行程日期与偏好，生成可导入的日程草稿')}}</view>
   </view>
 
   <block wx:if="{{!generated && !loading}}">
@@ -14,19 +14,27 @@
       </view>
 
       <block wx:if="{{mode === 'parse'}}">
-        <view class="field-label">攻略文本</view>
+        <view class="field-label">小红书链接或攻略文本</view>
         <textarea
           class="pref parse-area"
           value="{{guideText}}"
           maxlength="4000"
-          placeholder="粘贴包含 Day1 / Day2 或景点路线的攻略文字（支持 → 分隔、时间前缀）…"
+          placeholder="粘贴小红书链接（xhslink.com / xiaohongshu.com）、分享口令或包含 Day1 / Day2 的攻略文字…"
           placeholder-class="pref-ph"
           bindinput="onGuideText"
         ></textarea>
-        <view class="parse-tools">
-          <button class="tag" bindtap="pasteGuideText">粘贴剪贴板</button>
-          <button class="tag" bindtap="fillSampleGuide">填入示例</button>
+
+        <view wx:if="{{detectedXhsUrl}}" class="link-badge">
+          <app-icon name="info" size="24" />
+          <text class="link-badge__text">已识别小红书链接，提取时将自动读取公开笔记</text>
         </view>
+
+        <view class="parse-tools">
+          <button class="parse-tool-btn is-primary" hover-class="v-btn--hover" bindtap="pasteGuideText">粘贴并识别</button>
+          <button class="parse-tool-btn" hover-class="v-btn--hover" bindtap="fillSampleGuide">填入示例</button>
+          <button wx:if="{{guideText}}" class="parse-tool-btn is-ghost" hover-class="v-btn--hover" bindtap="clearGuideText">清空</button>
+        </view>
+
         <picker class="qdate" mode="date" value="{{startDate}}" start="{{minDate}}" bindchange="onDate">
           <view class="qdate__val">
             <text class="qdate__label">出发日期</text>
@@ -34,6 +42,7 @@
             <app-icon name="chevron-right" size="26" />
           </view>
         </picker>
+        <view class="parse-tip">注：如遇小红书登录或安全验证，请复制笔记正文文字粘贴到上方框内即可离线解析。</view>
       </block>
 
       <block wx:elif="{{mode === 'quick'}}">
@@ -115,13 +124,13 @@
         </view>
       </block>
 
-      <button class="v-btn v-btn--primary v-btn--block main-btn" hover-class="v-btn--hover" bindtap="generate" disabled="{{tripLoading}}">{{mode === 'parse' ? '智能解析为行程' : '生成路线预览'}}</button>
-      <view class="preview-note">预览确认后再{{mode === 'trip' ? '导入至当前行程' : '保存为新行程'}}</view>
+      <button class="v-btn v-btn--primary v-btn--block main-btn" hover-class="v-btn--hover" bindtap="generate" disabled="{{tripLoading}}">{{mode === 'parse' ? '提取景点与路线' : '生成路线预览'}}</button>
+      <view class="preview-note">{{mode === 'parse' ? '提取后可逐个勾选，选择新建或加入已有行程' : ('预览确认后再' + (mode === 'trip' ? '导入至当前行程' : '保存为新行程'))}}</view>
     </view>
   </block>
 
   <view wx:elif="{{loading}}" class="loading-card">
-    <loading rows="{{3}}" text="正在生成每日路线草稿…" />
+    <loading rows="{{3}}" text="{{detectedXhsUrl ? '正在读取小红书公开笔记并提取景点路线…' : '正在生成每日路线草稿…'}}" />
   </view>
 
   <block wx:else>
@@ -129,17 +138,26 @@
       <text class="preview-bar__range tnum">{{mode === 'trip' ? range : (startDate + ' 出发')}}</text>
       <button bindtap="generate" disabled="{{saving || applying}}" class="regenerate" hover-class="v-btn--hover">
         <app-icon name="refresh" size="24" />
-        <text>重新生成</text>
+        <text>重新提取</text>
       </button>
+    </view>
+
+    <view class="src-hint is-link" wx:if="{{linkInfo && linkInfo.fetched && generated}}">
+      <app-icon name="check" size="26" />
+      <text>已从公开小红书笔记提取{{linkInfo.title ? '《' + linkInfo.title + '》' : ''}}{{linkInfo.author ? ' · ' + linkInfo.author : ''}}</text>
+    </view>
+    <view class="src-hint is-warn" wx:if="{{linkInfo && !linkInfo.fetched && linkInfo.warning && generated}}">
+      <app-icon name="info" size="26" />
+      <text>{{linkInfo.warning}}</text>
     </view>
 
     <view class="src-hint" wx:if="{{source === 'parser' && generated}}">
       <app-icon name="info" size="26" />
-      <text>已从攻略文本提取每日安排，保存前可精简草稿</text>
+      <text>已提取每日景点与路线，点击地点可勾选是否添加</text>
     </view>
     <view class="src-hint" wx:if="{{source === 'guide' && generated}}">
       <app-icon name="info" size="26" />
-      <text>已按城市精选路线生成，可预览并调整</text>
+      <text>已按城市精选路线生成，可勾选并调整</text>
     </view>
     <view class="src-hint" wx:if="{{source === 'amap' && generated}}">
       <app-icon name="info" size="26" />
@@ -151,7 +169,7 @@
     </view>
     <view class="src-hint" wx:if="{{source === 'llm' && generated}}">
       <app-icon name="info" size="26" />
-      <text>已生成自定义路线草稿，导入前可精简或重排</text>
+      <text>已通过智能分析提取路线草稿，勾选需要的地点即可添加</text>
     </view>
   </block>
 
@@ -161,12 +179,19 @@
     <view class="plan-head">
       <view class="plan-head__title">{{planTitle || '行程草稿'}}</view>
       <view class="plan-head__bar">
-        <text class="plan-head__meta tnum">{{dayCount}} 天 · {{itemCount}} 个安排</text>
-        <button
-          wx:if="{{itemCount > 0}}"
-          class="plan-head__edit {{editingPlan ? 'on' : ''}}"
-          bindtap="toggleEditPlan"
-        >{{editingPlan ? '完成' : '精简草稿'}}</button>
+        <text class="plan-head__meta tnum">{{dayCount}} 天 · 已选 {{selectedCount}} / {{itemCount}} 个地点</text>
+        <view class="plan-head__ops">
+          <button
+            wx:if="{{itemCount > 0 && mode === 'parse'}}"
+            class="plan-head__edit {{allSelected ? '' : 'on'}}"
+            bindtap="toggleAllSelect"
+          >{{allSelected ? '全不选' : '全选'}}</button>
+          <button
+            wx:if="{{itemCount > 0}}"
+            class="plan-head__edit {{editingPlan ? 'on' : ''}}"
+            bindtap="toggleEditPlan"
+          >{{editingPlan ? '完成' : '移除模式'}}</button>
+        </view>
       </view>
     </view>
 
@@ -177,15 +202,24 @@
           <text class="day__date tnum">{{day.date}}</text>
           <text class="day__area" wx:if="{{day.area}}">{{day.area}}</text>
         </view>
-        <text class="day__count tnum">{{day.items.length}} 项</text>
+        <text class="day__count tnum">已选 {{day.selectedCount}}/{{day.items.length}}</text>
       </view>
+      <view class="day__route" wx:if="{{day.route}}">路线：{{day.route}}</view>
       <view class="day__list" wx:if="{{day.items.length}}">
-        <view class="item" wx:for="{{day.items}}" wx:key="itemIdx" wx:for-item="it" wx:for-index="itemIdx">
-          <text class="item__time tnum">{{it.time}}</text>
-          <view class="item__rail">
-            <view class="item__dot {{itemIdx === 0 ? 'is-first' : ''}}"></view>
-            <view wx:if="{{itemIdx < day.items.length - 1}}" class="item__line"></view>
+        <view
+          class="item {{it.selected === false ? 'is-unchecked' : ''}}"
+          wx:for="{{day.items}}"
+          wx:key="itemIdx"
+          wx:for-item="it"
+          wx:for-index="itemIdx"
+          data-day="{{dayIdx}}"
+          data-item="{{itemIdx}}"
+          bindtap="toggleItemSelect"
+        >
+          <view class="item__check {{it.selected !== false ? 'is-on' : ''}}" aria-label="{{it.selected !== false ? '已选中' : '未选中'}}">
+            <text wx:if="{{it.selected !== false}}" class="item__check-mark">✓</text>
           </view>
+          <text class="item__time tnum">{{it.time}}</text>
           <view class="item__main">
             <view class="item__top">
               <view class="item__name">{{it.name}}</view>
@@ -194,7 +228,7 @@
                 class="item__del"
                 data-day="{{dayIdx}}"
                 data-item="{{itemIdx}}"
-                bindtap="removePlanItem"
+                catchtap="removePlanItem"
               >移除</button>
             </view>
             <view class="item__meta" wx:if="{{it.category || it.duration || it.note}}">
@@ -207,24 +241,46 @@
       <view class="day__empty" wx:else>这一天暂未安排，可导入后手动添加</view>
     </view>
 
-    <view class="actions">
-      <button class="v-btn v-btn--secondary ghost-btn" hover-class="v-btn--hover" bindtap="reset" disabled="{{saving || applying}}">{{mode === 'parse' ? '返回修改' : '修改偏好'}}</button>
+    <view class="actions" wx:if="{{mode === 'parse'}}">
+      <button class="v-btn v-btn--secondary ghost-btn" hover-class="v-btn--hover" bindtap="reset" disabled="{{saving || applying}}">不添加</button>
+      <picker
+        wx:if="{{trips.length}}"
+        class="actions__picker"
+        mode="selector"
+        range="{{tripNames}}"
+        value="{{tripPickerIndex}}"
+        disabled="{{saving || applying || !selectedCount}}"
+        bindchange="importParsedToTrip"
+      >
+        <view class="v-btn v-btn--secondary join-btn {{!selectedCount ? 'is-disabled' : ''}}">加入已有</view>
+      </picker>
+      <button
+        class="v-btn v-btn--primary submit-btn"
+        hover-class="v-btn--hover"
+        bindtap="save"
+        disabled="{{saving || applying || !selectedCount}}"
+        loading="{{saving}}"
+      >{{saving ? '保存中…' : '新建行程 (' + selectedCount + ')'}}</button>
+    </view>
+
+    <view class="actions" wx:else>
+      <button class="v-btn v-btn--secondary ghost-btn" hover-class="v-btn--hover" bindtap="reset" disabled="{{saving || applying}}">修改偏好</button>
       <button
         wx:if="{{mode !== 'trip'}}"
         class="v-btn v-btn--primary submit-btn"
         hover-class="v-btn--hover"
         bindtap="save"
-        disabled="{{saving}}"
+        disabled="{{saving || !selectedCount}}"
         loading="{{saving}}"
-      >{{saving ? '正在保存…' : '保存为新行程'}}</button>
+      >{{saving ? '正在保存…' : '保存为新行程 (' + selectedCount + ')'}}</button>
       <button
         wx:else
         class="v-btn v-btn--primary submit-btn"
         hover-class="v-btn--hover"
         bindtap="apply"
-        disabled="{{applying}}"
+        disabled="{{applying || !selectedCount}}"
         loading="{{applying}}"
-      >{{applying ? '正在导入…' : '导入到行程'}}</button>
+      >{{applying ? '正在导入…' : '导入到行程 (' + selectedCount + ')'}}</button>
     </view>
   </block>
 </view>

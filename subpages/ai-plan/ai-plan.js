@@ -5,13 +5,14 @@
 // 三种模式：
 //   trip  模式（?tripId=x）：为已有行程排日程，生成后「导入到行程」；
 //   quick 模式（无参数）：只有目的地和天数也能用，「保存为新行程」一步建行程 + 导入；
-//   parse 模式（?mode=parse）：粘贴攻略文本（小红书/抖音/公众号），自动解析成行程草案并保存。
+//   parse 模式（?mode=parse）：粘贴小红书链接 / 分享口令 / 攻略文本，自动提取景点与路线，勾选要添加的地点后新建行程或加入已有行程。
 const api = require('../../utils/api.js');
 const { invalidateTripCaches } = require('../../utils/trip.js');
 const { isoOf, offsetDay } = require('../../utils/date.js');
 const THEME = require('../../utils/theme.js');
 
 const PRESET_TEXTS = ['少走路', '亲子', '美食优先', '文艺打卡', '想看夜景'];
+const XHS_URL_RE = /https?:\/\/(?:[a-z0-9-]+\.)?(?:xhslink|xiaohongshu)\.com\/[^\s\u4e00-\u9fa5，。！？；：、“”‘’（）【】《》<>"]+/i;
 const SAMPLE_GUIDE_TEXT = [
   '成都 3 天 2 晚慢逛吃喝攻略',
   'Day 1：宽窄巷子 → 人民公园鹤鸣茶社 → 奎星楼街吃串串',
@@ -23,6 +24,42 @@ const SAMPLE_GUIDE_TEXT = [
   'Day 3：武侯祠 → 锦里古街 → 返程',
   'Tips：熊猫基地建议早去，人均预算 1200 元'
 ].join('\n');
+
+function extractXhsLink(text) {
+  const m = String(text || '').match(XHS_URL_RE);
+  return m ? m[0].replace(/[,.;:!?"')\]}]+$/, '') : '';
+}
+
+function buildRouteLine(items) {
+  const names = (items || []).filter(it => it && it.selected !== false && it.name).map(it => it.name);
+  if (names.length >= 2) return names.join(' → ');
+  return names[0] || '';
+}
+
+function decoratePlan(days) {
+  let total = 0;
+  let selected = 0;
+  const list = (days || []).map(d => {
+    const items = (d.items || []).map(it => {
+      const isSelected = it.selected !== false;
+      total += 1;
+      if (isSelected) selected += 1;
+      return Object.assign({}, it, { selected: isSelected });
+    });
+    const daySelectedCount = items.filter(it => it.selected).length;
+    return Object.assign({}, d, {
+      items,
+      selectedCount: daySelectedCount,
+      route: buildRouteLine(items)
+    });
+  });
+  return {
+    plan: list,
+    itemCount: total,
+    selectedCount: selected,
+    allSelected: total > 0 && selected === total
+  };
+}
 
 Page({
   data: {
@@ -45,7 +82,11 @@ Page({
     planTitle: '',
     dayCount: 0,
     itemCount: 0,
+    selectedCount: 0,
+    allSelected: false,
     source: '',
+    linkInfo: null,
+    detectedXhsUrl: '',
     error: '',
     // quick / parse 模式专属
     cities: [],
@@ -146,30 +187,41 @@ Page({
     this.setData({ presets, preferences: nextTokens.join('；') });
   },
 
-  // ---------- quick 模式表单 ----------
+  // ---------- quick / parse 模式表单 ----------
   onCity(e) {
     this.setData({ cityInput: e.detail.value });
   },
 
   onGuideText(e) {
-    this.setData({ guideText: e.detail.value || '' });
+    const val = e.detail.value || '';
+    this.setData({ guideText: val, detectedXhsUrl: extractXhsLink(val), error: '' });
+  },
+
+  clearGuideText() {
+    this.setData({ guideText: '', detectedXhsUrl: '', error: '' });
   },
 
   fillSampleGuide() {
-    this.setData({ guideText: SAMPLE_GUIDE_TEXT });
+    this.setData({ guideText: SAMPLE_GUIDE_TEXT, detectedXhsUrl: '', error: '' });
   },
 
   pasteGuideText() {
     if (typeof wx.getClipboardData !== 'function') return;
     wx.getClipboardData({
       success: (res) => {
-        const text = String((res && res.data) || '').trim();
+        const text = String((res && res.data) || '').trim().slice(0, 4000);
         if (!text) {
           wx.showToast({ title: '剪贴板为空', icon: 'none' });
           return;
         }
-        this.setData({ guideText: text.slice(0, 4000) });
-        wx.showToast({ title: '已粘贴剪贴板内容', icon: 'none' });
+        const detectedXhsUrl = extractXhsLink(text);
+        this.setData({ guideText: text, detectedXhsUrl, error: '' });
+        if (detectedXhsUrl) {
+          wx.showToast({ title: '已识别小红书链接，正在提取…', icon: 'none' });
+          this.generate();
+        } else {
+          wx.showToast({ title: '已粘贴剪贴板内容', icon: 'none' });
+        }
       },
       fail: () => wx.showToast({ title: '读取剪贴板失败', icon: 'none' })
     });
@@ -192,34 +244,42 @@ Page({
   },
 
   // 行程结束日期 = 出发日期 + 天数 - 1（含头含尾）
-  endDate() {
-    return isoOf(offsetDay(this.data.days - 1, this.data.startDate));
+  endDate(count) {
+    const n = Math.max(1, count || this.data.days);
+    return isoOf(offsetDay(n - 1, this.data.startDate));
   },
 
   acceptPlan(res) {
-    const plan = (res && res.days) || [];
-    const itemCount = plan.reduce((s, d) => s + ((d.items || []).length), 0);
-    if (!itemCount) return this.failPlan(new Error('没有生成安排，请换个偏好再试'));
+    const rawDays = (res && res.days) || [];
+    const decorated = decoratePlan(rawDays);
+    if (!decorated.itemCount) return this.failPlan(new Error('没有提取到有效地点，请补充攻略文字再试'));
     const patch = {
-      plan,
+      plan: decorated.plan,
       planTitle: (res && res.title) || '',
-      dayCount: plan.length,
-      itemCount,
+      dayCount: decorated.plan.length,
+      itemCount: decorated.itemCount,
+      selectedCount: decorated.selectedCount,
+      allSelected: decorated.allSelected,
       source: (res && res.source) || '',
+      linkInfo: (res && res.link_info) || null,
       generated: true,
       editingPlan: false,
       loading: false
     };
     if (this.data.mode === 'parse') {
       if (res && res.city) patch.cityInput = res.city;
-      patch.days = plan.length;
+      patch.days = decorated.plan.length;
     }
     this.setData(patch);
     wx.pageScrollTo({ scrollTop: 0, duration: 180 });
   },
 
   failPlan(err) {
-    this.setData({ loading: false, generated: !!this.data.plan.length, error: (err && err.message) || '生成失败，请稍后重试' });
+    this.setData({
+      loading: false,
+      generated: !!this.data.plan.length,
+      error: (err && err.message) || '生成失败，请稍后重试'
+    });
   },
 
   async generate() {
@@ -228,11 +288,12 @@ Page({
 
     if (this.data.mode === 'parse') {
       const text = (this.data.guideText || '').trim();
-      if (text.length < 6) {
-        wx.showToast({ title: '请粘贴至少 6 个字的攻略文本', icon: 'none' });
+      const xhsUrl = extractXhsLink(text);
+      if (!xhsUrl && text.length < 6) {
+        wx.showToast({ title: '请粘贴小红书链接或攻略文字', icon: 'none' });
         return;
       }
-      this.setData({ loading: true, error: '', generated: false });
+      this.setData({ loading: true, error: '', generated: false, linkInfo: null });
       return api.planner.parse({
         text,
         start_date: this.data.startDate
@@ -245,14 +306,13 @@ Page({
         wx.showToast({ title: '先填目的地', icon: 'none' });
         return;
       }
-      this.setData({ loading: true, error: '', generated: false });
+      this.setData({ loading: true, error: '', generated: false, linkInfo: null });
       return api.planner.quick({
         city,
         days: this.data.days,
         start_date: this.data.startDate,
         preferences: (this.data.preferences || '').trim()
       }).then(this.acceptPlan.bind(this)).catch(this.failPlan.bind(this));
-      return;
     }
 
     if (!this.data.tripId && this.data.trips.length) {
@@ -268,28 +328,117 @@ Page({
       if (!this.data.error) wx.showToast({ title: '没有可用行程', icon: 'none' });
       return;
     }
-    this.setData({ loading: true, error: '', generated: false });
+    this.setData({ loading: true, error: '', generated: false, linkInfo: null });
     return api.planner.generate(this.data.tripId, (this.data.preferences || '').trim())
       .then(this.acceptPlan.bind(this)).catch(this.failPlan.bind(this));
+  },
+
+  // 勾选 / 取消勾选某个提取的地点
+  toggleItemSelect(e) {
+    if (this.data.saving || this.data.applying) return;
+    const dayIdx = Number(e.currentTarget.dataset.day);
+    const itemIdx = Number(e.currentTarget.dataset.item);
+    const updated = this.data.plan.map((d, i) => {
+      if (i !== dayIdx) return d;
+      const items = (d.items || []).map((it, j) => (
+        j === itemIdx ? Object.assign({}, it, { selected: it.selected === false }) : it
+      ));
+      return Object.assign({}, d, { items });
+    });
+    const decorated = decoratePlan(updated);
+    this.setData(decorated);
+  },
+
+  toggleAllSelect() {
+    if (this.data.saving || this.data.applying || !this.data.itemCount) return;
+    const nextVal = !this.data.allSelected;
+    const updated = this.data.plan.map(d => Object.assign({}, d, {
+      items: (d.items || []).map(it => Object.assign({}, it, { selected: nextVal }))
+    }));
+    const decorated = decoratePlan(updated);
+    this.setData(decorated);
+  },
+
+  getSelectedDays() {
+    return (this.data.plan || [])
+      .map(d => ({
+        date: d.date,
+        items: (d.items || [])
+          .filter(it => it.selected !== false)
+          .map(({ selected, ...rest }) => rest)
+      }))
+      .filter(d => d.items.length > 0);
+  },
+
+  // parse 模式：选择已提取的地点，按天写入已有行程
+  importParsedToTrip(e) {
+    if (this.data.applying || this.data.saving) return;
+    const picked = this.data.trips[Number(e.detail.value)];
+    if (!picked) return;
+    const selectedDays = this.getSelectedDays();
+    const count = selectedDays.reduce((s, d) => s + d.items.length, 0);
+    if (!count) {
+      wx.showToast({ title: '请至少勾选 1 个地点', icon: 'none' });
+      return;
+    }
+
+    const tripTitle = picked.title || picked.city || '所选行程';
+    wx.showModal({
+      title: '加入已有行程',
+      content: '将把已选的 ' + count + ' 个地点按天加入「' + tripTitle + '」。',
+      confirmText: '确认添加',
+      confirmColor: THEME.BRAND,
+      success: (res) => {
+        if (!res.confirm || this.data.applying) return;
+        this.setData({ applying: true });
+        api.trips.days(picked.id)
+          .then((tripDays) => {
+            const list = Array.isArray(tripDays) ? tripDays : [];
+            if (!list.length) throw new Error('目标行程暂无可用日期');
+            const byDate = {};
+            selectedDays.forEach((d, idx) => {
+              const target = list[Math.min(idx, list.length - 1)];
+              if (!target || !target.date) return;
+              if (!byDate[target.date]) byDate[target.date] = [];
+              byDate[target.date] = byDate[target.date].concat(d.items).slice(0, 8);
+            });
+            const mappedDays = Object.keys(byDate).sort().map(date => ({ date, items: byDate[date] }));
+            return api.planner.apply(picked.id, mappedDays);
+          })
+          .then((r) => {
+            invalidateTripCaches(picked.id);
+            wx.showToast({ title: '已添加 ' + ((r && r.created) || 0) + ' 个地点', icon: 'success' });
+            setTimeout(() => {
+              wx.redirectTo({ url: '/subpages/trip-detail/trip-detail?tripId=' + picked.id });
+            }, 900);
+          })
+          .catch((err) => {
+            this.setData({ applying: false });
+            wx.showToast({ title: (err && err.message) || '添加失败，请重试', icon: 'none' });
+          });
+      }
+    });
   },
 
   // trip 模式：导入到现有行程
   apply() {
     if (this.data.applying) return;
-    if (!this.data.itemCount) {
-      wx.showToast({ title: '还没有可导入的安排', icon: 'none' });
+    const selectedDays = this.getSelectedDays();
+    const count = selectedDays.reduce((s, d) => s + d.items.length, 0);
+    if (!count) {
+      wx.showToast({ title: '请至少勾选 1 个安排', icon: 'none' });
       return;
     }
 
     wx.showModal({
       title: '导入到行程',
-      content: '将把 ' + this.data.itemCount + ' 个安排写入行程时间轴，导入后仍可手动增删。',
+      content: '将把已选的 ' + count + ' 个安排写入行程时间轴，导入后仍可手动增删。',
       confirmText: '导入',
       confirmColor: THEME.BRAND,
       success: (res) => {
         if (!res.confirm) return;
         this.setData({ applying: true });
-        api.planner.apply(this.data.tripId, this.data.plan)
+        api.planner.apply(this.data.tripId, selectedDays)
           .then((r) => {
             invalidateTripCaches(this.data.tripId);
             wx.showToast({ title: '已导入 ' + ((r && r.created) || 0) + ' 个安排', icon: 'success' });
@@ -310,28 +459,35 @@ Page({
     });
   },
 
-  // 新行程和安排由服务端在同一事务中保存。
+  // 新行程和安排由服务端在同一事务中保存（仅写入用户勾选的地点）。
   save() {
     if (this.data.saving) return;
-    if (!this.data.itemCount) {
-      wx.showToast({ title: '还没有可保存的安排', icon: 'none' });
+    const selectedDays = this.getSelectedDays();
+    const count = selectedDays.reduce((s, d) => s + d.items.length, 0);
+    if (!count) {
+      wx.showToast({ title: '请至少勾选 1 个地点', icon: 'none' });
       return;
     }
-    const city = (this.data.cityInput || '').trim();
+    const city = (this.data.cityInput || '').trim() || '旅行地';
+    const rebasedDays = selectedDays.map((d, idx) => ({
+      date: isoOf(offsetDay(idx, this.data.startDate)),
+      items: d.items
+    }));
+    const endDate = this.endDate(rebasedDays.length);
     wx.showModal({
       title: '保存为新行程',
-      content: '将创建「' + city + '」' + this.data.days + ' 天行程，并写入 ' + this.data.itemCount + ' 个安排。',
+      content: '将创建「' + city + '」' + rebasedDays.length + ' 天行程，并写入已选的 ' + count + ' 个地点。',
       confirmText: '创建',
       confirmColor: THEME.BRAND,
       success: (res) => {
         if (!res.confirm || this.data.saving) return;
         this.setData({ saving: true });
         api.planner.save({
-          days: this.data.plan,
+          days: rebasedDays,
           title: this.data.planTitle || (city + '行程'),
           city,
           start_date: this.data.startDate,
-          end_date: this.endDate()
+          end_date: endDate
         })
           .then((trip) => {
             invalidateTripCaches(trip.id);
@@ -353,7 +509,19 @@ Page({
   reset() {
     if (this.data.saving || this.data.applying) return;
     wx.pageScrollTo({ scrollTop: 0, duration: 180 });
-    this.setData({ error: '', plan: [], planTitle: '', generated: false, editingPlan: false, dayCount: 0, itemCount: 0, source: '' });
+    this.setData({
+      error: '',
+      plan: [],
+      planTitle: '',
+      generated: false,
+      editingPlan: false,
+      dayCount: 0,
+      itemCount: 0,
+      selectedCount: 0,
+      allSelected: false,
+      source: '',
+      linkInfo: null
+    });
   },
 
   toggleEditPlan() {
@@ -365,15 +533,15 @@ Page({
     const dayIdx = Number(e.currentTarget.dataset.day);
     const itemIdx = Number(e.currentTarget.dataset.item);
     let removedName = '';
-    const plan = this.data.plan.map((d, i) => {
+    const updated = this.data.plan.map((d, i) => {
       if (i !== dayIdx) return d;
       const items = (d.items || []).slice();
       const removed = items.splice(itemIdx, 1)[0];
       if (removed && removed.name) removedName = removed.name;
       return Object.assign({}, d, { items });
     });
-    const itemCount = plan.reduce((s, d) => s + ((d.items || []).length), 0);
-    this.setData({ plan, itemCount });
+    const decorated = decoratePlan(updated);
+    this.setData(decorated);
     if (removedName) {
       wx.showToast({ title: '已移除「' + removedName + '」', icon: 'none' });
     }

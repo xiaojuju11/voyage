@@ -10,6 +10,7 @@ const { login, isMockMode, userFromRequest } = require('./auth');
 const { ok, fail, readBody } = require('./http-utils');
 const amap = require('./amap');
 const llm = require('./llm');
+const xhsParser = require('./xhs-parser');
 const settlementCalc = require('./settlement-calc');
 const routeOrder = require('./route-order');
 const qrcode = require('./qrcode');
@@ -1765,8 +1766,48 @@ function plannerCities() {
 
 async function parsePlan(ctx) {
   const b = ctx.body || {};
+  const rawText = String(b.text || '').trim();
+  const xhsUrl = xhsParser.extractXhsUrl(rawText);
+  let parseText = rawText;
+  let linkInfo = null;
+
+  if (xhsUrl) {
+    const extraText = xhsParser.stripXhsBoilerplate(rawText);
+    try {
+      const note = await xhsParser.fetchXhsNote(xhsUrl);
+      const parts = [note.text];
+      if (extraText && extraText.length >= 6 && !note.text.includes(extraText)) {
+        parts.push(extraText);
+      }
+      parseText = parts.join('\n').slice(0, 4000);
+      linkInfo = {
+        platform: 'xhs',
+        url: note.url,
+        title: note.title || '',
+        author: note.author || '',
+        fetched: true
+      };
+    } catch (err) {
+      // 如果用户粘贴的内容除了短口令外本身就包含较长攻略正文，继续解析正文并附带提醒；
+      // 仅贴了链接或短标题时如实报错，绝不拿短标题猜假行程。
+      if (extraText.length >= 30) {
+        parseText = extraText.slice(0, 4000);
+        linkInfo = {
+          platform: 'xhs',
+          url: xhsUrl,
+          title: '',
+          author: '',
+          fetched: false,
+          warning: (err && err.message) || '未能读取该链接，已改用粘贴的文字进行解析'
+        };
+      } else {
+        throw err;
+      }
+    }
+  }
+
   const draft = await llm.parseGuideText({
-    text: b.text,
+    text: parseText,
     startDate: b.start_date
   });
   if (draft && Array.isArray(draft.days) && draft.days.length && draft.city && draft.city !== '旅行地' && amap.keyConfigured()) {
@@ -1779,6 +1820,18 @@ async function parsePlan(ctx) {
         if (g) { it.lat = g.lat; it.lng = g.lng; }
       });
     });
+  }
+  if (draft && Array.isArray(draft.days)) {
+    draft.days = draft.days.map(d => ({
+      ...d,
+      route: buildDayRoute(d.items)
+    }));
+  }
+  if (linkInfo) {
+    draft.link_info = linkInfo;
+    if (linkInfo.title && (!draft.title || /行程草稿$/.test(draft.title))) {
+      draft.title = linkInfo.title.slice(0, 30);
+    }
   }
   return draft;
 }
