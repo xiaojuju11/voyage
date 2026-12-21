@@ -92,11 +92,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: auto;
   height: 84rpx;
-  line-height: 1;
+  line-height: 1.4;
   padding: 0 28rpx 0 18rpx;
   font-size: 28rpx;
-  font-weight: 500;
+  font-weight: 400;
+  white-space: nowrap;
   color: var(--brand);
 }
 
