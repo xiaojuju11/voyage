@@ -330,6 +330,13 @@ button.section__link {
   border-bottom: none;
 }
 
+.plan__head {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  flex-wrap: wrap;
+}
+
 .plan__name {
   font-size: 30rpx;
   font-weight: 600;
@@ -448,8 +455,7 @@ button.section__link {
 .stay__ic {
   width: 68rpx;
   height: 68rpx;
-  border-radius: var(--r-md);
-  background: var(--bg-accent-soft);
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -509,8 +515,7 @@ button.section__link {
 .quick__ic {
   width: 56rpx;
   height: 56rpx;
-  border-radius: var(--r-md);
-  background: var(--bg-accent-soft);
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -548,8 +553,7 @@ button.section__link {
 .group-row__ic {
   width: 60rpx;
   height: 60rpx;
-  border-radius: var(--r-md);
-  background: var(--bg-subtle);
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;

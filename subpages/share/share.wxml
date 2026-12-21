@@ -51,7 +51,7 @@
           <view class="sh-plan__main">
             <view class="sh-plan__top">
               <view class="sh-plan__name">{{plan.name}}</view>
-              <text wx:if="{{plan.category}}" class="sh-plan__cat">{{plan.category}}</text>
+              <text wx:if="{{plan.category}}" class="cat-pill cat-pill--{{plan.catKey || 'other'}}">{{plan.category}}</text>
             </view>
             <view wx:if="{{plan.note}}" class="sh-plan__note">{{plan.note}}</view>
             <view wx:if="{{plan.images && plan.images.length}}" class="sh-plan__photos">

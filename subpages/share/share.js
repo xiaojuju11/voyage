@@ -3,6 +3,7 @@
 // 不显示账目金额、备忘、清单，也不给条目 id，纯展示。
 const api = require('../../utils/api.js');
 const { dateText } = require('../../utils/date.js');
+const { catKey } = require('../../utils/category.js');
 
 Page({
   data: {
@@ -49,6 +50,7 @@ Page({
             items: (d.items || []).map((p, k) => ({
               ...p,
               k,
+              catKey: catKey(p.category),
               images: Array.isArray(p.images) ? p.images.map(u => api.resolveUrl(u)).filter(Boolean) : []
             }))
           };

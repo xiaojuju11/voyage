@@ -6,6 +6,7 @@
 // 色值全部同步自 utils/theme.js。
 
 const THEME = require('../../utils/theme.js');
+const { catColor } = require('../../utils/category.js');
 
 const W = 750;
 const H = 1180;
@@ -554,7 +555,8 @@ function drawLongGuide(ctx, d, precomputed) {
       });
 
       if (ib.metaText) {
-        ctx.fillStyle = C.brandMuted;
+        const pal = catColor(ib.it.category);
+        ctx.fillStyle = pal.fg;
         ctx.font = '500 18px "PingFang SC", sans-serif';
         ctx.fillText(ellipsis(ctx, ib.metaText, textColW), tx, py - 4);
         py += 26;

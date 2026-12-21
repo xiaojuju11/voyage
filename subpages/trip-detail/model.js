@@ -4,6 +4,7 @@
 // 3) 住宿走 api.stays（后端已落库），本地 storage 只作离线缓存。
 
 const api = require('../../utils/api.js');
+const { catKey } = require('../../utils/category.js');
 
 const IMG = '/images/trips/img/';
 const ICON = '/images/trips/icons/';
@@ -106,6 +107,7 @@ function normalizePlan(item, index) {
     desc: rawNote || category || '待补充说明',
     duration: item.duration == null ? '' : String(item.duration),
     category,
+    catKey: catKey(category),
     rawImages,
     images,
     thumb: item.cover || item.image || matchThumb(category, name),

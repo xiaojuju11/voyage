@@ -51,7 +51,7 @@
 
   <button wx:if="{{hasTrip && trip.badge !== '已结束' && (routeText || tip)}}" class="route" bindtap="goRoute" hover-class="press">
     <view class="route-icon">
-      <app-icon name="route" size="32" />
+      <app-icon name="dt-route" size="46" />
     </view>
     <view class="route-main">
       <view wx:if="{{routeText}}" class="route-value tnum">{{routeLabel}} · {{routeText}}</view>
@@ -62,7 +62,9 @@
 
   <view class="entries">
     <button class="entry" wx:for="{{entries}}" wx:key="path" data-path="{{item.path}}" bindtap="goPage" hover-class="press">
-      <app-icon name="{{item.icon}}" size="40" />
+      <view class="entry-ic">
+        <app-icon name="{{item.icon}}" size="58" />
+      </view>
       <text class="entry-label">{{item.title}}</text>
     </button>
   </view>

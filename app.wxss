@@ -31,6 +31,28 @@ page {
   --danger-bg: #F9EEEB;
   --danger-line: #E6C4BE;
 
+  /* ---- 1b. 功能轻分色 Tokens（方向 B：主品牌仍为 #0D9488） ---- */
+  --cat-spot: #0F766E;
+  --cat-spot-bg: #EBF7F6;
+  --cat-spot-line: #B2E2DC;
+  --cat-food: #B45309;
+  --cat-food-bg: #FEF3E6;
+  --cat-food-line: #F4D0A4;
+  --cat-transit: #2563EB;
+  --cat-transit-bg: #EFF6FF;
+  --cat-transit-line: #BFDBFE;
+  --cat-stay: #6D28D9;
+  --cat-stay-bg: #F5F3FF;
+  --cat-stay-line: #DDD6FE;
+  --cat-shop: #BE185D;
+  --cat-shop-bg: #FDF2F8;
+  --cat-shop-line: #FBCFE8;
+  --cat-note: #C2410C;
+  --cat-note-bg: #FFF1EB;
+  --cat-note-line: #FCD3C1;
+  --like: #DC2626;
+  --like-bg: #FEF2F2;
+
   --scrim-photo: linear-gradient(180deg, rgba(16, 24, 20, 0) 40%, rgba(16, 24, 20, 0.68) 100%);
   --mask: rgba(20, 24, 21, 0.42);
 
@@ -93,6 +115,26 @@ button::after {
 .tnum {
   font-variant-numeric: tabular-nums;
 }
+
+/* 通用轻分色分类胶囊（按功能/景点类别） */
+.cat-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2rpx 12rpx;
+  border-radius: var(--r-pill);
+  font-size: 22rpx;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+  background: var(--bg-subtle);
+}
+.cat-pill--spot { color: var(--cat-spot); background: var(--cat-spot-bg); }
+.cat-pill--food { color: var(--cat-food); background: var(--cat-food-bg); }
+.cat-pill--transit { color: var(--cat-transit); background: var(--cat-transit-bg); }
+.cat-pill--stay { color: var(--cat-stay); background: var(--cat-stay-bg); }
+.cat-pill--shop { color: var(--cat-shop); background: var(--cat-shop-bg); }
+.cat-pill--note { color: var(--cat-note); background: var(--cat-note-bg); }
+.cat-pill--other { color: var(--ink-secondary); background: var(--bg-subtle); }
 
 /* 全局标准按钮基类（供非组件场景直接复用） */
 button.v-btn,

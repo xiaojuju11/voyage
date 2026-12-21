@@ -14,10 +14,10 @@ const places = require('../favorites/model');
 const { normalizeTrips } = require('../trips/model');
 
 const ENTRIES = [
-  { title: '智能规划', path: '/subpages/ai-plan/ai-plan', icon: 'compass' },
-  { title: '智能解析', path: '/subpages/ai-plan/ai-plan?mode=parse', icon: 'sparkle' },
-  { title: '出行清单', path: '/subpages/checklist/checklist', icon: 'list' },
-  { title: '预算统计', path: '/subpages/budget/budget', icon: 'wallet' }
+  { title: '智能规划', path: '/subpages/ai-plan/ai-plan', icon: 'dt-plan', tone: 'spot' },
+  { title: '智能解析', path: '/subpages/ai-plan/ai-plan?mode=parse', icon: 'dt-parse', tone: 'note' },
+  { title: '出行清单', path: '/subpages/checklist/checklist', icon: 'dt-backpack', tone: 'transit' },
+  { title: '预算统计', path: '/subpages/budget/budget', icon: 'dt-wallet', tone: 'food' }
 ];
 
 function computeOverviewStats(rows) {

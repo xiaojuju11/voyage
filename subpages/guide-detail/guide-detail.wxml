@@ -42,7 +42,7 @@
         <view class="gd-item__main">
           <view class="gd-item__top">
             <text class="gd-item__name">{{it.name}}</text>
-            <text wx:if="{{it.category}}" class="gd-item__cat">{{it.category}}</text>
+            <text wx:if="{{it.category}}" class="cat-pill cat-pill--{{it.catKey || 'other'}}">{{it.category}}</text>
           </view>
           <view wx:if="{{it.note || it.duration}}" class="gd-item__note tnum">{{it.duration}}{{it.duration && it.note ? ' · ' : ''}}{{it.note}}</view>
           <view wx:if="{{it.images && it.images.length}}" class="gd-item__photos">

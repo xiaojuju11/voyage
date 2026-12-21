@@ -102,7 +102,10 @@
           <view class="plan__time tnum">{{item.time || '待定'}}</view>
           <view class="plan__mark"></view>
           <view class="plan__main">
-            <view class="plan__name">{{item.name}}</view>
+            <view class="plan__head">
+              <view class="plan__name">{{item.name}}</view>
+              <text wx:if="{{item.category}}" class="cat-pill cat-pill--{{item.catKey || 'other'}}">{{item.category}}</text>
+            </view>
             <view wx:if="{{item.desc}}" class="plan__desc">{{item.desc}}</view>
             <view wx:if="{{item.images && item.images.length}}" class="plan__photos">
               <image
@@ -177,7 +180,7 @@
       <!-- 行程住宿 -->
       <view class="stay" bindtap="openStay" hover-class="press" hover-start-time="10" hover-stay-time="60">
         <view class="stay__ic">
-          <app-icon name="bed" size="36" />
+          <app-icon name="dt-bed" size="56" />
         </view>
         <view class="stay__main">
           <view class="stay__title">{{stay.name || '行程住宿'}}</view>
@@ -191,28 +194,28 @@
       <view class="quick">
         <view class="quick__card" data-panel="discover" bindtap="changePanel" hover-class="press">
           <view class="quick__ic">
-            <app-icon name="pin" size="32" />
+            <app-icon name="dt-scenic" size="48" />
           </view>
           <text class="quick__text">找景点</text>
           <app-icon name="chevron" size="24" />
         </view>
         <view class="quick__card" bindtap="goAssistant" hover-class="press" hover-start-time="10" hover-stay-time="60">
           <view class="quick__ic">
-            <app-icon name="spark" size="32" />
+            <app-icon name="dt-bell" size="48" />
           </view>
           <text class="quick__text">旅行助手</text>
           <app-icon name="chevron" size="24" />
         </view>
         <view class="quick__card" bindtap="goChecklist" hover-class="press" hover-start-time="10" hover-stay-time="60">
           <view class="quick__ic">
-            <app-icon name="backpack" size="32" />
+            <app-icon name="dt-backpack" size="48" />
           </view>
           <text class="quick__text">出行清单</text>
           <app-icon name="chevron" size="24" />
         </view>
         <view class="quick__card" bindtap="goNotes" hover-class="press" hover-start-time="10" hover-stay-time="60">
           <view class="quick__ic">
-            <app-icon name="note" size="32" />
+            <app-icon name="dt-notebook" size="48" />
           </view>
           <text class="quick__text">备忘录</text>
           <app-icon name="chevron" size="24" />
@@ -224,7 +227,7 @@
       <view class="group-card">
         <view class="group-row" bindtap="editTrip" hover-class="press" hover-start-time="10" hover-stay-time="60">
           <view class="group-row__ic">
-            <app-icon name="compass" size="34" />
+            <app-icon name="dt-sliders" size="46" />
           </view>
           <view class="group-row__main">
             <view class="group-row__title">行程设置</view>
@@ -235,7 +238,7 @@
 
         <view class="group-row" bindtap="togglePublish" hover-class="press" hover-start-time="10" hover-stay-time="60">
           <view class="group-row__ic">
-            <app-icon name="compass" size="34" />
+            <app-icon name="dt-plane" size="46" />
           </view>
           <view class="group-row__main">
             <view class="group-row__title">{{isPublic ? '已发布到攻略广场' : '发布到攻略广场'}}</view>
@@ -248,7 +251,7 @@
 
         <view class="group-row group-row--last" bindtap="openShare" hover-class="press" hover-start-time="10" hover-stay-time="60">
           <view class="group-row__ic">
-            <app-icon name="share" size="34" />
+            <app-icon name="dt-share" size="46" />
           </view>
           <view class="group-row__main">
             <view class="group-row__title">{{shareCode ? '分享已开启' : '分享这份计划'}}</view>

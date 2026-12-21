@@ -244,8 +244,7 @@
   flex: none;
   width: 56rpx;
   height: 56rpx;
-  border-radius: var(--r-md);
-  background: var(--bg-accent-soft);
+  background: transparent;
   justify-content: center;
 }
 
@@ -281,9 +280,18 @@
   flex: 1;
   flex-direction: column;
   justify-content: center;
-  height: 148rpx;
-  gap: 14rpx;
+  height: 156rpx;
+  gap: 12rpx;
   position: relative;
+}
+
+.entry-ic {
+  width: 64rpx;
+  height: 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
 }
 
 .entry + .entry::before {

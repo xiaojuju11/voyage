@@ -25,5 +25,21 @@ module.exports = {
   ACCENT_WARM: '#C47A34',
   DANGER: '#A63A2E',
   DANGER_BG: '#F9EEEB',
-  MASK: 'rgba(20, 24, 21, 0.42)'
+  MASK: 'rgba(20, 24, 21, 0.42)',
+
+  // 功能轻分色语义色板（方向 B：按功能/分类轻柔区分，主色仍保持 #0D9488）
+  CAT_SPOT: '#0F766E',
+  CAT_SPOT_BG: '#EBF7F6',
+  CAT_FOOD: '#B45309',
+  CAT_FOOD_BG: '#FEF3E6',
+  CAT_TRANSIT: '#2563EB',
+  CAT_TRANSIT_BG: '#EFF6FF',
+  CAT_STAY: '#6D28D9',
+  CAT_STAY_BG: '#F5F3FF',
+  CAT_SHOP: '#BE185D',
+  CAT_SHOP_BG: '#FDF2F8',
+  CAT_NOTE: '#C2410C',
+  CAT_NOTE_BG: '#FFF1EB',
+  LIKE: '#DC2626',
+  LIKE_BG: '#FEF2F2'
 };

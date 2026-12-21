@@ -36,7 +36,7 @@
         <button class="guide-card__hit" data-id="{{item.id}}" data-type="{{item.type}}" bindtap="openGuide" hover-class="press">
           <view wx:if="{{item.cover}}" class="guide-card__media {{item.type === 'post' ? 'guide-card__media--tall' : ''}}">
             <image class="guide-card__img" src="{{item.cover}}" mode="aspectFill" lazy-load />
-            <view class="guide-card__badge tnum">{{item.type === 'post' ? (item.city || '笔记') : ((item.city ? item.city + ' · ' : '') + item.day_count + '天路线')}}</view>
+            <view class="guide-card__badge guide-card__badge--{{item.type}} tnum">{{item.type === 'post' ? (item.city || '笔记') : ((item.city ? item.city + ' · ' : '') + item.day_count + '天路线')}}</view>
             <view wx:if="{{item.type === 'post' && item.images && item.images.length > 1}}" class="guide-card__multi tnum">{{item.images.length}}图</view>
           </view>
           <view wx:else class="guide-card__textcover">

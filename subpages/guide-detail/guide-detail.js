@@ -2,6 +2,7 @@ const api = require('../../utils/api.js');
 const auth = require('../../utils/auth.js');
 const { invalidateTripCaches } = require('../../utils/trip.js');
 const { isoOf, offsetDay } = require('../../utils/date.js');
+const { catKey } = require('../../utils/category.js');
 const THEME = require('../../utils/theme.js');
 
 Page({
@@ -38,6 +39,7 @@ Page({
           ...d,
           items: (d.items || []).map(it => ({
             ...it,
+            catKey: catKey(it.category),
             images: Array.isArray(it.images) ? it.images.map(u => api.resolveUrl(u)).filter(Boolean) : []
           }))
         }));
