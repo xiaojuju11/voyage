@@ -9,13 +9,16 @@ const { syncTabBar } = require('../../utils/tabbar');
 module.exports = () => ({
   data: {
     ...join.initial(),
-    panel: 'discover',
+    panel: 'guides',
+    feedItems: [],
+    feedType: 'all', // all | post | guide
+    guideQuery: '',
     guides: [],
     guideCities: [],
     guideCity: '',
     guidesLoading: false,
     guidesError: '',
-    likingGuideId: null,
+    likingKey: '',
     notice: '',
     searched: '',
     spots: [],
@@ -44,6 +47,7 @@ module.exports = () => ({
       this.joinTarget = { tripId: options.tripId, dayId: options.dayId };
       this.initialQuery = decodeURIComponent(options.city || '');
       this.inTrip = true;
+      this.setData({ panel: 'discover' });
     }
     const cached = local.readFavoritesCache();
     if (cached.length) {
@@ -71,8 +75,13 @@ module.exports = () => ({
         this.browseSpots();
       }
       if (entry && entry.panel === 'saved') this.setData({ panel: 'saved' });
+      else if (entry && entry.query) this.setData({ panel: 'discover' });
     }
-    if (this.data.panel === 'guides') this.loadGuides(this.data.guideCity);
+    if (state && state.postsDirty) {
+      state.postsDirty = false;
+      this.guidesLoaded = false;
+    }
+    if (this.data.panel === 'guides' && !this.guidesLoaded) this.loadGuides(this.data.guideCity);
     if (this.resumeJoin) {
       this.resumeJoin = false;
       this.openJoin();
@@ -137,28 +146,71 @@ module.exports = () => ({
 
   async loadGuides(city) {
     const targetCity = city !== undefined ? city : (this.data.guideCity || '');
+    const q = (this.data.guideQuery || '').trim();
+    const feedType = this.data.feedType || 'all';
     const request = {};
     this.guidesRequest = request;
-    this.setData({ guidesLoading: !this.data.guides.length, guidesError: '', guideCity: targetCity });
+    this.setData({ guidesLoading: !this.data.feedItems.length, guidesError: '', guideCity: targetCity });
     try {
-      const res = await api.guides.list({ city: targetCity || undefined, limit: 30 });
+      const [postRes, guideRes] = await Promise.all([
+        feedType === 'guide'
+          ? Promise.resolve({ list: [], cities: [] })
+          : api.posts.list({ city: targetCity || undefined, q: q || undefined, limit: 30 }).catch(() => ({ list: [], cities: [] })),
+        feedType === 'post'
+          ? Promise.resolve({ list: [], cities: [] })
+          : api.guides.list({ city: targetCity || undefined, limit: 30 }).catch(() => ({ list: [], cities: [] }))
+      ]);
       if (this.unloaded || this.guidesRequest !== request) return;
       this.guidesLoaded = true;
-      const list = ((res && res.list) || []).map(g => ({
-        ...g,
-        author_avatar: g.author_avatar ? api.resolveUrl(g.author_avatar) : '',
-        cover: g.cover || '/images/trips/img/hero_city.jpg'
+
+      const postList = ((postRes && postRes.list) || []).map(p => ({
+        ...p,
+        key: 'post-' + p.id,
+        type: 'post',
+        author_avatar: p.author_avatar ? api.resolveUrl(p.author_avatar) : '',
+        cover: p.cover ? api.resolveUrl(p.cover) : ''
       }));
+      const guideList = ((guideRes && guideRes.list) || [])
+        .filter(g => !q || (g.title || '').includes(q) || (g.city || '').includes(q) || (g.summary || '').includes(q))
+        .map(g => ({
+          ...g,
+          key: 'guide-' + g.id,
+          type: 'guide',
+          author_avatar: g.author_avatar ? api.resolveUrl(g.author_avatar) : '',
+          cover: g.cover ? api.resolveUrl(g.cover) : '/images/trips/img/hero_city.jpg'
+        }));
+
+      const citySet = new Set([
+        ...((postRes && postRes.cities) || []),
+        ...((guideRes && guideRes.cities) || [])
+      ]);
+      const feedItems = postList.concat(guideList);
+
       this.setData({
-        guides: list,
-        guideCities: (res && res.cities) || this.data.guideCities,
+        feedItems,
+        guides: guideList,
+        guideCities: [...citySet],
         guidesLoading: false,
         guidesError: ''
       });
     } catch (err) {
       if (this.unloaded || this.guidesRequest !== request) return;
-      this.setData({ guidesLoading: false, guidesError: (err && err.message) || '攻略读取失败' });
+      this.setData({ guidesLoading: false, guidesError: (err && err.message) || '内容读取失败' });
     }
+  },
+
+  setGuideQuery(e) {
+    this.setData({ guideQuery: e.detail.value });
+  },
+
+  searchGuides() {
+    this.loadGuides(this.data.guideCity);
+  },
+
+  setFeedType(e) {
+    const t = e.currentTarget.dataset.type || 'all';
+    if (t === this.data.feedType) return;
+    this.setData({ feedType: t }, () => this.loadGuides(this.data.guideCity));
   },
 
   filterGuideCity(event) {
@@ -167,28 +219,41 @@ module.exports = () => ({
     this.loadGuides(city);
   },
 
+  openCompose() {
+    nav.navigateTo({
+      url: '/subpages/post-edit/post-edit' + (this.data.guideCity ? '?city=' + encodeURIComponent(this.data.guideCity) : '')
+    });
+  },
+
   openGuide(event) {
     const id = event.currentTarget.dataset.id;
+    const type = event.currentTarget.dataset.type || 'guide';
     if (!id) return;
-    nav.navigateTo({ url: '/subpages/guide-detail/guide-detail?id=' + encodeURIComponent(id) });
+    if (type === 'post') {
+      nav.navigateTo({ url: '/subpages/post-detail/post-detail?id=' + encodeURIComponent(id) });
+    } else {
+      nav.navigateTo({ url: '/subpages/guide-detail/guide-detail?id=' + encodeURIComponent(id) });
+    }
   },
 
   async toggleGuideLike(event) {
     const id = event.currentTarget.dataset.id;
-    if (!id || this.data.likingGuideId) return;
+    const type = event.currentTarget.dataset.type || 'guide';
+    const key = type + '-' + id;
+    if (!id || this.data.likingKey) return;
     try {
       const auth = require('../../utils/auth');
       if (!auth.getToken()) await auth.login();
-      this.setData({ likingGuideId: id });
-      const res = await api.guides.like(id);
-      const guides = this.data.guides.map(g => (
-        String(g.id) === String(id)
+      this.setData({ likingKey: key });
+      const res = type === 'post' ? await api.posts.like(id) : await api.guides.like(id);
+      const feedItems = this.data.feedItems.map(g => (
+        g.key === key
           ? { ...g, liked_by_me: !!res.liked, like_count: Number(res.like_count || 0) }
           : g
       ));
-      this.setData({ guides, likingGuideId: null });
+      this.setData({ feedItems, likingKey: '' });
     } catch (err) {
-      this.setData({ likingGuideId: null });
+      this.setData({ likingKey: '' });
       wx.showToast({ title: (err && err.message) || '点赞失败', icon: 'none' });
     }
   },

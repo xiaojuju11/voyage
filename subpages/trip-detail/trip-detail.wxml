@@ -81,16 +81,17 @@
       <view wx:if="{{currentDay.plans.length || editing}}" class="section">
         <text class="section__title">当天安排</text>
         <text class="section__meta tnum">{{!editing && currentDay.route.duration && currentDay.route.distance ? ('驾车约 ' + currentDay.route.distance + ' · ' + currentDay.route.duration) : currentDay.plans.length + ' 个地点'}}</text>
-        <button class="section__link" bindtap="openAdjustMenu" hover-class="press">{{optimizing ? '优化中…' : (editing ? '完成' : '调整')}}</button>
+        <button wx:if="{{!editing && currentDay.plans.length >= 2}}" class="section__opt" bindtap="optimizeDay" hover-class="press" disabled="{{optimizing}}">{{optimizing ? '优化中…' : '顺路优化'}}</button>
+        <button class="section__link" bindtap="openAdjustMenu" hover-class="press">{{editing ? '完成' : '调整'}}</button>
       </view>
-      <view wx:if="{{editing}}" class="section__hint">调整顺序后点「完成」保存，点图标可编辑或删除安排。</view>
+      <view wx:if="{{editing}}" class="section__hint">拖动右侧手柄或点上下箭头调整顺序，点「完成」保存；点编辑图标可添加图片备注。</view>
 
       <!-- 当日时间轴 -->
       <view wx:if="{{currentDay.plans.length}}" class="plan-list">
         <view
           wx:for="{{currentDay.plans}}"
           wx:key="key"
-          class="plan {{index === 0 ? 'plan--first' : ''}}"
+          class="plan {{index === 0 ? 'plan--first' : ''}} {{dragIndex === index ? 'plan--dragging' : ''}}"
           data-index="{{index}}"
           data-name="{{item.name}}"
           bindtap="onPlan"
@@ -103,19 +104,47 @@
           <view class="plan__main">
             <view class="plan__name">{{item.name}}</view>
             <view wx:if="{{item.desc}}" class="plan__desc">{{item.desc}}</view>
+            <view wx:if="{{item.images && item.images.length}}" class="plan__photos">
+              <image
+                wx:for="{{item.images}}"
+                wx:for-item="imgUrl"
+                wx:for-index="imgIdx"
+                wx:key="*this"
+                class="plan__photo"
+                src="{{imgUrl}}"
+                mode="aspectFill"
+                lazy-load
+                data-pindex="{{index}}"
+                data-iindex="{{imgIdx}}"
+                catchtap="previewPlanImages"
+              />
+            </view>
           </view>
-          <view wx:if="{{editing}}" class="plan__actions">
-            <view class="plan__act {{index === 0 ? 'is-dim' : ''}}" data-index="{{index}}" data-dir="-1" catchtap="movePlan" aria-label="上移">
-              <app-icon name="arrow-up" size="26" />
+          <view wx:if="{{editing}}" class="plan__edit-wrap">
+            <view
+              class="plan__drag"
+              data-index="{{index}}"
+              catchtouchstart="onDragStart"
+              catchtouchmove="onDragMove"
+              catchtouchend="onDragEnd"
+              catchtouchcancel="onDragEnd"
+              aria-label="拖动排序"
+            >
+              <app-icon name="grip" size="30" />
             </view>
-            <view class="plan__act {{index === currentDay.plans.length - 1 ? 'is-dim' : ''}}" data-index="{{index}}" data-dir="1" catchtap="movePlan" aria-label="下移">
-              <app-icon name="arrow-down" size="26" />
-            </view>
-            <view class="plan__act" data-index="{{index}}" catchtap="openEditItem" aria-label="编辑">
-              <app-icon name="edit" size="26" />
-            </view>
-            <view class="plan__act plan__act--del" data-index="{{index}}" catchtap="removePlan" aria-label="删除">
-              <app-icon name="trash-danger" size="26" />
+            <view class="plan__actions">
+              <view class="plan__act {{index === 0 ? 'is-dim' : ''}}" data-index="{{index}}" data-dir="-1" catchtap="movePlan" aria-label="上移">
+                <app-icon name="arrow-up" size="26" />
+              </view>
+              <view class="plan__act {{index === currentDay.plans.length - 1 ? 'is-dim' : ''}}" data-index="{{index}}" data-dir="1" catchtap="movePlan" aria-label="下移">
+                <app-icon name="arrow-down" size="26" />
+              </view>
+              <view class="plan__act" data-index="{{index}}" catchtap="openEditItem" aria-label="编辑">
+                <app-icon name="edit" size="26" />
+              </view>
+              <view class="plan__act plan__act--del" data-index="{{index}}" catchtap="removePlan" aria-label="删除">
+                <app-icon name="trash-danger" size="26" />
+              </view>
             </view>
           </view>
           <view wx:else class="plan__chev">
@@ -227,6 +256,7 @@
           </view>
           <view class="group-row__ops">
             <view wx:if="{{shareCode}}" class="op-btn op-btn--danger" catchtap="revokeShare">关闭</view>
+            <view class="op-btn" catchtap="openLongImage">长图</view>
             <view class="op-btn" catchtap="openPoster">海报</view>
           </view>
         </view>
@@ -411,7 +441,7 @@
         bindinput="onAddInput"
       />
     </view>
-    <view class="form__row form__row--last">
+    <view class="form__row">
       <text class="form__label">时长</text>
       <input
         class="form__input tnum"
@@ -422,6 +452,19 @@
         type="number"
         bindinput="onAddInput"
       />
+    </view>
+    <view class="form__row form__row--cats form__row--last">
+      <text class="form__label">图片备注</text>
+      <view class="img-picker">
+        <view wx:for="{{addForm.images}}" wx:key="raw" class="img-chip">
+          <image class="img-chip__pic" src="{{item.url}}" mode="aspectFill" data-index="{{index}}" bindtap="previewFormImages" />
+          <view class="img-chip__del" data-index="{{index}}" catchtap="removeNoteImage">×</view>
+        </view>
+        <view wx:if="{{addForm.images.length < 4}}" class="img-add" bindtap="pickNoteImages" hover-class="press">
+          <app-icon name="image" size="30" />
+          <text class="img-add__txt">{{uploadingImages ? '上传中…' : '加图'}}</text>
+        </view>
+      </view>
     </view>
   </view>
 

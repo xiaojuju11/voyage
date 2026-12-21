@@ -174,6 +174,61 @@ const AVATAR_DIR = config.AVATAR_DIR;
 const AVATAR_PREFIX = '/uploads/avatars/';
 const AVATAR_NAME_RE = /^[a-zA-Z0-9_-]+\.(jpg|png|webp|gif)$/;
 const AVATAR_MAX_BYTES = 600 * 1024;
+const ITEM_MEDIA_DIR = config.ITEM_MEDIA_DIR;
+const ITEM_MEDIA_PREFIX = '/uploads/items/';
+const ITEM_MAX_IMAGES = 4;
+
+function isAllowedItemImageUrl(url) {
+  const s = String(url || '').trim();
+  if (!s) return false;
+  if (s.startsWith(ITEM_MEDIA_PREFIX)) return AVATAR_NAME_RE.test(s.slice(ITEM_MEDIA_PREFIX.length));
+  return /^https?:\/\/[^\s"'<>]{1,1000}$/i.test(s);
+}
+
+function parseImagesJson(raw, maxCount = ITEM_MAX_IMAGES) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.filter(isAllowedItemImageUrl).slice(0, maxCount);
+  try {
+    const arr = JSON.parse(String(raw));
+    return Array.isArray(arr) ? arr.filter(isAllowedItemImageUrl).slice(0, maxCount) : [];
+  } catch {
+    return [];
+  }
+}
+
+function sanitizeImagesInput(raw, maxCount = ITEM_MAX_IMAGES) {
+  if (!Array.isArray(raw)) throw AppError.badRequest('images 必须是数组');
+  const out = [];
+  for (const item of raw) {
+    const s = String(item || '').trim().slice(0, 1000);
+    if (!s) continue;
+    if (!isAllowedItemImageUrl(s)) throw AppError.badRequest('包含无效的图片备注地址');
+    if (!out.includes(s)) out.push(s);
+    if (out.length >= maxCount) break;
+  }
+  return out;
+}
+
+function formatDayItem(row) {
+  if (!row) return row;
+  return { ...row, images: parseImagesJson(row.images) };
+}
+
+function uploadItemImage(ctx) {
+  const raw = String((ctx.body && ctx.body.dataUrl) || '').trim();
+  const match = /^data:image\/(?:png|jpe?g|webp|gif);base64,([A-Za-z0-9+/=\s]+)$/i.exec(raw);
+  if (!match) throw AppError.badRequest('请上传 PNG / JPG / WebP / GIF 格式的图片');
+  const buf = Buffer.from(match[1].replace(/\s+/g, ''), 'base64');
+  if (!buf.length) throw AppError.badRequest('图片内容为空');
+  if (buf.length > AVATAR_MAX_BYTES) throw AppError.badRequest('单张图片请不超过 600KB');
+  const ext = detectImageExt(buf);
+  if (!ext) throw AppError.badRequest('文件不是有效的图片格式');
+
+  fs.mkdirSync(ITEM_MEDIA_DIR, { recursive: true });
+  const filename = `${ctx.userId}-${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
+  fs.writeFileSync(path.join(ITEM_MEDIA_DIR, filename), buf);
+  return { url: ITEM_MEDIA_PREFIX + filename };
+}
 
 function detectImageExt(buf) {
   if (!buf || buf.length < 12) return null;
@@ -565,7 +620,7 @@ function getGuide(ctx) {
   if (!r) throw AppError.notFound('攻略不存在或已下架');
 
   const days = db.prepare('SELECT id, day_index, date, weather, temp FROM trip_days WHERE trip_id = ? ORDER BY day_index').all(r.id);
-  const items = db.prepare(`SELECT i.day_id, i.time, i.name, i.category, i.note, i.duration, i.lat, i.lng
+  const items = db.prepare(`SELECT i.day_id, i.time, i.name, i.category, i.note, i.duration, i.lat, i.lng, i.images
     FROM day_items i JOIN trip_days d ON d.id = i.day_id
     WHERE d.trip_id = ? ORDER BY i.day_id, i.sort_order, i.id`).all(r.id);
   const byDay = new Map();
@@ -578,7 +633,8 @@ function getGuide(ctx) {
       note: it.note || '',
       duration: it.duration || '',
       lat: it.lat ?? null,
-      lng: it.lng ?? null
+      lng: it.lng ?? null,
+      images: parseImagesJson(it.images)
     });
   });
   const liked = !!(viewerId && db.prepare('SELECT 1 FROM trip_likes WHERE trip_id = ? AND user_id = ?').get(r.id, viewerId));
@@ -658,19 +714,257 @@ function copyGuide(ctx) {
     syncDays(newTripId, startDate, endDate, false);
     const newDays = db.prepare('SELECT id, day_index FROM trip_days WHERE trip_id = ? ORDER BY day_index').all(newTripId);
     const dayMap = new Map(newDays.map(d => [d.day_index, d.id]));
-    const ins = db.prepare(`INSERT INTO day_items (day_id, time, name, category, note, duration, lat, lng, sort_order)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    const ins = db.prepare(`INSERT INTO day_items (day_id, time, name, category, note, duration, lat, lng, images, sort_order)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
     const orderByDay = new Map();
     for (const it of srcItems) {
       const targetDayId = dayMap.get(it.day_index);
       if (!targetDayId) continue;
       const ord = (orderByDay.get(targetDayId) || 0) + 1;
       orderByDay.set(targetDayId, ord);
-      ins.run(targetDayId, it.time || '', it.name, it.category || '', it.note || '', it.duration || '', it.lat ?? null, it.lng ?? null, ord);
+      ins.run(targetDayId, it.time || '', it.name, it.category || '', it.note || '', it.duration || '',
+        it.lat ?? null, it.lng ?? null, JSON.stringify(parseImagesJson(it.images)), ord);
     }
     db.prepare('UPDATE trips SET copy_count = COALESCE(copy_count, 0) + 1 WHERE id = ?').run(src.id);
     return getTrip({ ...ctx, params: [String(newTripId)] });
   });
+}
+
+// ---------- 社区图文帖子（小红书式笔记 / 攻略） ----------
+const POST_MAX_IMAGES = 6;
+const POST_MAX_TAGS = 6;
+
+function parseTagsJson(raw) {
+  if (!raw) return [];
+  try {
+    const arr = Array.isArray(raw) ? raw : JSON.parse(String(raw));
+    if (!Array.isArray(arr)) return [];
+    return arr.map(s => String(s || '').trim().slice(0, 16)).filter(Boolean).slice(0, POST_MAX_TAGS);
+  } catch {
+    return [];
+  }
+}
+
+function sanitizeTagsInput(raw) {
+  if (raw === undefined || raw === null) return [];
+  const arr = Array.isArray(raw)
+    ? raw
+    : String(raw).split(/[,，\s#]+/);
+  const out = [];
+  for (const item of arr) {
+    const s = String(item || '').trim().replace(/^#/, '').slice(0, 16);
+    if (!s) continue;
+    if (!out.includes(s)) out.push(s);
+    if (out.length >= POST_MAX_TAGS) break;
+  }
+  return out;
+}
+
+function listPosts(ctx) {
+  const viewerId = optionalUserId(ctx);
+  const q = ctx.query || {};
+  const where = [];
+  const args = [];
+  if (q.city) {
+    where.push('p.city = ?');
+    args.push(String(q.city).trim());
+  }
+  if (q.q) {
+    const like = '%' + String(q.q).trim() + '%';
+    where.push('(p.title LIKE ? OR p.content LIKE ? OR p.city LIKE ? OR p.tags LIKE ?)');
+    args.push(like, like, like, like);
+  }
+  if (q.mine === '1') {
+    if (!viewerId) throw new AppError('请先登录', 401, 401);
+    where.push('p.user_id = ?');
+    args.push(viewerId);
+  }
+  const cond = where.length ? ' WHERE ' + where.join(' AND ') : '';
+  const total = db.prepare('SELECT COUNT(*) AS c FROM posts p' + cond).get(...args).c;
+  const limit = Math.min(Math.max(Number(q.limit) || 30, 1), 60);
+  const offset = Math.max(Number(q.offset) || 0, 0);
+
+  const rows = db.prepare(`SELECT p.id, p.user_id, p.title, p.content, p.city, p.images, p.tags, p.trip_id, p.created_at,
+      u.nickname AS author_name, u.avatar AS author_avatar,
+      t.title AS trip_title, t.is_public AS trip_is_public, t.share_code AS trip_share_code,
+      (SELECT COUNT(*) FROM post_likes l WHERE l.post_id = p.id) AS like_count,
+      (SELECT COUNT(*) FROM post_comments c WHERE c.post_id = p.id) AS comment_count
+    FROM posts p
+    LEFT JOIN users u ON u.id = p.user_id
+    LEFT JOIN trips t ON t.id = p.trip_id AND t.deleted_at IS NULL
+    ${cond}
+    ORDER BY p.id DESC
+    LIMIT ? OFFSET ?`).all(...args, limit, offset);
+
+  const likedSet = new Set();
+  if (viewerId && rows.length) {
+    const ids = rows.map(r => r.id);
+    db.prepare(`SELECT post_id FROM post_likes WHERE user_id = ? AND post_id IN (${ids.map(() => '?').join(',')})`)
+      .all(viewerId, ...ids).forEach(x => likedSet.add(x.post_id));
+  }
+
+  const cityRows = db.prepare("SELECT DISTINCT city FROM posts WHERE city <> '' ORDER BY city").all();
+  const list = rows.map(r => {
+    const images = parseImagesJson(r.images, POST_MAX_IMAGES);
+    return {
+      id: r.id,
+      type: 'post',
+      title: r.title,
+      content: r.content || '',
+      city: r.city || '',
+      images,
+      cover: images[0] || '',
+      tags: parseTagsJson(r.tags),
+      trip_id: r.trip_id || null,
+      trip_title: r.trip_is_public || (viewerId !== null && r.user_id === viewerId) ? (r.trip_title || '') : '',
+      trip_is_public: !!r.trip_is_public,
+      like_count: r.like_count || 0,
+      comment_count: r.comment_count || 0,
+      liked_by_me: likedSet.has(r.id),
+      is_mine: viewerId !== null && r.user_id === viewerId,
+      author_name: r.author_name || '旅行者',
+      author_avatar: r.author_avatar || '',
+      created_at: r.created_at || ''
+    };
+  });
+
+  return {
+    list,
+    cities: cityRows.map(c => c.city),
+    total,
+    limit,
+    offset,
+    hasMore: offset + list.length < total
+  };
+}
+
+function getPost(ctx) {
+  const viewerId = optionalUserId(ctx);
+  const id = n(ctx.params[0]);
+  const r = db.prepare(`SELECT p.id, p.user_id, p.title, p.content, p.city, p.images, p.tags, p.trip_id, p.created_at,
+      u.nickname AS author_name, u.avatar AS author_avatar, u.bio AS author_bio,
+      t.title AS trip_title, t.city AS trip_city, t.is_public AS trip_is_public, t.deleted_at AS trip_deleted_at,
+      (SELECT COUNT(*) FROM post_likes l WHERE l.post_id = p.id) AS like_count
+    FROM posts p
+    LEFT JOIN users u ON u.id = p.user_id
+    LEFT JOIN trips t ON t.id = p.trip_id
+    WHERE p.id = ?`).get(id);
+  if (!r) throw AppError.notFound('帖子不存在或已删除');
+
+  const liked = !!(viewerId && db.prepare('SELECT 1 FROM post_likes WHERE post_id = ? AND user_id = ?').get(r.id, viewerId));
+  const comments = db.prepare(`SELECT c.id, c.user_id, c.content, c.created_at,
+      u.nickname AS author_name, u.avatar AS author_avatar
+    FROM post_comments c LEFT JOIN users u ON u.id = c.user_id
+    WHERE c.post_id = ? ORDER BY c.id ASC`).all(r.id).map(c => ({
+    id: c.id,
+    content: c.content,
+    created_at: c.created_at || '',
+    author_name: c.author_name || '旅行者',
+    author_avatar: c.author_avatar || '',
+    is_mine: viewerId !== null && (c.user_id === viewerId || r.user_id === viewerId)
+  }));
+
+  const isMine = viewerId !== null && r.user_id === viewerId;
+  const tripVisible = r.trip_id && !r.trip_deleted_at && (r.trip_is_public || isMine);
+
+  return {
+    id: r.id,
+    type: 'post',
+    title: r.title,
+    content: r.content || '',
+    city: r.city || '',
+    images: parseImagesJson(r.images, POST_MAX_IMAGES),
+    tags: parseTagsJson(r.tags),
+    trip: tripVisible ? { id: r.trip_id, title: r.trip_title || '', city: r.trip_city || '', is_public: !!r.trip_is_public } : null,
+    like_count: r.like_count || 0,
+    comment_count: comments.length,
+    liked_by_me: liked,
+    is_mine: isMine,
+    author_name: r.author_name || '旅行者',
+    author_avatar: r.author_avatar || '',
+    author_bio: r.author_bio || '',
+    created_at: r.created_at || '',
+    comments
+  };
+}
+
+function createPost(ctx) {
+  const b = ctx.body || {};
+  const title = requiredText(b.title, '标题', 40);
+  const content = String(b.content || '').trim().slice(0, 2000);
+  const city = String(b.city || '').trim().slice(0, 20);
+  const images = b.images === undefined ? [] : sanitizeImagesInput(b.images, POST_MAX_IMAGES);
+  const tags = sanitizeTagsInput(b.tags);
+  let tripId = null;
+  if (b.trip_id !== undefined && b.trip_id !== null && b.trip_id !== '') {
+    const tid = n(b.trip_id);
+    const own = db.prepare('SELECT id FROM trips WHERE id = ? AND user_id = ? AND deleted_at IS NULL').get(tid, ctx.userId);
+    if (!own) throw AppError.badRequest('关联的行程不存在');
+    tripId = own.id;
+  }
+  if (!content && !images.length) throw AppError.badRequest('请填写正文内容或至少上传一张图片');
+  const r = db.prepare(`INSERT INTO posts (user_id, title, content, city, images, tags, trip_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?)`).run(
+    ctx.userId, title, content, city, JSON.stringify(images), JSON.stringify(tags), tripId
+  );
+  return getPost({ ...ctx, params: [String(r.lastInsertRowid)] });
+}
+
+function deletePost(ctx) {
+  const id = n(ctx.params[0]);
+  const row = db.prepare('SELECT id, user_id FROM posts WHERE id = ?').get(id);
+  if (!row) throw AppError.notFound('帖子不存在或已删除');
+  if (row.user_id !== ctx.userId) throw AppError.forbidden('只能删除自己发布的帖子');
+  db.prepare('DELETE FROM posts WHERE id = ?').run(id);
+  return { deleted: true };
+}
+
+function togglePostLike(ctx) {
+  const id = n(ctx.params[0]);
+  const exists = db.prepare('SELECT 1 FROM posts WHERE id = ?').get(id);
+  if (!exists) throw AppError.notFound('帖子不存在或已删除');
+  const cur = db.prepare('SELECT id FROM post_likes WHERE post_id = ? AND user_id = ?').get(id, ctx.userId);
+  let liked = false;
+  if (cur) {
+    db.prepare('DELETE FROM post_likes WHERE id = ?').run(cur.id);
+  } else {
+    db.prepare('INSERT INTO post_likes (post_id, user_id) VALUES (?, ?)').run(id, ctx.userId);
+    liked = true;
+  }
+  const likeCount = db.prepare('SELECT COUNT(*) AS c FROM post_likes WHERE post_id = ?').get(id).c;
+  return { liked, like_count: likeCount };
+}
+
+function addPostComment(ctx) {
+  const id = n(ctx.params[0]);
+  const exists = db.prepare('SELECT 1 FROM posts WHERE id = ?').get(id);
+  if (!exists) throw AppError.notFound('帖子不存在或已删除');
+  const content = requiredText((ctx.body || {}).content, '评论内容', 300);
+  const r = db.prepare('INSERT INTO post_comments (post_id, user_id, content) VALUES (?, ?, ?)').run(id, ctx.userId, content);
+  const row = db.prepare(`SELECT c.id, c.content, c.created_at, u.nickname AS author_name, u.avatar AS author_avatar
+    FROM post_comments c LEFT JOIN users u ON u.id = c.user_id WHERE c.id = ?`).get(Number(r.lastInsertRowid));
+  return {
+    id: row.id,
+    content: row.content,
+    created_at: row.created_at || '',
+    author_name: row.author_name || '旅行者',
+    author_avatar: row.author_avatar || '',
+    is_mine: true
+  };
+}
+
+function deletePostComment(ctx) {
+  const postId = n(ctx.params[0]);
+  const cid = n(ctx.params[1]);
+  const row = db.prepare(`SELECT c.id, c.user_id, p.user_id AS post_owner
+    FROM post_comments c JOIN posts p ON p.id = c.post_id
+    WHERE c.id = ? AND c.post_id = ?`).get(cid, postId);
+  if (!row) throw AppError.notFound('评论不存在');
+  if (row.user_id !== ctx.userId && row.post_owner !== ctx.userId) {
+    throw AppError.forbidden('无权删除该评论');
+  }
+  db.prepare('DELETE FROM post_comments WHERE id = ?').run(cid);
+  return { deleted: true };
 }
 
 // ---------- 只读分享 ----------
@@ -737,7 +1031,7 @@ function getSharedTrip(ctx) {
 
   const days = db.prepare(`SELECT id, day_index, date, weather, temp, route
     FROM trip_days WHERE trip_id = ? ORDER BY day_index`).all(trip.id);
-  const items = db.prepare(`SELECT i.day_id, i.time, i.name, i.category, i.note, i.duration
+  const items = db.prepare(`SELECT i.day_id, i.time, i.name, i.category, i.note, i.duration, i.images
     FROM day_items i JOIN trip_days d ON d.id = i.day_id
     WHERE d.trip_id = ? ORDER BY i.day_id, i.sort_order`).all(trip.id);
 
@@ -749,7 +1043,8 @@ function getSharedTrip(ctx) {
       name: it.name,
       category: it.category || '',
       note: it.note || '',
-      duration: it.duration || ''
+      duration: it.duration || '',
+      images: parseImagesJson(it.images)
     });
   });
 
@@ -816,7 +1111,7 @@ function listDays(ctx) {
   const byDay = new Map();
   items.forEach(it => {
     if (!byDay.has(it.day_id)) byDay.set(it.day_id, []);
-    byDay.get(it.day_id).push(it);
+    byDay.get(it.day_id).push(formatDayItem(it));
   });
   return days.map(d => {
     const dayItems = byDay.get(d.id) || [];
@@ -850,7 +1145,7 @@ async function tryGeocodeCoords(name, city) {
 
 function listItems(ctx) {
   const day = assertDayOwner(ctx.params[0], ctx.userId);
-  return db.prepare('SELECT * FROM day_items WHERE day_id = ? ORDER BY sort_order, id').all(day.id);
+  return db.prepare('SELECT * FROM day_items WHERE day_id = ? ORDER BY sort_order, id').all(day.id).map(formatDayItem);
 }
 
 async function addItem(ctx) {
@@ -862,11 +1157,12 @@ async function addItem(ctx) {
     const geo = await tryGeocodeCoords(name, day.city);
     if (geo) { lat = geo.lat; lng = geo.lng; }
   }
+  const images = b.images === undefined ? [] : sanitizeImagesInput(b.images);
   const max = db.prepare('SELECT MAX(sort_order) m FROM day_items WHERE day_id=?').get(day.id).m || 0;
-  const r = db.prepare(`INSERT INTO day_items (day_id,time,name,category,note,duration,lat,lng,sort_order)
-    VALUES (?,?,?,?,?,?,?,?,?)`).run(day.id, b.time || '', name, b.category || '', b.note || '',
-      b.duration || '', lat, lng, b.sort_order || max + 1);
-  return db.prepare('SELECT * FROM day_items WHERE id=?').get(Number(r.lastInsertRowid));
+  const r = db.prepare(`INSERT INTO day_items (day_id,time,name,category,note,duration,lat,lng,images,sort_order)
+    VALUES (?,?,?,?,?,?,?,?,?,?)`).run(day.id, b.time || '', name, b.category || '', b.note || '',
+      b.duration || '', lat, lng, JSON.stringify(images), b.sort_order || max + 1);
+  return formatDayItem(db.prepare('SELECT * FROM day_items WHERE id=?').get(Number(r.lastInsertRowid)));
 }
 
 async function updateItem(ctx) {
@@ -896,10 +1192,11 @@ async function updateItem(ctx) {
       if (geo) { lat = geo.lat; lng = geo.lng; }
     }
   }
-  db.prepare(`UPDATE day_items SET time=?,name=?,category=?,note=?,duration=?,lat=?,lng=?,sort_order=? WHERE id=?`)
+  const images = b.images === undefined ? parseImagesJson(cur.images) : sanitizeImagesInput(b.images);
+  db.prepare(`UPDATE day_items SET time=?,name=?,category=?,note=?,duration=?,lat=?,lng=?,images=?,sort_order=? WHERE id=?`)
     .run(b.time ?? cur.time, name, b.category ?? cur.category, b.note ?? cur.note,
-      b.duration ?? cur.duration, lat, lng, b.sort_order ?? cur.sort_order, id);
-  return db.prepare('SELECT * FROM day_items WHERE id=?').get(id);
+      b.duration ?? cur.duration, lat, lng, JSON.stringify(images), b.sort_order ?? cur.sort_order, id);
+  return formatDayItem(db.prepare('SELECT * FROM day_items WHERE id=?').get(id));
 }
 
 function deleteItem(ctx) {
@@ -934,7 +1231,7 @@ function saveDayOrder(ctx) {
   withTransaction(() => {
     ordered.forEach((id, idx) => upd.run(idx + 1, id));
   });
-  return { items: db.prepare('SELECT * FROM day_items WHERE day_id=? ORDER BY sort_order, id').all(day.id) };
+  return { items: db.prepare('SELECT * FROM day_items WHERE day_id=? ORDER BY sort_order, id').all(day.id).map(formatDayItem) };
 }
 
 // 单日路线优化：最近邻 + 2-opt 重排 sort_order。
@@ -955,7 +1252,7 @@ function reorderDay(ctx) {
 
   const round = v => Math.round(v * 100) / 100;
   return {
-    items: db.prepare('SELECT * FROM day_items WHERE day_id=? ORDER BY sort_order, id').all(dayId),
+    items: db.prepare('SELECT * FROM day_items WHERE day_id=? ORDER BY sort_order, id').all(dayId).map(formatDayItem),
     before: round(plan.before),
     after: round(plan.after),
     saved: round(plan.saved),
@@ -1934,6 +2231,7 @@ const routes = [
   ['GET',  /^\/api\/profile$/,         true,  getProfile],
   ['PUT',  /^\/api\/profile$/,         true,  updateProfile],
   ['POST', /^\/api\/profile\/avatar$/, true,  uploadAvatar],
+  ['POST', /^\/api\/uploads\/image$/,  true,  uploadItemImage],
 
   ['GET',  /^\/api\/trips$/,           true,  listTrips],
   ['GET',  /^\/api\/trips\/trash$/,    true,  listTrash],
@@ -1951,6 +2249,15 @@ const routes = [
   ['GET',  /^\/api\/guides\/(\d+)$/,     false, getGuide],
   ['POST', /^\/api\/guides\/(\d+)\/like$/, true, toggleGuideLike],
   ['POST', /^\/api\/guides\/(\d+)\/copy$/, true, copyGuide],
+
+  // 社区图文帖子（小红书式笔记）
+  ['GET',    /^\/api\/posts$/,                       false, listPosts],
+  ['POST',   /^\/api\/posts$/,                       true,  createPost],
+  ['GET',    /^\/api\/posts\/(\d+)$/,                false, getPost],
+  ['DELETE', /^\/api\/posts\/(\d+)$/,                true,  deletePost],
+  ['POST',   /^\/api\/posts\/(\d+)\/like$/,          true,  togglePostLike],
+  ['POST',   /^\/api\/posts\/(\d+)\/comments$/,      true,  addPostComment],
+  ['DELETE', /^\/api\/posts\/(\d+)\/comments\/(\d+)$/, true, deletePostComment],
   ['GET',  /^\/api\/trips\/(\d+)\/members$/, true, listMembers],
   ['POST', /^\/api\/trips\/(\d+)\/members$/, true, addMember],
   ['DELETE', /^\/api\/trips\/(\d+)\/members\/(\d+)$/, true, removeMember],

@@ -106,6 +106,11 @@ const config = {
     (process.env.DB_PATH || '') === ':memory:'
       ? path.join(os.tmpdir(), 'voyage-avatars-test')
       : path.join(path.dirname(process.env.DB_PATH || path.join(__dirname, 'data', 'voyage.db')), 'avatars')
+  ),
+  ITEM_MEDIA_DIR: process.env.ITEM_MEDIA_DIR || (
+    (process.env.DB_PATH || '') === ':memory:'
+      ? path.join(os.tmpdir(), 'voyage-item-media-test')
+      : path.join(path.dirname(process.env.DB_PATH || path.join(__dirname, 'data', 'voyage.db')), 'item-media')
   )
 };
 

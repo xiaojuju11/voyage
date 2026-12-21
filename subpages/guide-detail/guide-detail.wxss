@@ -178,6 +178,19 @@
   align-items: center;
   gap: 12rpx;
 }
+.gd-item__photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin-top: 10rpx;
+}
+.gd-item__photo {
+  width: 104rpx;
+  height: 104rpx;
+  border-radius: var(--r-sm);
+  border: 1rpx solid var(--border-hairline);
+  background: var(--bg-subtle);
+}
 .gd-item__name {
   font-size: 28rpx;
   font-weight: 600;

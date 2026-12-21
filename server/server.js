@@ -29,6 +29,7 @@ function log(level, msg, fields) {
 }
 
 const AVATAR_DIR = config.AVATAR_DIR;
+const ITEM_MEDIA_DIR = config.ITEM_MEDIA_DIR;
 const AVATAR_MIME = {
   '.jpg': 'image/jpeg',
   '.png': 'image/png',
@@ -36,12 +37,12 @@ const AVATAR_MIME = {
   '.gif': 'image/gif'
 };
 
-function serveAvatar(res, filename) {
+function serveLocalImage(res, dir, filename, notFoundMsg) {
   if (!/^[a-zA-Z0-9_-]+\.(jpg|png|webp|gif)$/.test(filename)) {
-    return fail(res, '头像不存在', 404, 404);
+    return fail(res, notFoundMsg, 404, 404);
   }
-  const fullPath = path.join(AVATAR_DIR, filename);
-  if (!fs.existsSync(fullPath)) return fail(res, '头像不存在', 404, 404);
+  const fullPath = path.join(dir, filename);
+  if (!fs.existsSync(fullPath)) return fail(res, notFoundMsg, 404, 404);
   const data = fs.readFileSync(fullPath);
   const mime = AVATAR_MIME[path.extname(filename).toLowerCase()] || 'application/octet-stream';
   res.writeHead(200, {
@@ -112,7 +113,10 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (req.method === 'GET' && pathname.startsWith('/uploads/avatars/')) {
-      return serveAvatar(res, pathname.slice('/uploads/avatars/'.length));
+      return serveLocalImage(res, AVATAR_DIR, pathname.slice('/uploads/avatars/'.length), '头像不存在');
+    }
+    if (req.method === 'GET' && pathname.startsWith('/uploads/items/')) {
+      return serveLocalImage(res, ITEM_MEDIA_DIR, pathname.slice('/uploads/items/'.length), '图片不存在');
     }
     if (req.method === 'GET' && pathname.startsWith('/s/')) {
       const code = pathname.slice(3).replace(/\/$/, '').toLowerCase();

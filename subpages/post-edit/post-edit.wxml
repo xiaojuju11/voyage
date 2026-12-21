@@ -1,0 +1,72 @@
+<view class="pe-page">
+  <view class="pe-card">
+    <view class="pe-media-grid">
+      <view wx:for="{{images}}" wx:key="raw" class="pe-media-item">
+        <image class="pe-media-img" src="{{item.url}}" mode="aspectFill" data-index="{{index}}" bindtap="previewImage" />
+        <view class="pe-media-del" data-index="{{index}}" catchtap="removeImage">×</view>
+        <view wx:if="{{index === 0}}" class="pe-media-cover">封面</view>
+      </view>
+      <view wx:if="{{images.length < 6}}" class="pe-media-add" bindtap="chooseImages" hover-class="press">
+        <app-icon name="camera" size="42" />
+        <text class="pe-media-add__txt">{{uploading ? '上传中…' : (images.length + '/6')}}</text>
+      </view>
+    </view>
+
+    <input
+      class="pe-title"
+      value="{{title}}"
+      maxlength="40"
+      data-key="title"
+      placeholder="填一个吸引人的标题（如：周末慢游贵阳攻略）"
+      placeholder-class="pe-ph"
+      bindinput="onInput"
+    />
+
+    <textarea
+      class="pe-content"
+      value="{{content}}"
+      maxlength="2000"
+      data-key="content"
+      placeholder="分享你的真实路线、避坑经验、美食推荐或拍照机位…"
+      placeholder-class="pe-ph"
+      auto-height
+      bindinput="onInput"
+    />
+    <view class="pe-count tnum">{{content.length}}/2000</view>
+  </view>
+
+  <view class="pe-card pe-meta">
+    <view class="pe-row">
+      <text class="pe-label">所在城市</text>
+      <input class="pe-input" value="{{city}}" maxlength="20" data-key="city" placeholder="选填，如 成都" placeholder-class="pe-ph" bindinput="onInput" />
+    </view>
+    <scroll-view class="pe-chips" scroll-x show-scrollbar="{{false}}">
+      <view
+        wx:for="{{hotCities}}"
+        wx:key="*this"
+        class="pe-chip {{city === item ? 'on' : ''}}"
+        data-city="{{item}}"
+        bindtap="pickCity"
+      >{{item}}</view>
+    </scroll-view>
+
+    <view class="pe-row">
+      <text class="pe-label">话题标签</text>
+      <input class="pe-input" value="{{tagsText}}" maxlength="80" data-key="tagsText" placeholder="空格分隔，如 美食 周末游 摄影" placeholder-class="pe-ph" bindinput="onInput" />
+    </view>
+
+    <picker wx:if="{{trips.length}}" mode="selector" range="{{tripLabels}}" value="{{tripIndex}}" bindchange="onPickTrip">
+      <view class="pe-row pe-row--last">
+        <text class="pe-label">关联行程</text>
+        <text class="pe-picker-val">{{tripLabels[tripIndex]}}</text>
+        <app-icon name="chevron-right" size="24" />
+      </view>
+    </picker>
+  </view>
+
+  <view class="pe-bar">
+    <button class="v-btn v-btn--primary pe-submit" bindtap="submit" disabled="{{submitting || uploading}}" loading="{{submitting}}" hover-class="v-btn--hover">
+      {{submitting ? '正在发布…' : '发布笔记'}}
+    </button>
+  </view>
+</view>

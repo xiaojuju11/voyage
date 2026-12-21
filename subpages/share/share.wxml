@@ -54,6 +54,20 @@
               <text wx:if="{{plan.category}}" class="sh-plan__cat">{{plan.category}}</text>
             </view>
             <view wx:if="{{plan.note}}" class="sh-plan__note">{{plan.note}}</view>
+            <view wx:if="{{plan.images && plan.images.length}}" class="sh-plan__photos">
+              <image
+                wx:for="{{plan.images}}"
+                wx:for-item="imgUrl"
+                wx:key="*this"
+                class="sh-plan__photo"
+                src="{{imgUrl}}"
+                mode="aspectFill"
+                lazy-load
+                data-urls="{{plan.images}}"
+                data-cur="{{imgUrl}}"
+                catchtap="previewImages"
+              />
+            </view>
           </view>
         </view>
       </view>
@@ -62,7 +76,10 @@
     </view>
 
     <view class="sh-actions">
-      <app-button type="secondary" size="lg" block icon="camera" bind:tap="makePoster">生成分享海报</app-button>
+      <app-button type="secondary" size="lg" block icon="download" bind:tap="makeLongImage">导出完整长图 / PDF</app-button>
+      <view class="sh-actions__gap">
+        <app-button type="secondary" size="lg" block icon="camera" bind:tap="makePoster">生成分享海报</app-button>
+      </view>
       <view class="sh-actions__gap">
         <app-button type="primary" size="lg" block bind:tap="goHome">我也要规划一段旅程</app-button>
       </view>

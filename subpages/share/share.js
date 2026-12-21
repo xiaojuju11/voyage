@@ -46,7 +46,11 @@ Page({
             temp: d.temp || '',
             route: d.route || '',
             // 脱敏响应里没有 id，这里补一个稳定 key 给 wx:for 用
-            items: (d.items || []).map((p, k) => ({ ...p, k }))
+            items: (d.items || []).map((p, k) => ({
+              ...p,
+              k,
+              images: Array.isArray(p.images) ? p.images.map(u => api.resolveUrl(u)).filter(Boolean) : []
+            }))
           };
         });
 
@@ -76,10 +80,21 @@ Page({
     wx.reLaunch({ url: '/pages/index/index' });
   },
 
-  // 访客也能生成海报：数据全走免登录的只读接口，不要求登录
+  // 访客也能生成海报 / 导出长图：数据全走免登录的只读接口，不要求登录
   makePoster() {
     if (!this.data.code) return;
     wx.navigateTo({ url: '/subpages/share-poster/share-poster?code=' + this.data.code });
+  },
+
+  makeLongImage() {
+    if (!this.data.code) return;
+    wx.navigateTo({ url: '/subpages/share-poster/share-poster?code=' + this.data.code + '&mode=long' });
+  },
+
+  previewImages(e) {
+    const urls = e.currentTarget.dataset.urls || [];
+    const cur = e.currentTarget.dataset.cur || '';
+    if (urls.length) wx.previewImage({ urls, current: cur || urls[0] });
   },
 
   // 让朋友也能把这份计划继续转出去

@@ -177,6 +177,19 @@
   color: var(--ink-secondary);
   line-height: 1.55;
 }
+.sh-plan__photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin-top: 10rpx;
+}
+.sh-plan__photo {
+  width: 104rpx;
+  height: 104rpx;
+  border-radius: var(--r-sm);
+  border: 1rpx solid var(--border-hairline);
+  background: var(--bg-subtle);
+}
 
 .sh-actions {
   margin-top: 24rpx;

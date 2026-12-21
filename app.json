@@ -26,6 +26,8 @@
         "share/share",
         "share-poster/share-poster",
         "guide-detail/guide-detail",
+        "post-edit/post-edit",
+        "post-detail/post-detail",
         "about/about"
       ]
     }

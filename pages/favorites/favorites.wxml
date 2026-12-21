@@ -1,7 +1,7 @@
 <view class="csh-page csh-tab-page discover">
   <view class="top">
     <button class="tab {{panel === 'guides' ? 'active' : ''}}" data-panel="guides" bindtap="selectPanel">
-      <text>攻略</text>
+      <text>好去处</text>
     </button>
     <button class="tab {{panel === 'discover' ? 'active' : ''}}" data-panel="discover" bindtap="selectPanel">
       <text>找景点</text>
@@ -12,19 +12,36 @@
     </button>
   </view>
   <block wx:if="{{panel === 'guides'}}">
+    <view class="search">
+      <app-icon name="search" size="30" />
+      <input value="{{guideQuery}}" maxlength="40" class="search-field" placeholder="搜笔记、攻略、城市或标签" placeholder-class="search-ph" confirm-type="search" bindinput="setGuideQuery" bindconfirm="searchGuides" />
+      <button class="submit" hover-class="press" bindtap="searchGuides">搜索</button>
+    </view>
+
+    <view class="feed-types">
+      <button class="ftype {{feedType === 'all' ? 'on' : ''}}" data-type="all" bindtap="setFeedType">全部</button>
+      <button class="ftype {{feedType === 'post' ? 'on' : ''}}" data-type="post" bindtap="setFeedType">图文笔记</button>
+      <button class="ftype {{feedType === 'guide' ? 'on' : ''}}" data-type="guide" bindtap="setFeedType">路线攻略</button>
+    </view>
+
     <scroll-view wx:if="{{guideCities.length > 0}}" class="cities" scroll-x show-scrollbar="{{false}}">
       <button class="city {{!guideCity ? 'on' : ''}}" bindtap="filterGuideCity" data-city="">全部</button>
       <button wx:for="{{guideCities}}" wx:key="*this" class="city {{guideCity === item ? 'on' : ''}}" bindtap="filterGuideCity" data-city="{{item}}">{{item}}</button>
     </scroll-view>
-    <loading wx:if="{{guidesLoading}}" text="正在加载攻略广场…" rows="{{3}}" />
+    <loading wx:if="{{guidesLoading}}" text="正在加载好去处…" rows="{{3}}" />
     <empty wx:elif="{{guidesError}}" icon="info" title="{{guidesError}}" action-text="重新加载" bind:action="loadGuides" />
-    <empty wx:elif="{{!guides.length}}" icon="compass" title="还没有公开攻略" desc="可以在「行程详情」把你的旅行路线发布到这里" />
+    <empty wx:elif="{{!feedItems.length}}" icon="compass" title="还没有发布的笔记或攻略" desc="分享你的旅行照片、避坑指南，或在「行程详情」发布路线" action-text="发布第一篇笔记" action-primary bind:action="openCompose" />
     <view wx:else class="guide-grid">
-      <view wx:for="{{guides}}" wx:key="id" class="guide-card">
-        <button class="guide-card__hit" data-id="{{item.id}}" bindtap="openGuide" hover-class="press">
-          <view class="guide-card__media">
+      <view wx:for="{{feedItems}}" wx:key="key" class="guide-card">
+        <button class="guide-card__hit" data-id="{{item.id}}" data-type="{{item.type}}" bindtap="openGuide" hover-class="press">
+          <view wx:if="{{item.cover}}" class="guide-card__media {{item.type === 'post' ? 'guide-card__media--tall' : ''}}">
             <image class="guide-card__img" src="{{item.cover}}" mode="aspectFill" lazy-load />
-            <view class="guide-card__badge tnum">{{item.city}} · {{item.day_count}}天</view>
+            <view class="guide-card__badge tnum">{{item.type === 'post' ? (item.city || '笔记') : ((item.city ? item.city + ' · ' : '') + item.day_count + '天路线')}}</view>
+            <view wx:if="{{item.type === 'post' && item.images && item.images.length > 1}}" class="guide-card__multi tnum">{{item.images.length}}图</view>
+          </view>
+          <view wx:else class="guide-card__textcover">
+            <text class="guide-card__textbadge">{{item.city || '图文笔记'}}</text>
+            <text class="guide-card__excerpt">{{item.content}}</text>
           </view>
           <view class="guide-card__title">{{item.title}}</view>
         </button>
@@ -34,13 +51,18 @@
             <view wx:else class="guide-avatar guide-avatar--text">{{item.author_name ? item.author_name[0] : '旅'}}</view>
             <text class="guide-author__name">{{item.author_name}}</text>
           </view>
-          <button class="guide-like {{item.liked_by_me ? 'is-on' : ''}}" data-id="{{item.id}}" catchtap="toggleGuideLike" disabled="{{likingGuideId === item.id}}">
-            <app-icon name="{{item.liked_by_me ? 'star-filled' : 'star'}}" size="26" />
+          <button class="guide-like {{item.liked_by_me ? 'is-on' : ''}}" data-id="{{item.id}}" data-type="{{item.type}}" catchtap="toggleGuideLike" disabled="{{likingKey === item.key}}">
+            <app-icon name="{{item.liked_by_me ? 'heart-filled' : 'heart'}}" size="26" />
             <text class="tnum">{{item.like_count}}</text>
           </button>
         </view>
       </view>
     </view>
+
+    <button class="fab-post" bindtap="openCompose" hover-class="press" aria-label="发布笔记">
+      <app-icon name="plus-w" size="30" />
+      <text>发布</text>
+    </button>
   </block>
   <block wx:elif="{{panel === 'discover'}}">
     <view class="search">

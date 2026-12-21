@@ -33,6 +33,15 @@ Page({
     try {
       const guide = await api.guides.get(this.guideId);
       if (guide && guide.author_avatar) guide.author_avatar = api.resolveUrl(guide.author_avatar);
+      if (guide && Array.isArray(guide.days)) {
+        guide.days = guide.days.map(d => ({
+          ...d,
+          items: (d.items || []).map(it => ({
+            ...it,
+            images: Array.isArray(it.images) ? it.images.map(u => api.resolveUrl(u)).filter(Boolean) : []
+          }))
+        }));
+      }
       this.setData({ guide, loading: false });
       if (guide && guide.title) wx.setNavigationBarTitle({ title: guide.title.slice(0, 14) });
     } catch (err) {
@@ -59,6 +68,19 @@ Page({
 
   onPickStartDate(e) {
     this.setData({ copyStartDate: e.detail.value });
+  },
+
+  exportLongImage() {
+    if (!this.guideId) return;
+    wx.navigateTo({
+      url: '/subpages/share-poster/share-poster?guideId=' + encodeURIComponent(this.guideId) + '&mode=long'
+    });
+  },
+
+  previewImages(e) {
+    const urls = e.currentTarget.dataset.urls || [];
+    const cur = e.currentTarget.dataset.cur || '';
+    if (urls.length) wx.previewImage({ urls, current: cur || urls[0] });
   },
 
   async onCopyGuide() {

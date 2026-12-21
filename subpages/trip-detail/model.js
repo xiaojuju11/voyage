@@ -93,6 +93,10 @@ function normalizePlan(item, index) {
   const name = item.name || item.title || '未命名安排';
   const category = item.category || item.type || '';
   const rawNote = item.note || item.desc || '';
+  const rawImages = Array.isArray(item.images)
+    ? item.images.map(s => String(s || '').trim()).filter(Boolean).slice(0, 4)
+    : [];
+  const images = rawImages.map(s => (typeof api.resolveUrl === 'function' ? api.resolveUrl(s) : s));
   return {
     key: String(item.id || name + '-' + index),
     id: item.id || '', // 后端 day_items.id，编辑/删除安排时用
@@ -102,6 +106,8 @@ function normalizePlan(item, index) {
     desc: rawNote || category || '待补充说明',
     duration: item.duration == null ? '' : String(item.duration),
     category,
+    rawImages,
+    images,
     thumb: item.cover || item.image || matchThumb(category, name),
     icon: matchIcon(category, name),
     lat: Number(item.lat || item.latitude || 0),
@@ -324,6 +330,12 @@ function buildItemPayload(form) {
     note: note,
     duration: duration
   };
+  if (Array.isArray(source.images)) {
+    payload.images = source.images
+      .map(it => (typeof it === 'string' ? it : (it && it.raw)))
+      .filter(Boolean)
+      .slice(0, 4);
+  }
   const lat = Number(source.lat);
   const lng = Number(source.lng);
   // 仅当有有效非零坐标时才提交，避免空值 0,0 污染后端坐标或覆盖已有经纬度

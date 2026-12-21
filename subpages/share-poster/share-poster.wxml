@@ -1,9 +1,22 @@
 <view class="ps-page">
   <page-head
     compact
-    eyebrow="分享海报"
-    sub="保存后可将只读行程发给朋友"
+    eyebrow="{{mode === 'long' ? '导出长图' : '分享海报'}}"
+    sub="{{mode === 'long' ? '含全部日程、备注与配图，保存后可离线查看' : '保存后可将只读行程发给朋友'}}"
   />
+
+  <view class="ps-modes" wx:if="{{stage !== 'error'}}">
+    <view
+      class="ps-mode {{mode === 'poster' ? 'on' : ''}}"
+      data-mode="poster"
+      bindtap="switchMode"
+    >摘要海报</view>
+    <view
+      class="ps-mode {{mode === 'long' ? 'on' : ''}}"
+      data-mode="long"
+      bindtap="switchMode"
+    >完整长图</view>
+  </view>
 
   <view class="ps-stage">
     <view wx:if="{{stage === 'drawing' || stage === 'ready'}}" class="ps-frame">
@@ -16,7 +29,7 @@
     </view>
 
     <view wx:if="{{stage === 'loading'}}" class="ps-placeholder">
-      <loading rows="5" text="正在排版海报…" />
+      <loading rows="5" text="正在排版…" />
     </view>
 
     <view wx:if="{{stage === 'error'}}" class="ps-placeholder">
@@ -24,7 +37,7 @@
         <app-icon name="info" size="56" />
       </view>
       <view class="ps-placeholder__title">{{error}}</view>
-      <view class="ps-placeholder__text">海报基于只读分享生成，关闭分享后将无法绘制</view>
+      <view class="ps-placeholder__text">请确认行程已开启分享或攻略仍处于公开状态</view>
     </view>
   </view>
 
@@ -37,11 +50,18 @@
     </view>
   </view>
 
+  <view wx:if="{{stage === 'ready' && code}}" class="ps-pdf-row">
+    <button class="ps-pdf-btn" bindtap="copyPrintLink" hover-class="press">
+      <app-icon name="download" size="26" />
+      <text>复制网页版链接（浏览器打开可打印 / 存为 PDF）</text>
+    </button>
+  </view>
+
   <view wx:if="{{stage === 'error'}}" class="ps-actions">
     <app-button type="primary" size="lg" block bind:tap="retry">重新生成</app-button>
   </view>
 
   <view wx:if="{{stage === 'ready'}}" class="ps-tip tnum">
-    1500 × 2360 PNG · {{clickable ? '扫码即可查看只读行程' : '在行记「行程」页输入海报上的 8 位分享码'}}
+    {{outW}} × {{outH}} PNG · {{mode === 'long' ? '完整行程长图' : (clickable ? '扫码即可查看只读行程' : '在行记「行程」页输入海报上的 8 位分享码')}}
   </view>
 </view>

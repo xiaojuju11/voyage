@@ -217,6 +217,10 @@ const auth = {
   uploadAvatar: dataUrl => post('/profile/avatar', { dataUrl })
 };
 
+const uploads = {
+  image: dataUrl => post('/uploads/image', { dataUrl })
+};
+
 const trips = {
   list: params => get('/trips', params),
   trash: () => get('/trips/trash'),
@@ -325,6 +329,17 @@ const guides = {
   copy: (id, data) => post('/guides/' + id + '/copy', data || {})
 };
 
+// 社区图文帖子（小红书式笔记：发帖、图片、点赞、评论）
+const posts = {
+  list: params => get('/posts', params, { skipAuth: !getToken() }),
+  get: id => get('/posts/' + id, undefined, { skipAuth: !getToken() }),
+  create: data => post('/posts', data),
+  remove: id => del('/posts/' + id),
+  like: id => post('/posts/' + id + '/like', {}),
+  comment: (id, content) => post('/posts/' + id + '/comments', { content }),
+  deleteComment: (postId, cid) => del('/posts/' + postId + '/comments/' + cid)
+};
+
 // 高德地图代理（Owner: zxj）—— 只调我们自己的后端，key 永远不出现在小程序里。
 // 坐标统一用「经度,纬度」字符串；高德与微信 map 组件同为 GCJ-02，无需转换。
 // 未配置 key 时 config.configured 为 false，页面应走本地兜底。
@@ -344,5 +359,5 @@ const amap = {
 module.exports = {
   BASE_URL, HOST, USE_LOCAL,
   registerAuth, clearCache, resolveUrl, get, post, put, del, request,
-  auth, trips, stays, spots, finance, share, checklist, notes, assistant, planner, guides, amap
+  auth, uploads, trips, stays, spots, finance, share, checklist, notes, assistant, planner, guides, posts, amap
 };

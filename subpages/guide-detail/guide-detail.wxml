@@ -45,6 +45,20 @@
             <text wx:if="{{it.category}}" class="gd-item__cat">{{it.category}}</text>
           </view>
           <view wx:if="{{it.note || it.duration}}" class="gd-item__note tnum">{{it.duration}}{{it.duration && it.note ? ' · ' : ''}}{{it.note}}</view>
+          <view wx:if="{{it.images && it.images.length}}" class="gd-item__photos">
+            <image
+              wx:for="{{it.images}}"
+              wx:for-item="imgUrl"
+              wx:key="*this"
+              class="gd-item__photo"
+              src="{{imgUrl}}"
+              mode="aspectFill"
+              lazy-load
+              data-urls="{{it.images}}"
+              data-cur="{{imgUrl}}"
+              catchtap="previewImages"
+            />
+          </view>
         </view>
       </view>
       <view wx:if="{{!day.items.length}}" class="gd-empty">当日暂未安排具体地点</view>
@@ -54,6 +68,10 @@
       <button class="gd-like {{guide.liked_by_me ? 'is-on' : ''}}" bindtap="onToggleLike" disabled="{{liking}}" hover-class="press">
         <app-icon name="{{guide.liked_by_me ? 'star-filled' : 'star'}}" size="34" />
         <text class="tnum">{{guide.like_count || 0}}</text>
+      </button>
+      <button class="gd-like" bindtap="exportLongImage" hover-class="press">
+        <app-icon name="download" size="32" />
+        <text>长图</text>
       </button>
       <button class="v-btn v-btn--primary gd-copy-btn" bindtap="onCopyGuide" disabled="{{copying}}" loading="{{copying}}" hover-class="v-btn--hover">
         {{copying ? '正在复制…' : '一键复制成我的行程'}}

@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "发布笔记",
+  "usingComponents": {
+    "app-icon": "/components/app-icon/app-icon"
+  }
+}

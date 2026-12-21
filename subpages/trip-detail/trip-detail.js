@@ -5,6 +5,7 @@
 const api = require('../../utils/api.js');
 const { mapLimit } = require('../../utils/pool.js');
 const nav = require('../../utils/nav.js');
+const { imageToDataUrl } = require('../../utils/image.js');
 const { resolveCurrentTrip, invalidateTripCaches } = require('../../utils/trip.js');
 const THEME = require('../../utils/theme.js');
 const model = require('./model.js');
@@ -62,7 +63,9 @@ Page({
     stayForm: { name: '', address: '', phone: '', note: '' },
     staySynced: true,
     categories: model.ADD_CATEGORIES,
-    addForm: { time: '', name: '', category: '景点', note: '', duration: '60' },
+    addForm: { time: '', name: '', category: '景点', note: '', duration: '60', images: [] },
+    uploadingImages: false,
+    dragIndex: -1,
     editingItemId: '',
     favPicks: [],
     saving: false,
@@ -454,6 +457,66 @@ Page({
     this.setDayPlans(plans);
   },
 
+  // ---------- 拖拽排序（编辑态拖动手柄实时交换顺序，松手后点「完成」统一保存） ----------
+  onDragStart(e) {
+    if (!this.data.editing) return;
+    const index = Number(e.currentTarget.dataset.index);
+    const touch = (e.touches && e.touches[0]) || null;
+    if (!touch || !Number.isInteger(index)) return;
+    this.dragState = { index, startY: touch.clientY, rects: null, busy: false };
+    this.setData({ dragIndex: index });
+    this.measurePlanRects();
+  },
+
+  measurePlanRects() {
+    const st = this.dragState;
+    if (!st) return;
+    const q = wx.createSelectorQuery().in(this);
+    q.selectAll('.plan').boundingClientRect((rects) => {
+      if (this.dragState === st && Array.isArray(rects) && rects.length) {
+        st.rects = rects.map(r => ({ top: r.top, bottom: r.bottom, mid: r.top + r.height / 2 }));
+      }
+    }).exec();
+  },
+
+  onDragMove(e) {
+    const st = this.dragState;
+    if (!st || !this.data.editing) return;
+    const touch = (e.touches && e.touches[0]) || null;
+    if (!touch || !st.rects || !st.rects.length) return;
+    const y = touch.clientY;
+    const curIdx = st.index;
+    let nextIdx = curIdx;
+    for (let i = 0; i < st.rects.length; i += 1) {
+      if (i < curIdx && y < st.rects[i].mid) {
+        nextIdx = i;
+        break;
+      }
+      if (i > curIdx && y > st.rects[i].mid) {
+        nextIdx = i;
+      }
+    }
+    if (nextIdx !== curIdx) {
+      const plans = this.data.currentDay.plans.slice();
+      const moved = plans.splice(curIdx, 1)[0];
+      if (!moved) return;
+      plans.splice(nextIdx, 0, moved);
+      st.index = nextIdx;
+      this.orderDirty = true;
+      if (typeof wx.vibrateShort === 'function') {
+        wx.vibrateShort({ type: 'light' });
+      }
+      this.setDayPlans(plans);
+      this.setData({ dragIndex: nextIdx }, () => this.measurePlanRects());
+    }
+  },
+
+  onDragEnd() {
+    if (!this.dragState && this.data.dragIndex === -1) return;
+    this.dragState = null;
+    this.setData({ dragIndex: -1 });
+  },
+
   // 删除当天安排：写库 DELETE /api/items/:id，成功后从本地 plans 移除
   removePlan(e) {
     const index = Number(e.currentTarget.dataset.index);
@@ -523,7 +586,8 @@ Page({
       this.setData({ optimizing: false });
 
       if (!r.changed) {
-        wx.showToast({ title: '现在的顺序已经很顺了', icon: 'none' });
+        const extra = r.skipped > 0 ? '（' + r.skipped + ' 个无坐标未参与）' : '';
+        wx.showToast({ title: '现在的顺序已经很顺了' + extra, icon: 'none' });
       } else if (r.saved >= 0.1) {
         wx.showToast({ title: '顺路排完，少走 ' + r.saved + ' 公里', icon: 'none' });
       } else {
@@ -668,7 +732,8 @@ Page({
     this.setData({
       sheet: 'add',
       editingItemId: '',
-      addForm: { time: '', name: '', category: model.ADD_CATEGORIES[0], note: '', duration: '60' }
+      uploadingImages: false,
+      addForm: { time: '', name: '', category: model.ADD_CATEGORIES[0], note: '', duration: '60', images: [] }
     });
   },
 
@@ -682,9 +747,14 @@ Page({
     }
     const cat = model.ADD_CATEGORIES.indexOf(plan.category) >= 0 ? plan.category : model.ADD_CATEGORIES[0];
     this.editingOriginName = plan.name || '';
+    const images = (plan.rawImages || []).map(raw => ({
+      raw,
+      url: typeof api.resolveUrl === 'function' ? api.resolveUrl(raw) : raw
+    }));
     this.setData({
       sheet: 'add',
       editingItemId: String(plan.id),
+      uploadingImages: false,
       addForm: {
         time: plan.time || '',
         name: plan.name || '',
@@ -692,9 +762,72 @@ Page({
         note: plan.rawNote || '',
         duration: (plan.duration || '').replace(/分钟$/, ''),
         lat: plan.lat || 0,
-        lng: plan.lng || 0
+        lng: plan.lng || 0,
+        images
       }
     });
+  },
+
+  async pickNoteImages() {
+    if (this.data.uploadingImages || this.data.offline) return;
+    const current = (this.data.addForm && this.data.addForm.images) || [];
+    const remain = 4 - current.length;
+    if (remain <= 0) {
+      wx.showToast({ title: '最多添加 4 张图片备注', icon: 'none' });
+      return;
+    }
+    try {
+      const res = await new Promise((resolve, reject) => {
+        wx.chooseMedia({
+          count: remain,
+          mediaType: ['image'],
+          sourceType: ['album', 'camera'],
+          sizeType: ['compressed'],
+          success: resolve,
+          fail: reject
+        });
+      });
+      const files = (res && res.tempFiles) || [];
+      if (!files.length) return;
+      this.setData({ uploadingImages: true });
+      const next = current.slice();
+      for (let i = 0; i < files.length; i += 1) {
+        const tempPath = files[i].tempFilePath;
+        if (!tempPath) continue;
+        const dataUrl = await imageToDataUrl(tempPath);
+        const uploaded = await api.uploads.image(dataUrl);
+        if (uploaded && uploaded.url) {
+          next.push({ raw: uploaded.url, url: api.resolveUrl(uploaded.url) });
+        }
+      }
+      this.setData({ 'addForm.images': next.slice(0, 4), uploadingImages: false });
+    } catch (err) {
+      this.setData({ uploadingImages: false });
+      const msg = String((err && (err.message || err.errMsg)) || '');
+      if (msg.indexOf('cancel') >= 0) return;
+      wx.showToast({ title: msg || '图片上传失败', icon: 'none' });
+    }
+  },
+
+  removeNoteImage(e) {
+    const idx = Number(e.currentTarget.dataset.index);
+    const list = ((this.data.addForm && this.data.addForm.images) || []).slice();
+    list.splice(idx, 1);
+    this.setData({ 'addForm.images': list });
+  },
+
+  previewFormImages(e) {
+    const idx = Number(e.currentTarget.dataset.index) || 0;
+    const urls = ((this.data.addForm && this.data.addForm.images) || []).map(x => x.url).filter(Boolean);
+    if (urls.length) wx.previewImage({ urls, current: urls[idx] || urls[0] });
+  },
+
+  previewPlanImages(e) {
+    const pIdx = Number(e.currentTarget.dataset.pindex);
+    const iIdx = Number(e.currentTarget.dataset.iindex) || 0;
+    const plan = this.data.currentDay.plans[pIdx];
+    const urls = (plan && plan.images) || [];
+    if (urls.length) wx.previewImage({ urls, current: urls[iIdx] || urls[0] });
   },
 
   pickFavSpot(e) {
@@ -906,18 +1039,19 @@ Page({
     });
   },
 
-  async openPoster() {
+  async openPoster(mode) {
     if (this.sharingLoading || this.revokingShare) return;
     const trip = this.data.trip;
     if (!trip || !trip.id) {
       wx.showToast({ title: '行程还在加载中', icon: 'none' });
       return;
     }
+    const targetMode = mode === 'long' ? 'long' : 'poster';
 
     let code = this.data.shareCode;
     if (!code) {
       const confirm = await new Promise(resolve => wx.showModal({
-        title: '开启只读分享并生成海报？',
+        title: targetMode === 'long' ? '开启只读分享并导出长图？' : '开启只读分享并生成海报？',
         content: '持有分享码的人可以查看昵称、日程和地点备注。你随时可以关闭分享。',
         confirmText: '开启分享',
         success: result => resolve(result.confirm),
@@ -925,7 +1059,7 @@ Page({
       }));
       if (!confirm || this.sharingLoading || this.revokingShare) return;
       this.sharingLoading = true;
-      wx.showLoading({ title: '准备海报…', mask: true });
+      wx.showLoading({ title: targetMode === 'long' ? '准备长图…' : '准备海报…', mask: true });
       try {
         const r = await api.trips.share(trip.id);
         code = r.share_code;
@@ -939,7 +1073,13 @@ Page({
       }
     }
 
-    nav.navigateTo({ url: '/subpages/share-poster/share-poster?code=' + code });
+    nav.navigateTo({
+      url: '/subpages/share-poster/share-poster?code=' + code + (targetMode === 'long' ? '&mode=long' : '')
+    });
+  },
+
+  openLongImage() {
+    this.openPoster('long');
   },
 
   async togglePublish() {

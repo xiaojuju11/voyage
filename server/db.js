@@ -75,6 +75,7 @@ function init() {
       duration    TEXT DEFAULT '',
       lat         REAL,
       lng         REAL,
+      images      TEXT DEFAULT '[]',           -- 图片备注 JSON 数组（最多 4 张）
       sort_order  INTEGER DEFAULT 0
     );
 
@@ -196,6 +197,35 @@ function init() {
       UNIQUE(trip_id, user_id)
     );
 
+    -- 社区图文帖子（小红书式笔记）
+    CREATE TABLE IF NOT EXISTS posts (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      title       TEXT NOT NULL,
+      content     TEXT DEFAULT '',
+      city        TEXT DEFAULT '',
+      images      TEXT DEFAULT '[]',
+      tags        TEXT DEFAULT '[]',
+      trip_id     INTEGER REFERENCES trips(id) ON DELETE SET NULL,
+      created_at  TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS post_likes (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      post_id     INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+      user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at  TEXT DEFAULT (datetime('now')),
+      UNIQUE(post_id, user_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS post_comments (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      post_id     INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+      user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      content     TEXT NOT NULL,
+      created_at  TEXT DEFAULT (datetime('now'))
+    );
+
     CREATE INDEX IF NOT EXISTS idx_trips_user ON trips(user_id);
     CREATE INDEX IF NOT EXISTS idx_days_trip ON trip_days(trip_id);
     CREATE INDEX IF NOT EXISTS idx_items_day ON day_items(day_id);
@@ -204,6 +234,10 @@ function init() {
     CREATE INDEX IF NOT EXISTS idx_members_trip ON trip_members(trip_id);
     CREATE INDEX IF NOT EXISTS idx_payments_trip ON settlement_payments(trip_id);
     CREATE INDEX IF NOT EXISTS idx_trip_likes_trip ON trip_likes(trip_id);
+    CREATE INDEX IF NOT EXISTS idx_posts_city_time ON posts(city, created_at);
+    CREATE INDEX IF NOT EXISTS idx_posts_user ON posts(user_id);
+    CREATE INDEX IF NOT EXISTS idx_post_likes_post ON post_likes(post_id);
+    CREATE INDEX IF NOT EXISTS idx_post_comments_post ON post_comments(post_id);
   `);
 }
 
@@ -232,6 +266,8 @@ function migrate() {
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_expense_request ON expenses(trip_id, request_id)');
   if (!expenses.includes('split_type')) db.exec("ALTER TABLE expenses ADD COLUMN split_type TEXT DEFAULT 'none'");
   if (!expenses.includes('split_meta')) db.exec("ALTER TABLE expenses ADD COLUMN split_meta TEXT DEFAULT ''");
+  const dayItems = db.prepare('PRAGMA table_info(day_items)').all().map(c => c.name);
+  if (!dayItems.includes('images')) db.exec("ALTER TABLE day_items ADD COLUMN images TEXT DEFAULT '[]'");
 }
 
 function seed() {
@@ -260,6 +296,10 @@ function seed() {
 
 function reset() {
   db.exec(`
+    DROP TABLE IF EXISTS post_comments;
+    DROP TABLE IF EXISTS post_likes;
+    DROP TABLE IF EXISTS posts;
+    DROP TABLE IF EXISTS trip_likes;
     DROP TABLE IF EXISTS settlement_payments;
     DROP TABLE IF EXISTS trip_members;
     DROP TABLE IF EXISTS stays;

@@ -1,68 +1,94 @@
-// 分享海报页 —— 把只读行程排成一张手账风竖图，存到相册后可以直接发朋友圈。
-//
-// 数据全部走免登录的只读接口，所以访问者（朋友）也能自己生成一张，
-// 不需要是行程主人，也不需要登录态。
-//
-// 海报在 canvas 2d 上绘制（绘制逻辑见 poster-draw.js），导出 1500×2360 PNG。
+// 分享海报 / 完整长图导出页
+// 支持：
+//   - ?code=xxxx (只读分享，免登录，可生成摘要海报 / 完整长图 / 复制打印 PDF 链接)
+//   - ?guideId=123 (攻略广场公开攻略，直接导出摘要海报 / 完整长图)
+//   - ?mode=long (直接默认进入「完整长图」模式)
 const api = require('../../utils/api.js');
 const { dateText } = require('../../utils/date.js');
 const poster = require('./poster-draw.js');
 
-// 导出倍率：设计稿 750×1180，乘 2 得到 1500×2360，朋友圈足够清晰
-const PIXEL_RATIO = 2;
+const DEFAULT_RATIO = 2;
 
 Page({
   data: {
     stage: 'loading', // loading | drawing | ready | error
     error: '',
     code: '',
+    guideId: '',
+    mode: 'poster', // poster | long
     viewW: 0,
     viewH: 0,
+    outW: 0,
+    outH: 0,
     clickable: false,
     saving: false
   },
 
   onLoad(options) {
     const code = String((options && options.code) || '').trim();
+    const guideId = String((options && options.guideId) || '').trim();
+    const mode = (options && options.mode) === 'long' ? 'long' : 'poster';
     const info = typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo() : wx.getSystemInfoSync();
     const viewW = Math.max(200, Math.min(info.windowWidth - 56, 380));
+    this.pixelRatio = DEFAULT_RATIO;
+    this.canvasH = poster.H;
 
     this.setData({
       code,
+      guideId,
+      mode,
       viewW,
       viewH: Math.round((viewW * poster.H) / poster.W)
     });
 
-    if (!code) {
-      this.setData({ stage: 'error', error: '分享链接不完整，先打开一份行程再生成海报' });
+    wx.setNavigationBarTitle({ title: mode === 'long' ? '导出攻略长图' : '分享海报' });
+
+    if (!code && !guideId) {
+      this.setData({ stage: 'error', error: '参数不完整，先打开一份行程或攻略再导出' });
       return;
     }
-    this.load(code);
+    this.load();
   },
 
   retry() {
     api.clearCache();
-    if (this.data.code) this.load(this.data.code);
+    if (this.data.code || this.data.guideId) this.load();
   },
 
-  async load(code) {
+  switchMode(e) {
+    const mode = e.currentTarget.dataset.mode;
+    if (!mode || mode === this.data.mode || !this.trip) return;
+    wx.setNavigationBarTitle({ title: mode === 'long' ? '导出攻略长图' : '分享海报' });
+    this.setData({ mode, stage: 'drawing' }, () => {
+      wx.nextTick(() => this.paint());
+    });
+  },
+
+  async load() {
     this.setData({ stage: 'loading', error: '' });
     try {
-      const [trip, qr] = await Promise.all([
-        api.share.get(code),
-        // 二维码失败不该拖垮整张海报：没有码时改印分享码文字，照样能用
-        api.share.qr(code).catch(() => null)
-      ]);
+      let trip;
+      let qr = null;
+      if (this.data.code) {
+        const res = await Promise.all([
+          api.share.get(this.data.code),
+          api.share.qr(this.data.code).catch(() => null)
+        ]);
+        trip = res[0];
+        qr = res[1];
+      } else {
+        const g = await api.guides.get(this.data.guideId);
+        trip = Object.assign({}, g, { owner: g.author_name || '旅行者' });
+      }
       this.trip = trip;
       this.qr = qr;
-      // 先让 canvas 挂到节点树上，才能查到它并绘制
       this.setData({ stage: 'drawing', clickable: !!(qr && qr.clickable) }, () => {
         wx.nextTick(() => this.paint());
       });
     } catch (err) {
       this.setData({
         stage: 'error',
-        error: (err && err.message) || '海报生成失败，请稍后重试'
+        error: (err && err.message) || '生成失败，请稍后重试'
       });
     }
   },
@@ -79,31 +105,96 @@ Page({
       try {
         const canvas = item.node;
         const ctx = canvas.getContext('2d');
-        canvas.width = poster.W * PIXEL_RATIO;
-        canvas.height = poster.H * PIXEL_RATIO;
-        ctx.scale(PIXEL_RATIO, PIXEL_RATIO);
-        ctx.clearRect(0, 0, poster.W, poster.H);
-
         const trip = this.trip || {};
-        const coverSrc = trip.cover || poster.coverOf(this.data.code);
+        const seed = this.data.code || this.data.guideId || trip.title || '';
+        const coverSrc = trip.cover || poster.coverOf(seed);
         const cover = await this.loadImage(canvas, coverSrc);
 
-        poster.drawPoster(ctx, this.buildModel(trip, cover));
-        this.setData({ stage: 'ready' });
+        const model = this.buildModel(trip, cover);
+
+        if (this.data.mode === 'long') {
+          // 预加载每个地点的图片备注（最多 24 张并发受控）
+          await this.loadItemImages(canvas, model.days);
+          ctx.save();
+          const layout = poster.computeLongLayout(ctx, model);
+          ctx.restore();
+          const totalH = layout.totalH;
+          const ratio = totalH > 3800 ? 1 : (totalH > 2200 ? 1.5 : 2);
+          this.canvasH = totalH;
+          this.pixelRatio = ratio;
+          canvas.width = Math.round(poster.W * ratio);
+          canvas.height = Math.round(totalH * ratio);
+          ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+          ctx.clearRect(0, 0, poster.W, totalH);
+          poster.drawLongGuide(ctx, model, layout);
+          this.setData({
+            stage: 'ready',
+            viewH: Math.round((this.data.viewW * totalH) / poster.W),
+            outW: canvas.width,
+            outH: canvas.height
+          });
+        } else {
+          this.canvasH = poster.H;
+          this.pixelRatio = DEFAULT_RATIO;
+          canvas.width = poster.W * DEFAULT_RATIO;
+          canvas.height = poster.H * DEFAULT_RATIO;
+          ctx.setTransform(DEFAULT_RATIO, 0, 0, DEFAULT_RATIO, 0, 0);
+          ctx.clearRect(0, 0, poster.W, poster.H);
+          poster.drawPoster(ctx, model);
+          this.setData({
+            stage: 'ready',
+            viewH: Math.round((this.data.viewW * poster.H) / poster.W),
+            outW: canvas.width,
+            outH: canvas.height
+          });
+        }
       } catch {
-        this.setData({ stage: 'error', error: '海报绘制失败，请重新生成' });
+        this.setData({ stage: 'error', error: '图片绘制失败，请重新生成' });
       }
     });
   },
 
-  // 把接口数据整理成绘制层要的形状（画布只认简单的字段）
+  async loadItemImages(canvas, days) {
+    const tasks = [];
+    for (let i = 0; i < days.length; i += 1) {
+      const items = days[i].items || [];
+      for (let j = 0; j < items.length; j += 1) {
+        const it = items[j];
+        const urls = Array.isArray(it.images) ? it.images.slice(0, 3) : [];
+        if (!urls.length) continue;
+        it.loadedImages = new Array(urls.length).fill(null);
+        urls.forEach((u, k) => {
+          if (tasks.length >= 24) return;
+          const resolved = typeof api.resolveUrl === 'function' ? api.resolveUrl(u) : u;
+          tasks.push(() => this.loadImage(canvas, resolved).then((img) => { it.loadedImages[k] = img; }));
+        });
+      }
+    }
+    const batchSize = 4;
+    for (let i = 0; i < tasks.length; i += batchSize) {
+      await Promise.all(tasks.slice(i, i + batchSize).map(fn => fn()));
+    }
+  },
+
   buildModel(trip, cover) {
     const days = (trip.days || []).map((d, i) => {
-      const names = (d.items || []).map(x => x.name).filter(Boolean);
+      const items = (d.items || []).map(x => ({
+        time: x.time || '',
+        name: x.name || '',
+        category: x.category || '',
+        duration: x.duration || '',
+        note: x.note || '',
+        images: Array.isArray(x.images) ? x.images : [],
+        loadedImages: []
+      }));
+      const names = items.map(x => x.name).filter(Boolean);
       return {
         label: 'D' + (i + 1),
         dateText: dateText(d.date) || ('第' + (i + 1) + '天'),
-        route: d.route || names.slice(0, 3).join(' · ')
+        weather: d.weather || '',
+        temp: d.temp || '',
+        route: d.route || names.slice(0, 4).join(' → '),
+        items
       };
     });
 
@@ -118,7 +209,7 @@ Page({
       range,
       dayCount: trip.day_count || days.length,
       itemCount: trip.item_count || 0,
-      owner: trip.owner || '',
+      owner: trip.owner || trip.author_name || '',
       code: this.data.code,
       days,
       qr: this.qr,
@@ -126,17 +217,15 @@ Page({
     };
   },
 
-  // 包内图片先经 getImageInfo 换成临时路径再交给 canvas，真机上比直接填包路径稳
   loadImage(canvas, src) {
     return new Promise((resolve) => {
       if (!src) return resolve(null);
 
-      const timer = setTimeout(() => resolve(null), 5000);
+      const timer = setTimeout(() => resolve(null), 4000);
       const finish = value => { clearTimeout(timer); resolve(value); };
       const draw = (path) => {
         const img = canvas.createImage();
         img.onload = () => finish(img);
-        // 插画缺失不算错误，退回纯色块，海报照样能出
         img.onerror = () => finish(null);
         img.src = path;
       };
@@ -162,15 +251,31 @@ Page({
           reject(new Error('画布还没准备好'));
           return;
         }
+        const ratio = this.pixelRatio || DEFAULT_RATIO;
+        const h = this.canvasH || poster.H;
         wx.canvasToTempFilePath({
           canvas,
           fileType: 'png',
-          destWidth: poster.W * PIXEL_RATIO,
-          destHeight: poster.H * PIXEL_RATIO,
+          destWidth: Math.round(poster.W * ratio),
+          destHeight: Math.round(h * ratio),
           success: r => resolve(r.tempFilePath),
           fail: () => reject(new Error('图片生成失败，请重试'))
         });
       });
+    });
+  },
+
+  copyPrintLink() {
+    if (!this.data.code) return;
+    const base = api.HOST || api.BASE_URL || '';
+    if (!base) {
+      wx.showToast({ title: '请先配置后端域名', icon: 'none' });
+      return;
+    }
+    const url = base.replace(/\/+$/, '') + '/s/' + this.data.code;
+    wx.setClipboardData({
+      data: url,
+      success: () => wx.showToast({ title: '已复制，浏览器打开可存 PDF', icon: 'none' })
     });
   },
 
@@ -192,7 +297,7 @@ Page({
       if (err && err.needAuth) {
         wx.showModal({
           title: '需要相册权限',
-          content: '保存海报要写入相册，去设置里打开「保存到相册」就可以了',
+          content: '保存图片需要写入相册，去设置里打开「保存到相册」就可以了',
           confirmText: '去设置',
           success: (r) => { if (r.confirm) wx.openSetting(); }
         });
@@ -211,7 +316,6 @@ Page({
         success: resolve,
         fail: (err) => {
           const msg = String((err && err.errMsg) || '');
-          // 用户点过「拒绝」后不会再次弹窗，只能引导去设置页手动打开
           if (msg.indexOf('auth') >= 0 || msg.indexOf('authorize') >= 0) {
             const e = new Error('未授权相册');
             e.needAuth = true;
@@ -226,9 +330,15 @@ Page({
 
   onShareAppMessage() {
     const trip = this.trip || {};
+    if (this.data.code) {
+      return {
+        title: (trip.owner ? trip.owner + ' 的 ' : '') + (trip.title || '旅行计划'),
+        path: '/subpages/share/share?code=' + this.data.code
+      };
+    }
     return {
-      title: (trip.owner ? trip.owner + ' 的 ' : '') + (trip.title || '旅行计划'),
-      path: '/subpages/share/share?code=' + this.data.code
+      title: trip.title || '旅行攻略',
+      path: '/subpages/guide-detail/guide-detail?id=' + this.data.guideId
     };
   }
 });
