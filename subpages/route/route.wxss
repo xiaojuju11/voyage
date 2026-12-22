@@ -418,3 +418,146 @@ button.lstop__nav::after {
 .route-retry {
   margin-top: 16rpx;
 }
+
+/* ===== R6 到达提醒 ===== */
+.arrive {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-top: 14rpx;
+  padding: 18rpx 22rpx;
+  border-radius: var(--r-md);
+  background: var(--bg-accent-soft);
+  border: 1rpx solid var(--border-brand);
+  color: var(--brand);
+}
+
+.arrive__text {
+  font-size: 25rpx;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* ===== R6 下一步安排 ===== */
+.next {
+  margin-top: 18rpx;
+  padding: 22rpx 24rpx;
+  border-radius: var(--r-lg);
+  background: var(--bg-surface);
+  border: 1rpx solid var(--border-hairline);
+}
+
+.next__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.next__label {
+  font-size: 23rpx;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink-tertiary);
+}
+
+.next__day {
+  font-size: 22rpx;
+  color: var(--ink-tertiary);
+}
+
+.next__body {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  margin-top: 12rpx;
+}
+
+.next__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.next__name {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.next__meta {
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  color: var(--ink-secondary);
+}
+
+.next__sep {
+  color: var(--ink-tertiary);
+}
+
+.next__hint {
+  color: var(--ink-tertiary);
+}
+
+button.next__nav {
+  flex: none;
+  height: 56rpx;
+  line-height: 52rpx;
+  padding: 0 26rpx;
+  border-radius: var(--r-pill);
+  border: 1rpx solid var(--brand);
+  background: transparent;
+  color: var(--brand);
+  font-size: 24rpx;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+
+button.next__nav::after {
+  border: none;
+}
+
+/* ===== R2 站间距离标注 ===== */
+.lgap {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin: -6rpx 0 -6rpx 66rpx;
+  padding: 4rpx 0;
+}
+
+.lgap__dash {
+  width: 22rpx;
+  height: 2rpx;
+  border-radius: 2rpx;
+  flex: none;
+  background: var(--border-hairline);
+}
+
+.lgap__text {
+  font-size: 21rpx;
+  color: var(--ink-tertiary);
+  letter-spacing: 0.01em;
+}
+
+.lgap.is-passed .lgap__text {
+  color: #9CA3AF;
+}
+
+/* ===== R6 已打卡站点置灰 ===== */
+.lstop.is-checked .lstop__name {
+  color: var(--ink-tertiary);
+}
+
+.lstop__badge.is-checked {
+  font-size: 22rpx;
+}
+
+.lstop__done {
+  margin-left: 8rpx;
+  color: #9CA3AF;
+  font-weight: 600;
+}

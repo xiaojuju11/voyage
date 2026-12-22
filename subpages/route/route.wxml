@@ -5,6 +5,12 @@
     sub="{{tripTitle ? (tripTitle + (totalStops ? ' · 共 ' + totalStops + ' 个地点' : '')) : (from && to ? (from + ' → ' + to) : (from || '暂未指定路线起终点'))}}"
   />
 
+  <!-- 到达提醒：进入下一站 250 米内高亮 -->
+  <view wx:if="{{arrivalTip}}" class="arrive">
+    <app-icon name="pin" size="28" />
+    <text class="arrive__text">{{arrivalTip}}</text>
+  </view>
+
   <!-- 按天切换：全程总览 + D1 / D2 / D3...（带对应路线色点） -->
   <scroll-view wx:if="{{dayTabs.length}}" class="day-tabs" scroll-x enable-flex show-scrollbar="{{false}}">
     <view
@@ -21,7 +27,7 @@
     </view>
   </scroll-view>
 
-  <!-- 驾车 / 步行切换 -->
+  <!-- 驾车 / 步行 / 骑行切换 -->
   <view class="seg">
     <view
       wx:for="{{segs}}"
@@ -56,7 +62,7 @@
       markers="{{markers}}"
       include-points="{{includePoints}}"
       polyline="{{polyline}}"
-      show-location="{{false}}"
+      show-location="{{locReady}}"
       enable-zoom="{{true}}"
       enable-scroll="{{true}}"
       bindmarkertap="onMarkerTap"
@@ -81,6 +87,26 @@
     <view class="map__chip tnum">{{active.duration}} · {{active.distance}}</view>
   </view>
 
+  <!-- 下一步安排：距当前位置 + 一键导航 -->
+  <view wx:if="{{nextStep}}" class="next">
+    <view class="next__head">
+      <text class="next__label">下一步安排</text>
+      <text wx:if="{{nextStep.dayLabel}}" class="next__day tnum">{{nextStep.dayLabel}}</text>
+    </view>
+    <view class="next__body">
+      <view class="next__main">
+        <text class="next__name">{{nextStep.name}}</text>
+        <view class="next__meta">
+          <text wx:if="{{nextStep.time}}" class="tnum">{{nextStep.time}}</text>
+          <text wx:if="{{nextStep.time && nextStep.distanceText}}" class="next__sep"> · </text>
+          <text wx:if="{{nextStep.distanceText}}" class="tnum">距当前位置 {{nextStep.distanceText}}</text>
+          <text wx:if="{{!nextStep.distanceText}}" class="next__hint">未获取定位，可点导航</text>
+        </view>
+      </view>
+      <button class="next__nav" bindtap="navigateNext">导航</button>
+    </view>
+  </view>
+
   <!-- 路线摘要 -->
   <view class="info">
     <view class="info__title">{{dayScope === 'all' && tripTitle ? (tripTitle + ' · 全程路线') : (from && to ? (from + ' → ' + to) : (from || '请先在行程安排中添加至少两个地点'))}}</view>
@@ -95,6 +121,9 @@
       </view>
       <view wx:if="{{stops.length}}" class="pill pill--neutral tnum">
         <text>已串联 {{stops.length}} 站</text>
+      </view>
+      <view wx:if="{{checkedCount}}" class="pill pill--neutral tnum">
+        <text>已打卡 {{checkedCount}} 站</text>
       </view>
     </view>
     <view class="note note--inline">{{note}}</view>
@@ -116,36 +145,50 @@
       </view>
 
       <view class="lday__stops">
-        <view
-          wx:for="{{item.stops}}"
-          wx:for-item="stop"
-          wx:for-index="sIdx"
-          wx:key="markerId"
-          class="lstop {{stop.focused ? 'is-focused' : ''}}"
-          data-id="{{stop.markerId}}"
-          bindtap="focusStop"
-        >
-          <view class="lstop__rail">
-            <view class="lstop__badge tnum" style="background:{{stop.hasCoord ? item.color : '#A3A3A3'}};">{{stop.numText}}</view>
-            <view wx:if="{{sIdx < item.stops.length - 1}}" class="lstop__line" style="background:{{item.color}};"></view>
-          </view>
-          <view class="lstop__main">
-            <view class="lstop__name">{{stop.name}}</view>
-            <view class="lstop__sub">
-              <text wx:if="{{stop.time}}" class="tnum">{{stop.time}}</text>
-              <text wx:if="{{stop.time && !stop.hasCoord}}"> · </text>
-              <text wx:if="{{!stop.hasCoord}}" class="lstop__warn">缺少坐标</text>
-              <text wx:if="{{stop.hasCoord && !stop.time && stop.category}}">{{stop.category}}</text>
-            </view>
-          </view>
-          <button
-            wx:if="{{stop.hasCoord}}"
-            class="lstop__nav"
-            style="color:{{item.color}};border-color:{{item.color}};"
+        <block wx:for="{{item.stops}}" wx:for-item="stop" wx:for-index="sIdx" wx:key="markerId">
+          <view
+            class="lstop {{stop.focused ? 'is-focused' : ''}} {{stop.checked ? 'is-checked' : ''}}"
             data-id="{{stop.markerId}}"
-            catchtap="navigateToStop"
-          >导航</button>
-        </view>
+            bindtap="focusStop"
+          >
+            <view class="lstop__rail">
+              <view
+                class="lstop__badge tnum {{stop.checked ? 'is-checked' : ''}}"
+                style="background:{{stop.checked ? '#9CA3AF' : (stop.hasCoord ? item.color : '#A3A3A3')}};"
+              >{{stop.checked ? '✓' : stop.numText}}</view>
+              <view
+                wx:if="{{sIdx < item.stops.length - 1}}"
+                class="lstop__line"
+                style="background:{{stop.passedLine ? '#9CA3AF' : item.color}};"
+              ></view>
+            </view>
+            <view class="lstop__main">
+              <view class="lstop__name">{{stop.name}}</view>
+              <view class="lstop__sub">
+                <text wx:if="{{stop.time}}" class="tnum">{{stop.time}}</text>
+                <text wx:if="{{stop.time && !stop.hasCoord}}"> · </text>
+                <text wx:if="{{!stop.hasCoord}}" class="lstop__warn">缺少坐标</text>
+                <text wx:if="{{stop.hasCoord && !stop.time && stop.category}}">{{stop.category}}</text>
+                <text wx:if="{{stop.checked}}" class="lstop__done">已打卡</text>
+              </view>
+            </view>
+            <button
+              wx:if="{{stop.hasCoord}}"
+              class="lstop__nav"
+              style="color:{{item.color}};border-color:{{item.color}};"
+              data-id="{{stop.markerId}}"
+              catchtap="navigateToStop"
+            >导航</button>
+          </view>
+          <!-- R2 站间距离标注 -->
+          <view
+            wx:if="{{sIdx < item.stops.length - 1 && item.gaps[sIdx]}}"
+            class="lgap {{stop.checked ? 'is-passed' : ''}}"
+          >
+            <view class="lgap__dash"></view>
+            <text class="lgap__text tnum">{{item.gaps[sIdx]}}</text>
+          </view>
+        </block>
       </view>
     </view>
   </view>

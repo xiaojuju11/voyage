@@ -3,13 +3,18 @@
 // 坐标约定：传给高德是「经度,纬度」字符串，收到的是 { lng, lat } 对象。
 
 const THEME = require('../../utils/theme.js');
+const geo = require('../../utils/geo.js');
 const ICON = '/images/trips/icons/';
 const PIN_ICON = ICON + 'pin.png';
 
 const MODES = [
   { key: 'car', label: '驾车', icon: 'car' },
-  { key: 'walk', label: '步行', icon: 'walk' }
+  { key: 'walk', label: '步行', icon: 'walk' },
+  { key: 'bike', label: '骑行', icon: 'bike' }
 ];
+
+// 已走过路段统一置灰（与设计契约的中性灰一致）
+const PASSED_COLOR = '#9CA3AF';
 
 // 按天分配高对比度显著配色（避开地图底图常见的浅绿/浅蓝/浅灰）
 const DAY_COLORS = [
@@ -87,6 +92,30 @@ function formatCoord(point) {
   return Number(source.lng || 0).toFixed(6) + ',' + Number(source.lat || 0).toFixed(6);
 }
 
+// 站间距离文案：优先高德真实里程/耗时，无数据时退回直线距离
+function formatGap(segment, fromStop, toStop) {
+  const seg = segment || {};
+  const meters = Number(seg.distanceMeters || 0);
+  if (meters > 0) {
+    const distance = formatDistance(meters);
+    const duration = Number(seg.durationSec || 0) ? formatDuration(seg.durationSec) : '';
+    return duration ? '约 ' + distance + ' · ' + duration : '约 ' + distance;
+  }
+  const straight = geo.haversineMeters(fromStop, toStop);
+  if (straight === null) return '';
+  return '直线约 ' + geo.formatMeters(straight);
+}
+
+// 站点是否已打卡（后端 day_items.checked_in_at 非空）
+function isCheckedStop(stop) {
+  return !!(stop && stop.checked);
+}
+
+// 该段是否已走过：终点已打卡即视为这一段走完（起点漏打卡也不影响）
+function isPassedLeg(fromStop, toStop) {
+  return isCheckedStop(toStop) || (isCheckedStop(fromStop) && isCheckedStop(toStop));
+}
+
 // 把 direction 返回的 paths[0] 转成页面字段 + 地图折线点
 function parseDirection(data) {
   const body = data || {};
@@ -123,6 +152,7 @@ function buildStopMarkers(stops, options) {
   return (stops || []).map((s, idx) => {
     const id = Number(s.markerId) || (idx + 1);
     const isFocused = activeId && activeId === id;
+    const checked = isCheckedStop(s);
     const label = prefix ? (prefix + '-' + (idx + 1)) : String(idx + 1);
     return {
       id,
@@ -133,11 +163,11 @@ function buildStopMarkers(stops, options) {
       height: isFocused ? 38 : 32,
       zIndex: isFocused ? 20 : idx + 1,
       callout: {
-        content: label + ' ' + s.name,
+        content: (checked ? '✓ ' : '') + label + ' ' + s.name,
         color: '#FFFFFF',
         fontSize: isFocused ? 13 : 12,
         borderRadius: 12,
-        bgColor: isFocused ? '#111827' : (s.color || color),
+        bgColor: isFocused ? '#111827' : (checked ? PASSED_COLOR : (s.color || color)),
         borderWidth: 2,
         borderColor: '#FFFFFF',
         padding: isFocused ? 8 : 6,
@@ -204,6 +234,7 @@ function buildOverviewMarkersAndLines(days, options) {
 
     tagged.forEach((s) => {
       const isFocused = activeId && activeId === s.markerId;
+      const checked = isCheckedStop(s);
       markers.push({
         id: s.markerId,
         latitude: Number(s.lat),
@@ -213,11 +244,11 @@ function buildOverviewMarkersAndLines(days, options) {
         height: isFocused ? 38 : 32,
         zIndex: isFocused ? 30 : s.markerId,
         callout: {
-          content: s.label + ' ' + s.name,
+          content: (checked ? '✓ ' : '') + s.label + ' ' + s.name,
           color: '#FFFFFF',
           fontSize: isFocused ? 13 : 12,
           borderRadius: 12,
-          bgColor: isFocused ? '#111827' : color,
+          bgColor: isFocused ? '#111827' : (checked ? PASSED_COLOR : color),
           borderWidth: 2,
           borderColor: '#FFFFFF',
           padding: isFocused ? 8 : 6,
@@ -229,12 +260,14 @@ function buildOverviewMarkersAndLines(days, options) {
     for (let i = 0; i < located.length - 1; i += 1) {
       const legKey = day.id + ':' + i;
       const road = roadMap[legKey];
+      // 已走过路段统一置灰，未走路段保留按天配色
+      const legColor = isPassedLeg(located[i], located[i + 1]) ? PASSED_COLOR : color;
       const line = road && road.points && road.points.length >= 2
-        ? buildRoutePolyline(road.points, color, false)
+        ? buildRoutePolyline(road.points, legColor, false)
         : buildRoutePolyline([
             { latitude: Number(located[i].lat), longitude: Number(located[i].lng) },
             { latitude: Number(located[i + 1].lat), longitude: Number(located[i + 1].lng) }
-          ], color, true);
+          ], legColor, true);
       if (line) polylines.push(line);
     }
 
@@ -311,6 +344,7 @@ module.exports = {
   MODES,
   DAY_COLORS,
   CROSS_DAY_COLOR,
+  PASSED_COLOR,
   colorForDay,
   isValidCoord,
   DEFAULT_ROUTE,
@@ -323,6 +357,9 @@ module.exports = {
   parseDirection,
   withDirection,
   formatCoord,
+  formatGap,
+  isCheckedStop,
+  isPassedLeg,
   formatDuration,
   formatDistance,
   parseQuery

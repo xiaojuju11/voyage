@@ -2,12 +2,13 @@
 // 真实路线：按天分配高对比度显著颜色，先渲染彩色虚线串联全部站点，再异步升级为高德真实道路轨迹。
 
 const api = require('../../utils/api.js');
+const geo = require('../../utils/geo.js');
 const { mapLimit } = require('../../utils/pool.js');
 const { resolveCurrentTrip } = require('../../utils/trip.js');
 const model = require('./model.js');
 const THEME = require('../../utils/theme.js');
 
-const API_MODE = { car: 'driving', walk: 'walking' };
+const API_MODE = { car: 'driving', walk: 'walking', bike: 'riding' };
 const COVER_CHIP_STYLE = `background:${THEME.BG_SURFACE};border:1px solid ${THEME.BORDER_HAIRLINE};color:${THEME.INK_PRIMARY};`;
 
 function sumStats(list) {
@@ -55,6 +56,10 @@ Page({
     activeMarkerId: 0,
     totalLocated: 0,
     totalStops: 0,
+    locReady: false,
+    nextStep: null,
+    arrivalTip: '',
+    checkedCount: 0,
     coverChipStyle: COVER_CHIP_STYLE
   },
 
@@ -69,6 +74,8 @@ Page({
     this.roadCache = {}; // key: `${mode}:${dayId}:${segIdx}` -> { durationSec, distanceMeters, points }
     this.amapReady = false;
     this.endpoints = null;
+    this.currentLoc = null;
+    this.locWatch = false;
 
     const hasCenter = !!(parsed.target.lat && parsed.target.lng);
     this.setData({
@@ -81,11 +88,125 @@ Page({
     wx.setNavigationBarTitle({ title: '路线总览' });
 
     this.initStopsAndMap();
+    this.initLocation();
   },
 
   onUnload() {
     this.directionRequest = null;
     this.amapReady = false;
+    this.stopLocationWatch();
+  },
+
+  // ---------- 实时定位（gcj02）：拒绝授权或模拟器无定位时静默降级 ----------
+  initLocation() {
+    if (typeof wx === 'undefined' || typeof wx.getLocation !== 'function') return;
+    wx.getLocation({
+      type: 'gcj02',
+      isHighAccuracy: true,
+      success: res => this.applyLocation(res),
+      fail: () => this.setData({ locReady: false })
+    });
+    this.startLocationWatch();
+  },
+
+  startLocationWatch() {
+    if (this.locWatch || typeof wx === 'undefined' || typeof wx.startLocationUpdate !== 'function') return;
+    try {
+      wx.startLocationUpdate({
+        success: () => {
+          this.locWatch = true;
+          if (typeof wx.onLocationChange === 'function') {
+            this.locationHandler = res => this.applyLocation(res);
+            wx.onLocationChange(this.locationHandler);
+          }
+        },
+        fail: () => { this.locWatch = false; }
+      });
+    } catch (e) {
+      this.locWatch = false;
+    }
+  },
+
+  stopLocationWatch() {
+    try {
+      if (this.locationHandler && typeof wx.offLocationChange === 'function') {
+        wx.offLocationChange(this.locationHandler);
+      }
+      if (this.locWatch && typeof wx.stopLocationUpdate === 'function') wx.stopLocationUpdate();
+    } catch (e) {}
+    this.locationHandler = null;
+    this.locWatch = false;
+  },
+
+  applyLocation(res) {
+    const lat = Number(res && res.latitude);
+    const lng = Number(res && res.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return;
+    this.currentLoc = { lat, lng };
+    if (!this.data.locReady) this.setData({ locReady: true });
+    this.refreshPlanState();
+  },
+
+  // 下一步安排与到达提醒：只依赖已加载的站点与当前位置，不重建地图
+  refreshPlanState() {
+    const all = [];
+    this.allDays.forEach((day) => {
+      day.stops.forEach((s) => {
+        all.push(Object.assign({}, s, { dayLabel: day.label }));
+      });
+    });
+    const checkedCount = all.filter(s => s.checked).length;
+    const next = all.filter(s => !s.checked && model.isValidCoord(s))[0] || all.filter(s => !s.checked)[0] || null;
+
+    let nextStep = null;
+    let arrivalTip = '';
+    if (next) {
+      const distance = this.currentLoc ? geo.haversineMeters(this.currentLoc, next) : null;
+      nextStep = {
+        id: next.markerId,
+        name: next.name,
+        time: next.time || '',
+        category: next.category || '',
+        dayLabel: next.dayLabel || '',
+        hasCoord: model.isValidCoord(next),
+        distanceText: distance === null ? '' : geo.formatMeters(distance),
+        arrived: distance !== null && geo.isArrived(this.currentLoc, next)
+      };
+      if (nextStep.arrived) arrivalTip = '已到达 ' + next.name + '，可进入行程打卡';
+    }
+    this.setData({ nextStep, arrivalTip, checkedCount });
+  },
+
+  findStopByMarkerId(markerId) {
+    const id = Number(markerId) || 0;
+    let hit = null;
+    this.allDays.some(d => d.stops.some((s) => {
+      if (s.markerId !== id) return false;
+      hit = s;
+      return true;
+    }));
+    return hit;
+  },
+
+  navigateNext() {
+    const next = this.data.nextStep;
+    if (!next) {
+      wx.showToast({ title: '当前站点都已打卡完成', icon: 'none' });
+      return;
+    }
+    const stop = this.findStopByMarkerId(next.id);
+    if (!stop || !model.isValidCoord(stop)) {
+      wx.showToast({ title: '该地点暂无坐标', icon: 'none' });
+      return;
+    }
+    wx.openLocation({
+      latitude: stop.lat,
+      longitude: stop.lng,
+      name: stop.name,
+      address: this.city || stop.name,
+      scale: 18,
+      fail: () => wx.showToast({ title: '未获取到地图权限，请在真机预览', icon: 'none' })
+    });
   },
 
   async initStopsAndMap() {
@@ -122,6 +243,7 @@ Page({
         const color = model.colorForDay(dIdx);
         const label = 'D' + (dIdx + 1);
         const stops = (day.items || []).filter(it => it && it.name).map((it, sIdx) => ({
+          itemId: it.id,
           markerId: markerSeq++,
           name: it.name,
           time: it.time || '',
@@ -130,7 +252,10 @@ Page({
           numText: String(sIdx + 1),
           color,
           lat: Number(it.lat || 0),
-          lng: Number(it.lng || 0)
+          lng: Number(it.lng || 0),
+          checked: !!it.checked_in_at,
+          checkedAt: it.checked_in_at || '',
+          checkinNote: it.checkin_note || ''
         }));
         return {
           id: String(day.id),
@@ -235,6 +360,18 @@ Page({
         const singleSeg = this.roadCache[mode + ':' + day.id + ':' + legs[legIndex].fromIdx];
         if (singleSeg) statsList.push(singleSeg);
       }
+      // 站间距离标注：优先真实里程/耗时，缺数据时退回直线距离
+      const gaps = [];
+      for (let i = 0; i < day.stops.length - 1; i += 1) {
+        const fromStop = day.stops[i];
+        const toStop = day.stops[i + 1];
+        const fromLocIdx = located.indexOf(fromStop);
+        const seg = fromLocIdx >= 0 && located[fromLocIdx + 1] === toStop
+          ? this.roadCache[mode + ':' + day.id + ':' + fromLocIdx]
+          : null;
+        gaps.push(model.formatGap(seg, fromStop, toStop));
+      }
+
       return {
         id: day.id,
         label: day.label,
@@ -244,9 +381,11 @@ Page({
         summaryText: subtotal.durationSec || subtotal.distanceMeters
           ? (subtotal.distance + ' · ' + subtotal.duration)
           : (located.length >= 2 ? '虚线示意串联' : ''),
-        stops: day.stops.map(s => Object.assign({}, s, {
+        gaps,
+        stops: day.stops.map((s, sIdx) => Object.assign({}, s, {
           hasCoord: model.isValidCoord(s),
-          focused: activeId && activeId === s.markerId
+          focused: activeId && activeId === s.markerId,
+          passedLine: !!(day.stops[sIdx + 1] && day.stops[sIdx + 1].checked)
         }))
       };
     });
@@ -314,6 +453,7 @@ Page({
     }
 
     this.setData(patch);
+    this.refreshPlanState();
   },
 
   // 对尚未记录经纬度的站点尝试高德地理编码补齐（覆盖整段行程）
