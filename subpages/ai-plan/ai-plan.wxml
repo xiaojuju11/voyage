@@ -135,7 +135,7 @@
             <view class="opt-row__label">包含住宿建议</view>
             <view class="opt-row__hint">每天给片区/酒店推荐，可一键设为本行程住宿</view>
           </view>
-          <switch class="opt-row__switch" checked="{{stayOn}}" color="#7C5CD6" bindchange="toggleStay" />
+          <switch class="opt-row__switch" checked="{{stayOn}}" color="#6D28D9" bindchange="toggleStay" />
         </view>
       </block>
 

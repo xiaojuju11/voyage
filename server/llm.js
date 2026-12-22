@@ -310,7 +310,7 @@ function buildPoiPlan(dates, city, spotPool, foodPool, title, source, options) {
 async function fallbackPlan(trip, spots, amapData) {
   const dates = dateList(trip.start_date, trip.end_date);
   const realAmap = amapData || await fetchAmapCandidates(trip.city);
-  const dbSpots = (spots || []).filter(s => s && s.name && s.category !== '餐饮');
+  const dbSpots = (spots || []).filter(s => s && s.name && s.category !== '餐饮' && s.category !== '住宿');
   const dbFoods = (spots || []).filter(s => s && s.name && s.category === '餐饮');
   const dbStays = (spots || []).filter(s => s && s.name && s.category === '住宿');
   const spotPool = dbSpots.length ? dbSpots.concat(realAmap.spots) : realAmap.spots;
@@ -356,8 +356,8 @@ async function quickPlan(input) {
 
   if (isConfigured()) {
     const candidates = guide
-      ? cityGuides.guideSpots(guide).map(name => name + '（景点）').join('、') +
-        cityGuides.guideStays(city).map(s => s.name + '（住宿）').join('、')
+      ? cityGuides.guideSpots(guide).map(name => name + '（景点）')
+          .concat(cityGuides.guideStays(city).map(s => s.name + '（住宿）')).join('、')
       : amapData.spots.slice(0, 10).map(s => s.name + '（景点）')
           .concat(amapData.foods.slice(0, 6).map(f => f.name + '（餐饮）'))
           .concat((amapData.hotels || []).slice(0, 4).map(h => h.name + '（住宿）')).join('、');

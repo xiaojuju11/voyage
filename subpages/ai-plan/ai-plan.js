@@ -593,11 +593,15 @@ Page({
     const mode = item.catKey === 'stay' ? 'stay' : 'food';
     const city = String(this.data.city || this.data.cityInput || '').trim();
     const keyword = item.name || (mode === 'stay' ? '酒店' : '美食');
+    // 防竞态：快速切换条目时，只认最后一次请求的回包
+    const req = {};
+    this.poiReq = req;
     this.setData({
       poi: { visible: true, mode, keyword, title: item.name || '', loading: true, list: [], available: true }
     });
     api.amap.search(keyword, city, 1)
       .then((res) => {
+        if (this.poiReq !== req) return;
         const list = (((res && res.list) || [])).slice(0, 8).map(p => ({
           id: p.id,
           name: p.name,
@@ -611,11 +615,14 @@ Page({
         this.setData({ poi: Object.assign({}, this.data.poi, { loading: false, list, available: true }) });
       })
       .catch(() => {
+        if (this.poiReq !== req) return;
         this.setData({ poi: Object.assign({}, this.data.poi, { loading: false, list: [], available: false }) });
       });
   },
 
   closePoi() {
+    // 关闭即作废在途请求，避免回包把已关闭的弹层又填上内容
+    this.poiReq = null;
     this.setData({ poi: Object.assign({}, this.data.poi, { visible: false }) });
   },
 
