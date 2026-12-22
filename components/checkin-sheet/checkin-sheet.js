@@ -490,14 +490,11 @@ Component({
     emitDone(detail) {
       const payload = detail || {};
       this.triggerEvent('success', payload);
-      this.triggerEvent('submit-success', payload);
       this.triggerEvent('close', payload);
-      this.triggerEvent('close-sheet', payload);
     },
 
     onClose() {
       this.triggerEvent('close');
-      this.triggerEvent('close-sheet');
     },
 
     onMaskTap() {

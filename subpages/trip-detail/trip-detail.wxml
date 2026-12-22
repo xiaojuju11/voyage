@@ -505,6 +505,6 @@
   wx:if="{{showCheckinSheet}}"
   mode="{{sheetMode}}"
   item-id="{{currentOperateItemId}}"
-  bind:close-sheet="handleCloseSheet"
-  bind:submit-success="onCheckinSuccess"
+  bind:close="handleCloseSheet"
+  bind:success="onCheckinSuccess"
 ></checkin-sheet>
