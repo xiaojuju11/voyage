@@ -42,24 +42,40 @@ test('写请求超时不切换主机重放', async () => {
 
 test('十站全程包含九段，较慢的驾车结果不会覆盖步行路线', async () => {
   const p = page('route');
-  p.rawStops = Array.from({ length: 10 }, (_, i) => ({ lat: 26, lng: 105 + i, name: '站' + i }));
-  p.applyStopsState();
+  p.allDays = [{
+    id: 'd1',
+    label: 'D1',
+    date: '12.20',
+    color: '#0D9488',
+    stops: Array.from({ length: 10 }, (_, i) => ({
+      markerId: i + 1,
+      lat: 26,
+      lng: 105 + i,
+      name: '站' + i,
+      seqText: 'D1-' + (i + 1),
+      numText: String(i + 1),
+      color: '#0D9488'
+    }))
+  }];
+  p.data.dayScope = 'd1';
+  p.roadCache = {};
+  p.refreshViewState(true);
   p.amapReady = true;
-  p.realPaths = {};
   let resume;
   const slow = new Promise(r => { resume = r; });
   api.amap.direction = async (from, to, mode) => {
     if (mode === 'driving') await slow;
     return { paths: [{ duration: 60, distance: mode === 'walking' ? 100 : 200, steps: [{ path: from + ';' + to }] }] };
   };
-  const car = p.loadDirection('car');
+  const car = p.loadRoadsForView('car');
   await tick();
   p.data.mode = 'walk';
-  await p.loadDirection('walk');
+  await p.loadRoadsForView('walk');
   resume();
   await car;
   assert.equal(p.data.active.distance, '900 米');
-  assert.equal(p.data.polyline[0].points.at(-1).longitude, 114);
+  assert.equal(p.data.polyline.length, 9);
+  assert.equal(p.data.polyline.at(-1).points.at(-1).longitude, 114);
   p.onLeg({ currentTarget: { dataset: { index: 9 } } });
   await tick();
   assert.equal(p.data.active.distance, '100 米');
