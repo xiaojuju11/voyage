@@ -130,11 +130,12 @@
               />
             </view>
             <!-- py：打卡状态、站间距离 -->
-            <view class="py-timeline-meta">
+            <view class="py-timeline-meta" wx:if="{{item.checked_in_at || item.distanceText}}">
               <view wx:if="{{item.checked_in_at}}" class="py-tag-checked">
-                <icon class="icon-check-circle"></icon> 已打卡
+                <app-icon name="check-circle" size="26" />
+                <text>已打卡</text>
               </view>
-              <view class="py-distance-tip" wx:if="{{item.distanceText}}">↓ {{item.distanceText}} · {{item.durationMin}} 分钟</view>
+              <view class="py-distance-tip tnum" wx:if="{{item.distanceText}}">↓ {{item.distanceText}}</view>
             </view>
           </view>
           <view wx:if="{{editing}}" class="plan__edit-wrap">
@@ -166,15 +167,10 @@
           </view>
           <view wx:else class="plan__chev">
             <!-- py：非编辑模式显示打卡按钮 -->
-            <button wx:if="{{!item.checked_in_at}}" size="mini" class="py-btn-checkin" bindtap="handleOpenCheckin" data-item-id="{{item.id}}">打卡</button>
+            <button wx:if="{{!item.checked_in_at && item.id}}" size="mini" class="py-btn-checkin" catchtap="handleOpenCheckin" data-item-id="{{item.id}}">打卡</button>
             <app-icon name="chevron" size="26" />
           </view>
         </view>
-      </view>
-
-      <!-- py：一天结束分享入口 -->
-      <view wx:if="{{currentDay.plans.length}}" class="py-bottom-summary" bindtap="handleOpenDaySummary">
-        一天结束了？分享到好去处
       </view>
 
       <view wx:else class="plan-empty">
@@ -184,6 +180,11 @@
           title="当天还没有安排"
           desc="找个想去的景点，或手动添加安排"
         />
+      </view>
+
+      <!-- py：一天结束分享入口 -->
+      <view wx:if="{{currentDay.plans.length}}" class="py-bottom-summary" bindtap="handleOpenDaySummary" hover-class="press">
+        一天结束了？分享到好去处
       </view>
 
       <!-- 新增安排 -->

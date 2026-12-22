@@ -569,13 +569,15 @@ Page({
 
   // 更新当前天的 plans 并同步更新当日动态路线（同步 currentDay 与 trip.days 两处引用）
   setDayPlans(plans) {
+    const nextPlans = model.attachPlanGaps(plans);
     const days = this.data.trip.days.slice();
-    const route = model.deriveDayRoute(plans);
-    days[this.data.dayIndex] = Object.assign({}, days[this.data.dayIndex], { plans, route });
-    this.setData({ 'trip.days': days, currentDay: days[this.data.dayIndex] });
-    // py 修改顺序后，重新计算下一步打卡
-    const next = this.calcNextItem(plans);
-    this.setData({ nextItem: next });
+    const route = model.deriveDayRoute(nextPlans);
+    days[this.data.dayIndex] = Object.assign({}, days[this.data.dayIndex], { plans: nextPlans, route });
+    this.setData({
+      'trip.days': days,
+      currentDay: days[this.data.dayIndex],
+      nextItem: this.calcNextItem(nextPlans)
+    });
   },
 
   // ---------- 一键优化当天路线 ----------
@@ -843,7 +845,7 @@ Page({
 
   previewPlanImages(e) {
     const pIdx = Number(e.currentTarget.dataset.pindex);
-    const iIdx = Number(e.currentTarget.dataset.index) || 0;
+    const iIdx = Number(e.currentTarget.dataset.iindex) || 0;
     const plan = this.data.currentDay.plans[pIdx];
     const urls = (plan && plan.images) || [];
     if (urls.length) wx.previewImage({ urls, current: urls[iIdx] || urls[0] });
@@ -1151,7 +1153,7 @@ Page({
         wx.showLoading({ title: '移除中…', mask: true });
         api.trips.remove(trip.id)
           .then(() => {
-            invalidateTripCaches(this.tripId);
+            invalidateTripCaches(trip.id);
             const app = getApp();
             if (app && app.globalData) app.globalData.currentTripId = null;
             wx.hideLoading();

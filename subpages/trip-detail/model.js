@@ -4,6 +4,7 @@
 // 3) 住宿走 api.stays（后端已落库），本地 storage 只作离线缓存。
 
 const api = require('../../utils/api.js');
+const geo = require('../../utils/geo.js');
 const { catKey } = require('../../utils/category.js');
 
 const IMG = '/images/trips/img/';
@@ -110,6 +111,10 @@ function normalizePlan(item, index) {
     catKey: catKey(category),
     rawImages,
     images,
+    checked_in_at: item.checked_in_at || '',
+    checkin_note: item.checkin_note || '',
+    checkin_post_id: item.checkin_post_id ?? null,
+    distanceText: '',
     thumb: item.cover || item.image || matchThumb(category, name),
     icon: matchIcon(category, name),
     lat: Number(item.lat || item.latitude || 0),
@@ -157,10 +162,21 @@ function deriveDayRoute(plans) {
   };
 }
 
+function attachPlanGaps(plans) {
+  const list = Array.isArray(plans) ? plans : [];
+  return list.map((p, idx) => {
+    const next = list[idx + 1];
+    const m = next ? geo.haversineMeters(p, next) : null;
+    const distanceText = m ? ('直线约 ' + geo.formatMeters(m)) : '';
+    if (p.distanceText === distanceText) return p;
+    return Object.assign({}, p, { distanceText });
+  });
+}
+
 function normalizeDay(day, index) {
   const date = parseDate(day.date || day.day_date || day.start_date);
   const items = day.items || day.schedule || day.plans || [];
-  const plans = items.map(normalizePlan);
+  const plans = attachPlanGaps(items.map(normalizePlan));
   return {
     key: String(day.id || day.key || 'd' + (index + 1)),
     id: day.id || '',
@@ -354,6 +370,7 @@ module.exports = {
   ADD_CATEGORIES,
   buildTrip,
   deriveDayRoute,
+  attachPlanGaps,
   readTripCache,
   writeTripCache,
   defaultStay,

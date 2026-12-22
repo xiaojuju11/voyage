@@ -213,8 +213,6 @@ Page({
   onShow() {
     syncTabBar(this, 0, false);
     this.fetchTrip();
-    // ===== py：onShow 调用加载下一步打卡 =====
-    this.refreshHomeNextCheckin();
   },
 
   onHide() {
@@ -259,6 +257,7 @@ Page({
             offline: false,
             errorMsg: '',
             loading: false,
+            homeNextCheckin: null,
             tip: '还没有行程，点击上方新建旅程或让 AI 帮你规划路线。'
           });
           writeStorageAsync(TRIPS_CACHE_KEY, rows);
@@ -276,6 +275,16 @@ Page({
 
         if (this.activeRequest !== request) return;
         const details = buildDynamicDetails(trip, days, null, checklist);
+        let homeNextCheckin = null;
+        if (trip.badge !== '已结束' && Array.isArray(days)) {
+          for (const d of days) {
+            const found = (d.items || []).find(it => it && it.name && !it.checked_in_at);
+            if (found) {
+              homeNextCheckin = { id: found.id, name: found.name, tripId: trip.id };
+              break;
+            }
+          }
+        }
         const routeInfo = {
           tripId: trip.id,
           city: trip.city || '',
@@ -315,7 +324,8 @@ Page({
           cur.tip === details.tip &&
           cur.offline === false &&
           cur.errorMsg === '' &&
-          cur.loading === false;
+          cur.loading === false &&
+          JSON.stringify(cur.homeNextCheckin) === JSON.stringify(homeNextCheckin);
 
         if (!sameView) {
           this.setData({
@@ -326,6 +336,7 @@ Page({
             routeLabel: details.routeLabel,
             routeText: details.routeText,
             tip: details.tip,
+            homeNextCheckin,
             offline: false,
             errorMsg: '',
             loading: false
@@ -511,20 +522,5 @@ Page({
       return;
     }
     this.goTrips();
-  },
-
-  // ========= py首页新增方法 =========
-  async refreshHomeNextCheckin(){
-    try {
-      const res = await wx.request({
-        url:"http://localhost:3000/api/trip/list",
-        method:"GET"
-      })
-      const list = res?.data?.data || []
-      const next = list.find(x=>!x.checked_in_at)
-      this.setData({homeNextCheckin: next})
-    }catch(e){
-      console.warn("首页获取下一步打卡失败",e)
-    }
   }
 });
