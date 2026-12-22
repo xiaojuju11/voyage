@@ -23,6 +23,10 @@
     </view>
 
     <view class="pd-body">
+      <view wx:if="{{post.source_label}}" class="pd-source pd-source--{{post.source_kind}}">
+        <app-icon name="{{post.source_kind === 'checkin' ? 'check-circle' : 'flag'}}" size="24" />
+        <text>{{post.source_label}}</text>
+      </view>
       <view class="pd-title">{{post.title}}</view>
       <view wx:if="{{post.content}}" class="pd-content">{{post.content}}</view>
       <view wx:if="{{post.tags && post.tags.length}}" class="pd-tags">

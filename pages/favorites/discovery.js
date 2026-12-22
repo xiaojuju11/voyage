@@ -6,6 +6,18 @@ const nav = require('../../utils/nav');
 const THEME = require('../../utils/theme');
 const { syncTabBar } = require('../../utils/tabbar');
 
+// 识别来自「打卡」或「单日结营总结」的帖子，供好去处卡片角标使用
+function postSourceMeta(post) {
+  const tags = Array.isArray(post && post.tags) ? post.tags : [];
+  const title = String((post && post.title) || '');
+  if (tags.indexOf('当日总结') >= 0 || tags.indexOf('结营总结') >= 0 || /结营总结$/.test(title)) {
+    const matched = /D(\d+)/i.exec(title);
+    return { kind: 'summary', label: matched ? 'D' + matched[1] + ' 总结' : '结营总结' };
+  }
+  if (tags.indexOf('打卡') >= 0) return { kind: 'checkin', label: '打卡' };
+  return { kind: '', label: '' };
+}
+
 module.exports = () => ({
   data: {
     ...join.initial(),
@@ -163,13 +175,19 @@ module.exports = () => ({
       if (this.unloaded || this.guidesRequest !== request) return;
       this.guidesLoaded = true;
 
-      const postList = ((postRes && postRes.list) || []).map(p => ({
-        ...p,
-        key: 'post-' + p.id,
-        type: 'post',
-        author_avatar: p.author_avatar ? api.resolveUrl(p.author_avatar) : '',
-        cover: p.cover ? api.resolveUrl(p.cover) : ''
-      }));
+      const postList = ((postRes && postRes.list) || []).map(p => {
+        const source = postSourceMeta(p);
+        return {
+          ...p,
+          key: 'post-' + p.id,
+          type: 'post',
+          author_avatar: p.author_avatar ? api.resolveUrl(p.author_avatar) : '',
+          cover: p.cover ? api.resolveUrl(p.cover) : '',
+          source_kind: source.kind,
+          source_label: source.label,
+          linked_trip_title: p.trip_id && p.trip_title ? p.trip_title : ''
+        };
+      });
       const guideList = ((guideRes && guideRes.list) || [])
         .filter(g => !q || (g.title || '').includes(q) || (g.city || '').includes(q) || (g.summary || '').includes(q))
         .map(g => ({
@@ -233,6 +251,18 @@ module.exports = () => ({
       nav.navigateTo({ url: '/subpages/post-detail/post-detail?id=' + encodeURIComponent(id) });
     } else {
       nav.navigateTo({ url: '/subpages/guide-detail/guide-detail?id=' + encodeURIComponent(id) });
+    }
+  },
+
+  // 从好去处卡片直达关联行程：公开行程进攻略详情，本人私有行程进行程详情
+  openLinkedTrip(event) {
+    const key = event.currentTarget.dataset.key;
+    const item = (this.data.feedItems || []).find(x => x.key === key);
+    if (!item || !item.trip_id) return;
+    if (item.trip_is_public) {
+      nav.navigateTo({ url: '/subpages/guide-detail/guide-detail?id=' + encodeURIComponent(item.trip_id) });
+    } else {
+      nav.navigateTo({ url: '/subpages/trip-detail/trip-detail?tripId=' + encodeURIComponent(item.trip_id) });
     }
   },
 

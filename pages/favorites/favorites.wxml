@@ -36,14 +36,24 @@
         <button class="guide-card__hit" data-id="{{item.id}}" data-type="{{item.type}}" bindtap="openGuide" hover-class="press">
           <view wx:if="{{item.cover}}" class="guide-card__media {{item.type === 'post' ? 'guide-card__media--tall' : ''}}">
             <image class="guide-card__img" src="{{item.cover}}" mode="aspectFill" lazy-load />
+            <view wx:if="{{item.source_label}}" class="guide-card__src guide-card__src--{{item.source_kind}}">{{item.source_label}}</view>
             <view class="guide-card__badge guide-card__badge--{{item.type}} tnum">{{item.type === 'post' ? (item.city || '笔记') : ((item.city ? item.city + ' · ' : '') + item.day_count + '天路线')}}</view>
             <view wx:if="{{item.type === 'post' && item.images && item.images.length > 1}}" class="guide-card__multi tnum">{{item.images.length}}图</view>
           </view>
           <view wx:else class="guide-card__textcover">
-            <text class="guide-card__textbadge">{{item.city || '图文笔记'}}</text>
+            <view class="guide-card__texttags">
+              <text wx:if="{{item.source_label}}" class="guide-card__textbadge guide-card__textbadge--{{item.source_kind}}">{{item.source_label}}</text>
+              <text wx:if="{{item.city}}" class="guide-card__textbadge">{{item.city}}</text>
+              <text wx:if="{{!item.source_label && !item.city}}" class="guide-card__textbadge">图文笔记</text>
+            </view>
             <text class="guide-card__excerpt">{{item.content}}</text>
           </view>
           <view class="guide-card__title">{{item.title}}</view>
+        </button>
+        <button wx:if="{{item.type === 'post' && item.trip_id && item.linked_trip_title}}" class="guide-card__trip" data-key="{{item.key}}" bindtap="openLinkedTrip" hover-class="press">
+          <app-icon name="route" size="24" />
+          <text class="guide-card__trip-text">关联行程 · {{item.linked_trip_title}}</text>
+          <app-icon name="chevron-right" size="20" />
         </button>
         <view class="guide-card__foot">
           <view class="guide-author">

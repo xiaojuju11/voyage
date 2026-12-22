@@ -1,0 +1,439 @@
+/* 打卡 / 单日结营分享弹层 —— Editorial Field Guide 方向 B 轻分色 */
+
+.cs-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--mask, rgba(20, 24, 21, 0.42));
+  z-index: 1200;
+}
+
+.cs-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1201;
+  max-height: 88vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--bg-surface, #FFFFFF);
+  border-radius: var(--r-sheet, 24rpx) var(--r-sheet, 24rpx) 0 0;
+  padding: 20rpx var(--space-page, 32rpx) calc(40rpx + env(safe-area-inset-bottom));
+  box-shadow: var(--elev-2, 0 -8rpx 28rpx rgba(27, 30, 28, 0.08));
+  box-sizing: border-box;
+  animation: cs-sheet-up 0.2s ease-out;
+}
+
+@keyframes cs-sheet-up {
+  from { transform: translateY(48rpx); opacity: 0.4; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.cs-grabber {
+  width: 64rpx;
+  height: 6rpx;
+  border-radius: var(--r-pill, 999rpx);
+  background: var(--border-strong, #CFCDC6);
+  margin: 0 auto 24rpx;
+}
+
+button.cs-close {
+  position: absolute;
+  right: 16rpx;
+  top: 18rpx;
+  width: 72rpx;
+  height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-pill, 999rpx);
+  background: transparent;
+}
+
+.cs-head {
+  padding-right: 76rpx;
+}
+
+.cs-kicker {
+  font-size: 22rpx;
+  font-weight: 600;
+  letter-spacing: 2rpx;
+  color: var(--brand, #0D9488);
+}
+
+.cs-title {
+  margin-top: 6rpx;
+  font-size: 36rpx;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink-primary, #1B1E1C);
+}
+
+.cs-sub {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  line-height: 1.45;
+  color: var(--ink-secondary, #555956);
+}
+
+.cs-loading {
+  padding: 48rpx 0 24rpx;
+  text-align: center;
+  font-size: 26rpx;
+  color: var(--ink-tertiary, #747873);
+}
+
+.cs-loaderr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin-top: 24rpx;
+  padding: 20rpx 22rpx;
+  border-radius: var(--r-md, 12rpx);
+  background: var(--danger-bg, #F9EEEB);
+  border: 1rpx solid var(--danger-line, #E6C4BE);
+  font-size: 24rpx;
+  color: var(--danger, #A63A2E);
+}
+
+button.cs-linkbtn {
+  flex: none;
+  padding: 8rpx 20rpx;
+  border-radius: var(--r-pill, 999rpx);
+  border: 1rpx solid var(--danger-line, #E6C4BE);
+  background: var(--bg-surface, #FFFFFF);
+  color: var(--danger, #A63A2E);
+  font-size: 22rpx;
+  font-weight: 500;
+}
+
+/* 定位状态条 */
+.cs-loc {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin-top: 24rpx;
+  padding: 18rpx 20rpx;
+  border-radius: var(--r-md, 12rpx);
+  background: var(--bg-subtle, #F2F1EC);
+  border: 1rpx solid var(--border-hairline, #E6E5E0);
+}
+
+.cs-loc.is-ok {
+  background: var(--bg-accent-soft, #EBF7F6);
+  border-color: var(--border-brand, #B2E2DC);
+}
+
+.cs-loc.is-warn {
+  background: var(--warning-bg, #F7F1E7);
+  border-color: var(--warning-line, #E4D4BA);
+}
+
+.cs-loc__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.cs-loc__text {
+  font-size: 24rpx;
+  line-height: 1.4;
+  color: var(--ink-secondary, #555956);
+}
+
+.cs-loc.is-warn .cs-loc__text {
+  color: var(--warning, #8C5A1E);
+}
+
+button.cs-loc__btn {
+  flex: none;
+  padding: 8rpx 20rpx;
+  border-radius: var(--r-pill, 999rpx);
+  border: 1rpx solid var(--border-strong, #CFCDC6);
+  background: var(--bg-surface, #FFFFFF);
+  color: var(--ink-primary, #1B1E1C);
+  font-size: 22rpx;
+  font-weight: 500;
+}
+
+/* 表单 */
+.cs-field {
+  margin-top: 26rpx;
+}
+
+.cs-label {
+  display: flex;
+  align-items: baseline;
+  gap: 10rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--ink-primary, #1B1E1C);
+}
+
+.cs-optional {
+  font-size: 22rpx;
+  font-weight: 400;
+  color: var(--ink-tertiary, #747873);
+}
+
+.cs-input {
+  margin-top: 12rpx;
+  width: 100%;
+  height: 84rpx;
+  padding: 0 20rpx;
+  box-sizing: border-box;
+  border: 1rpx solid var(--border-hairline, #E6E5E0);
+  border-radius: var(--r-md, 12rpx);
+  background: var(--bg-canvas, #FAFAF8);
+  font-size: 26rpx;
+  color: var(--ink-primary, #1B1E1C);
+}
+
+.cs-textarea {
+  margin-top: 12rpx;
+  width: 100%;
+  min-height: 140rpx;
+  max-height: 360rpx;
+  padding: 18rpx 20rpx;
+  box-sizing: border-box;
+  border: 1rpx solid var(--border-hairline, #E6E5E0);
+  border-radius: var(--r-md, 12rpx);
+  background: var(--bg-canvas, #FAFAF8);
+  font-size: 26rpx;
+  line-height: 1.6;
+  color: var(--ink-primary, #1B1E1C);
+}
+
+.cs-ph {
+  color: var(--ink-tertiary, #747873);
+}
+
+/* 配图网格 */
+.cs-grid {
+  margin-top: 12rpx;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.cs-img {
+  position: relative;
+  width: 148rpx;
+  height: 148rpx;
+  border-radius: var(--r-md, 12rpx);
+  overflow: hidden;
+  background: var(--bg-subtle, #F2F1EC);
+}
+
+.cs-img__pic {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cs-img__del {
+  position: absolute;
+  right: 6rpx;
+  top: 6rpx;
+  width: 38rpx;
+  height: 38rpx;
+  line-height: 34rpx;
+  text-align: center;
+  border-radius: 50%;
+  background: rgba(16, 24, 20, 0.62);
+  color: #FFFFFF;
+  font-size: 28rpx;
+}
+
+.cs-img--add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6rpx;
+  border: 1rpx dashed var(--border-strong, #CFCDC6);
+  background: var(--bg-canvas, #FAFAF8);
+  box-sizing: border-box;
+}
+
+.cs-img__addtxt {
+  font-size: 20rpx;
+  color: var(--ink-tertiary, #747873);
+}
+
+.cs-press {
+  opacity: 0.78;
+}
+
+.cs-hint {
+  margin-top: 12rpx;
+  font-size: 22rpx;
+  line-height: 1.5;
+  color: var(--ink-tertiary, #747873);
+}
+
+/* 同步分享开关 */
+.cs-share {
+  margin-top: 28rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 20rpx;
+  border-radius: var(--r-md, 12rpx);
+  border: 1rpx solid var(--border-hairline, #E6E5E0);
+  background: var(--bg-surface, #FFFFFF);
+}
+
+.cs-share__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.cs-share__title {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--ink-primary, #1B1E1C);
+}
+
+.cs-share__sub {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  line-height: 1.4;
+  color: var(--ink-tertiary, #747873);
+}
+
+/* 已打卡提示 */
+.cs-checked-tip {
+  margin-top: 20rpx;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  font-size: 24rpx;
+  color: var(--success, #2B6240);
+}
+
+.cs-checked-tip__text {
+  flex: 1;
+  min-width: 0;
+}
+
+button.cs-undo {
+  flex: none;
+  padding: 6rpx 18rpx;
+  border-radius: var(--r-pill, 999rpx);
+  border: 1rpx solid var(--danger-line, #E6C4BE);
+  background: var(--danger-bg, #F9EEEB);
+  color: var(--danger, #A63A2E);
+  font-size: 22rpx;
+  font-weight: 500;
+}
+
+/* 结营统计与站点 */
+.cs-stats {
+  margin-top: 24rpx;
+  display: flex;
+  gap: 16rpx;
+}
+
+.cs-stat {
+  flex: 1;
+  min-width: 0;
+  padding: 18rpx 20rpx;
+  border-radius: var(--r-md, 12rpx);
+  background: var(--bg-subtle, #F2F1EC);
+}
+
+.cs-stat__num {
+  font-size: 32rpx;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink-primary, #1B1E1C);
+}
+
+.cs-stat__label {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: var(--ink-tertiary, #747873);
+}
+
+.cs-spots {
+  margin-top: 16rpx;
+  padding: 4rpx 20rpx;
+  border-radius: var(--r-md, 12rpx);
+  border: 1rpx solid var(--border-hairline, #E6E5E0);
+  background: var(--bg-surface, #FFFFFF);
+}
+
+.cs-spot {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid var(--border-hairline, #E6E5E0);
+}
+
+.cs-spot:last-child {
+  border-bottom: none;
+}
+
+.cs-spot__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 24rpx;
+  color: var(--ink-secondary, #555956);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-spot__name.is-checked {
+  color: var(--ink-primary, #1B1E1C);
+  font-weight: 500;
+}
+
+.cs-spot__tag {
+  flex: none;
+  padding: 2rpx 12rpx;
+  border-radius: var(--r-pill, 999rpx);
+  background: var(--success-bg, #ECF3EE);
+  color: var(--success, #2B6240);
+  font-size: 20rpx;
+  font-weight: 600;
+}
+
+/* 提交按钮 */
+button.cs-submit {
+  margin-top: 30rpx;
+  width: 100%;
+  height: 92rpx;
+  line-height: 92rpx;
+  border-radius: var(--r-pill, 999rpx);
+  background: var(--brand, #0D9488);
+  color: #FFFFFF;
+  font-size: 30rpx;
+  font-weight: 600;
+  text-align: center;
+}
+
+button.cs-submit[disabled] {
+  opacity: 0.55;
+}
+
+.cs-submit--hover {
+  background: var(--brand-pressed, #0F766E);
+}
+
+.cs-footnote {
+  margin-top: 18rpx;
+  text-align: center;
+  font-size: 22rpx;
+  color: var(--ink-tertiary, #747873);
+}
