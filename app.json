@@ -61,5 +61,11 @@
   },
   "style": "v2",
   "lazyCodeLoading": "requiredComponents",
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于实时判断当前位置、提示已到达景点并计算到下一站的距离"
+    }
+  },
+  "requiredPrivateInfos": ["getLocation", "startLocationUpdate"],
   "sitemapLocation": "sitemap.json"
 }

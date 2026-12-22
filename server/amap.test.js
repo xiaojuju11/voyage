@@ -197,6 +197,41 @@ async function t(name, fn) {
       assert.strictEqual(w2.casts[0].dayWeather, '晴');
     });
 
+    await t('direction riding 走高德 /v4/direction/bicycling 并归一化 errcode/data.paths', async () => {
+      amap.resetBreaker();
+      let seenUrl = '';
+      global.fetch = async (url) => {
+        seenUrl = String(url);
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            errcode: 0,
+            errmsg: 'OK',
+            data: {
+              paths: [{
+                distance: 3200,
+                duration: 960,
+                steps: [{ instruction: '向东骑行', distance: 3200, duration: 960, polyline: '106.71,26.57;106.73,26.58' }]
+              }]
+            }
+          })
+        };
+      };
+      const res = await amap.direction({ query: { mode: 'riding', origin: '106.71,26.57', destination: '106.73,26.58' } });
+      assert.ok(seenUrl.includes('/v4/direction/bicycling'));
+      assert.strictEqual(res.mode, 'riding');
+      assert.strictEqual(res.paths[0].distance, 3200);
+      assert.strictEqual(res.paths[0].steps[0].path, '106.71,26.57;106.73,26.58');
+
+      amap.resetBreaker();
+      global.fetch = async () => ({ ok: true, status: 200, json: async () => ({ errcode: 30001, errmsg: 'INVALID_PARAMS' }) });
+      await assert.rejects(
+        () => amap.direction({ query: { mode: 'riding', origin: '106.71,26.57', destination: '106.73,26.58' } }),
+        (err) => err instanceof AppError && err.status === 502 && err.message === 'INVALID_PARAMS'
+      );
+    });
+
     console.log(`\n结果：通过 ${pass} 项，失败 ${fail} 项\n`);
     if (fail > 0) process.exit(1);
   } finally {

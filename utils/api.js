@@ -243,7 +243,10 @@ const trips = {
   share: tripId => post('/trips/' + tripId + '/share', {}),
   revokeShare: tripId => del('/trips/' + tripId + '/share'),
   updateItem: (itemId, data) => put('/items/' + itemId, data),
-  removeItem: itemId => del('/items/' + itemId)
+  removeItem: itemId => del('/items/' + itemId),
+  checkin: (itemId, data) => post('/items/' + itemId + '/checkin', data || {}),
+  uncheckin: itemId => del('/items/' + itemId + '/checkin'),
+  publishDaySummary: (dayId, data) => post('/days/' + dayId + '/publish-summary', data || {})
 };
 
 // 住宿（s08）—— 一个行程一条，返回对象带 meta 文案可直接展示

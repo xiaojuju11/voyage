@@ -73,10 +73,15 @@ function init() {
       category    TEXT DEFAULT '',           -- 景点 / 餐饮 / 交通 / 住宿
       note        TEXT DEFAULT '',
       duration    TEXT DEFAULT '',
-      lat         REAL,
-      lng         REAL,
-      images      TEXT DEFAULT '[]',           -- 图片备注 JSON 数组（最多 4 张）
-      sort_order  INTEGER DEFAULT 0
+      lat             REAL,
+      lng             REAL,
+      images          TEXT DEFAULT '[]',       -- 图片备注 JSON 数组（最多 4 张）
+      checked_in_at   TEXT,                    -- 到达打卡时间（非空表示已打卡）
+      checkin_lat     REAL,                    -- 打卡定位纬度
+      checkin_lng     REAL,                    -- 打卡定位经度
+      checkin_note    TEXT DEFAULT '',         -- 打卡感言
+      checkin_post_id INTEGER,                 -- 同步发到好去处广场的帖子 ID
+      sort_order      INTEGER DEFAULT 0
     );
 
     -- 地点库（s13 地点详情 / 收藏来源）
@@ -268,6 +273,11 @@ function migrate() {
   if (!expenses.includes('split_meta')) db.exec("ALTER TABLE expenses ADD COLUMN split_meta TEXT DEFAULT ''");
   const dayItems = db.prepare('PRAGMA table_info(day_items)').all().map(c => c.name);
   if (!dayItems.includes('images')) db.exec("ALTER TABLE day_items ADD COLUMN images TEXT DEFAULT '[]'");
+  if (!dayItems.includes('checked_in_at')) db.exec('ALTER TABLE day_items ADD COLUMN checked_in_at TEXT');
+  if (!dayItems.includes('checkin_lat')) db.exec('ALTER TABLE day_items ADD COLUMN checkin_lat REAL');
+  if (!dayItems.includes('checkin_lng')) db.exec('ALTER TABLE day_items ADD COLUMN checkin_lng REAL');
+  if (!dayItems.includes('checkin_note')) db.exec("ALTER TABLE day_items ADD COLUMN checkin_note TEXT DEFAULT ''");
+  if (!dayItems.includes('checkin_post_id')) db.exec('ALTER TABLE day_items ADD COLUMN checkin_post_id INTEGER');
 }
 
 function seed() {

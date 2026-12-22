@@ -211,7 +211,15 @@ function sanitizeImagesInput(raw, maxCount = ITEM_MAX_IMAGES) {
 
 function formatDayItem(row) {
   if (!row) return row;
-  return { ...row, images: parseImagesJson(row.images) };
+  return {
+    ...row,
+    images: parseImagesJson(row.images),
+    checked_in_at: row.checked_in_at || '',
+    checkin_lat: row.checkin_lat ?? null,
+    checkin_lng: row.checkin_lng ?? null,
+    checkin_note: row.checkin_note || '',
+    checkin_post_id: row.checkin_post_id ?? null
+  };
 }
 
 function uploadItemImage(ctx) {
@@ -1258,6 +1266,118 @@ function deleteItem(ctx) {
   assertDayItemOwner(id, ctx.userId);
   db.prepare('DELETE FROM day_items WHERE id=?').run(id);
   return { deleted: true };
+}
+
+// 景点到达打卡：记录定位/时间/感言/图片，可选一键同步发帖到「好去处」广场
+function checkinItem(ctx) {
+  const id = n(ctx.params[0]);
+  const cur = assertDayItemOwner(id, ctx.userId);
+  const b = ctx.body || {};
+  const { lat, lng } = sanitizeCoordPair(b.lat, b.lng);
+  const note = String(b.note || '').trim().slice(0, 500);
+  const existingImgs = parseImagesJson(cur.images, ITEM_MAX_IMAGES);
+  const addedImgs = b.images === undefined ? [] : sanitizeImagesInput(b.images, POST_MAX_IMAGES);
+  const mergedItemImgs = [...new Set(existingImgs.concat(addedImgs))].slice(0, ITEM_MAX_IMAGES);
+  const shareToSquare = !!b.share_to_square;
+  const now = new Date().toISOString();
+
+  const dayMeta = db.prepare(`SELECT d.trip_id, d.day_index, t.city, t.title AS trip_title
+    FROM trip_days d JOIN trips t ON t.id = d.trip_id WHERE d.id = ?`).get(cur.day_id);
+
+  let createdPost = null;
+  withTransaction(() => {
+    let postId = cur.checkin_post_id ?? null;
+    if (shareToSquare) {
+      const postImgs = [...new Set(addedImgs.concat(existingImgs))].slice(0, POST_MAX_IMAGES);
+      const defaultTitle = (dayMeta && dayMeta.city ? dayMeta.city + ' · ' : '') + cur.name + ' 打卡';
+      const title = String(b.title || defaultTitle).trim().slice(0, 40) || cur.name.slice(0, 40);
+      const content = note || `已到达「${cur.name}」打卡！`;
+      const tags = sanitizeTagsInput(b.tags);
+      if (!tags.includes('打卡')) tags.unshift('打卡');
+      const r = db.prepare(`INSERT INTO posts (user_id, title, content, city, images, tags, trip_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?)`).run(
+        ctx.userId,
+        title,
+        content,
+        (dayMeta && dayMeta.city) || '',
+        JSON.stringify(postImgs),
+        JSON.stringify(tags.slice(0, POST_MAX_TAGS)),
+        (dayMeta && dayMeta.trip_id) || null
+      );
+      postId = Number(r.lastInsertRowid);
+    }
+
+    db.prepare(`UPDATE day_items SET checked_in_at=?, checkin_lat=?, checkin_lng=?, checkin_note=?,
+      checkin_post_id=?, images=? WHERE id=?`).run(
+      now, lat, lng, note, postId, JSON.stringify(mergedItemImgs), id
+    );
+    if (shareToSquare && postId) {
+      createdPost = getPost({ ...ctx, params: [String(postId)] });
+    }
+  });
+
+  const item = formatDayItem(db.prepare('SELECT * FROM day_items WHERE id=?').get(id));
+  return { item, post: createdPost };
+}
+
+// 取消打卡（保留已发布到广场的历史帖子，仅清除行程打卡状态）
+function uncheckinItem(ctx) {
+  const id = n(ctx.params[0]);
+  assertDayItemOwner(id, ctx.userId);
+  db.prepare('UPDATE day_items SET checked_in_at=NULL, checkin_lat=NULL, checkin_lng=NULL, checkin_note=? WHERE id=?')
+    .run('', id);
+  return { item: formatDayItem(db.prepare('SELECT * FROM day_items WHERE id=?').get(id)) };
+}
+
+// 一天结束总结分享到「好去处」广场：自动汇聚当日打卡站点、路线与配图
+function publishDaySummary(ctx) {
+  const day = assertDayOwner(ctx.params[0], ctx.userId);
+  const b = ctx.body || {};
+  const trip = db.prepare('SELECT id, title, city FROM trips WHERE id=?').get(day.trip_id);
+  const items = db.prepare('SELECT * FROM day_items WHERE day_id=? ORDER BY sort_order, id').all(day.id);
+  if (!items.length && !String(b.content || '').trim()) {
+    throw AppError.badRequest('当天还没有安排或总结内容');
+  }
+
+  const checked = items.filter(it => it.checked_in_at);
+  const sourceItems = checked.length ? checked : items;
+  const autoImgs = [];
+  for (const it of sourceItems) {
+    for (const u of parseImagesJson(it.images, ITEM_MAX_IMAGES)) {
+      if (!autoImgs.includes(u)) autoImgs.push(u);
+      if (autoImgs.length >= POST_MAX_IMAGES) break;
+    }
+    if (autoImgs.length >= POST_MAX_IMAGES) break;
+  }
+  const incomingImgs = b.images === undefined ? [] : sanitizeImagesInput(b.images, POST_MAX_IMAGES);
+  const finalImgs = [...new Set(incomingImgs.concat(autoImgs))].slice(0, POST_MAX_IMAGES);
+
+  const city = (trip && trip.city) || '';
+  const defaultTitle = `${city || (trip && trip.title) || '旅行'} D${day.day_index} 总结`.slice(0, 40);
+  const title = String(b.title || defaultTitle).trim().slice(0, 40) || defaultTitle;
+  const routeNames = sourceItems.map(x => x.name).filter(Boolean).join(' → ');
+  const autoContent = [
+    checked.length ? `今天共打卡了 ${checked.length}/${items.length} 个地点：` : '今日行程路线：',
+    routeNames,
+    ...sourceItems.filter(x => x.checkin_note).map(x => `· ${x.name}：${x.checkin_note}`)
+  ].filter(Boolean).join('\n').slice(0, 2000);
+  const content = String(b.content || '').trim().slice(0, 2000) || autoContent;
+
+  const tags = sanitizeTagsInput(b.tags);
+  if (!tags.includes('当日总结')) tags.unshift('当日总结');
+  if (city && !tags.includes(city)) tags.push(city);
+
+  const r = db.prepare(`INSERT INTO posts (user_id, title, content, city, images, tags, trip_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?)`).run(
+    ctx.userId,
+    title,
+    content,
+    city,
+    JSON.stringify(finalImgs),
+    JSON.stringify(tags.slice(0, POST_MAX_TAGS)),
+    day.trip_id
+  );
+  return getPost({ ...ctx, params: [String(r.lastInsertRowid)] });
 }
 
 // 保存用户手动调整后的时间轴顺序：传 { item_ids: [...] }，事务内重排 sort_order
@@ -2327,8 +2447,11 @@ const routes = [
   ['POST', /^\/api\/days\/(\d+)\/items$/, true, addItem],
   ['PUT',  /^\/api\/days\/(\d+)\/order$/, true, saveDayOrder],
   ['POST', /^\/api\/days\/(\d+)\/reorder$/, true, reorderDay],
+  ['POST', /^\/api\/days\/(\d+)\/publish-summary$/, true, publishDaySummary],
   ['PUT',    /^\/api\/items\/(\d+)$/, true, updateItem],
   ['DELETE', /^\/api\/items\/(\d+)$/, true, deleteItem],
+  ['POST',   /^\/api\/items\/(\d+)\/checkin$/, true, checkinItem],
+  ['DELETE', /^\/api\/items\/(\d+)\/checkin$/, true, uncheckinItem],
 
   ['GET',  /^\/api\/spots$/,           true,  listSpots],
   ['POST', /^\/api\/spots\/import$/,    true,  importSpots],

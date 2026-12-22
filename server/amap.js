@@ -91,11 +91,12 @@ function normalizePath(p) {
 }
 
 // 统一请求高德：带 key、超时、缓存、错误归一化
-async function call(path, params) {
+async function call(path, params, opts) {
   const key = requireKey();
+  const isV4 = !!(opts && opts.v4);
   const url = new URL(AMAP_BASE + path);
   url.searchParams.set('key', key);
-  url.searchParams.set('output', 'json');
+  if (!isV4) url.searchParams.set('output', 'json');
   for (const [k, v] of Object.entries(params || {})) {
     if (v === undefined || v === null || v === '') continue;
     url.searchParams.set(k, String(v));
@@ -118,7 +119,11 @@ async function call(path, params) {
       const response = await fetch(url, { signal: controller.signal });
       if (!response.ok) throw new AppError('高德服务 HTTP ' + response.status, 502);
       const json = await response.json();
-      if (String(json.status) !== '1') throw new AppError(json.info || '高德接口返回异常', 502);
+      if (isV4) {
+        if (Number(json.errcode) !== 0) throw new AppError(json.errmsg || json.errdetail || '高德骑行接口返回异常', 502);
+      } else if (String(json.status) !== '1') {
+        throw new AppError(json.info || '高德接口返回异常', 502);
+      }
       breakerUntil = 0;
       if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
       cache.set(cacheKey, { time: Date.now(), value: json });
@@ -216,7 +221,7 @@ async function regeo(ctx) {
   };
 }
 
-// 路线规划：驾车 / 步行 / 骑行
+// 路线规划：驾车 / 步行 / 骑行（骑行使用高德 v4 bicycling 接口，成功码 errcode === 0，路径在 data.paths）
 async function direction(ctx) {
   const mode = ctx.query.mode || 'driving';
   if (!['driving', 'walking', 'riding'].includes(mode)) {
@@ -225,6 +230,10 @@ async function direction(ctx) {
   const origin = ctx.query.origin;
   const destination = ctx.query.destination;
   if (!origin || !destination) throw AppError.badRequest('缺少 origin / destination（格式：经度,纬度）');
+  if (mode === 'riding') {
+    const json = await call('/v4/direction/bicycling', { origin, destination }, { v4: true });
+    return { mode, paths: (((json.data || {}).paths) || []).map(normalizePath) };
+  }
   // extensions=all 才会返回 steps[].polyline 折线点，否则页面 <map> 的 polyline 画不出线路（全链路测试发现）
   const json = await call('/v3/direction/' + mode, { origin, destination, extensions: 'all' });
   return { mode, paths: (((json.route || {}).paths) || []).map(normalizePath) };
