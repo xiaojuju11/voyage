@@ -142,7 +142,16 @@ Page({
     const lat = Number(res && res.latitude);
     const lng = Number(res && res.longitude);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return;
+
+    // 真机定位回调可能每秒触发：位移小于 10 米且距上次刷新不足 2 秒时跳过，避免频繁重绘
+    const now = Date.now();
+    if (this.currentLoc) {
+      const moved = geo.haversineMeters(this.currentLoc, { lat, lng });
+      if ((moved === null || moved < 10) && now - (this.lastLocAt || 0) < 2000) return;
+    }
+
     this.currentLoc = { lat, lng };
+    this.lastLocAt = now;
     if (!this.data.locReady) this.setData({ locReady: true });
     this.refreshPlanState();
   },
@@ -401,12 +410,14 @@ Page({
       const leg = legs[legIndex];
       const seg = this.roadCache[mode + ':' + day.id + ':' + leg.fromIdx];
       markers = model.buildStopMarkers(activeStops, { color: day.color, prefix: day.label, activeId });
+      // 单段视图同样遵守置灰规则：终点已打卡即该段走完
+      const segColor = model.isPassedLeg(activeStops[0], activeStops[1]) ? model.PASSED_COLOR : day.color;
       const line = seg && seg.points && seg.points.length >= 2
-        ? model.buildRoutePolyline(seg.points, day.color, false)
+        ? model.buildRoutePolyline(seg.points, segColor, false)
         : model.buildRoutePolyline([
             { latitude: activeStops[0].lat, longitude: activeStops[0].lng },
             { latitude: activeStops[1].lat, longitude: activeStops[1].lng }
-          ], day.color, true);
+          ], segColor, true);
       polyline = line ? [line] : [];
       includePoints = activeStops.map(s => ({ latitude: s.lat, longitude: s.lng }));
       allStopsFlat = activeStops;

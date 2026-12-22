@@ -183,7 +183,7 @@
           <!-- R2 站间距离标注 -->
           <view
             wx:if="{{sIdx < item.stops.length - 1 && item.gaps[sIdx]}}"
-            class="lgap {{stop.checked ? 'is-passed' : ''}}"
+            class="lgap {{stop.passedLine ? 'is-passed' : ''}}"
           >
             <view class="lgap__dash"></view>
             <text class="lgap__text tnum">{{item.gaps[sIdx]}}</text>

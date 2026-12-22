@@ -61,6 +61,10 @@ function buildPaths(car) {
     walk: {
       duration: DEFAULT_ROUTE.duration,
       distance: DEFAULT_ROUTE.distance
+    },
+    bike: {
+      duration: DEFAULT_ROUTE.duration,
+      distance: DEFAULT_ROUTE.distance
     }
   };
 }
@@ -113,7 +117,7 @@ function isCheckedStop(stop) {
 
 // 该段是否已走过：终点已打卡即视为这一段走完（起点漏打卡也不影响）
 function isPassedLeg(fromStop, toStop) {
-  return isCheckedStop(toStop) || (isCheckedStop(fromStop) && isCheckedStop(toStop));
+  return isCheckedStop(toStop);
 }
 
 // 把 direction 返回的 paths[0] 转成页面字段 + 地图折线点
