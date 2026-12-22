@@ -178,7 +178,9 @@ Page({
     offline: false,
     errorMsg: '',
     loading: true,
-    tip: '正在同步行程动态…'
+    tip: '正在同步行程动态…',
+    // ===== py新增data =====
+    homeNextCheckin: null
   },
 
   onLoad() {
@@ -211,6 +213,8 @@ Page({
   onShow() {
     syncTabBar(this, 0, false);
     this.fetchTrip();
+    // ===== py：onShow 调用加载下一步打卡 =====
+    this.refreshHomeNextCheckin();
   },
 
   onHide() {
@@ -507,5 +511,20 @@ Page({
       return;
     }
     this.goTrips();
+  },
+
+  // ========= py首页新增方法 =========
+  async refreshHomeNextCheckin(){
+    try {
+      const res = await wx.request({
+        url:"http://localhost:3000/api/trip/list",
+        method:"GET"
+      })
+      const list = res?.data?.data || []
+      const next = list.find(x=>!x.checked_in_at)
+      this.setData({homeNextCheckin: next})
+    }catch(e){
+      console.warn("首页获取下一步打卡失败",e)
+    }
   }
 });

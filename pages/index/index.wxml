@@ -60,6 +60,12 @@
     <app-icon name="chevron" size="28" />
   </button>
 
+  <!-- py首页：下一步待打卡提示条 -->
+  <view class="py‑index‑next‑tip" wx:if="{{homeNextCheckin}}">
+    <icon class="icon-nav"></icon>
+    <text>下一步待打卡：{{homeNextCheckin.name}}</text>
+  </view>
+
   <view class="entries">
     <button class="entry" wx:for="{{entries}}" wx:key="path" data-path="{{item.path}}" bindtap="goPage" hover-class="press">
       <view class="entry-ic">

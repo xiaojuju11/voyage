@@ -78,6 +78,13 @@
         </button>
       </view>
 
+      <!-- py：下一步安排卡片 -->
+      <view class="py-next-card" wx:if="{{nextItem}}">
+        <view class="py‑next‑title">下一步安排</view>
+        <view class="py‑next‑name">{{nextItem.name}}</view>
+        <view class="py‑next‑meta" wx:if="{{nextItem.distanceText}}">距当前位置：{{nextItem.distanceText}}</view>
+      </view>
+
       <view wx:if="{{currentDay.plans.length || editing}}" class="section">
         <text class="section__title">当天安排</text>
         <text class="section__meta tnum">{{!editing && currentDay.route.duration && currentDay.route.distance ? ('驾车约 ' + currentDay.route.distance + ' · ' + currentDay.route.duration) : currentDay.plans.length + ' 个地点'}}</text>
@@ -122,6 +129,13 @@
                 catchtap="previewPlanImages"
               />
             </view>
+            <!-- py：打卡状态、站间距离 -->
+            <view class="py‑timeline‑meta">
+              <view wx:if="{{item.checked_in_at}}" class="py‑tag‑checked">
+                <icon class="icon-check-circle"></icon> 已打卡
+              </view>
+              <view class="py‑distance‑tip" wx:if="{{item.distanceText}}">↓ {{item.distanceText}} · {{item.durationMin}} 分钟</view>
+            </view>
           </view>
           <view wx:if="{{editing}}" class="plan__edit-wrap">
             <view
@@ -151,9 +165,16 @@
             </view>
           </view>
           <view wx:else class="plan__chev">
+            <!-- py：非编辑模式显示打卡按钮 -->
+            <button wx:if="{{!item.checked_in_at}}" size="mini" class="py‑btn‑checkin" bindtap="handleOpenCheckin" data-item-id="{{item.id}}">打卡</button>
             <app-icon name="chevron" size="26" />
           </view>
         </view>
+      </view>
+
+      <!-- py：一天结束分享入口 -->
+      <view wx:if="{{currentDay.plans.length}}" class="py‑bottom‑summary" bindtap="handleOpenDaySummary">
+        一天结束了？分享到好去处
       </view>
 
       <view wx:else class="plan-empty">
@@ -478,3 +499,12 @@
   </view>
   <view class="sheet__note">保存后可在当天行程中查看或调整</view>
 </view>
+
+<!-- py：打卡弹窗占位组件，csh开发完成后生效 -->
+<checkin-sheet
+  wx:if="{{showCheckinSheet}}"
+  mode="{{sheetMode}}"
+  item-id="{{currentOperateItemId}}"
+  bind:close-sheet="handleCloseSheet"
+  bind:submit-success="onCheckinSuccess"
+></checkin-sheet>

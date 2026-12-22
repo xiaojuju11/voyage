@@ -523,3 +523,15 @@
     padding: 0 22rpx;
   }
 }
+/* py首页下一步提示 */
+.py‑index‑next‑tip {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 24rpx 32rpx;
+  background: #fff7e6;
+  border-radius: 16rpx;
+  margin: 24rpx 32rpx;
+  font-size: 30rpx;
+  color: #b45309;
+}

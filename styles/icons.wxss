@@ -140,3 +140,23 @@
 .icon-dt-plane { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%230A3C35%22%20stroke-width%3D%222.1%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolygon%20points%3D%224%2C15.5%2027.5%2C5.2%2013.5%2C20.2%22%20fill%3D%22%23FFFFFF%22%2F%3E%3Cpolygon%20points%3D%2213.5%2C20.2%2027.5%2C5.2%2020.5%2C26.8%2016%2C22.2%22%20fill%3D%22%2396D6C9%22%2F%3E%3Cpath%20d%3D%22M13.5%2020.2l-.8%205.3%203.3-3.3%22%20fill%3D%22%23FFFFFF%22%2F%3E%3C%2Fsvg%3E"); }
 .icon-dt-share { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%230A3C35%22%20stroke-width%3D%222.1%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6.2%2017.5V22a3.2%203.2%200%200%200%203.2%203.2h13.2A3.2%203.2%200%200%200%2025.8%2022v-4.5%22%20fill%3D%22none%22%20stroke%3D%22%2396D6C9%22%20stroke-width%3D%225.2%22%2F%3E%3Cpath%20d%3D%22M5.5%2017v5.2A3.8%203.8%200%200%200%209.3%2026h13.4a3.8%203.8%200%200%200%203.8-3.8V17%22%2F%3E%3Cpath%20d%3D%22M16%2018.8V5.5%22%2F%3E%3Cpath%20d%3D%22M10.5%2011%2016%205.5%2021.5%2011%22%2F%3E%3C%2Fsvg%3E"); }
 .icon-dt-route { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%230A3C35%22%20stroke-width%3D%222.1%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M22.5%208.2H13a4.1%204.1%200%200%200%200%208.2h6a4.1%204.1%200%200%201%200%208.2H9.5%22%2F%3E%3Ccircle%20cx%3D%2224.2%22%20cy%3D%228.2%22%20r%3D%223.6%22%20fill%3D%22%2396D6C9%22%2F%3E%3Ccircle%20cx%3D%227.8%22%20cy%3D%2224.6%22%20r%3D%223.6%22%20fill%3D%22%2396D6C9%22%2F%3E%3C%2Fsvg%3E"); }
+.icon-bike,
+.icon-check-circle,
+.icon-nav {
+  display: inline-block;
+  width: 48rpx;
+  height: 48rpx;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  line-height: 1;
+}
+.icon-bike {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='1.65'%3E%3Cpath d='M5 12a4 4 0 1 0 4 4 4 4 0 0 0-4-4zM15 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'/%3E%3Cpath d='M13 4h-3l-2 5h7l-2-5zM6 12l3-2'/%3E%3C/svg%3E");
+}
+.icon-check-circle {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='1.65'%3E%3Cpath d='M22 11.08V12a10 10 0 1 1-5.93-9.14'/%3E%3Cpath d='M22 4L12 14.01l-3-3'/%3E%3C/svg%3E");
+}
+.icon-nav {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='1.65'%3E%3Cpath d='M12 2l8 18-8-5-8 5 8-18z'/%3E%3C/svg%3E");
+}

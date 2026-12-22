@@ -72,7 +72,14 @@ Page({
     optimizing: false,
     shareCode: '',
     isPublic: false,
-    publishing: false
+    publishing: false,
+
+    // ===== py新增data字段 start =====
+    nextItem: null,
+    showCheckinSheet: false,
+    sheetMode: "checkin", // checkin | day‑summary
+    currentOperateItemId: null
+    // ===== py新增data字段 end =====
   },
 
   onLoad(options) {
@@ -174,6 +181,12 @@ Page({
         this.loadStay(trip);
         this.loadWeather(trip);
         this.loadDayRouteMeta(this.data.dayIndex);
+
+        // ===== py：数据加载完成后，计算下一步待打卡站点 =====
+        const currentDayPlans = (this.data.currentDay && this.data.currentDay.plans) || [];
+        const next = this.calcNextItem(currentDayPlans);
+        this.setData({ nextItem: next });
+
       })
       .catch((err) => {
         if (request !== this.dayRequest) return;
@@ -399,6 +412,9 @@ Page({
     if (!day) return;
     this.setData({ dayIndex: index, currentDay: day, weatherPick: index });
     this.loadDayRouteMeta(index);
+    // py：切换日期重新计算下一步打卡
+    const next = this.calcNextItem(day.plans || []);
+    this.setData({ nextItem: next });
   },
 
   openAdjustMenu() {
@@ -557,6 +573,9 @@ Page({
     const route = model.deriveDayRoute(plans);
     days[this.data.dayIndex] = Object.assign({}, days[this.data.dayIndex], { plans, route });
     this.setData({ 'trip.days': days, currentDay: days[this.data.dayIndex] });
+    // py 修改顺序后，重新计算下一步打卡
+    const next = this.calcNextItem(plans);
+    this.setData({ nextItem: next });
   },
 
   // ---------- 一键优化当天路线 ----------
@@ -718,7 +737,7 @@ Page({
           }));
         this.setData({ favPicks });
       })
-      .catch(() => {});
+      .catch(() => { });
   },
 
   openAdd() {
@@ -824,7 +843,7 @@ Page({
 
   previewPlanImages(e) {
     const pIdx = Number(e.currentTarget.dataset.pindex);
-    const iIdx = Number(e.currentTarget.dataset.iindex) || 0;
+    const iIdx = Number(e.currentTarget.dataset.index) || 0;
     const plan = this.data.currentDay.plans[pIdx];
     const urls = (plan && plan.images) || [];
     if (urls.length) wx.previewImage({ urls, current: urls[iIdx] || urls[0] });
@@ -1132,7 +1151,7 @@ Page({
         wx.showLoading({ title: '移除中…', mask: true });
         api.trips.remove(trip.id)
           .then(() => {
-            invalidateTripCaches(trip.id);
+            invalidateTripCaches(this.tripId);
             const app = getApp();
             if (app && app.globalData) app.globalData.currentTripId = null;
             wx.hideLoading();
@@ -1155,5 +1174,48 @@ Page({
       title: trip.name ? trip.name + ' · 旅行计划' : '我的旅行计划',
       path: code ? '/subpages/share/share?code=' + code : '/pages/index/index'
     };
+  },
+
+  // ========= py新增函数 开始 =========
+  /** 计算下一步待打卡站点 */
+  calcNextItem(list) {
+    if (!Array.isArray(list)) return null
+    // 找第一个未打卡的
+    return list.find(item => !item.checked_in_at) || null
+  },
+
+  // 打开打卡弹窗（单个景点打卡）
+  handleOpenCheckin(e) {
+    const itemId = e.currentTarget.dataset.itemId
+    this.setData({
+      showCheckinSheet: true,
+      sheetMode: "checkin",
+      currentOperateItemId: itemId
+    })
+  },
+
+  // 打开今日结营分享弹窗
+  handleOpenDaySummary() {
+    this.setData({
+      showCheckinSheet: true,
+      sheetMode: "day‑summary",
+      currentOperateItemId: null
+    })
+  },
+
+  // 关闭弹窗
+  handleCloseSheet() {
+    this.setData({
+      showCheckinSheet: false,
+      currentOperateItemId: null
+    })
+  },
+
+  // 打卡提交成功回调，重新刷新页面数据
+  onCheckinSuccess() {
+    this.handleCloseSheet()
+    // 重新拉取行程数据，刷新打卡状态、重新计算下一步
+    this.fetchDays(this.tripId)
   }
+  // ========= py新增函数 结束 =========
 });
