@@ -122,6 +122,21 @@
             >{{item.text}}</view>
           </view>
         </view>
+
+        <view class="opt-row">
+          <view class="opt-row__text">
+            <view class="opt-row__label">包含美食推荐</view>
+            <view class="opt-row__hint">每天排早/中/晚三餐，可搜附近真实餐厅</view>
+          </view>
+          <switch class="opt-row__switch" checked="{{foodOn}}" color="#0D9488" bindchange="toggleFood" />
+        </view>
+        <view class="opt-row">
+          <view class="opt-row__text">
+            <view class="opt-row__label">包含住宿建议</view>
+            <view class="opt-row__hint">每天给片区/酒店推荐，可一键设为本行程住宿</view>
+          </view>
+          <switch class="opt-row__switch" checked="{{stayOn}}" color="#7C5CD6" bindchange="toggleStay" />
+        </view>
       </block>
 
       <button class="v-btn v-btn--primary v-btn--block main-btn" hover-class="v-btn--hover" bindtap="generate" disabled="{{tripLoading}}">{{mode === 'parse' ? '提取景点与路线' : '生成路线预览'}}</button>
@@ -202,16 +217,17 @@
           <text class="day__date tnum">{{day.date}}</text>
           <text class="day__area" wx:if="{{day.area}}">{{day.area}}</text>
         </view>
-        <text class="day__count tnum">已选 {{day.selectedCount}}/{{day.items.length}}</text>
+        <text class="day__count tnum">已选 {{day.selectedCount}}/{{day.visibleCount}}</text>
       </view>
       <view class="day__route" wx:if="{{day.route}}">路线：{{day.route}}</view>
-      <view class="day__list" wx:if="{{day.items.length}}">
+      <view class="day__list" wx:if="{{day.visibleCount}}">
         <view
-          class="item {{it.selected === false ? 'is-unchecked' : ''}}"
+          class="item {{it.selected === false ? 'is-unchecked' : ''}} {{it.hidden ? 'is-hidden' : ''}}"
           wx:for="{{day.items}}"
           wx:key="itemIdx"
           wx:for-item="it"
           wx:for-index="itemIdx"
+          wx:if="{{!it.hidden}}"
           data-day="{{dayIdx}}"
           data-item="{{itemIdx}}"
           bindtap="toggleItemSelect"
@@ -232,8 +248,12 @@
               >移除</button>
             </view>
             <view class="item__meta" wx:if="{{it.category || it.duration || it.note}}">
-              <text wx:if="{{it.category}}" class="item__cat">{{it.category}}</text>
+              <text wx:if="{{it.category}}" class="item__cat item__cat--{{it.catKey}}">{{it.category}}</text>
               <text class="item__meta-text tnum">{{it.duration ? it.duration : ''}}{{it.duration && it.note ? ' · ' : ''}}{{it.note || ''}}</text>
+            </view>
+            <view class="item__poi" wx:if="{{it.catKey === 'food' || it.catKey === 'stay'}}" catchtap="openPoi" data-day="{{dayIdx}}" data-item="{{itemIdx}}">
+              <text class="item__poi-text">{{it.catKey === 'stay' ? '搜附近真实酒店 / 设为本行程住宿' : '搜附近真实餐厅 · 人均 / 地址 / 电话'}}</text>
+              <app-icon name="chevron-right" size="22" />
             </view>
           </view>
         </view>
@@ -283,4 +303,49 @@
       >{{applying ? '正在导入…' : '导入到行程 (' + selectedCount + ')'}}</button>
     </view>
   </block>
+
+  <!-- R1：搜附近真实餐厅 / 酒店 -->
+  <view class="poi" wx:if="{{poi.visible}}">
+    <view class="poi__mask" bindtap="closePoi" catchtouchmove="noop"></view>
+    <view class="poi__sheet" catchtap="noop">
+      <view class="poi__head">
+        <view class="poi__titles">
+          <view class="poi__title">{{poi.mode === 'stay' ? '附近酒店' : '附近餐厅'}}</view>
+          <view class="poi__sub">{{poi.keyword}}{{poi.list.length ? ' · ' + poi.list.length + ' 个真实地点' : ''}}</view>
+        </view>
+        <view class="poi__close" bindtap="closePoi">✕</view>
+      </view>
+
+      <view class="poi__loading" wx:if="{{poi.loading}}">正在从高德获取真实地点…</view>
+      <view class="poi__empty" wx:elif="{{!poi.list.length}}">
+        {{poi.available ? '附近没搜到，可以换个关键词，或直接按行程里写的片区找' : '地图服务暂时不可用，稍后重试'}}
+      </view>
+
+      <scroll-view scroll-y class="poi__list" wx:else>
+        <view class="poi-card" wx:for="{{poi.list}}" wx:key="id">
+          <view class="poi-card__top">
+            <text class="poi-card__name">{{item.name}}</text>
+            <text class="poi-card__cost" wx:if="{{item.cost}}">{{item.cost}}</text>
+          </view>
+          <view class="poi-card__addr" wx:if="{{item.address}}">{{item.address}}</view>
+          <view class="poi-card__meta">
+            <text wx:if="{{item.rating}}">评分 {{item.rating}}</text>
+            <text wx:if="{{item.tel}}">电话 {{item.tel}}</text>
+          </view>
+          <view class="poi-card__acts">
+            <view class="poi-act" bindtap="navigatePoi" data-index="{{index}}">导航去</view>
+            <view class="poi-act" bindtap="copyPoiName" data-name="{{item.name}}">复制店名</view>
+            <view
+              wx:if="{{poi.mode === 'stay'}}"
+              class="poi-act poi-act--primary"
+              bindtap="savePoiStay"
+              data-index="{{index}}"
+            >设为本行程住宿</view>
+          </view>
+        </view>
+      </scroll-view>
+
+      <view class="poi__foot">价格与房态以美团 / 携程等平台为准，这里只做本地推荐</view>
+    </view>
+  </view>
 </view>

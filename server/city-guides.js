@@ -357,6 +357,88 @@ const GUIDES = {
   }
 };
 
+// 兜底早餐与住宿推荐（R1）：
+// 片区线本身只写了正餐，没有早饭和第二天的落脚点。这里按城市补一份，
+// guidePlan 拼路线时自动挂到每天最前面（早餐）和最后面（住宿）。
+// 约定：只给「区域 + 人均参考」，不写实时房价/房态，避免误导预订。
+const CITY_EXTRAS = {
+  北京: {
+    breakfast: { name: '姚记炒肝鼓楼店', note: '炒肝配包子，早上七点就排队' },
+    stays: [
+      { name: '前门大栅栏片区', note: '地铁2/7号线，步行到天安门20分钟，人均约300元' },
+      { name: '三里屯工体片区', note: '夜生活商圈，地铁10号线直达，人均约400元' }
+    ]
+  },
+  上海: {
+    breakfast: { name: '大壶春生煎', note: '老字号生煎，配一碗咖喱牛肉汤' },
+    stays: [
+      { name: '人民广场南京东路', note: '地铁1/2/8号线换乘核心，人均约400元' },
+      { name: '静安寺片区', note: '商圈安静，去外滩豫园都近，人均约450元' }
+    ]
+  },
+  成都: {
+    breakfast: { name: '赖汤圆总店', note: '甜水面配汤圆，成都人的早饭' },
+    stays: [
+      { name: '春熙路太古里', note: '地铁2/3号线，逛吃都在步行圈，人均约250元' },
+      { name: '宽窄巷子周边', note: '老城院落民宿多，出门就是巷子，人均约200元' }
+    ]
+  },
+  重庆: {
+    breakfast: { name: '花市豌杂面', note: '豌杂面二两，重庆人的早晨' },
+    stays: [
+      { name: '解放碑洪崖洞', note: '夜景中心，地铁1/2号线，人均约250元' },
+      { name: '南滨路', note: '江景房看对岸灯火，人均约300元' }
+    ]
+  },
+  西安: {
+    breakfast: { name: '老孙家肉丸糊辣汤', note: '糊辣汤配馍，西安的早市味道' },
+    stays: [
+      { name: '钟楼回民街', note: '地铁2号线，去哪儿都方便，人均约220元' },
+      { name: '大雁塔曲江', note: '新区酒店新，晚上可看喷泉，人均约280元' }
+    ]
+  },
+  杭州: {
+    breakfast: { name: '游埠豆浆', note: '咸豆浆配油条烧饼，本地早点' },
+    stays: [
+      { name: '西湖湖滨', note: '步行到断桥十分钟，人均约400元' },
+      { name: '武林门凤起路', note: '地铁1号线，商圈吃饭方便，人均约320元' }
+    ]
+  },
+  长沙: {
+    breakfast: { name: '公交新村粉店', note: '雪里蕻肉丝粉，长沙人的早午餐' },
+    stays: [
+      { name: '五一广场', note: '地铁1/2号线换乘，夜宵街在楼下，人均约230元' },
+      { name: '岳麓山大学城', note: '安静便宜，去岳麓山步行可达，人均约160元' }
+    ]
+  },
+  广州: {
+    breakfast: { name: '银记肠粉', note: '布拉肠配艇仔粥，老广早餐' },
+    stays: [
+      { name: '北京路上下九', note: '老城中心，早茶店密集，人均约250元' },
+      { name: '珠江新城', note: '新区高楼，地铁3/5号线，人均约380元' }
+    ]
+  },
+  厦门: {
+    breakfast: { name: '浮屿面线糊', note: '面线糊配油条，闽南人的早饭' },
+    stays: [
+      { name: '中山路轮渡', note: '去鼓浪屿码头步行可达，人均约300元' },
+      { name: '曾厝垵', note: '海边民宿聚集，出门就是环岛路，人均约220元' }
+    ]
+  },
+  昆明: {
+    breakfast: { name: '建新园过桥米线', note: '老字号米线，汤头清爽' },
+    stays: [
+      { name: '翠湖文林街', note: '老城文化区，步行逛云大，人均约220元' },
+      { name: '南屏街', note: '交通方便，逛街吃饭都近，人均约200元' }
+    ]
+  }
+};
+
+function minutesOf(hhmm) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || ''));
+  return m ? Number(m[1]) * 60 + Number(m[2]) : 0;
+}
+
 // 归一化城市名：去掉行政区划后缀再比对，「成都市」「北京市」都能命中
 function normalizeCity(city) {
   return String(city || '').trim().replace(/(特别行政区|自治区|自治州|地区|盟|市)$/, '');
@@ -389,18 +471,54 @@ function guideSpots(guide) {
 }
 
 // 按给定日期序列拼路线：超过片片区数时循环复用，area 加「深度游」标记
+// R1：每天自动补一条早餐（当天 10 点前没有餐饮时）和一条住宿推荐，再按时间排序。
 function guidePlan(city, dates) {
   const guide = findGuide(city);
   if (!guide) return null;
+  const extras = CITY_EXTRAS[guide.name] || {};
+  const stays = extras.stays || [];
   const days = dates.map((date, i) => {
     const src = guide.days[i % guide.days.length];
+    const items = src.items.map(it => Object.assign({}, it));
+    const hasMorningMeal = items.some(it => it.category === '餐饮' && minutesOf(it.time) < 10 * 60);
+    if (!hasMorningMeal && extras.breakfast) {
+      // 早餐卡在当天第一件事之前 45 分钟，最早不早于 07:00、最晚 08:00
+      const firstMin = items.reduce((min, it) => Math.min(min, minutesOf(it.time)), 9 * 60);
+      const bMin = Math.max(7 * 60, Math.min(8 * 60, firstMin - 45));
+      const bTime = String(Math.floor(bMin / 60)).padStart(2, '0') + ':' + String(bMin % 60).padStart(2, '0');
+      items.push({
+        time: bTime, name: extras.breakfast.name, category: '餐饮',
+        note: extras.breakfast.note, duration: '40 分钟'
+      });
+    }
+    const stay = stays.length ? stays[i % stays.length] : null;
+    if (stay) {
+      items.push({ time: '21:00', name: stay.name, category: '住宿', note: stay.note, duration: '过夜' });
+    }
+    items.sort((a, b) => minutesOf(a.time) - minutesOf(b.time));
     return {
       date,
       area: i < guide.days.length ? src.area : src.area + '（深度游）',
-      items: src.items.slice()
+      items
     };
   });
   return { title: guide.name + ' · 经典路线', days, source: 'guide' };
 }
 
-module.exports = { GUIDES, findGuide, cityNames, guideSpots, guidePlan, normalizeCity };
+// 供大模型/兜底规划复用：某城市的住宿与早餐推荐（无该城市时返回空）
+function guideStays(city) {
+  const key = normalizeCity(city);
+  const extra = CITY_EXTRAS[key];
+  return extra ? (extra.stays || []).map(s => Object.assign({}, s)) : [];
+}
+
+function guideBreakfast(city) {
+  const key = normalizeCity(city);
+  const extra = CITY_EXTRAS[key];
+  return extra && extra.breakfast ? Object.assign({}, extra.breakfast) : null;
+}
+
+module.exports = {
+  GUIDES, CITY_EXTRAS, findGuide, cityNames, guideSpots, guidePlan,
+  guideStays, guideBreakfast, normalizeCity
+};

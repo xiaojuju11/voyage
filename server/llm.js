@@ -115,7 +115,12 @@ async function ask(question, context) {
 const PLAN_SYSTEM = [
   '你是旅行规划师。只输出一个 JSON 对象，不要解释、不要 Markdown 代码块。',
   'JSON 结构：{"title":"行程标题","days":[{"date":"YYYY-MM-DD","items":[{"time":"HH:MM","name":"地点名","category":"景点","note":"一句话理由","duration":"2h"}]}]}',
-  '规则：日期必须来自给定列表；每天 3-5 个安排，按时间先后排序；category 只能是 景点/餐饮/交通/住宿/购物 之一；',
+  '规则：日期必须来自给定列表；每天 6-8 个安排，按时间先后排序；category 只能是 景点/餐饮/交通/住宿/购物 之一；',
+  '吃住硬性要求：每天都排早餐（07:00-09:00）、午餐（11:30-13:00）、晚餐（17:30-20:00）各一条，category 统一写「餐饮」，',
+  'name 给具体店名/街区/夜市（优先用候选里的餐饮地点），note 写招牌菜或「人均约 XX 元」；',
+  '住宿要求：每天最后加一条 category「住宿」的安排（最后一天返程可省），',
+  'name 写推荐入住区域或酒店名，note 写「片区 + 人均参考 + 交通是否方便」；',
+  '合规：不编造实时房价、房态和预订链接，价格只写「人均约 XX 元」这类区间；',
   'name 不超过 20 字，note 不超过 40 字；优先使用用户提供的候选地点，不要编造门票价格和营业时间。'
 ].join('\n');
 
@@ -157,7 +162,7 @@ function normalizePlan(raw, dates, fallbackTitle) {
   const days = dates.map(date => {
     const d = map[date] || {};
     const items = (Array.isArray(d.items) ? d.items : [])
-      .slice(0, 6)
+      .slice(0, 8)
       .map(it => ({
         time: clip(it && it.time, 10),
         name: clip(it && it.name, 30),
@@ -172,9 +177,9 @@ function normalizePlan(raw, dates, fallbackTitle) {
   return { title: clip((raw && raw.title) || fallbackTitle, 30), days };
 }
 
-// 用高德实时拉取目的地景点与餐饮候选，供 LLM 压幻觉及降级组装真实路线
+// 用高德实时拉取目的地景点、餐饮与住宿候选，供 LLM 压幻觉及降级组装真实路线
 async function fetchAmapCandidates(city) {
-  if (!city || !amap.keyConfigured()) return { spots: [], foods: [] };
+  if (!city || !amap.keyConfigured()) return { spots: [], foods: [], hotels: [] };
   const safeSearch = (keyword) => Promise.race([
     amap.search({ query: { keyword, city, page: 1, pageSize: 10 } })
       .then(res => (res && res.list) || [])
@@ -182,7 +187,9 @@ async function fetchAmapCandidates(city) {
     new Promise(resolve => setTimeout(() => resolve([]), 3000))
   ]);
 
-  const [rawSpots, rawFoods] = await Promise.all([safeSearch('旅游景点'), safeSearch('特色美食')]);
+  const [rawSpots, rawFoods, rawHotels] = await Promise.all([
+    safeSearch('旅游景点'), safeSearch('特色美食'), safeSearch('酒店住宿')
+  ]);
   const mapList = (list, defaultCat) => {
     const seen = new Set();
     return list
@@ -198,7 +205,8 @@ async function fetchAmapCandidates(city) {
 
   return {
     spots: mapList(rawSpots, '景点'),
-    foods: mapList(rawFoods, '餐饮')
+    foods: mapList(rawFoods, '餐饮'),
+    hotels: mapList(rawHotels, '住宿')
   };
 }
 
@@ -224,9 +232,13 @@ function attachCoords(plan, poiList) {
 }
 
 // 从真实地点列表（DB / 高德 POI）按天动态组装时间轴；无任何可用地点时仅留自由探索占位
-function buildPoiPlan(dates, city, spotPool, foodPool, title, source) {
+// R1：每天固定补齐「早餐 + 住宿」两类安排，让无 LLM 时的兜底路线也有吃有住。
+function buildPoiPlan(dates, city, spotPool, foodPool, title, source, options) {
+  const opts = options || {};
   const spots = (spotPool || []).filter(s => s && s.name);
   const foods = (foodPool || []).filter(f => f && f.name);
+  const stays = (opts.stayPool || []).filter(s => s && s.name);
+  const breakfast = opts.breakfast && opts.breakfast.name ? opts.breakfast : null;
   if (!spots.length && !foods.length) {
     return {
       title,
@@ -246,6 +258,7 @@ function buildPoiPlan(dates, city, spotPool, foodPool, title, source) {
 
   let si = 0;
   let fi = 0;
+  let hi = 0;
   const pickSpot = () => {
     if (!spots.length) return null;
     const item = spots[si % spots.length];
@@ -258,9 +271,19 @@ function buildPoiPlan(dates, city, spotPool, foodPool, title, source) {
     fi += 1;
     return item;
   };
+  const pickStay = () => {
+    if (!stays.length) return null;
+    const item = stays[hi % stays.length];
+    hi += 1;
+    return item;
+  };
 
   const days = dates.map(date => {
     const items = [];
+    // 早餐：有城市早点就用真实店名，没有就给「街头早点」这类可执行建议
+    items.push(breakfast
+      ? { time: '07:50', name: breakfast.name, category: '餐饮', note: breakfast.note || '当地早点，出门就近吃', duration: '40 分钟' }
+      : { time: '07:50', name: city + '街头早点', category: '餐饮', note: '就近吃当地早饭，人均约 15-30 元', duration: '40 分钟' });
     const s1 = pickSpot();
     if (s1) items.push({ time: '09:30', name: s1.name, category: s1.category || '景点', note: s1.note || '上午游览', duration: '2h', lat: s1.lat ?? null, lng: s1.lng ?? null });
     const f1 = pickFood();
@@ -273,6 +296,10 @@ function buildPoiPlan(dates, city, spotPool, foodPool, title, source) {
     if (f2 && (!f1 || f2.name !== f1.name)) {
       items.push({ time: '18:30', name: f2.name, category: '餐饮', note: f2.note || '晚餐小聚', duration: '1.5h', lat: f2.lat ?? null, lng: f2.lng ?? null });
     }
+    const stay = pickStay();
+    items.push(stay
+      ? { time: '21:00', name: stay.name, category: '住宿', note: stay.note || '就近入住，人均约 200-400 元', duration: '过夜', lat: stay.lat ?? null, lng: stay.lng ?? null }
+      : { time: '21:00', name: city + '市区住宿', category: '住宿', note: '按当天片区就近选酒店，人均约 200-400 元', duration: '过夜' });
     return { date, items };
   });
 
@@ -285,10 +312,15 @@ async function fallbackPlan(trip, spots, amapData) {
   const realAmap = amapData || await fetchAmapCandidates(trip.city);
   const dbSpots = (spots || []).filter(s => s && s.name && s.category !== '餐饮');
   const dbFoods = (spots || []).filter(s => s && s.name && s.category === '餐饮');
+  const dbStays = (spots || []).filter(s => s && s.name && s.category === '住宿');
   const spotPool = dbSpots.length ? dbSpots.concat(realAmap.spots) : realAmap.spots;
   const foodPool = dbFoods.length ? dbFoods.concat(realAmap.foods) : realAmap.foods;
+  const stayPool = dbStays.concat(cityGuides.guideStays(trip.city)).concat(realAmap.hotels || []);
   const src = realAmap.spots.length ? 'amap' : (dbSpots.length ? 'guide' : 'rule');
-  return buildPoiPlan(dates, trip.city, spotPool, foodPool, trip.city + ' · 行程草稿', src);
+  return buildPoiPlan(dates, trip.city, spotPool, foodPool, trip.city + ' · 行程草稿', src, {
+    stayPool,
+    breakfast: cityGuides.guideBreakfast(trip.city)
+  });
 }
 
 // ---------- 快速规划（无需先建行程）----------
@@ -320,24 +352,26 @@ async function quickPlan(input) {
   for (let i = 0; i < dayNum; i += 1) dates.push(addDaysIso(startDate, i));
 
   const guide = cityGuides.findGuide(city);
-  const amapData = guide ? { spots: [], foods: [] } : await fetchAmapCandidates(city);
+  const amapData = guide ? { spots: [], foods: [], hotels: [] } : await fetchAmapCandidates(city);
 
   if (isConfigured()) {
     const candidates = guide
-      ? cityGuides.guideSpots(guide).map(name => name + '（景点）').join('、')
+      ? cityGuides.guideSpots(guide).map(name => name + '（景点）').join('、') +
+        cityGuides.guideStays(city).map(s => s.name + '（住宿）').join('、')
       : amapData.spots.slice(0, 10).map(s => s.name + '（景点）')
-          .concat(amapData.foods.slice(0, 6).map(f => f.name + '（餐饮）')).join('、');
+          .concat(amapData.foods.slice(0, 6).map(f => f.name + '（餐饮）'))
+          .concat((amapData.hotels || []).slice(0, 4).map(h => h.name + '（住宿）')).join('、');
     const user = [
       '目的地：' + city,
       '日期：' + dates.join('、'),
       preferences ? '偏好：' + preferences : '偏好：无特别要求',
-      '安排参考：每天上午 1 个景点，中午餐饮，下午 1~2 个景点或街区，晚上餐饮或夜景，按就近片区编排减少折返',
+      '安排参考：每天早餐 1 家早点、午餐与晚餐各 1 家餐饮，另排 1-2 个景点或街区，晚上以 1 条住宿推荐收尾，按就近片区编排减少折返',
       candidates ? '候选地点（优先使用，也可补充知名地点）：' + candidates : ''
     ].filter(Boolean).join('\n');
 
     try {
       const plan = await llmJsonPlan(user, dates, city + '行程');
-      return attachCoords(plan, amapData.spots.concat(amapData.foods));
+      return attachCoords(plan, amapData.spots.concat(amapData.foods).concat(amapData.hotels || []));
     } catch (err) {
       console.error('[voyage-server] 快速规划大模型失败，降级本地/高德候选:', err && err.message);
     }
@@ -345,7 +379,10 @@ async function quickPlan(input) {
 
   if (guide) return cityGuides.guidePlan(city, dates);
   const liveAmap = (amapData.spots.length || amapData.foods.length) ? amapData : await fetchAmapCandidates(city);
-  return buildPoiPlan(dates, city, liveAmap.spots, liveAmap.foods, city + ' · 精选路线', 'amap');
+  return buildPoiPlan(dates, city, liveAmap.spots, liveAmap.foods, city + ' · 精选路线', 'amap', {
+    stayPool: liveAmap.hotels || [],
+    breakfast: cityGuides.guideBreakfast(city)
+  });
 }
 
 // 大模型 JSON 排程调用：planTrip 与 quickPlan 共用；降级与日志由调用方负责

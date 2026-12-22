@@ -573,6 +573,76 @@ button.plan-head__edit.on {
   font-size: 22rpx;
   color: var(--ink-secondary);
 }
+/* R1：分类配色 */
+.item__cat--food {
+  background: var(--cat-food-bg);
+  color: var(--cat-food);
+}
+.item__cat--stay {
+  background: var(--cat-stay-bg);
+  color: var(--cat-stay);
+}
+.item__cat--traffic {
+  background: var(--cat-transit-bg);
+  color: var(--cat-transit);
+}
+.item__cat--shop {
+  background: var(--cat-shop-bg);
+  color: var(--cat-shop);
+}
+.item__cat--spot {
+  background: var(--cat-spot-bg);
+  color: var(--cat-spot);
+}
+.item__poi {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  margin-top: 10rpx;
+  padding: 8rpx 12rpx;
+  border-radius: var(--r-sm);
+  background: var(--bg-subtle);
+}
+.item__poi-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 22rpx;
+  color: var(--ink-tertiary);
+  line-height: 1.4;
+}
+/* 开关行 */
+.opt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+  padding: 18rpx 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+.opt-row:last-of-type {
+  border-bottom: none;
+  padding-bottom: 4rpx;
+}
+.opt-row__text {
+  flex: 1;
+  min-width: 0;
+}
+.opt-row__label {
+  font-size: 27rpx;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+.opt-row__hint {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: var(--ink-tertiary);
+  line-height: 1.4;
+}
+.opt-row__switch {
+  flex: none;
+  transform: scale(0.82);
+  transform-origin: right center;
+}
 .item__meta-text {
   font-size: 23rpx;
   color: var(--ink-secondary);
@@ -642,4 +712,140 @@ button.item__del {
 .actions .submit-btn {
   flex: 1;
   min-width: 0;
+}
+
+/* ===== R1：搜附近真实餐厅 / 酒店 底部弹层 ===== */
+.poi {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 900;
+}
+.poi__mask {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(17, 24, 39, 0.42);
+}
+.poi__sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 78vh;
+  display: flex;
+  flex-direction: column;
+  padding: 24rpx var(--space-page) calc(20rpx + env(safe-area-inset-bottom));
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  background: var(--bg-canvas);
+  box-sizing: border-box;
+}
+.poi__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding-bottom: 16rpx;
+}
+.poi__title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+.poi__sub {
+  margin-top: 4rpx;
+  font-size: 23rpx;
+  color: var(--ink-tertiary);
+}
+.poi__close {
+  flex: none;
+  width: 52rpx;
+  height: 52rpx;
+  line-height: 52rpx;
+  text-align: center;
+  border-radius: 50%;
+  background: var(--bg-subtle);
+  font-size: 24rpx;
+  color: var(--ink-secondary);
+}
+.poi__loading,
+.poi__empty {
+  padding: 40rpx 0;
+  text-align: center;
+  font-size: 25rpx;
+  color: var(--ink-tertiary);
+  line-height: 1.5;
+}
+.poi__list {
+  flex: 1;
+  min-height: 0;
+  max-height: 58vh;
+}
+.poi-card {
+  padding: 20rpx 22rpx;
+  margin-bottom: 14rpx;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+}
+.poi-card__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+.poi-card__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.4;
+}
+.poi-card__cost {
+  flex: none;
+  font-size: 23rpx;
+  color: var(--cat-food);
+}
+.poi-card__addr {
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+.poi-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: var(--ink-tertiary);
+}
+.poi-card__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 14rpx;
+}
+.poi-act {
+  padding: 10rpx 20rpx;
+  border-radius: 999rpx;
+  background: var(--bg-subtle);
+  font-size: 23rpx;
+  color: var(--ink-secondary);
+}
+.poi-act--primary {
+  background: var(--cat-stay-bg);
+  color: var(--cat-stay);
+  font-weight: 600;
+}
+.poi__foot {
+  padding-top: 12rpx;
+  text-align: center;
+  font-size: 21rpx;
+  color: var(--ink-tertiary);
 }

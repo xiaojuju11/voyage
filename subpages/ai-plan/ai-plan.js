@@ -36,21 +36,33 @@ function buildRouteLine(items) {
   return names[0] || '';
 }
 
-function decoratePlan(days) {
+const CAT_KEYS = { 餐饮: 'food', 住宿: 'stay', 交通: 'traffic', 购物: 'shop', 景点: 'spot' };
+
+function catKeyOf(category) {
+  return CAT_KEYS[String(category || '').trim()] || 'spot';
+}
+
+function decoratePlan(days, options) {
+  const opts = options || { foodOn: true, stayOn: true };
   let total = 0;
   let selected = 0;
   const list = (days || []).map(d => {
     const items = (d.items || []).map(it => {
-      const isSelected = it.selected !== false;
-      total += 1;
+      const catKey = catKeyOf(it.category);
+      // 关掉「包含美食/住宿」时，这两类只在预览里隐藏，也不会被导入或保存
+      const hidden = (catKey === 'food' && opts.foodOn === false) || (catKey === 'stay' && opts.stayOn === false);
+      const isSelected = it.selected !== false && !hidden;
+      total += hidden ? 0 : 1;
       if (isSelected) selected += 1;
-      return Object.assign({}, it, { selected: isSelected });
+      return Object.assign({}, it, { selected: isSelected, hidden, catKey });
     });
-    const daySelectedCount = items.filter(it => it.selected).length;
+    const visible = items.filter(it => !it.hidden);
+    const daySelectedCount = visible.filter(it => it.selected).length;
     return Object.assign({}, d, {
       items,
+      visibleCount: visible.length,
       selectedCount: daySelectedCount,
-      route: buildRouteLine(items)
+      route: buildRouteLine(visible)
     });
   });
   return {
@@ -94,7 +106,12 @@ Page({
     guideText: '',
     days: 3,
     startDate: '',
-    minDate: ''
+    minDate: '',
+    // R1：美食/住宿偏好开关（默认开）与「搜附近真实酒店/餐厅」弹层
+    foodOn: true,
+    stayOn: true,
+    poi: { visible: false, mode: '', keyword: '', title: '', loading: false, list: [], available: true },
+    staySaving: false
   },
 
   onLoad(options) {
@@ -249,9 +266,28 @@ Page({
     return isoOf(offsetDay(n - 1, this.data.startDate));
   },
 
+  planOptions() {
+    return { foodOn: this.data.foodOn, stayOn: this.data.stayOn };
+  },
+
+  // 重新按当前开关装饰已生成的草稿（切换开关即时生效，不用重新生成）
+  redecorate() {
+    if (!this.data.plan.length) return;
+    const decorated = decoratePlan(this.data.plan, this.planOptions());
+    this.setData(decorated);
+  },
+
+  toggleFood() {
+    this.setData({ foodOn: !this.data.foodOn }, () => this.redecorate());
+  },
+
+  toggleStay() {
+    this.setData({ stayOn: !this.data.stayOn }, () => this.redecorate());
+  },
+
   acceptPlan(res) {
     const rawDays = (res && res.days) || [];
-    const decorated = decoratePlan(rawDays);
+    const decorated = decoratePlan(rawDays, this.planOptions());
     if (!decorated.itemCount) return this.failPlan(new Error('没有提取到有效地点，请补充攻略文字再试'));
     const patch = {
       plan: decorated.plan,
@@ -345,7 +381,7 @@ Page({
       ));
       return Object.assign({}, d, { items });
     });
-    const decorated = decoratePlan(updated);
+    const decorated = decoratePlan(updated, this.planOptions());
     this.setData(decorated);
   },
 
@@ -355,7 +391,7 @@ Page({
     const updated = this.data.plan.map(d => Object.assign({}, d, {
       items: (d.items || []).map(it => Object.assign({}, it, { selected: nextVal }))
     }));
-    const decorated = decoratePlan(updated);
+    const decorated = decoratePlan(updated, this.planOptions());
     this.setData(decorated);
   },
 
@@ -364,8 +400,8 @@ Page({
       .map(d => ({
         date: d.date,
         items: (d.items || [])
-          .filter(it => it.selected !== false)
-          .map(({ selected, ...rest }) => rest)
+          .filter(it => it.selected !== false && !it.hidden)
+          .map(({ selected, hidden, catKey, ...rest }) => rest)
       }))
       .filter(d => d.items.length > 0);
   },
@@ -540,10 +576,99 @@ Page({
       if (removed && removed.name) removedName = removed.name;
       return Object.assign({}, d, { items });
     });
-    const decorated = decoratePlan(updated);
+    const decorated = decoratePlan(updated, this.planOptions());
     this.setData(decorated);
     if (removedName) {
       wx.showToast({ title: '已移除「' + removedName + '」', icon: 'none' });
     }
+  },
+
+  // ---------- 搜附近真实酒店/餐厅（R1）：直接复用高德搜索接口 ----------
+  openPoi(e) {
+    const dayIdx = Number(e.currentTarget.dataset.day);
+    const itemIdx = Number(e.currentTarget.dataset.item);
+    const day = this.data.plan[dayIdx];
+    const item = day && day.items && day.items[itemIdx];
+    if (!item) return;
+    const mode = item.catKey === 'stay' ? 'stay' : 'food';
+    const city = String(this.data.city || this.data.cityInput || '').trim();
+    const keyword = item.name || (mode === 'stay' ? '酒店' : '美食');
+    this.setData({
+      poi: { visible: true, mode, keyword, title: item.name || '', loading: true, list: [], available: true }
+    });
+    api.amap.search(keyword, city, 1)
+      .then((res) => {
+        const list = (((res && res.list) || [])).slice(0, 8).map(p => ({
+          id: p.id,
+          name: p.name,
+          address: p.address || '',
+          tel: p.tel || '',
+          cost: p.cost || '',
+          rating: p.rating || '',
+          lat: p.location ? p.location.lat : null,
+          lng: p.location ? p.location.lng : null
+        }));
+        this.setData({ poi: Object.assign({}, this.data.poi, { loading: false, list, available: true }) });
+      })
+      .catch(() => {
+        this.setData({ poi: Object.assign({}, this.data.poi, { loading: false, list: [], available: false }) });
+      });
+  },
+
+  closePoi() {
+    this.setData({ poi: Object.assign({}, this.data.poi, { visible: false }) });
+  },
+
+  // 弹层内部点击不穿透到遮罩关闭
+  noop() {},
+
+  copyPoiName(e) {
+    const name = e.currentTarget.dataset.name || '';
+    if (!name) return;
+    wx.setClipboardData({
+      data: name,
+      success: () => wx.showToast({ title: '店名已复制，可去美团/携程预订', icon: 'none' })
+    });
+  },
+
+  navigatePoi(e) {
+    const poi = this.data.poi.list[Number(e.currentTarget.dataset.index)];
+    if (!poi || poi.lat == null || poi.lng == null) {
+      wx.showToast({ title: '该地点暂无坐标', icon: 'none' });
+      return;
+    }
+    wx.openLocation({
+      latitude: Number(poi.lat),
+      longitude: Number(poi.lng),
+      name: poi.name,
+      address: poi.address || '',
+      scale: 16
+    });
+  },
+
+  savePoiStay(e) {
+    const poi = this.data.poi.list[Number(e.currentTarget.dataset.index)];
+    if (!poi) return;
+    if (!this.data.tripId) {
+      wx.showToast({ title: '先保存行程，再设为本行程住宿', icon: 'none' });
+      return;
+    }
+    if (this.data.staySaving) return;
+    this.setData({ staySaving: true });
+    api.stays.save(this.data.tripId, {
+      name: poi.name,
+      address: poi.address || '',
+      phone: poi.tel || '',
+      note: '来自 AI 行程的住宿推荐',
+      lat: poi.lat,
+      lng: poi.lng
+    }).then(() => {
+      this.setData({ staySaving: false });
+      wx.showToast({ title: '已设为本行程住宿', icon: 'success' });
+      this.closePoi();
+    }).catch((err) => {
+      this.setData({ staySaving: false });
+      wx.showToast({ title: (err && err.message) || '设置失败，请重试', icon: 'none' });
+    });
   }
 });
