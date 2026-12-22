@@ -902,43 +902,43 @@ button.sheet__close {
   padding: 30rpx;
   margin: 24rpx;
 }
-.py‑next‑title {
+.py-next-title {
   font-size: 26rpx;
   color: #666;
   margin-bottom: 8rpx;
 }
-.py‑next‑name {
+.py-next-name {
   font-size: 32rpx;
   font-weight: 500;
 }
-.py‑next‑meta {
+.py-next-meta {
   font-size: 24rpx;
   color: #777;
   margin-top: 6rpx;
 }
 
-.py‑timeline‑meta {
+.py-timeline-meta {
   margin-top: 12rpx;
 }
-.py‑tag‑checked {
+.py-tag-checked {
   display: flex;
   align-items: center;
   gap: 8rpx;
   font-size: 26rpx;
   color: #07c160;
 }
-.py‑distance‑tip {
+.py-distance-tip {
   font-size: 24rpx;
   color: #555;
   margin: 8rpx 0;
 }
-.py‑btn‑checkin {
+.py-btn-checkin {
   margin-top: 8rpx;
   background-color: #e8f4ff;
   color: #007aff;
 }
 
-.py‑bottom‑summary {
+.py-bottom-summary {
   margin: 60rpx 0 40rpx;
   text-align: center;
   font-size: 30rpx;

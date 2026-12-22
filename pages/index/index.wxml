@@ -61,7 +61,7 @@
   </button>
 
   <!-- py首页：下一步待打卡提示条 -->
-  <view class="py‑index‑next‑tip" wx:if="{{homeNextCheckin}}">
+  <view class="py-index-next-tip" wx:if="{{homeNextCheckin}}">
     <icon class="icon-nav"></icon>
     <text>下一步待打卡：{{homeNextCheckin.name}}</text>
   </view>

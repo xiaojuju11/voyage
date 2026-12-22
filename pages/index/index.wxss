@@ -524,7 +524,7 @@
   }
 }
 /* py首页下一步提示 */
-.py‑index‑next‑tip {
+.py-index-next-tip {
   display: flex;
   align-items: center;
   gap: 16rpx;

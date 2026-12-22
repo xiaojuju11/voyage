@@ -77,7 +77,7 @@ Page({
     // ===== py新增data字段 start =====
     nextItem: null,
     showCheckinSheet: false,
-    sheetMode: "checkin", // checkin | day‑summary
+    sheetMode: "checkin", // checkin | day-summary
     currentOperateItemId: null
     // ===== py新增data字段 end =====
   },
@@ -1198,7 +1198,7 @@ Page({
   handleOpenDaySummary() {
     this.setData({
       showCheckinSheet: true,
-      sheetMode: "day‑summary",
+      sheetMode: "day-summary",
       currentOperateItemId: null
     })
   },
