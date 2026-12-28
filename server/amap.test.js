@@ -232,6 +232,71 @@ async function t(name, fn) {
       );
     });
 
+    console.log('\n[4] QPS 限流节流与退避重试');
+    await t('并发不同查询按最小间隔串行节流，避免瞬间打爆高德 QPS', async () => {
+      amap.resetBreaker();
+      const timestamps = [];
+      global.fetch = async () => {
+        timestamps.push(Date.now());
+        return { ok: true, status: 200, json: async () => ({ status: '1', count: '0', pois: [] }) };
+      };
+      await Promise.all([
+        amap.search({ query: { keyword: '节流A', city: '贵阳' } }),
+        amap.search({ query: { keyword: '节流B', city: '贵阳' } }),
+        amap.search({ query: { keyword: '节流C', city: '贵阳' } })
+      ]);
+      assert.strictEqual(timestamps.length, 3);
+      assert.ok(timestamps[1] - timestamps[0] >= 300, `间隔过短: ${timestamps[1] - timestamps[0]}ms`);
+      assert.ok(timestamps[2] - timestamps[1] >= 300, `间隔过短: ${timestamps[2] - timestamps[1]}ms`);
+    });
+
+    await t('v3/v4 触发 QPS 限流时自动退避重试一次并成功', async () => {
+      amap.resetBreaker();
+      let v3Calls = 0;
+      global.fetch = async () => {
+        v3Calls += 1;
+        if (v3Calls === 1) {
+          return { ok: true, status: 200, json: async () => ({ status: '0', info: 'CUQPS_HAS_EXCEEDED_THE_LIMIT', infocode: '10021' }) };
+        }
+        return { ok: true, status: 200, json: async () => ({ status: '1', count: '1', pois: [{ id: 'B009', name: '重试成功' }] }) };
+      };
+      const v3Res = await amap.search({ query: { keyword: 'QPS重试v3', city: '贵阳' } });
+      assert.strictEqual(v3Calls, 2);
+      assert.strictEqual(v3Res.list[0].name, '重试成功');
+
+      amap.resetBreaker();
+      let v4Calls = 0;
+      global.fetch = async () => {
+        v4Calls += 1;
+        if (v4Calls === 1) {
+          return { ok: true, status: 200, json: async () => ({ errcode: 10021, errmsg: 'CUQPS_HAS_EXCEEDED_THE_LIMIT' }) };
+        }
+        return { ok: true, status: 200, json: async () => ({ errcode: 0, errmsg: 'OK', data: { paths: [{ distance: 1200, duration: 300, steps: [] }] } }) };
+      };
+      const v4Res = await amap.direction({ query: { mode: 'riding', origin: '106.71,26.57', destination: '106.72,26.58' } });
+      assert.strictEqual(v4Calls, 2);
+      assert.strictEqual(v4Res.paths[0].distance, 1200);
+    });
+
+    await t('重试后仍为 QPS 限流时返回 502 且不触发网络熔断', async () => {
+      amap.resetBreaker();
+      let calls = 0;
+      global.fetch = async () => {
+        calls += 1;
+        if (calls <= 2) {
+          return { ok: true, status: 200, json: async () => ({ status: '0', info: 'CUQPS_HAS_EXCEEDED_THE_LIMIT', infocode: '10021' }) };
+        }
+        return { ok: true, status: 200, json: async () => ({ status: '1', count: '1', pois: [{ id: 'B010', name: '恢复' }] }) };
+      };
+      await assert.rejects(
+        () => amap.search({ query: { keyword: 'QPS连续失败', city: '贵阳' } }),
+        (err) => err instanceof AppError && err.status === 502 && err.message === 'CUQPS_HAS_EXCEEDED_THE_LIMIT'
+      );
+      assert.strictEqual(calls, 2);
+      const next = await amap.search({ query: { keyword: 'QPS后下一条', city: '贵阳' } });
+      assert.strictEqual(next.list[0].id, 'B010');
+    });
+
     console.log(`\n结果：通过 ${pass} 项，失败 ${fail} 项\n`);
     if (fail > 0) process.exit(1);
   } finally {

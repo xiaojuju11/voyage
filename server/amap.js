@@ -21,13 +21,48 @@ const CACHE_TTL = 5 * 60 * 1000;   // 5 分钟内存缓存，降低 key 的 QPS 
 const CACHE_MAX = 200;
 const ADCODE_TTL = 24 * 60 * 60 * 1000; // 城市 adcode 几乎不变，缓存 24 小时减少一次串行 geocode
 const REQUEST_TIMEOUT = 3000;
+// 个人免费版高德 Key 限流约 3 QPS：对真实上游请求做 ~350ms 最小间隔节流，并在触发 QPS 限流时退避重试一次
+const MIN_INTERVAL_MS = 350;
+const QPS_RETRY_DELAY_MS = 450;
+const QPS_MAX_RETRIES = 1;
 // 熔断：网络层失败（超时/断连）后，在冷却期内直接快速失败，避免每个请求都白等超时、堵死客户端连接池
 const BREAKER_COOLDOWN = 30 * 1000;
 let breakerUntil = 0;
+let throttleTail = Promise.resolve();
+let lastRequestAt = 0;
 
 const cache = new Map();
 const inFlight = new Map();
 const adcodeCache = new Map();
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// 串行预约上游请求时间片：命中缓存 / in-flight 去重的请求不经过这里
+async function acquireSlot() {
+  const prev = throttleTail;
+  let release;
+  throttleTail = new Promise(resolve => { release = resolve; });
+  await prev;
+  try {
+    const wait = lastRequestAt + MIN_INTERVAL_MS - Date.now();
+    if (wait > 0) await sleep(wait);
+    lastRequestAt = Date.now();
+  } finally {
+    release();
+  }
+}
+
+function isQpsError(json, isV4) {
+  if (!json || typeof json !== 'object') return false;
+  if (isV4) {
+    return Number(json.errcode) === 10021
+      || /CUQPS_HAS_EXCEEDED_THE_LIMIT/i.test(String(json.errmsg || json.errdetail || ''));
+  }
+  return String(json.infocode) === '10021'
+    || String(json.info || '') === 'CUQPS_HAS_EXCEEDED_THE_LIMIT';
+}
 
 function keyConfigured() {
   const k = cfg.AMAP_KEY;
@@ -113,21 +148,45 @@ async function call(path, params, opts) {
   }
 
   const task = (async () => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
     try {
-      const response = await fetch(url, { signal: controller.signal });
-      if (!response.ok) throw new AppError('高德服务 HTTP ' + response.status, 502);
-      const json = await response.json();
-      if (isV4) {
-        if (Number(json.errcode) !== 0) throw new AppError(json.errmsg || json.errdetail || '高德骑行接口返回异常', 502);
-      } else if (String(json.status) !== '1') {
-        throw new AppError(json.info || '高德接口返回异常', 502);
+      let attempt = 0;
+      while (true) {
+        await acquireSlot();
+        if (Date.now() < breakerUntil) {
+          throw new AppError('高德服务暂时不可用（网络不通，稍后自动重试）', 502);
+        }
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+        let json;
+        try {
+          const response = await fetch(url, { signal: controller.signal });
+          if (!response.ok) throw new AppError('高德服务 HTTP ' + response.status, 502);
+          json = await response.json();
+        } finally {
+          clearTimeout(timer);
+        }
+        if (isV4) {
+          if (Number(json.errcode) !== 0) {
+            if (attempt < QPS_MAX_RETRIES && isQpsError(json, true)) {
+              attempt += 1;
+              await sleep(QPS_RETRY_DELAY_MS);
+              continue;
+            }
+            throw new AppError(json.errmsg || json.errdetail || '高德骑行接口返回异常', 502);
+          }
+        } else if (String(json.status) !== '1') {
+          if (attempt < QPS_MAX_RETRIES && isQpsError(json, false)) {
+            attempt += 1;
+            await sleep(QPS_RETRY_DELAY_MS);
+            continue;
+          }
+          throw new AppError(json.info || '高德接口返回异常', 502);
+        }
+        breakerUntil = 0;
+        if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
+        cache.set(cacheKey, { time: Date.now(), value: json });
+        return json;
       }
-      breakerUntil = 0;
-      if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
-      cache.set(cacheKey, { time: Date.now(), value: json });
-      return json;
     } catch (err) {
       if (err instanceof AppError) throw err;
       breakerUntil = Date.now() + BREAKER_COOLDOWN;
@@ -135,7 +194,6 @@ async function call(path, params, opts) {
       // 网络断连、DNS 失败或响应体非 JSON 等外部异常统一归为 502，避免当作 500 内部错误
       throw new AppError('高德服务连接失败，请检查网络', 502);
     } finally {
-      clearTimeout(timer);
       inFlight.delete(cacheKey);
     }
   })();
@@ -297,6 +355,8 @@ async function weather(ctx) {
 
 function resetBreaker() {
   breakerUntil = 0;
+  lastRequestAt = 0;
+  throttleTail = Promise.resolve();
   cache.clear();
   inFlight.clear();
   adcodeCache.clear();
