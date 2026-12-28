@@ -2076,12 +2076,49 @@ function deleteStay(ctx) {
   return { deleted: r.changes > 0 };
 }
 
-// 助手：优先调用真实大模型（基于当前行程数据）；未配置 key 或调用失败时降级到基于真实数据的动态规则回复。
-function ruleAnswer(question, tripCtx) {
+// 助手：优先调用真实大模型（基于当前行程数据 + 按需注入高德实时天气）；未配置 key 或调用失败时降级到动态规则回复。
+const WEATHER_Q_RE = /天气|气温|温度|下雨|降雨|带伞|雨具|冷不冷|热不热|穿什么|穿搭|晴|多云|阴天|下雪|台风|风大|预报/;
+
+function extractWeatherCity(question, trip) {
+  const known = llm.detectCity(question);
+  if (known) return known;
+  const m = String(question || '').match(/(?:在|去|查一下|看看|请问)?([\u4e00-\u9fa5]{2,5}?)(?:市)?(?:今天|明天|后天|近期|最近|这几天|周末|现在)?(?:的)?(?:天气|气温|温度|下雨|穿什么|冷不冷|热不热|预报)/);
+  if (m) {
+    const candidate = m[1].replace(/^(?:请问|帮我|查一下|看看|查询|问下|想知道|告诉我)/, '').trim();
+    if (candidate.length >= 2 && !/^(?:今天|明天|后天|现在|最近|近期|这几天|周末|当地|那里|这里|那边|目的地|行程|旅行)$/.test(candidate)) {
+      return candidate;
+    }
+  }
+  return (trip && trip.city) ? String(trip.city).trim() : '';
+}
+
+function formatWeatherContext(fc) {
+  if (!fc || !Array.isArray(fc.casts) || !fc.casts.length) return '';
+  const lines = fc.casts.slice(0, 4).map(c =>
+    `- ${c.date}：白天${c.dayWeather} / 夜间${c.nightWeather}，${c.nightTemp}~${c.dayTemp}℃${c.wind ? '，' + c.wind : ''}`
+  );
+  return `【实时天气预报】（高德实时数据，城市：${fc.city}，更新时间：${fc.updated || '最新'}，今日日期：${todayStr()}）\n${lines.join('\n')}`;
+}
+
+async function fetchLiveWeatherForAssistant(question, trip) {
+  if (!WEATHER_Q_RE.test(question) || !amap.keyConfigured()) return null;
+  const city = extractWeatherCity(question, trip);
+  if (!city) return null;
+  try {
+    return await Promise.race([
+      amap.weather({ query: { city } }),
+      new Promise(resolve => setTimeout(() => resolve(null), 3000))
+    ]);
+  } catch (err) {
+    return null;
+  }
+}
+
+function ruleAnswer(question, tripCtx, weatherData) {
   const trip = tripCtx && tripCtx.trip;
   const budget = tripCtx && tripCtx.budget;
   const days = (tripCtx && tripCtx.days) || [];
-  const city = (trip && trip.city) || '目的地';
+  const city = (weatherData && weatherData.city) || (trip && trip.city) || '目的地';
 
   let budgetText = '';
   if (trip && trip.budget) {
@@ -2092,7 +2129,13 @@ function ruleAnswer(question, tripCtx) {
     budgetText = `当前已记账支出 ${budget.spent} 元（尚未设置总预算）。`;
   }
 
-  if (/天气|下雨|避雨/.test(question)) {
+  if (WEATHER_Q_RE.test(question)) {
+    if (weatherData && Array.isArray(weatherData.casts) && weatherData.casts.length) {
+      const today = weatherData.casts[0];
+      const next = weatherData.casts[1];
+      const tail = next ? `；明天（${next.date}）${next.dayWeather}，${next.nightTemp}~${next.dayTemp}℃` : '';
+      return `${weatherData.city}今天（${today.date}）白天${today.dayWeather}，夜间${today.nightWeather}，气温 ${today.nightTemp}~${today.dayTemp}℃${today.wind ? '，' + today.wind : ''}${tail}。出门建议留意温差并视天气备好雨具。`;
+    }
     const withWeather = days.filter(d => d.weather).map(d => `第${d.day_index}天 ${d.weather}${d.temp ? ' ' + d.temp : ''}`);
     if (withWeather.length) return `${city}行程天气参考：${withWeather.join('；')}。出门建议随身备伞并留意实时预报。`;
     return trip ? `${city}近期实时天气可在「当日计划 → 天气」中查看，建议出行前留意预报并备好雨具。` : '先选定行程后，我可以结合目的地天气给你穿衣和避雨建议。';
@@ -2159,21 +2202,24 @@ async function assistantChat(ctx) {
     .run(ctx.userId, storedTripId, 'user', question);
 
   const tripCtx = { trip, budget, days, expenses };
+  const weatherData = await fetchLiveWeatherForAssistant(question, trip);
+  const weatherContext = formatWeatherContext(weatherData);
   let answer, source;
   if (llm.isConfigured()) {
     try {
-      const context = llm.buildContext(trip, budget, days, expenses);
+      const baseContext = llm.buildContext(trip, budget, days, expenses);
+      const context = weatherContext ? `${baseContext}\n\n${weatherContext}` : baseContext;
       const r = await llm.ask(question, context);
       answer = r.answer;
       source = r.source;
     } catch (err) {
       // 大模型不可用不影响用户体验：记服务端日志，回退规则回复
       console.error('[voyage-server] 大模型调用失败，已降级规则回复:', err && err.message);
-      answer = ruleAnswer(question, tripCtx);
+      answer = ruleAnswer(question, tripCtx, weatherData);
       source = 'rule';
     }
   } else {
-    answer = ruleAnswer(question, tripCtx);
+    answer = ruleAnswer(question, tripCtx, weatherData);
     source = 'rule';
   }
 

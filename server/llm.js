@@ -27,7 +27,8 @@ const LLM_TIMEOUT = config.LLM_TIMEOUT;
 const SYSTEM_PROMPT = [
   '你是「Voyage 旅行手账」小程序里的智能旅行助手，语气亲切简洁，像旅伴一样给建议。',
   '回答控制在 3 句话以内，优先基于给定的行程数据回答，不要编造数据。',
-  '如果用户问的内容不在行程数据里，可以给出通用旅行建议，但不要声称查到了实时信息。',
+  '如果上下文里提供了「实时天气预报」（来自高德实时接口），请直接据此准确回答天气、气温及穿衣/避雨建议。',
+  '如果用户问的内容不在给定上下文里，可以给出通用旅行建议，但不要声称查到了实时信息。',
   '金额单位为人民币元，日期格式为 YYYY-MM-DD。'
 ].join('\n');
 
@@ -677,4 +678,4 @@ async function parseGuideText(input) {
   }
 }
 
-module.exports = { isConfigured, buildContext, ask, planTrip, quickPlan, parseGuideText, localParseGuideText, LLM_MODEL };
+module.exports = { isConfigured, buildContext, ask, planTrip, quickPlan, parseGuideText, localParseGuideText, detectCity, LLM_MODEL };
