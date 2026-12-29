@@ -30,7 +30,7 @@
     </scroll-view>
     <loading wx:if="{{guidesLoading}}" text="正在加载好去处…" rows="{{3}}" />
     <empty wx:elif="{{guidesError}}" icon="info" title="{{guidesError}}" action-text="重新加载" bind:action="loadGuides" />
-    <empty wx:elif="{{!feedItems.length}}" icon="compass" title="还没有发布的笔记或攻略" desc="分享你的旅行照片、避坑指南，或在「行程详情」发布路线" action-text="发布第一篇笔记" action-primary bind:action="openCompose" />
+    <empty wx:elif="{{!feedItems.length}}" icon="compass" title="没有匹配的笔记或攻略" desc="换个城市或关键词试试，也可以发布你的第一篇" action-text="发布笔记" bind:action="openCompose" />
     <view wx:else class="guide-grid">
       <view wx:for="{{feedItems}}" wx:key="key" class="guide-card">
         <button class="guide-card__hit" data-id="{{item.id}}" data-type="{{item.type}}" bindtap="openGuide" hover-class="press">

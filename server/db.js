@@ -6,6 +6,7 @@ const { DatabaseSync } = require('node:sqlite');
 const path = require('path');
 const fs = require('fs');
 const config = require('./config');
+const seedDemoPosts = require('./seed-posts');
 
 const DB_PATH = config.DB_PATH;
 const DATA_DIR = path.dirname(DB_PATH);
@@ -283,7 +284,10 @@ function migrate() {
 function seed() {
   // 只初始化公共多城市地点库（不包含任何写死的个人行程、日程、账目、备忘或清单）
   const spotCount = db.prepare('SELECT COUNT(*) AS n FROM spots').get().n;
-  if (spotCount > 0) return;
+  if (spotCount > 0) {
+    seedDemoPosts(db);
+    return;
+  }
 
   db.exec(`
     INSERT INTO spots (id, name, city, category, address, hours, ticket, cover, rating) VALUES
@@ -302,6 +306,9 @@ function seed() {
       (13, '大雁塔', '西安', '景点', '西安市雁塔区广场南路', '08:30-17:30', '40 元', '', 4.7),
       (14, '鼓浪屿', '厦门', '景点', '厦门市思明区鼓浪屿', '全天开放', '船票 35 元起', '', 4.8);
   `);
+
+  // 演示笔记：只在开发环境、且 posts 表为空时补一次（详见 seed-posts.js）
+  seedDemoPosts(db);
 }
 
 function reset() {
