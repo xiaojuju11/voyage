@@ -265,6 +265,9 @@ const geocodeCache = new Map();
 
 // 兜底补坐标：LLM 改写名称、攻略库合成条目（早点 / 住宿）没有坐标时，
 // 按名称到高德搜一次，让「当天安排」的距离标注与地图绘点都能落到位。
+// 泛称（酒店早餐 / 市区住宿 / 街头早点）不是具体地点，搜出来也是错的，直接跳过。
+const GENERIC_NAMES = /^(酒店)?(早餐|午餐|晚餐|夜宵|住宿)$|自由探索|市区住宿|街头早点|片区住宿/;
+
 async function fillMissingCoords(plan, city) {
   if (!plan || !Array.isArray(plan.days)) return plan;
   if (!amap.config().configured) return plan;
@@ -273,6 +276,7 @@ async function fillMissingCoords(plan, city) {
   plan.days.forEach(d => {
     (d.items || []).forEach(it => {
       if (!it || !it.name || hasCoord(it)) return;
+      if (GENERIC_NAMES.test(String(it.name).trim())) return;
       if (!byName.has(it.name)) byName.set(it.name, []);
       byName.get(it.name).push(it);
     });

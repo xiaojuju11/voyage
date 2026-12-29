@@ -172,18 +172,31 @@ function formatRailDistance(meters) {
   return String(km).replace(/\.0$/, '') + 'km';
 }
 
+// 交通说明（轮渡、返程、城际高铁）不是导航点，不参与段距离计算；
+// 缺坐标的条目同样跳过，避免一条没坐标就把整天的距离全吞掉。
+function isNavStop(p) {
+  return !!p && p.catKey !== 'transit' && Number(p.lat) > 0 && Number(p.lng) > 0;
+}
+
+function navStops(plans) {
+  return (Array.isArray(plans) ? plans : []).filter(isNavStop);
+}
+
 function attachPlanGaps(plans) {
   const list = Array.isArray(plans) ? plans : [];
+  const navIdx = list.map((p, i) => (isNavStop(p) ? i : -1)).filter(i => i >= 0);
+  const legOf = new Map();
+  for (let k = 0; k + 1 < navIdx.length; k += 1) {
+    const from = list[navIdx[k]];
+    const to = list[navIdx[k + 1]];
+    const roadM = Number(from.roadMeters) > 0 ? Number(from.roadMeters) : 0;
+    const straightM = geo.haversineMeters(from, to);
+    legOf.set(navIdx[k], { roadM, chosenM: roadM || straightM });
+  }
   return list.map((p, idx) => {
-    const next = list[idx + 1];
-    if (!next) {
-      if (!p.distanceText && !p.railDistance && !p.roadMeters) return p;
-      return Object.assign({}, p, { distanceText: '', railDistance: '', roadMeters: 0 });
-    }
-    const roadM = Number(p.roadMeters) > 0 ? Number(p.roadMeters) : 0;
-    const straightM = geo.haversineMeters(p, next);
-    const chosenM = roadM || straightM;
-    const distanceText = chosenM ? ((roadM ? '约 ' : '直线约 ') + geo.formatMeters(chosenM)) : '';
+    const leg = legOf.get(idx);
+    const chosenM = leg ? leg.chosenM : 0;
+    const distanceText = chosenM ? ((leg.roadM ? '约 ' : '直线约 ') + geo.formatMeters(chosenM)) : '';
     const railDistance = formatRailDistance(chosenM);
     if (p.distanceText === distanceText && p.railDistance === railDistance) return p;
     return Object.assign({}, p, { distanceText, railDistance });
@@ -388,6 +401,8 @@ module.exports = {
   buildTrip,
   deriveDayRoute,
   attachPlanGaps,
+  isNavStop,
+  navStops,
   formatRailDistance,
   readTripCache,
   writeTripCache,
