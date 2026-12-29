@@ -30,34 +30,6 @@
     </scroll-view>
     <loading wx:if="{{guidesLoading}}" text="正在加载好去处…" rows="{{3}}" />
     <empty wx:elif="{{guidesError}}" icon="info" title="{{guidesError}}" action-text="重新加载" bind:action="loadGuides" />
-    <block wx:elif="{{featuredVisible}}">
-      <view class="feat-head">
-        <text class="feat-head__title">编辑推荐</text>
-        <text class="feat-head__sub">还没有人发布，先从这里开始</text>
-      </view>
-      <scroll-view class="feat-strip" scroll-x show-scrollbar="{{false}}">
-        <view
-          wx:for="{{featured}}"
-          wx:key="key"
-          class="feat-card"
-          hover-class="press"
-          data-city="{{item.city}}"
-          bindtap="openFeatured"
-        >
-          <view class="feat-media">
-            <image class="feat-img" src="{{item.cover}}" mode="aspectFill" lazy-load />
-            <text class="feat-tag">{{item.tag}}</text>
-          </view>
-          <view class="feat-city">{{item.city}}</view>
-          <view class="feat-name">{{item.title}}</view>
-          <view class="feat-desc">{{item.desc}}</view>
-        </view>
-      </scroll-view>
-      <view class="feat-hint">
-        <text class="feat-hint__text">这里还没有人发布笔记，你可以做第一个。</text>
-        <button class="feat-hint__btn" bindtap="openCompose" hover-class="press">发布我的第一篇</button>
-      </view>
-    </block>
     <empty wx:elif="{{!feedItems.length}}" icon="compass" title="没有匹配的笔记或攻略" desc="换个城市或关键词试试，也可以发布你的第一篇" action-text="发布笔记" bind:action="openCompose" />
     <view wx:else class="guide-grid">
       <view wx:for="{{feedItems}}" wx:key="key" class="guide-card">

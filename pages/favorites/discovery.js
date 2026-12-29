@@ -1,7 +1,6 @@
 const join = require('./join');
 const model = require('./model');
 const local = require('./local');
-const featured = require('./featured');
 const api = require('../../utils/api');
 const nav = require('../../utils/nav');
 const THEME = require('../../utils/theme');
@@ -13,8 +12,6 @@ module.exports = () => ({
     ...join.initial(),
     panel: 'guides',
     feedItems: [],
-    featured,
-    featuredVisible: false,
     feedType: 'all', // all | post | guide
     guideQuery: '',
     guides: [],
@@ -198,8 +195,6 @@ module.exports = () => ({
 
       this.setData({
         feedItems,
-        // 只有「没搜过、没筛城市、没选类型」且确实没有任何内容时，才用编辑推荐补位
-        featuredVisible: !feedItems.length && !q && !targetCity && feedType === 'all',
         guides: guideList,
         guideCities: [...citySet],
         guidesLoading: false,
@@ -246,13 +241,6 @@ module.exports = () => ({
     } else {
       nav.navigateTo({ url: '/subpages/guide-detail/guide-detail?id=' + encodeURIComponent(id) });
     }
-  },
-
-  // 「编辑推荐」卡片：不打开假笔记，直接切到「找景点」按城市检索本地地点库
-  openFeatured(event) {
-    const city = event.currentTarget.dataset.city || '';
-    if (!city) return;
-    this.setData({ panel: 'discover', keyword: city }, () => this.searchPlaces());
   },
 
   // 从好去处卡片直达关联行程：公开行程进攻略详情，本人私有行程进行程详情
