@@ -83,6 +83,8 @@ Page({
     tripPickerIndex: 0,
     city: '',
     range: '',
+    tripStartDate: '',
+    tripEndDate: '',
     preferences: '',
     presets: [],
     loading: false,
@@ -157,7 +159,7 @@ Page({
   async loadTrip(id) {
     const request = {};
     this.tripRequest = request;
-    this.setData({ tripLoading: true, tripId: null, city: '', range: '', error: '' });
+    this.setData({ tripLoading: true, tripId: null, city: '', range: '', tripStartDate: '', tripEndDate: '', error: '' });
     const trips = await this.optionsPromise;
     if (request !== this.tripRequest || this.data.mode !== 'trip') return;
     const index = id && trips ? trips.findIndex(t => String(t.id) === String(id)) : 0;
@@ -169,10 +171,33 @@ Page({
       return;
     }
     this._rawTripId = String(trip.id);
+    const start = String(trip.start_date || '');
+    const end = String(trip.end_date || start);
     this.setData({
-      tripId: this._rawTripId, tripPickerIndex: index, tripLoading: false,
-      city: trip.city, range: trip.start_date + ' 至 ' + trip.end_date
+      tripId: this._rawTripId,
+      tripPickerIndex: index,
+      tripLoading: false,
+      city: trip.city || '',
+      tripStartDate: start,
+      tripEndDate: end,
+      range: start && end ? start + ' 至 ' + end : ''
     });
+  },
+
+  onTripCity(e) {
+    this.setData({ city: e.detail.value });
+  },
+
+  onTripStartDate(e) {
+    const start = e.detail.value || '';
+    const end = (!this.data.tripEndDate || this.data.tripEndDate < start) ? start : this.data.tripEndDate;
+    this.setData({ tripStartDate: start, tripEndDate: end, range: start + ' 至 ' + end });
+  },
+
+  onTripEndDate(e) {
+    const end = e.detail.value || '';
+    const start = this.data.tripStartDate || end;
+    this.setData({ tripEndDate: end, range: start + ' 至 ' + end });
   },
 
   // 内置城市 chips 拉不到就纯手输，不阻塞页面
@@ -364,8 +389,16 @@ Page({
       if (!this.data.error) wx.showToast({ title: '没有可用行程', icon: 'none' });
       return;
     }
+    const city = String(this.data.city || '').trim();
+    if (!city) {
+      wx.showToast({ title: '请输入目的地城市', icon: 'none' });
+      return;
+    }
+    const extra = { city };
+    if (this.data.tripStartDate) extra.start_date = this.data.tripStartDate;
+    if (this.data.tripEndDate) extra.end_date = this.data.tripEndDate;
     this.setData({ loading: true, error: '', generated: false, linkInfo: null });
-    return api.planner.generate(this.data.tripId, (this.data.preferences || '').trim())
+    return api.planner.generate(this.data.tripId, (this.data.preferences || '').trim(), extra)
       .then(this.acceptPlan.bind(this)).catch(this.failPlan.bind(this));
   },
 

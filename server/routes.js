@@ -2339,14 +2339,25 @@ function clearAssistant(ctx) {
 // 这样模型出错也不会污染已有行程，用户可以只导入满意的部分。
 async function aiPlan(ctx) {
   const trip = getTrip(ctx);
-  const preferences = String(ctx.body.preferences || '').slice(0, 200);
-  let spots = db.prepare('SELECT name, category FROM spots WHERE city=? ORDER BY rating DESC LIMIT 12').all(trip.city);
+  const b = ctx.body || {};
+  const overrideCity = String(b.city || '').trim().slice(0, 50);
+  const startDate = b.start_date ? validDate(b.start_date, '开始日期') : trip.start_date;
+  const endDate = b.end_date ? validDate(b.end_date, '结束日期') : trip.end_date;
+  if (startDate && endDate && endDate < startDate) throw AppError.badRequest('结束日期不能早于开始日期');
+  const targetTrip = {
+    ...trip,
+    city: overrideCity || trip.city,
+    start_date: startDate,
+    end_date: endDate
+  };
+  const preferences = String(b.preferences || '').slice(0, 200);
+  let spots = db.prepare('SELECT name, category FROM spots WHERE city=? ORDER BY rating DESC LIMIT 12').all(targetTrip.city);
   // 地点库没有该城市时借用内置攻略库的地点当候选，模型输出更有依据
   if (!spots.length) {
-    const guide = cityGuides.findGuide(trip.city);
+    const guide = cityGuides.findGuide(targetTrip.city);
     if (guide) spots = cityGuides.guideSpots(guide).map(name => ({ name, category: '景点' }));
   }
-  return llm.planTrip(trip, preferences, spots);
+  return llm.planTrip(targetTrip, preferences, spots);
 }
 
 // ---------- 快速规划（无需先建行程）----------

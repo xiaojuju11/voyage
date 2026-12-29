@@ -90,14 +90,42 @@
       </block>
 
       <block wx:else>
-        <view class="field-label">选择行程</view>
-        <view class="intro__tip tnum">{{tripLoading ? '正在读取行程…' : (range || '请选择要排期的行程')}}</view>
-        <picker wx:if="{{trips.length}}" class="qdate" mode="selector" range="{{tripNames}}" value="{{tripPickerIndex}}" bindchange="onTripPick">
+        <view class="field-label">选择行程与目的地</view>
+        <view wx:if="{{tripLoading}}" class="intro__tip">正在读取行程…</view>
+        <picker wx:if="{{trips.length}}" class="qdate qdate--tight" mode="selector" range="{{tripNames}}" value="{{tripPickerIndex}}" bindchange="onTripPick">
           <view class="qdate__val">
+            <text class="qdate__label">当前行程</text>
             <text class="qdate__text">{{tripId ? tripNames[tripPickerIndex] : '请选择行程'}}</text>
             <app-icon name="chevron-right" size="26" />
           </view>
         </picker>
+
+        <view class="trip-manual-row">
+          <input
+            class="qinput"
+            value="{{city}}"
+            maxlength="30"
+            placeholder="手动输入目的地城市，如：厦门"
+            placeholder-class="pref-ph"
+            bindinput="onTripCity"
+          />
+        </view>
+
+        <view class="trip-dates">
+          <picker class="trip-dates__item" mode="date" value="{{tripStartDate}}" bindchange="onTripStartDate">
+            <view class="qdate__val qdate__val--compact">
+              <text class="qdate__label">开始</text>
+              <text class="qdate__text tnum">{{tripStartDate || '选择'}}</text>
+            </view>
+          </picker>
+          <text class="trip-dates__sep">至</text>
+          <picker class="trip-dates__item" mode="date" value="{{tripEndDate}}" start="{{tripStartDate}}" bindchange="onTripEndDate">
+            <view class="qdate__val qdate__val--compact">
+              <text class="qdate__label">结束</text>
+              <text class="qdate__text tnum">{{tripEndDate || '选择'}}</text>
+            </view>
+          </picker>
+        </view>
       </block>
 
       <block wx:if="{{mode !== 'parse'}}">

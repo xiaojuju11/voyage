@@ -136,6 +136,31 @@ button.qdays__btn.is-dim {
   display: block;
   margin-top: 16rpx;
 }
+.qdate--tight {
+  margin-top: 0;
+}
+.trip-manual-row {
+  margin-top: 14rpx;
+}
+.trip-dates {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-top: 14rpx;
+}
+.trip-dates__item {
+  flex: 1;
+  min-width: 0;
+}
+.trip-dates__sep {
+  flex: none;
+  font-size: 24rpx;
+  color: var(--ink-tertiary);
+}
+.qdate__val--compact {
+  padding: 0 18rpx;
+  font-size: 25rpx;
+}
 .qdate__val {
   display: flex;
   align-items: center;
