@@ -112,5 +112,46 @@ console.log('\n[6] 边界情况');
   t('非数组入参不报错', optimizeOrder(null).order.length === 0);
 }
 
+console.log('\n[7] 时段角色锚点与时间重排（避免早餐排在最后/住宿排在中间/时间乱序）');
+{
+  const scrambled = [
+    { id: 101, time: '09:00', name: '厦门园林植物园', category: '景点', lat: 24.4477, lng: 118.1092 },
+    { id: 102, time: '12:00', name: '临家闽南菜', category: '餐饮', lat: 24.4242, lng: 118.1247 },
+    { id: 103, time: '',      name: '观海长廊', category: '景点', lat: 24.4408, lng: 118.0762 },
+    { id: 104, time: '19:30', name: '白鹭洲公园', category: '景点', note: '音乐喷泉夜景', lat: 24.4737, lng: 118.0917 },
+    { id: 105, time: '16:30', name: '筼筜湖', category: '景点', lat: 24.4757, lng: 118.0942 },
+    { id: 106, time: '21:00', name: '白鹭洲片区酒店', category: '住宿', lat: 24.6301, lng: 118.2101 },
+    { id: 107, time: '14:00', name: '厦门山海健康步道', category: '景点', lat: 24.4811, lng: 118.0782 },
+    { id: 108, time: '07:30', name: '酒店早餐', category: '餐饮', note: '含早房型', lat: 24.4566, lng: 118.0762 },
+    { id: 109, time: '18:00', name: '阿忠食坊大排档', category: '餐饮', lat: 24.4719, lng: 118.1094 }
+  ];
+  const res = optimizeOrder(scrambled);
+  const idx = id => res.order.findIndex(x => x.id === id);
+  t('早餐固定排在首位', res.order[0].id === 108 && res.order[0].time === '07:30', res.order[0].name);
+  t('住宿固定排在末尾', res.order[res.order.length - 1].id === 106 && res.order[res.order.length - 1].time === '21:00', res.order[res.order.length - 1].name);
+  t('午餐在早餐之后、下午景点之前', idx(108) < idx(102) && idx(102) < idx(105) && idx(102) < idx(107));
+  t('晚餐在下午景点之后、夜景之前', idx(105) < idx(109) && idx(107) < idx(109) && idx(109) < idx(104));
+  t('无时间但有坐标的景点不会掉到住宿后面', idx(103) < idx(106));
+  const timed = res.order.filter(x => x.time).map(x => x.time);
+  const sortedTimed = timed.slice().sort();
+  t('有时间的条目整体按时间升序排列', timed.join(',') === sortedTimed.join(','), timed.join(' → '));
+
+  // 二次优化幂等
+  const again = optimizeOrder(res.order);
+  t('含锚点场景二次优化幂等', again.order.map(x => x.id).join(',') === res.order.map(x => x.id).join(',') && !again.changed);
+
+  // 下午两景点交换顺序时，时间应跟着升序重排
+  const afternoonSwap = [
+    { id: 201, time: '12:00', name: '午餐店', category: '餐饮', lat: 24.45, lng: 118.08 },
+    { id: 202, time: '14:00', name: '远点A', category: '景点', lat: 24.50, lng: 118.12 },
+    { id: 203, time: '16:30', name: '近点B', category: '景点', lat: 24.452, lng: 118.081 },
+    { id: 204, time: '18:00', name: '晚餐店', category: '餐饮', lat: 24.502, lng: 118.121 }
+  ];
+  const sw = optimizeOrder(afternoonSwap);
+  t('下午顺路重排后时间跟随升序重算',
+    sw.order[1].id === 203 && sw.order[1].time === '14:00' && sw.order[2].id === 202 && sw.order[2].time === '16:30',
+    sw.order.map(x => `${x.time} ${x.name}`).join(' | '));
+}
+
 console.log('\n结果：通过 ' + pass + ' 项，失败 ' + fail + ' 项');
 process.exit(fail ? 1 : 0);

@@ -1,0 +1,28 @@
+<view class="nav-page">
+  <block wx:if="{{ready}}">
+    <map
+      id="navMap"
+      class="nav-map"
+      latitude="{{latitude}}"
+      longitude="{{longitude}}"
+      scale="{{scale}}"
+      markers="{{markers}}"
+      show-location="{{false}}"
+      enable-zoom="{{true}}"
+      enable-scroll="{{true}}"
+      enable-rotate="{{false}}"
+    >
+      <!-- 右下角「去这里」：点击直接拉起高德地图导航 -->
+      <cover-view class="nav-go" bindtap="goHere">
+        <cover-view class="nav-go__icon">↑</cover-view>
+        <cover-view class="nav-go__text">去这里</cover-view>
+      </cover-view>
+    </map>
+    <view class="nav-sheet">
+      <view class="nav-sheet__name">{{name}}</view>
+      <view class="nav-sheet__addr">{{address}}</view>
+      <view wx:if="{{!precise}}" class="nav-sheet__tip">该地点暂未收录精确位置，地图已定位到{{city || '所在城市'}}</view>
+    </view>
+  </block>
+  <view wx:else class="nav-empty">{{emptyText}}</view>
+</view>

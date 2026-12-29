@@ -286,9 +286,10 @@ const finance = {
 
 // 只读分享快照（免登录）
 const share = {
-  get: code => get('/share/' + code, {}, { skipAuth: true }),
+  get: code => get('/share/' + encodeURIComponent(code), {}, { skipAuth: true }),
   // 海报二维码点阵：只回 0/1 矩阵，前端用 canvas 逐格画，不用拉网络图片
-  qr: code => get('/share/' + code + '/qr', {}, { skipAuth: true })
+  qr: code => get('/share/' + encodeURIComponent(code) + '/qr', {}, { skipAuth: true }),
+  copy: (code, data) => post('/share/' + encodeURIComponent(code) + '/copy', data || {})
 };
 
 const checklist = {

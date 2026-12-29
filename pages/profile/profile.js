@@ -6,6 +6,7 @@ const api = require('../../utils/api.js');
 const auth = require('../../utils/auth.js');
 const nav = require('../../utils/nav.js');
 const { syncTabBar, setTabBarHidden } = require('../../utils/tabbar.js');
+const { parseShareCode, openSharedTrip, scanShareCode } = require('../../utils/share-code.js');
 
 // 只清临时缓存前缀，不动 token / user 与各模块业务数据。
 function isTransientKey(key) {
@@ -81,6 +82,8 @@ Page({
     avatarChanged: false,
     avatarCleared: false,
     savingNick: false,
+    shareVisible: false,
+    shareInput: '',
     clearVisible: false,
     clearing: false
   },
@@ -98,7 +101,7 @@ Page({
   },
 
   onShow() {
-    syncTabBar(this, 3, this.data.editVisible || this.data.clearVisible);
+    syncTabBar(this, 3, this.data.editVisible || this.data.clearVisible || this.data.shareVisible);
     this.refreshUser();
   },
 
@@ -170,6 +173,7 @@ Page({
   onHide() {
     this.closeClear();
     this.closeEditProfile();
+    this.closeSharePrompt();
     setTabBarHidden(this, false);
   },
 
@@ -325,6 +329,38 @@ Page({
 
   goAssistant() {
     nav.navigateTo({ url: '/subpages/assistant/assistant' });
+  },
+
+  openSharePrompt() {
+    this.setTabBarCovered(true);
+    this.setData({ shareVisible: true, shareInput: '' });
+  },
+
+  closeSharePrompt() {
+    if (!this.data.shareVisible) return;
+    this.setData({ shareVisible: false });
+    this.setTabBarCovered(false);
+  },
+
+  onShareInput(e) {
+    this.setData({ shareInput: e.detail.value || '' });
+  },
+
+  scanShare() {
+    this.setData({ shareVisible: false });
+    this.setTabBarCovered(false);
+    scanShareCode();
+  },
+
+  submitShareCode() {
+    const code = parseShareCode(this.data.shareInput);
+    if (!code) {
+      wx.showToast({ title: '请输入有效的 8 位分享码', icon: 'none' });
+      return;
+    }
+    this.setData({ shareVisible: false });
+    this.setTabBarCovered(false);
+    openSharedTrip(code);
   },
 
   goAbout() {

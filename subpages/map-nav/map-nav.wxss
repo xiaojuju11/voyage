@@ -1,0 +1,79 @@
+@import "../../styles/shared.wxss";
+
+page {
+  height: 100%;
+  background: var(--bg-canvas);
+}
+
+.nav-page {
+  height: 100vh;
+  background: var(--bg-canvas);
+}
+
+.nav-map {
+  display: block;
+  width: 100%;
+  height: calc(100vh - 210rpx - env(safe-area-inset-bottom));
+}
+
+/* 底部信息条：地点名称 + 地址 */
+.nav-sheet {
+  box-sizing: border-box;
+  padding: 24rpx 36rpx calc(24rpx + env(safe-area-inset-bottom));
+  background: var(--bg-surface, #FFFFFF);
+  border-top: 1rpx solid var(--border-hairline, #ECECE8);
+}
+.nav-sheet__name {
+  font-family: var(--font-display);
+  font-size: 34rpx;
+  font-weight: 600;
+  color: var(--ink-primary, #1F2320);
+  line-height: 1.4;
+}
+.nav-sheet__addr {
+  margin-top: 6rpx;
+  font-size: 24rpx;
+  color: var(--ink-secondary, #6B6F6A);
+  line-height: 1.4;
+}
+.nav-sheet__tip {
+  margin-top: 10rpx;
+  font-size: 22rpx;
+  color: var(--ink-tertiary, #9A9E98);
+  line-height: 1.4;
+}
+
+/* 地图右下角圆形「去这里」按钮（cover-view，盖在原生地图上） */
+.nav-go {
+  position: absolute;
+  right: 36rpx;
+  bottom: 48rpx;
+  width: 132rpx;
+  height: 132rpx;
+  border-radius: 66rpx;
+  background-color: #2A64E8;
+}
+.nav-go__icon {
+  width: 132rpx;
+  height: 58rpx;
+  margin-top: 16rpx;
+  line-height: 56rpx;
+  text-align: center;
+  font-size: 44rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+.nav-go__text {
+  width: 132rpx;
+  text-align: center;
+  font-size: 24rpx;
+  line-height: 30rpx;
+  color: #FFFFFF;
+}
+
+.nav-empty {
+  padding-top: 320rpx;
+  text-align: center;
+  font-size: 28rpx;
+  color: var(--ink-secondary, #6B6F6A);
+}

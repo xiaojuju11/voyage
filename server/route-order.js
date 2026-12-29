@@ -106,39 +106,255 @@ function toCoord(v, max) {
   return num;
 }
 
-// 有坐标的点参与排序，没坐标（用户手输、没解析出经纬度，或 (0, 0) 无效占位坐标）的原样沉到最后，
-// 保持它们彼此之间的相对顺序 —— 不能因为「算不出距离」就把用户的安排丢掉。
-// 第一个有坐标的点固定为出发点，只优化它之后的顺序。
-function optimizeOrder(items) {
-  const list = Array.isArray(items) ? items : [];
+function hasValidCoord(it) {
+  const lat = toCoord(it && it.lat, 90);
+  const lng = toCoord(it && it.lng, 180);
+  return lat !== null && lng !== null && !(lat === 0 && lng === 0);
+}
 
+function parseTimeMinutes(raw) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(raw || '').trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h < 0 || h > 23 || min < 0 || min > 59) return null;
+  return h * 60 + min;
+}
+
+function classifyRole(it) {
+  const cat = String((it && it.category) || '').trim();
+  const text = String((it && it.name) || '') + ' ' + String((it && it.note) || '');
+  const mins = parseTimeMinutes(it && it.time);
+
+  if (cat === '住宿') return 'stay';
+  if (/早餐|早饭|早点|早茶|含早/.test(text)) return 'breakfast';
+  if (/午餐|午饭|中餐/.test(text)) return 'lunch';
+  if (/晚餐|晚饭|宵夜|夜宵/.test(text)) return 'dinner';
+  if (cat === '餐饮') {
+    if (mins !== null && mins < 10 * 60) return 'breakfast';
+    if (mins !== null && mins >= 11 * 60 && mins < 14 * 60) return 'lunch';
+    if (mins !== null && mins >= 17 * 60 && mins < 22 * 60) return 'dinner';
+  }
+  if ((/夜景|夜游|灯光秀|音乐喷泉|夜场/.test(text) && (mins === null || mins >= 17 * 60)) ||
+      (mins !== null && mins >= 19 * 60 && !/住宿/.test(cat))) {
+    return 'night';
+  }
+  return 'day';
+}
+
+function sortByTimeStable(list) {
+  return list
+    .map((it, idx) => ({ it, idx, mins: parseTimeMinutes(it && it.time) }))
+    .sort((a, b) => {
+      if (a.mins !== null && b.mins !== null && a.mins !== b.mins) return a.mins - b.mins;
+      if (a.mins !== null && b.mins === null) return -1;
+      if (a.mins === null && b.mins !== null) return 1;
+      return a.idx - b.idx;
+    })
+    .map(x => x.it);
+}
+
+// 阶段内按「衔接前后锚点」做最近邻 + 2-opt
+function optimizeSegment(items, prevAnchor, nextAnchor) {
   const withCoord = [];
   const withoutCoord = [];
-  list.forEach((it) => {
-    const lat = toCoord(it && it.lat, 90);
-    const lng = toCoord(it && it.lng, 180);
-    if (lat !== null && lng !== null && !(lat === 0 && lng === 0)) {
-      withCoord.push({ ...it, lat, lng });
+  items.forEach((it) => {
+    if (hasValidCoord(it)) {
+      withCoord.push({ ...it, lat: toCoord(it.lat, 90), lng: toCoord(it.lng, 180) });
     } else {
       withoutCoord.push(it);
     }
   });
+  if (withCoord.length < 2) return withCoord.concat(withoutCoord);
 
-  const before = pathLength(withCoord);
-  // 少于 3 个点没有优化空间（两点之间只有一种走法）
-  const ordered = withCoord.length < 3
-    ? withCoord
-    : twoOpt(nearestNeighbor(withCoord, 0));
-  const after = pathLength(ordered);
+  // 若有前一个锚点，选择离它最近的起点；否则从当前第一个点出发
+  let startIdx = 0;
+  if (prevAnchor && hasValidCoord(prevAnchor)) {
+    let bestD = Infinity;
+    withCoord.forEach((p, i) => {
+      const d = dist(prevAnchor, p);
+      if (d < bestD) { bestD = d; startIdx = i; }
+    });
+  }
+
+  let route = withCoord.length < 3
+    ? (startIdx === 0 ? withCoord.slice() : [withCoord[startIdx]].concat(withCoord.filter((_, i) => i !== startIdx)))
+    : twoOpt(nearestNeighbor(withCoord, startIdx));
+
+  // 若本段只有 2 个点且前后锚点明确，选总衔接距离更短的排列方向
+  if (route.length === 2 && prevAnchor && nextAnchor && hasValidCoord(prevAnchor) && hasValidCoord(nextAnchor)) {
+    const keep = dist(prevAnchor, route[0]) + dist(route[1], nextAnchor);
+    const flip = dist(prevAnchor, route[1]) + dist(route[0], nextAnchor);
+    if (flip < keep - EPS) route = [route[1], route[0]];
+  } else if (route.length >= 2 && nextAnchor && hasValidCoord(nextAnchor) && (!prevAnchor || !hasValidCoord(prevAnchor))) {
+    // 无前锚点但有后锚点时，若反转后更顺路且接近后锚点则反转
+    const keep = dist(route[route.length - 1], nextAnchor);
+    const flip = dist(route[0], nextAnchor);
+    if (flip < keep - EPS) route = route.slice().reverse();
+  }
+
+  return route.concat(withoutCoord);
+}
+
+// 重排后把本段内原本有时间的条目按升序重新分配时间，保持时间轴从早到晚合理递增
+function reassignTimesInSegment(items) {
+  const timedIndices = [];
+  const times = [];
+  items.forEach((it, idx) => {
+    const mins = parseTimeMinutes(it && it.time);
+    if (mins !== null) {
+      timedIndices.push(idx);
+      times.push({ raw: String(it.time).trim(), mins });
+    }
+  });
+  if (times.length < 2) return items;
+  times.sort((a, b) => a.mins - b.mins);
+  const out = items.slice();
+  timedIndices.forEach((itemIdx, k) => {
+    if (out[itemIdx].time !== times[k].raw) {
+      out[itemIdx] = { ...out[itemIdx], time: times[k].raw };
+    }
+  });
+  return out;
+}
+
+function nearestPhaseDist(point, phaseItems) {
+  const anchored = phaseItems.filter(hasValidCoord);
+  if (!anchored.length) return Infinity;
+  let best = Infinity;
+  for (const p of anchored) {
+    const d = dist(point, p);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+// 有坐标的点参与排序，没坐标（用户手输、没解析出经纬度，或 (0, 0) 无效占位坐标）的原样沉到对应阶段末尾，
+// 保持它们彼此之间的相对顺序 —— 不能因为「算不出距离」就把用户的安排丢掉。
+// 若当天存在明确时段角色（早餐/午餐/晚餐/夜景/住宿），按「早餐 → 上午 → 午餐 → 下午 → 晚餐 → 夜景 → 住宿」
+// 分段优化并重排各段内时间，杜绝「早餐排到晚上」「住宿排到中午」「时间乱序」；
+// 若是纯景点列表（无时段锚点），保留原有「固定起点 + 最近邻 + 2-opt」行为。
+function optimizeOrder(items) {
+  const list = Array.isArray(items) ? items : [];
+  const normalized = list.map((it) => {
+    const lat = toCoord(it && it.lat, 90);
+    const lng = toCoord(it && it.lng, 180);
+    const valid = lat !== null && lng !== null && !(lat === 0 && lng === 0);
+    return valid ? { ...it, lat, lng, _hasCoord: true } : { ...it, _hasCoord: false };
+  });
+
+  const origWithCoord = normalized.filter(it => it._hasCoord);
+  const before = pathLength(origWithCoord);
+  const roles = normalized.map(classifyRole);
+  const hasAnchors = roles.some(r => r !== 'day');
+
+  let finalOrder;
+  if (!hasAnchors) {
+    const withCoord = normalized.filter(it => it._hasCoord);
+    const withoutCoord = normalized.filter(it => !it._hasCoord);
+    const ordered = withCoord.length < 3
+      ? withCoord
+      : twoOpt(nearestNeighbor(withCoord, 0));
+    finalOrder = reassignTimesInSegment(ordered).concat(withoutCoord);
+  } else {
+    const breakfast = [];
+    const lunch = [];
+    const dinner = [];
+    const night = [];
+    const stay = [];
+    const morning = [];
+    const afternoon = [];
+    const untimedDay = [];
+
+    const lunchMins = normalized
+      .filter((_, i) => roles[i] === 'lunch')
+      .map(it => parseTimeMinutes(it.time))
+      .filter(v => v !== null);
+    const dinnerMins = normalized
+      .filter((_, i) => roles[i] === 'dinner')
+      .map(it => parseTimeMinutes(it.time))
+      .filter(v => v !== null);
+    const splitLunch = lunchMins.length ? Math.min(...lunchMins) : 12 * 60 + 30;
+    const splitDinner = dinnerMins.length ? Math.min(...dinnerMins) : 18 * 60;
+
+    normalized.forEach((it, i) => {
+      const role = roles[i];
+      if (role === 'breakfast') { breakfast.push(it); return; }
+      if (role === 'lunch') { lunch.push(it); return; }
+      if (role === 'dinner') { dinner.push(it); return; }
+      if (role === 'night') { night.push(it); return; }
+      if (role === 'stay') { stay.push(it); return; }
+      const mins = parseTimeMinutes(it.time);
+      if (mins === null) {
+        untimedDay.push(it);
+      } else if (mins < splitLunch) {
+        morning.push(it);
+      } else if (mins < splitDinner || !dinner.length && mins < 19 * 60) {
+        afternoon.push(it);
+      } else {
+        night.push(it);
+      }
+    });
+
+    // 无时间但有坐标的景点按就近原则并入上午或下午，避免掉到住宿之后；无坐标的留在下午末尾
+    untimedDay.forEach((it) => {
+      if (!it._hasCoord) {
+        afternoon.push(it);
+        return;
+      }
+      if (morning.length && afternoon.length) {
+        const dM = nearestPhaseDist(it, morning.concat(breakfast));
+        const dA = nearestPhaseDist(it, afternoon.concat(lunch));
+        if (dM <= dA) morning.push(it);
+        else afternoon.push(it);
+      } else if (morning.length || !lunch.length) {
+        morning.push(it);
+      } else {
+        afternoon.push(it);
+      }
+    });
+
+    const sortedBreakfast = sortByTimeStable(breakfast);
+    const sortedLunch = sortByTimeStable(lunch);
+    const sortedDinner = sortByTimeStable(dinner);
+    const sortedStay = sortByTimeStable(stay);
+
+    const optMorning = reassignTimesInSegment(optimizeSegment(
+      morning,
+      sortedBreakfast[sortedBreakfast.length - 1] || null,
+      sortedLunch[0] || sortedDinner[0] || null
+    ));
+    const optAfternoon = reassignTimesInSegment(optimizeSegment(
+      afternoon,
+      sortedLunch[sortedLunch.length - 1] || optMorning.filter(x => x._hasCoord).slice(-1)[0] || null,
+      sortedDinner[0] || sortedStay[0] || null
+    ));
+    const optNight = reassignTimesInSegment(optimizeSegment(
+      night,
+      sortedDinner[sortedDinner.length - 1] || optAfternoon.filter(x => x._hasCoord).slice(-1)[0] || null,
+      sortedStay[0] || null
+    ));
+
+    finalOrder = sortedBreakfast
+      .concat(optMorning, sortedLunch, optAfternoon, sortedDinner, optNight, sortedStay);
+  }
+
+  const cleaned = finalOrder.map(({ _hasCoord, ...rest }) => rest);
+  const afterWithCoord = finalOrder.filter(it => it._hasCoord);
+  const after = pathLength(afterWithCoord);
+  const orderChanged = cleaned.some((it, i) => it.id !== list[i].id);
+  const timeChanged = cleaned.some((it, i) => String(it.time || '') !== String((list[i] && list[i].time) || ''));
 
   return {
-    order: ordered.concat(withoutCoord),
+    order: cleaned,
     before,
     after,
     saved: Math.max(0, before - after),
-    changed: ordered.some((it, i) => it.id !== withCoord[i].id),
-    positioned: withCoord.length,
-    skipped: withoutCoord.length
+    changed: orderChanged || timeChanged,
+    orderChanged,
+    timeChanged,
+    positioned: origWithCoord.length,
+    skipped: normalized.length - origWithCoord.length
   };
 }
 

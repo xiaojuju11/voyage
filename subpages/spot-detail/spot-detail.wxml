@@ -26,6 +26,10 @@
         <text class="hero-placeholder__text">{{spot.city || spot.category || '目的地'}}</text>
       </view>
     </view>
+    <view wx:if="{{mapAvailable && !mapPrecise}}" class="hero-hint">
+      <app-icon name="map-pin" size="26" />
+      <text class="hero-hint__text">该地点暂未收录精确位置，地图已定位到{{mapCity || '所在城市'}}</text>
+    </view>
 
     <view class="spot-header">
       <view class="spot-heading">

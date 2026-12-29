@@ -8,6 +8,10 @@
   <view class="summary-bar">
     <text class="summary-text tnum">{{summary}}</text>
     <view class="list-actions">
+      <button class="scan-btn" bindtap="openSharePrompt" hover-class="press" aria-label="扫码或输入分享码">
+        <app-icon name="scan" size="26" />
+        <text>分享码</text>
+      </button>
       <app-button wx:if="{{totalCount}}" type="primary" size="sm" icon="plus-w" icon-size="26" bind:tap="goCreate">新建行程</app-button>
       <button class="overflow" bindtap="openTripMenu" hover-class="press" aria-label="更多行程操作">
         <app-icon name="more" size="38" />
@@ -95,25 +99,31 @@
 
   <view wx:if="{{!totalCount && !loading}}" class="actions-stack">
     <app-button type="primary" size="lg" block icon="plus-w" bind:tap="goCreate">新建行程</app-button>
+    <view class="actions-stack__sub">
+      <app-button type="secondary" size="md" block icon="scan" bind:tap="openSharePrompt">扫一扫 / 输入分享码</app-button>
+    </view>
   </view>
 </view>
 
 <view wx:if="{{sharePrompt}}" class="mask" bindtap="closeSharePrompt" catchtouchmove="noop">
   <view class="modal" catchtap="noop">
     <view class="modal__head">
-      <view class="modal__title">输入分享码</view>
+      <view class="modal__title">查看好友行程</view>
       <button class="modal__close" bindtap="closeSharePrompt" aria-label="关闭">
         <app-icon name="close" size="34" />
       </button>
     </view>
-    <view class="modal__desc">输入好友发来的 8 位分享码或分享链接，即可只读查看行程</view>
+    <view class="modal__desc">扫描长图/海报上的二维码，或输入 8 位分享码（不区分大小写）即可只读查看</view>
+    <button class="modal__scan" bindtap="scanShare" hover-class="press">
+      <app-icon name="scan" size="30" />
+      <text>扫一扫 / 从相册识别二维码</text>
+    </button>
     <input
       class="modal__input"
       value="{{shareInput}}"
-      placeholder="输入 8 位分享码或链接"
+      placeholder="输入 8 位分享码或粘贴链接"
       placeholder-class="modal__ph"
       maxlength="240"
-      focus="{{sharePrompt}}"
       bindinput="onShareInput"
       confirm-type="go"
       bindconfirm="submitShareCode"

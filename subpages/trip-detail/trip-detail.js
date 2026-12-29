@@ -286,8 +286,10 @@ Page({
     const day = trip.days[index];
     if (!day) return;
     const stops = day.plans || [];
-    // 只展示完整的驾车估算，缺坐标或超过七段时回退直线距离。
-    if (stops.length < 2 || stops.length > 8 || stops.some(p => !p.lat || !p.lng)) return;
+    // 交通说明（轮渡/返程）与缺坐标的条目不计入导航点，避免一条缺坐标就把整天降级。
+    // 驾车估算最多支持 12 段，超过就走直线距离。
+    const navStops = model.navStops(stops);
+    if (navStops.length < 2 || navStops.length > 12) return;
 
     const sig = routeSignature(day);
     if (this.routeCache[sig]) {
@@ -296,7 +298,7 @@ Page({
     }
     if (Date.now() < (this.routeCooldownUntil || 0)) return;
 
-    const pairs = stops.slice(0, -1).map((s, i) => [s, stops[i + 1]]);
+    const pairs = navStops.slice(0, -1).map((s, i) => [s, navStops[i + 1]]);
     mapLimit(pairs, 2, ([a, b]) =>
       api.amap.direction(a.lng + ',' + a.lat, b.lng + ',' + b.lat, 'driving').catch(() => null)
     ).then((results) => {
@@ -339,11 +341,17 @@ Page({
       distance: meta.distance || day.route.distance
     });
     const legMeters = Array.isArray(meta.legMeters) ? meta.legMeters : [];
-    const nextPlans = legMeters.length
-      ? model.attachPlanGaps((day.plans || []).map((p, i) => (
-          legMeters[i] > 0 ? Object.assign({}, p, { roadMeters: legMeters[i] }) : p
-        )))
-      : day.plans;
+    // legMeters 按「导航点」顺序存储，这里要还原到 plans 的真实下标上（跳过交通说明与缺坐标条目）
+    let nextPlans = day.plans;
+    if (legMeters.length) {
+      let k = 0;
+      nextPlans = model.attachPlanGaps((day.plans || []).map(p => {
+        if (!model.isNavStop(p)) return p;
+        const meters = Number(legMeters[k]) > 0 ? Number(legMeters[k]) : 0;
+        k += 1;
+        return p.roadMeters === meters ? p : Object.assign({}, p, { roadMeters: meters });
+      }));
+    }
     const patch = {
       ['trip.days[' + index + '].route']: nextRoute,
       ['trip.days[' + index + '].plans']: nextPlans
@@ -610,7 +618,11 @@ Page({
       const plans = this.data.currentDay.plans || [];
       const byId = {};
       plans.forEach(p => { byId[String(p.id)] = p; });
-      const next = (r.items || []).map(it => byId[String(it.id)]).filter(Boolean);
+      const next = (r.items || []).map(it => {
+        const local = byId[String(it.id)];
+        if (!local) return null;
+        return Object.assign({}, local, { time: it.time || '' });
+      }).filter(Boolean);
 
       if (next.length !== plans.length) {
         await this.fetchDays(this.data.trip.id);

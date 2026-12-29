@@ -1,26 +1,60 @@
 <view class="csh-page about-page">
   <view class="about-hero-card">
-    <image class="about-hero" src="/images/story/picnic.jpg" mode="aspectFill" />
+    <image
+      class="about-hero"
+      src="/images/story/picnic.jpg"
+      mode="aspectFill"
+    />
+    <view class="about-hero-mask"></view>
+    <view class="about-hero-text">
+      <view class="about-hero-title">把每一段旅行，</view>
+      <view class="about-hero-title">整理成轻松的手账</view>
+      <view class="about-hero-sub">规划、记录、打卡，一站完成</view>
+    </view>
   </view>
 
   <view class="card about-intro">
     <view class="about-brand">Voyage</view>
-    <view class="about-sub">旅行规划与随行手账</view>
-    <view class="about-desc">集中整理目的地、行程时间轴、天气与预算，方便出发前规划与旅途中查看。</view>
+    <view class="about-sub">你的旅行规划与随行手账</view>
+    <view class="about-desc">
+      不用在地图、备忘录、账单和聊天记录之间来回切换。出发前安排行程，旅途中记录花费和打卡，回来后还能留下一份完整的旅行回忆。
+    </view>
   </view>
 
-  <view class="card about-info">
-    <view class="info-row">
-      <text class="info-label">版本</text>
-      <text class="info-value tnum">{{version}}</text>
+  <view class="about-section">
+    <view class="section-title">你可以这样使用</view>
+
+    <view class="feature-card" wx:for="{{features}}" wx:key="title">
+      <view class="feature-icon">{{item.icon}}</view>
+      <view class="feature-content">
+        <view class="feature-title">{{item.title}}</view>
+        <view class="feature-desc">{{item.desc}}</view>
+      </view>
     </view>
-    <view class="info-row">
-      <text class="info-label">视觉风格</text>
-      <text class="info-value">现代编辑感旅行手册</text>
+  </view>
+
+  <view class="card about-scene">
+    <view class="scene-title">从出发前，到旅途结束</view>
+    <view
+      class="scene-step {{index === steps.length - 1 ? 'scene-step--last' : ''}}"
+      wx:for="{{steps}}"
+      wx:key="title"
+    >
+      <view class="scene-dot">{{index + 1}}</view>
+      <view class="scene-text">
+        <view class="scene-name">{{item.title}}</view>
+        <view class="scene-desc">{{item.desc}}</view>
+      </view>
     </view>
-    <view class="info-row">
-      <text class="info-label">技术架构</text>
-      <text class="info-value">原生小程序 + Node 后端</text>
-    </view>
+  </view>
+
+  <view class="about-tip">
+    <text class="tip-mark">小提示</text>
+    <text class="tip-text">行程、预算和打卡记录会保存在当前设备中，建议在旅途结束前及时查看和整理。</text>
+  </view>
+
+  <view class="about-footer">
+    <view class="footer-slogan">愿每一次出发，都有迹可循</view>
+    <view class="footer-version">Voyage {{version}}</view>
   </view>
 </view>

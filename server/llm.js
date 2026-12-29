@@ -129,6 +129,7 @@ const PLAN_SYSTEM = [
   '住宿要求：每天最后加一条 category「住宿」的安排（最后一天返程可省），',
   'name 写推荐入住区域或酒店名，note 写「片区 + 人均参考 + 交通是否方便」；',
   '合规：不编造实时房价、房态和预订链接，价格只写「人均约 XX 元」这类区间；',
+  '避免重复：同一城市的早点、午晚餐饮、住宿每天要换不同店铺/片区，不要连着两天写同一家；景点也不要每天重复；',
   'name 不超过 20 字，note 不超过 40 字；优先使用用户提供的候选地点，不要编造门票价格和营业时间。'
 ].join('\n');
 
@@ -219,24 +220,97 @@ async function fetchAmapCandidates(city) {
   };
 }
 
-// 为 LLM 产出的条目补全来自高德候选的坐标（同名命中即附带，方便路线页直接绘点）
+// 名称归一化：去掉括号补充信息与标点空白，让「阿忠食坊大排档·20年老店(万象城店)」
+// 与「阿忠食坊大排档(万象城店)」这类改写也能命中坐标
+function normName(s) {
+  return String(s || '')
+    .replace(/[（(【\[][^）)】\]]*[）)】\]]/g, '')
+    .replace(/[\s·・．.,，。、;；:：!！?？\-—_/\\'"“”‘’|]/g, '')
+    .toLowerCase();
+}
+
+function hasCoord(it) {
+  return !!it && Number(it.lat) > 0 && Number(it.lng) > 0;
+}
+
+// 为 LLM 产出的条目补全来自高德候选的坐标（同名/模糊命中即附带，方便路线页直接绘点）
 function attachCoords(plan, poiList) {
   if (!plan || !Array.isArray(plan.days) || !poiList || !poiList.length) return plan;
   const byName = new Map();
+  const byNorm = [];
   poiList.forEach(p => {
-    if (p && p.name && p.lat != null && p.lng != null && !byName.has(p.name)) {
-      byName.set(p.name, { lat: p.lat, lng: p.lng });
-    }
+    if (!p || !p.name || p.lat == null || p.lng == null) return;
+    const coord = { lat: p.lat, lng: p.lng };
+    if (!byName.has(p.name)) byName.set(p.name, coord);
+    byNorm.push({ norm: normName(p.name), coord });
   });
   plan.days.forEach(d => {
     (d.items || []).forEach(it => {
+      if (!it) return;
       const hit = byName.get(it.name);
       if (hit) {
         it.lat = hit.lat;
         it.lng = hit.lng;
+        return;
+      }
+      const target = normName(it.name);
+      if (!target) return;
+      // 归一化后完全一致 → 互相包含（取最短的候选，避免「厦门」误配到「厦门大学」那种长名）
+      let fuzzy = byNorm.find(p => p.norm === target);
+      if (!fuzzy) {
+        fuzzy = byNorm.find(p => p.norm.length >= 2 && (p.norm.includes(target) || target.includes(p.norm)));
+      }
+      if (fuzzy) {
+        it.lat = fuzzy.coord.lat;
+        it.lng = fuzzy.coord.lng;
       }
     });
   });
+  return plan;
+}
+
+// 高德反查坐标缓存：city|name → {lat,lng} 或 null，避免同一地点反复请求
+const geocodeCache = new Map();
+
+// 兜底补坐标：LLM 改写名称、攻略库合成条目（早点 / 住宿）没有坐标时，
+// 按名称到高德搜一次，让「当天安排」的距离标注与地图绘点都能落到位。
+// 泛称（酒店早餐 / 市区住宿 / 街头早点）不是具体地点，搜出来也是错的，直接跳过。
+const GENERIC_NAMES = /^(酒店)?(早餐|午餐|晚餐|夜宵|住宿)$|自由探索|市区住宿|街头早点|片区住宿/;
+
+async function fillMissingCoords(plan, city) {
+  if (!plan || !Array.isArray(plan.days)) return plan;
+  if (!amap.config().configured) return plan;
+  const cityKey = String(city || '').trim();
+  const byName = new Map();
+  plan.days.forEach(d => {
+    (d.items || []).forEach(it => {
+      if (!it || !it.name || hasCoord(it)) return;
+      if (GENERIC_NAMES.test(String(it.name).trim())) return;
+      if (!byName.has(it.name)) byName.set(it.name, []);
+      byName.get(it.name).push(it);
+    });
+  });
+  const names = Array.from(byName.keys()).slice(0, 12);
+  if (!names.length) return plan;
+  await Promise.all(names.map(async (name) => {
+    const cacheKey = cityKey + '|' + name;
+    let hit = geocodeCache.get(cacheKey);
+    if (hit === undefined) {
+      try {
+        const res = await amap.search({ query: { keyword: name, city: cityKey, page: 1 } });
+        const first = ((res && res.list) || []).find(p => p && p.location && p.location.lat != null && p.location.lng != null);
+        hit = first ? { lat: Number(first.location.lat), lng: Number(first.location.lng) } : null;
+      } catch (err) {
+        hit = null;
+      }
+      geocodeCache.set(cacheKey, hit);
+    }
+    if (!hit) return;
+    byName.get(name).forEach(it => {
+      it.lat = hit.lat;
+      it.lng = hit.lng;
+    });
+  }));
   return plan;
 }
 
@@ -247,6 +321,7 @@ function buildPoiPlan(dates, city, spotPool, foodPool, title, source, options) {
   const spots = (spotPool || []).filter(s => s && s.name);
   const foods = (foodPool || []).filter(f => f && f.name);
   const stays = (opts.stayPool || []).filter(s => s && s.name);
+  const breakfastList = (opts.breakfasts || []).filter(b => b && b.name);
   const breakfast = opts.breakfast && opts.breakfast.name ? opts.breakfast : null;
   if (!spots.length && !foods.length) {
     return {
@@ -287,11 +362,14 @@ function buildPoiPlan(dates, city, spotPool, foodPool, title, source, options) {
     return item;
   };
 
-  const days = dates.map(date => {
+  const days = dates.map((date, dayIdx) => {
     const items = [];
-    // 早餐：有城市早点就用真实店名，没有就给「街头早点」这类可执行建议
-    items.push(breakfast
-      ? { time: '07:50', name: breakfast.name, category: '餐饮', note: breakfast.note || '当地早点，出门就近吃', duration: '40 分钟' }
+    // 早餐：有城市早点就按天轮换真实店名，没有就给「街头早点」这类可执行建议
+    const bf = breakfastList.length
+      ? breakfastList[dayIdx % breakfastList.length]
+      : breakfast;
+    items.push(bf
+      ? { time: '07:50', name: bf.name, category: '餐饮', note: bf.note || '当地早点，出门就近吃', duration: '40 分钟' }
       : { time: '07:50', name: city + '街头早点', category: '餐饮', note: '就近吃当地早饭，人均约 15-30 元', duration: '40 分钟' });
     const s1 = pickSpot();
     if (s1) items.push({ time: '09:30', name: s1.name, category: s1.category || '景点', note: s1.note || '上午游览', duration: '2h', lat: s1.lat ?? null, lng: s1.lng ?? null });
@@ -326,10 +404,11 @@ async function fallbackPlan(trip, spots, amapData) {
   const foodPool = dbFoods.length ? dbFoods.concat(realAmap.foods) : realAmap.foods;
   const stayPool = dbStays.concat(cityGuides.guideStays(trip.city)).concat(realAmap.hotels || []);
   const src = realAmap.spots.length ? 'amap' : (dbSpots.length ? 'guide' : 'rule');
-  return buildPoiPlan(dates, trip.city, spotPool, foodPool, trip.city + ' · 行程草稿', src, {
+  const plan = buildPoiPlan(dates, trip.city, spotPool, foodPool, trip.city + ' · 行程草稿', src, {
     stayPool,
-    breakfast: cityGuides.guideBreakfast(trip.city)
+    breakfasts: cityGuides.guideBreakfasts(trip.city)
   });
+  return fillMissingCoords(plan, trip.city);
 }
 
 // ---------- 快速规划（无需先建行程）----------
@@ -380,18 +459,19 @@ async function quickPlan(input) {
 
     try {
       const plan = await llmJsonPlan(user, dates, city + '行程');
-      return attachCoords(plan, amapData.spots.concat(amapData.foods).concat(amapData.hotels || []));
+      return fillMissingCoords(attachCoords(plan, amapData.spots.concat(amapData.foods).concat(amapData.hotels || [])), city);
     } catch (err) {
       console.error('[voyage-server] 快速规划大模型失败，降级本地/高德候选:', err && err.message);
     }
   }
 
-  if (guide) return cityGuides.guidePlan(city, dates);
+  if (guide) return fillMissingCoords(cityGuides.guidePlan(city, dates), city);
   const liveAmap = (amapData.spots.length || amapData.foods.length) ? amapData : await fetchAmapCandidates(city);
-  return buildPoiPlan(dates, city, liveAmap.spots, liveAmap.foods, city + ' · 精选路线', 'amap', {
+  const plan = buildPoiPlan(dates, city, liveAmap.spots, liveAmap.foods, city + ' · 精选路线', 'amap', {
     stayPool: liveAmap.hotels || [],
-    breakfast: cityGuides.guideBreakfast(city)
+    breakfasts: cityGuides.guideBreakfasts(city)
   });
+  return fillMissingCoords(plan, city);
 }
 
 // 大模型 JSON 排程调用：planTrip 与 quickPlan 共用；降级与日志由调用方负责
@@ -430,7 +510,7 @@ async function planTrip(trip, preferences, spots) {
 
   try {
     const plan = await llmJsonPlan(user, dates, trip.city + '行程');
-    return attachCoords(plan, amapData.spots.concat(amapData.foods));
+    return fillMissingCoords(attachCoords(plan, amapData.spots.concat(amapData.foods)), trip.city);
   } catch (err) {
     console.error('[voyage-server] AI 排程失败，已降级实时地点库:', err && err.message);
     return fallbackPlan(trip, spots, amapData);

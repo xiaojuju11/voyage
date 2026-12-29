@@ -583,3 +583,4 @@ button.fab-post {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+

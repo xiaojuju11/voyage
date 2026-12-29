@@ -1147,13 +1147,13 @@ function revokeShare(ctx) {
 // 分享码校验 + 取行程。码格式不对、码不存在、码已关闭，一律同一句话，
 // 避免被拿来探测「哪些分享码是有效的」。
 function findSharedTrip(rawCode) {
-  const code = String(rawCode || '');
+  const code = String(rawCode || '').trim().toLowerCase();
   if (!new RegExp('^[' + SHARE_ALPHABET + ']{' + SHARE_LEN + '}$').test(code)) {
     throw AppError.notFound('分享不存在或已关闭');
   }
 
   const trip = db.prepare(`SELECT t.id, t.title, t.city, t.start_date, t.end_date, t.transport, t.cover,
-      t.share_code, u.nickname AS owner
+      t.share_code, t.lat, t.lng, u.nickname AS owner
     FROM trips t LEFT JOIN users u ON u.id = t.user_id
     WHERE t.share_code = ? AND t.deleted_at IS NULL`).get(code);
   if (!trip) throw AppError.notFound('分享不存在或已关闭');
@@ -1212,6 +1212,45 @@ function getSharedTrip(ctx) {
       };
     })
   };
+}
+
+function copySharedTrip(ctx) {
+  const src = findSharedTrip(ctx.params[0]);
+  const srcDays = db.prepare('SELECT * FROM trip_days WHERE trip_id = ? ORDER BY day_index').all(src.id);
+  const srcItems = db.prepare(`SELECT i.*, d.day_index FROM day_items i
+    JOIN trip_days d ON d.id = i.day_id WHERE d.trip_id = ? ORDER BY d.day_index, i.sort_order, i.id`).all(src.id);
+
+  const daysTotal = Math.max(1, srcDays.length || dayCountBetween(src.start_date, src.end_date));
+  const rawStart = ctx.body && ctx.body.start_date ? String(ctx.body.start_date).trim() : '';
+  const startDate = rawStart ? validDate(rawStart, '出发日期') : (src.start_date || isoOf(new Date(Date.now() + 86400000)));
+  const startDt = parseISO(startDate);
+  const endDt = new Date(startDt.getFullYear(), startDt.getMonth(), startDt.getDate() + daysTotal - 1);
+  const endDate = isoOf(endDt);
+  const title = String((ctx.body && ctx.body.title) || '').trim().slice(0, 100) || (src.title + '（来自好友）').slice(0, 100);
+  const status = deriveTripStatus(startDate, endDate);
+
+  return withTransaction(() => {
+    const r = db.prepare(`INSERT INTO trips (user_id, title, city, start_date, end_date, transport, cover, budget, status, lat, lng)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`).run(
+      ctx.userId, title, src.city, startDate, endDate, src.transport || '', src.cover || '', status, src.lat ?? null, src.lng ?? null
+    );
+    const newTripId = Number(r.lastInsertRowid);
+    syncDays(newTripId, startDate, endDate, false);
+    const newDays = db.prepare('SELECT id, day_index FROM trip_days WHERE trip_id = ? ORDER BY day_index').all(newTripId);
+    const dayMap = new Map(newDays.map(d => [d.day_index, d.id]));
+    const ins = db.prepare(`INSERT INTO day_items (day_id, time, name, category, note, duration, lat, lng, images, sort_order)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    const orderByDay = new Map();
+    for (const it of srcItems) {
+      const targetDayId = dayMap.get(it.day_index);
+      if (!targetDayId) continue;
+      const ord = (orderByDay.get(targetDayId) || 0) + 1;
+      orderByDay.set(targetDayId, ord);
+      ins.run(targetDayId, it.time || '', it.name, it.category || '', it.note || '', it.duration || '',
+        it.lat ?? null, it.lng ?? null, it.images || '[]', ord);
+    }
+    return getTrip({ ...ctx, params: [String(newTripId)] });
+  });
 }
 
 // 海报用的二维码点阵（免登录）。
@@ -1493,8 +1532,8 @@ function saveDayOrder(ctx) {
   return { items: db.prepare('SELECT * FROM day_items WHERE day_id=? ORDER BY sort_order, id').all(day.id).map(formatDayItem) };
 }
 
-// 单日路线优化：最近邻 + 2-opt 重排 sort_order。
-// 只改顺序，不改时间/名称/坐标；没有坐标的安排原样留在末尾，不会被丢掉。
+// 单日路线优化：按时段角色（早餐→上午→午餐→下午→晚餐→夜景→住宿）分段做最近邻 + 2-opt，
+// 同步更新 sort_order 和各时段内升序时间，避免早餐排到晚上、住宿排在中间、时间乱序。
 function reorderDay(ctx) {
   const day = assertDayOwner(ctx.params[0], ctx.userId);
   const dayId = day.id;
@@ -1503,9 +1542,9 @@ function reorderDay(ctx) {
   const plan = routeOrder.optimizeOrder(items);
 
   if (plan.changed) {
-    const upd = db.prepare('UPDATE day_items SET sort_order=? WHERE id=?');
+    const upd = db.prepare('UPDATE day_items SET sort_order=?, time=? WHERE id=?');
     withTransaction(() => {
-      plan.order.forEach((it, i) => upd.run(i + 1, it.id));
+      plan.order.forEach((it, i) => upd.run(i + 1, it.time || '', it.id));
     });
   }
 
@@ -2589,6 +2628,8 @@ const routes = [
   ['GET',  /^\/api\/share\/([A-Za-z0-9]+)$/, false, getSharedTrip],
   // 海报二维码点阵：同样免登录，只回 0/1 矩阵，不回任何行程内容
   ['GET',  /^\/api\/share\/([A-Za-z0-9]+)\/qr$/, false, shareQr],
+  // 一键把分享行程抄作业保存为本人行程（需要登录，不复制预算/账目/备忘/清单）
+  ['POST', /^\/api\/share\/([A-Za-z0-9]+)\/copy$/, true, copySharedTrip],
 
   ['GET',  /^\/api\/profile$/,         true,  getProfile],
   ['PUT',  /^\/api\/profile$/,         true,  updateProfile],
