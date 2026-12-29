@@ -22,6 +22,7 @@
         "settlement/settlement",
         "assistant/assistant",
         "spot-detail/spot-detail",
+        "map-nav/map-nav",
         "trip-places/trip-places",
         "share/share",
         "share-poster/share-poster",

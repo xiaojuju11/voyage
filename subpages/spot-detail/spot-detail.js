@@ -221,17 +221,18 @@ Page({
     }
   },
 
+  // 左下角「查看地图」：进入全屏地图页，右下角「去这里」可直接拉起高德地图导航
   viewMap() {
     const spot = this.data.spot;
     if (!spot || !this.data.mapAvailable) return;
     const center = this.data.mapCenter;
-    wx.openLocation({
-      latitude: center.lat,
-      longitude: center.lng,
-      name: spot.name,
-      address: spot.address || (this.data.mapCity && !this.data.mapPrecise ? this.data.mapCity + ' · 大致位置' : ''),
-      scale: this.data.mapPrecise ? 16 : 12,
-      fail: () => wx.showToast({ title: '地图暂不可用，请稍后重试', icon: 'none' })
-    });
+    const parts = ['name=' + encodeURIComponent(spot.name || '')];
+    if (this.data.mapPrecise) {
+      parts.push('lat=' + center.lat, 'lng=' + center.lng);
+    }
+    const city = this.data.mapCity || spot.city || '';
+    if (city) parts.push('city=' + encodeURIComponent(city));
+    if (spot.address) parts.push('address=' + encodeURIComponent(spot.address));
+    nav.navigateTo({ url: '/subpages/map-nav/map-nav?' + parts.join('&') });
   }
 });
