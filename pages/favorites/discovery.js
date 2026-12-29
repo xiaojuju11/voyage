@@ -146,7 +146,9 @@ module.exports = () => ({
   },
 
   async loadGuides(city) {
-    const targetCity = city !== undefined ? city : (this.data.guideCity || '');
+    const rawCity = city !== undefined ? city : (this.data.guideCity || '');
+    // bind:action 会把事件对象传进来，非字符串一律当「全部」，避免把 [object Object] 发给后端
+    const targetCity = typeof rawCity === 'string' ? rawCity.trim() : '';
     const q = (this.data.guideQuery || '').trim();
     const feedType = this.data.feedType || 'all';
     const request = {};
@@ -156,13 +158,20 @@ module.exports = () => ({
       const [postRes, guideRes] = await Promise.all([
         feedType === 'guide'
           ? Promise.resolve({ list: [], cities: [] })
-          : api.posts.list({ city: targetCity || undefined, q: q || undefined, limit: 30 }).catch(() => ({ list: [], cities: [] })),
+          : api.posts.list({ city: targetCity || undefined, q: q || undefined, limit: 30 }).catch(err => ({ list: [], cities: [], error: err })),
         feedType === 'post'
           ? Promise.resolve({ list: [], cities: [] })
-          : api.guides.list({ city: targetCity || undefined, limit: 30 }).catch(() => ({ list: [], cities: [] }))
+          : api.guides.list({ city: targetCity || undefined, limit: 30 }).catch(err => ({ list: [], cities: [], error: err }))
       ]);
       if (this.unloaded || this.guidesRequest !== request) return;
       this.guidesLoaded = true;
+
+      // 请求失败时不要伪装成「没有内容」，直接把真实原因显示出来
+      const failed = postRes.error || guideRes.error;
+      if (failed && !(postRes.list || []).length && !(guideRes.list || []).length) {
+        this.setData({ guidesLoading: false, guidesError: (failed && failed.message) || '内容读取失败' });
+        return;
+      }
 
       const postList = ((postRes && postRes.list) || []).map(p => {
         const source = postSourceMeta(p);
@@ -208,6 +217,12 @@ module.exports = () => ({
 
   setGuideQuery(e) {
     this.setData({ guideQuery: e.detail.value });
+  },
+
+  // 空状态/错误卡的「重新加载」：忽略组件事件对象，按当前城市重新拉一次
+  reloadGuides() {
+    this.guidesLoaded = false;
+    this.loadGuides(this.data.guideCity);
   },
 
   searchGuides() {

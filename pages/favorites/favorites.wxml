@@ -29,7 +29,7 @@
       <button wx:for="{{guideCities}}" wx:key="*this" class="city {{guideCity === item ? 'on' : ''}}" bindtap="filterGuideCity" data-city="{{item}}">{{item}}</button>
     </scroll-view>
     <loading wx:if="{{guidesLoading}}" text="正在加载好去处…" rows="{{3}}" />
-    <empty wx:elif="{{guidesError}}" icon="info" title="{{guidesError}}" action-text="重新加载" bind:action="loadGuides" />
+    <empty wx:elif="{{guidesError}}" icon="info" title="{{guidesError}}" action-text="重新加载" bind:action="reloadGuides" />
     <empty wx:elif="{{!feedItems.length}}" icon="compass" title="没有匹配的笔记或攻略" desc="换个城市或关键词试试，也可以发布你的第一篇" action-text="发布笔记" bind:action="openCompose" />
     <view wx:else class="guide-grid">
       <view wx:for="{{feedItems}}" wx:key="key" class="guide-card">
