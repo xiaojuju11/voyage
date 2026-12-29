@@ -265,34 +265,37 @@ button.section__link {
 
 .plan {
   display: flex;
-  gap: 20rpx;
+  gap: 12rpx;
   align-items: flex-start;
 }
 
 .plan__time {
   flex: none;
-  width: 96rpx;
+  width: 82rpx;
   padding-top: 20rpx;
   line-height: 42rpx;
-  font-size: 28rpx;
+  font-size: 26rpx;
   font-weight: 500;
   color: var(--ink-primary);
 }
 
 .plan__mark {
   position: relative;
-  width: 14rpx;
+  width: 78rpx;
   flex: none;
   align-self: stretch;
+  display: flex;
+  justify-content: center;
 }
 
 .plan__mark::before {
   content: '';
   position: absolute;
-  left: 6rpx;
-  top: 46rpx;
-  bottom: -46rpx;
-  width: 1rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 44rpx;
+  bottom: -44rpx;
+  width: 2rpx;
   background: var(--border-hairline);
 }
 
@@ -304,13 +307,15 @@ button.section__link {
   content: '';
   position: absolute;
   top: 34rpx;
-  left: 2rpx;
-  width: 10rpx;
-  height: 10rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 12rpx;
+  height: 12rpx;
   border-radius: 50%;
   background: var(--bg-surface);
   border: 2rpx solid var(--brand-muted);
   box-sizing: border-box;
+  z-index: 1;
 }
 
 .plan--first .plan__mark::after {
@@ -318,12 +323,32 @@ button.section__link {
   border-color: var(--brand);
 }
 
+/* 上下景点之间的距离徽章（直接居中标注在时间轴竖线上） */
+.plan__dist {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 72rpx;
+  z-index: 2;
+  padding: 2rpx 8rpx;
+  border-radius: var(--r-pill);
+  background: var(--bg-surface);
+  border: 1rpx solid var(--border-brand);
+  color: var(--brand-muted);
+  font-size: 18rpx;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
 .plan__main {
   flex: 1;
   min-width: 0;
+  min-height: 112rpx;
   padding: 20rpx 0 28rpx;
   border-bottom: 1rpx solid var(--border-hairline);
   word-break: break-word;
+  box-sizing: border-box;
 }
 
 .plan:last-child .plan__main {

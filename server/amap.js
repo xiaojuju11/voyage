@@ -224,7 +224,8 @@ async function search(ctx) {
       if (hit && ['市', '直辖市', '城市'].includes(hit.level)) region = hit.adcode || keyword;
     }
     const json = await call('/v5/place/text', {
-      types: '110000', keywords: region ? '' : keyword, region,
+      types: ctx.query.allTypes === '1' ? undefined : '110000',
+      keywords: region ? '' : keyword, region,
       city_limit: region ? 'true' : undefined, show_fields: 'business,photos',
       page_num: ctx.query.page || 1, page_size: 20
     });

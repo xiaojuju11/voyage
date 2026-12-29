@@ -425,6 +425,15 @@ function listTrips(ctx) {
 function getTrip(ctx) {
   const t = db.prepare('SELECT * FROM trips WHERE id = ? AND user_id = ? AND deleted_at IS NULL').get(n(ctx.params[0]), ctx.userId);
   if (!t) throw AppError.notFound('行程不存在');
+  if (!t.cover && t.city && amap.keyConfigured()) {
+    const days = db.prepare('SELECT id FROM trip_days WHERE trip_id = ? ORDER BY day_index').all(t.id);
+    const items = days.length
+      ? db.prepare(`SELECT i.name, i.category FROM day_items i JOIN trip_days d ON d.id = i.day_id
+          WHERE d.trip_id = ? ORDER BY d.day_index, i.sort_order, i.id`).all(t.id)
+      : [];
+    const hint = firstScenicSpotName([{ items }]);
+    backfillTripCoverIfEmpty(t.id, t.city, hint);
+  }
   return { ...t, status: deriveTripStatus(t.start_date, t.end_date) };
 }
 
@@ -447,20 +456,55 @@ function deriveTripStatus(startDate, endDate) {
   return 'upcoming';
 }
 
-// 自动为目的地城市匹配真实地标封面图（本地景点库优先 → 高德景点实图 → 空字符串回退中性风景）
+// 自动为目的地城市/核心景点匹配真实地标封面图（本地景点库优先 → 高德景点实图 → 空字符串回退中性风景）
 const cityCoverCache = new Map();
-async function resolveCityCover(rawCity) {
+const coverBackfillRunning = new Set();
+
+function firstScenicSpotName(days) {
+  if (!Array.isArray(days)) return '';
+  const skipRe = /站$|机场|码头|酒店|住宿|宾馆|民宿|客栈|餐厅|面线糊|沙茶面|火锅|晚餐|午餐|早餐|返程|漫步|步行街|骑行/;
+  for (const d of days) {
+    const items = d && Array.isArray(d.items) ? d.items : [];
+    const hit = items.find(it => {
+      if (!it || !it.name) return false;
+      const cat = String(it.category || '').trim();
+      const name = String(it.name || '').trim();
+      if (skipRe.test(name)) return false;
+      return /景点|风景|名胜|古迹|公园|博物馆|乐园/.test(cat);
+    });
+    if (hit) return String(hit.name).trim();
+  }
+  return '';
+}
+
+function normalizeSpotMatch(text) {
+  return String(text || '').replace(/风景名胜区|风景区|旅游区|景区|公园|遗址/g, '').replace(/\s+/g, '').trim();
+}
+
+async function resolveCityCover(rawCity, rawSpotHint) {
   const city = String(rawCity || '').trim().replace(/市$/, '');
+  const spotHint = String(rawSpotHint || '').trim();
   if (!city || city === '旅行地') return '';
-  if (cityCoverCache.has(city)) return cityCoverCache.get(city);
+  const cacheKey = spotHint ? `${city}::${spotHint}` : city;
+  if (cityCoverCache.has(cacheKey)) return cityCoverCache.get(cacheKey);
 
   try {
-    const dbRow = db.prepare(`SELECT cover FROM spots
-      WHERE (city = ? OR city = ?) AND cover LIKE 'https://%'
-      ORDER BY rating DESC, id ASC LIMIT 1`).get(city, city + '市');
-    if (dbRow && dbRow.cover) {
-      cityCoverCache.set(city, dbRow.cover);
-      return dbRow.cover;
+    if (spotHint) {
+      const spotRow = db.prepare(`SELECT cover FROM spots
+        WHERE (city = ? OR city = ?) AND name LIKE ? AND cover LIKE 'https://%'
+        ORDER BY rating DESC, id ASC LIMIT 1`).get(city, city + '市', `%${spotHint}%`);
+      if (spotRow && spotRow.cover) {
+        cityCoverCache.set(cacheKey, spotRow.cover);
+        return spotRow.cover;
+      }
+    } else {
+      const dbRow = db.prepare(`SELECT cover FROM spots
+        WHERE (city = ? OR city = ?) AND cover LIKE 'https://%'
+        ORDER BY rating DESC, id ASC LIMIT 1`).get(city, city + '市');
+      if (dbRow && dbRow.cover) {
+        cityCoverCache.set(cacheKey, dbRow.cover);
+        return dbRow.cover;
+      }
     }
   } catch (e) {}
 
@@ -468,29 +512,63 @@ async function resolveCityCover(rawCity) {
 
   const guide = cityGuides.findGuide(city);
   const landmark = guide ? (cityGuides.guideSpots(guide)[0] || '') : '';
-  const keyword = landmark ? `${city} ${landmark}` : `${city} 旅游景点`;
-  try {
-    const res = await Promise.race([
-      amap.search({ query: { keyword, scenic: '1', page: 1 } }),
-      new Promise(resolve => setTimeout(() => resolve(null), 3000))
-    ]);
-    const list = (res && Array.isArray(res.list) ? res.list : [])
-      .filter(p => p && Array.isArray(p.photos) && p.photos.length && /^https:\/\//i.test(p.photos[0].url))
-      .sort((a, b) => {
-        const aOfficial = /store\.is\.autonavi\.com/i.test(a.photos[0].url) ? 1 : 0;
-        const bOfficial = /store\.is\.autonavi\.com/i.test(b.photos[0].url) ? 1 : 0;
+  const queries = [];
+  // 具体景点：允许全类型检索（覆盖博物馆/古迹/建筑等），且强制要求名称匹配，绝不误用无关景点图
+  if (spotHint) queries.push({ keyword: `${city} ${spotHint}`, target: spotHint, strict: true, allTypes: '1' });
+  if (landmark && landmark !== spotHint) queries.push({ keyword: `${city} ${landmark}`, target: landmark, strict: false });
+  if (!queries.length) queries.push({ keyword: `${city} 旅游景点`, target: '', strict: false });
+  else if (spotHint) queries.push({ keyword: `${city} 旅游景点`, target: '', strict: false });
+
+  for (const q of queries) {
+    const targetNorm = normalizeSpotMatch(q.target);
+    try {
+      const res = await Promise.race([
+        amap.search({ query: { keyword: q.keyword, scenic: '1', allTypes: q.allTypes, page: 1 } }),
+        new Promise(resolve => setTimeout(() => resolve(null), 8000))
+      ]);
+      const junkSubPoi = /停车场|地下车库|出入口|检票|售票处?|卫生间|厕所|公交站|地铁站|[东西南北正]门$|入口$|出口$/;
+      const matchRank = (p) => {
+        if (!targetNorm) return 0;
+        const name = normalizeSpotMatch(p.name);
+        if (!name) return 0;
+        if (name === targetNorm) return 2;
+        if (name.includes(targetNorm) || targetNorm.includes(name)) return 1;
+        return 0;
+      };
+      let list = (res && Array.isArray(res.list) ? res.list : [])
+        .map((p, idx) => ({ p, idx, rank: matchRank(p) }))
+        .filter(({ p }) => p && !junkSubPoi.test(String(p.name || '')) && Array.isArray(p.photos) && p.photos.length && /^https:\/\//i.test(p.photos[0].url));
+      if (q.strict) list = list.filter(x => x.rank > 0);
+      list.sort((a, b) => {
+        if (a.rank !== b.rank) return b.rank - a.rank;
+        const aOfficial = /store\.is\.autonavi\.com/i.test(a.p.photos[0].url) ? 1 : 0;
+        const bOfficial = /store\.is\.autonavi\.com/i.test(b.p.photos[0].url) ? 1 : 0;
         if (aOfficial !== bOfficial) return bOfficial - aOfficial;
-        return (b.rating || 0) - (a.rating || 0);
+        if (a.idx !== b.idx) return a.idx - b.idx;
+        return (b.p.rating || 0) - (a.p.rating || 0);
       });
-    const url = list[0] ? list[0].photos[0].url : '';
-    if (url) {
-      if (cityCoverCache.size >= 200) cityCoverCache.delete(cityCoverCache.keys().next().value);
-      cityCoverCache.set(city, url);
-    }
-    return url;
-  } catch (e) {
-    return '';
+      const url = list[0] ? list[0].p.photos[0].url : '';
+      if (url) {
+        if (cityCoverCache.size >= 200) cityCoverCache.delete(cityCoverCache.keys().next().value);
+        cityCoverCache.set(cacheKey, url);
+        return url;
+      }
+    } catch (e) {}
   }
+  return '';
+}
+
+function backfillTripCoverIfEmpty(tripId, city, spotHint) {
+  const tid = Number(tripId);
+  if (!tid || !city || coverBackfillRunning.has(tid)) return;
+  coverBackfillRunning.add(tid);
+  resolveCityCover(city, spotHint)
+    .then(url => {
+      if (!url) return;
+      db.prepare("UPDATE trips SET cover = ? WHERE id = ? AND (cover IS NULL OR cover = '')").run(url, tid);
+    })
+    .catch(() => {})
+    .finally(() => { coverBackfillRunning.delete(tid); });
 }
 
 async function createTrip(ctx, initialPlan = null) {
@@ -498,7 +576,8 @@ async function createTrip(ctx, initialPlan = null) {
   const v = checkTripInput(b);
   const status = b.status || deriveTripStatus(v.startDate, v.endDate);
   const { lat, lng } = sanitizeCoordPair(b.lat, b.lng);
-  const cover = String(b.cover || '').trim() || await resolveCityCover(v.city);
+  const spotHint = initialPlan && Array.isArray(initialPlan.days) ? firstScenicSpotName(initialPlan.days) : '';
+  const cover = String(b.cover || '').trim() || await resolveCityCover(v.city, spotHint);
   return withTransaction(() => {
     const r = db.prepare(`INSERT INTO trips (user_id,title,city,start_date,end_date,transport,cover,budget,status,lat,lng)
       VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(ctx.userId, v.title, v.city, v.startDate, v.endDate,
@@ -1192,7 +1271,7 @@ function assertDayOwner(dayId, userId) {
 async function tryGeocodeCoords(name, city) {
   if (!name || !city || !amap.keyConfigured()) return null;
   try {
-    const timer = new Promise(resolve => setTimeout(() => resolve(null), 1200));
+    const timer = new Promise(resolve => setTimeout(() => resolve(null), 2500));
     const res = await Promise.race([
       amap.geocode({ query: { address: name, city } }),
       timer
@@ -1224,6 +1303,10 @@ async function addItem(ctx) {
   const r = db.prepare(`INSERT INTO day_items (day_id,time,name,category,note,duration,lat,lng,images,sort_order)
     VALUES (?,?,?,?,?,?,?,?,?,?)`).run(day.id, b.time || '', name, b.category || '', b.note || '',
       b.duration || '', lat, lng, JSON.stringify(images), b.sort_order || max + 1);
+  if (day.city && (!b.category || /景点|风景|名胜|古迹|公园|博物馆|乐园/.test(String(b.category)))) {
+    const tripRow = db.prepare('SELECT id, cover FROM trips WHERE id = ?').get(day.trip_id);
+    if (tripRow && !tripRow.cover) backfillTripCoverIfEmpty(tripRow.id, day.city, name);
+  }
   return formatDayItem(db.prepare('SELECT * FROM day_items WHERE id=?').get(Number(r.lastInsertRowid)));
 }
 
@@ -2359,7 +2442,11 @@ async function applyAiPlan(ctx) {
   if (!days.length) throw AppError.badRequest('没有可导入的行程');
 
   const coords = await planCoordinates(trip.city, trip.start_date, trip.end_date, days);
-  return withTransaction(() => insertPlan(trip.id, days, coords));
+  const result = withTransaction(() => insertPlan(trip.id, days, coords));
+  if (!trip.cover && trip.city) {
+    backfillTripCoverIfEmpty(trip.id, trip.city, firstScenicSpotName(days));
+  }
+  return result;
 }
 
 async function saveQuickPlan(ctx) {
@@ -2388,13 +2475,15 @@ async function planCoordinates(city, startDate, endDate, days) {
         if (nm && it.lat == null && it.lng == null && !names.includes(nm)) names.push(nm);
       });
     });
-    const jobs = names.slice(0, 15).map(async nm => {
+    const targetNames = names.slice(0, 15);
+    const budgetMs = Math.min(Math.max(targetNames.length * 450 + 1500, 3000), 8000);
+    const jobs = targetNames.map(async nm => {
       const geo = await tryGeocodeCoords(nm, city);
       if (geo) coordMap[nm] = geo;
     });
     await Promise.race([
       Promise.all(jobs),
-      new Promise(resolve => setTimeout(resolve, 1500))
+      new Promise(resolve => setTimeout(resolve, budgetMs))
     ]);
   }
 

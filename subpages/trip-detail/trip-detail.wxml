@@ -107,7 +107,9 @@
           hover-stay-time="60"
         >
           <view class="plan__time tnum">{{item.time || '待定'}}</view>
-          <view class="plan__mark"></view>
+          <view class="plan__mark">
+            <view wx:if="{{index < currentDay.plans.length - 1 && item.railDistance}}" class="plan__dist tnum">{{item.railDistance}}</view>
+          </view>
           <view class="plan__main">
             <view class="plan__head">
               <view class="plan__name">{{item.name}}</view>
@@ -129,13 +131,12 @@
                 catchtap="previewPlanImages"
               />
             </view>
-            <!-- py：打卡状态、站间距离 -->
-            <view class="py-timeline-meta" wx:if="{{item.checked_in_at || item.distanceText}}">
-              <view wx:if="{{item.checked_in_at}}" class="py-tag-checked">
+            <!-- py：打卡状态 -->
+            <view class="py-timeline-meta" wx:if="{{item.checked_in_at}}">
+              <view class="py-tag-checked">
                 <app-icon name="check-circle" size="26" />
                 <text>已打卡</text>
               </view>
-              <view class="py-distance-tip tnum" wx:if="{{item.distanceText}}">↓ {{item.distanceText}}</view>
             </view>
           </view>
           <view wx:if="{{editing}}" class="plan__edit-wrap">

@@ -115,6 +115,8 @@ function normalizePlan(item, index) {
     checkin_note: item.checkin_note || '',
     checkin_post_id: item.checkin_post_id ?? null,
     distanceText: '',
+    railDistance: '',
+    roadMeters: 0,
     thumb: item.cover || item.image || matchThumb(category, name),
     icon: matchIcon(category, name),
     lat: Number(item.lat || item.latitude || 0),
@@ -162,14 +164,29 @@ function deriveDayRoute(plans) {
   };
 }
 
+function formatRailDistance(meters) {
+  const m = Number(meters);
+  if (!Number.isFinite(m) || m <= 0) return '';
+  if (m < 1000) return Math.round(m) + 'm';
+  const km = Math.round((m / 1000) * 10) / 10;
+  return String(km).replace(/\.0$/, '') + 'km';
+}
+
 function attachPlanGaps(plans) {
   const list = Array.isArray(plans) ? plans : [];
   return list.map((p, idx) => {
     const next = list[idx + 1];
-    const m = next ? geo.haversineMeters(p, next) : null;
-    const distanceText = m ? ('直线约 ' + geo.formatMeters(m)) : '';
-    if (p.distanceText === distanceText) return p;
-    return Object.assign({}, p, { distanceText });
+    if (!next) {
+      if (!p.distanceText && !p.railDistance && !p.roadMeters) return p;
+      return Object.assign({}, p, { distanceText: '', railDistance: '', roadMeters: 0 });
+    }
+    const roadM = Number(p.roadMeters) > 0 ? Number(p.roadMeters) : 0;
+    const straightM = geo.haversineMeters(p, next);
+    const chosenM = roadM || straightM;
+    const distanceText = chosenM ? ((roadM ? '约 ' : '直线约 ') + geo.formatMeters(chosenM)) : '';
+    const railDistance = formatRailDistance(chosenM);
+    if (p.distanceText === distanceText && p.railDistance === railDistance) return p;
+    return Object.assign({}, p, { distanceText, railDistance });
   });
 }
 
@@ -371,6 +388,7 @@ module.exports = {
   buildTrip,
   deriveDayRoute,
   attachPlanGaps,
+  formatRailDistance,
   readTripCache,
   writeTripCache,
   defaultStay,

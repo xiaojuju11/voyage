@@ -286,8 +286,8 @@ Page({
     const day = trip.days[index];
     if (!day) return;
     const stops = day.plans || [];
-    // 只展示完整的驾车估算，缺坐标或超过五段时只显示地点数。
-    if (stops.length < 2 || stops.length > 6 || stops.some(p => !p.lat || !p.lng)) return;
+    // 只展示完整的驾车估算，缺坐标或超过七段时回退直线距离。
+    if (stops.length < 2 || stops.length > 8 || stops.some(p => !p.lat || !p.lng)) return;
 
     const sig = routeSignature(day);
     if (this.routeCache[sig]) {
@@ -303,20 +303,22 @@ Page({
       let totalSec = 0;
       let totalMeters = 0;
       let valid = 0;
-      results.forEach(res => {
+      const legMeters = results.map(res => {
         const path = res && res.paths && res.paths[0];
-        if (!path || !(Number(path.duration) > 0) || !(Number(path.distance) > 0)) return;
+        if (!path || !(Number(path.duration) > 0) || !(Number(path.distance) > 0)) return 0;
         valid += 1;
         totalSec += Number(path.duration || 0);
         totalMeters += Number(path.distance || 0);
+        return Number(path.distance || 0);
       });
-      if (valid !== pairs.length) {
-        if (!valid) this.routeCooldownUntil = Date.now() + 60000;
+      if (!valid) {
+        this.routeCooldownUntil = Date.now() + 60000;
         return;
       }
       const meta = {
-        duration: formatDurationText(totalSec),
-        distance: formatDistanceText(totalMeters)
+        duration: valid === pairs.length ? formatDurationText(totalSec) : '',
+        distance: valid === pairs.length ? formatDistanceText(totalMeters) : '',
+        legMeters
       };
       this.routeCache[sig] = meta;
       // 请求发出后若已增删或重排地点，丢弃旧顺序的估算。
@@ -332,12 +334,23 @@ Page({
     const trip = this.data.trip;
     if (!trip || !trip.days || !trip.days[index]) return;
     const day = trip.days[index];
-    const nextRoute = Object.assign({}, day.route, meta);
+    const nextRoute = Object.assign({}, day.route, {
+      duration: meta.duration || day.route.duration,
+      distance: meta.distance || day.route.distance
+    });
+    const legMeters = Array.isArray(meta.legMeters) ? meta.legMeters : [];
+    const nextPlans = legMeters.length
+      ? model.attachPlanGaps((day.plans || []).map((p, i) => (
+          legMeters[i] > 0 ? Object.assign({}, p, { roadMeters: legMeters[i] }) : p
+        )))
+      : day.plans;
     const patch = {
-      ['trip.days[' + index + '].route']: nextRoute
+      ['trip.days[' + index + '].route']: nextRoute,
+      ['trip.days[' + index + '].plans']: nextPlans
     };
     if (this.data.dayIndex === index) {
       patch['currentDay.route'] = nextRoute;
+      patch['currentDay.plans'] = nextPlans;
     }
     this.setData(patch);
   },
@@ -569,7 +582,8 @@ Page({
 
   // 更新当前天的 plans 并同步更新当日动态路线（同步 currentDay 与 trip.days 两处引用）
   setDayPlans(plans) {
-    const nextPlans = model.attachPlanGaps(plans);
+    const cleared = (plans || []).map(p => (p && p.roadMeters ? Object.assign({}, p, { roadMeters: 0 }) : p));
+    const nextPlans = model.attachPlanGaps(cleared);
     const days = this.data.trip.days.slice();
     const route = model.deriveDayRoute(nextPlans);
     days[this.data.dayIndex] = Object.assign({}, days[this.data.dayIndex], { plans: nextPlans, route });
@@ -1028,7 +1042,7 @@ Page({
         title: r.reused ? '分享链接已就绪' : '分享已开启',
         content: '分享码 ' + r.share_code.toUpperCase() + '。点右上角「···」转发，或复制分享码发给朋友。',
         cancelText: '完成',
-        confirmText: '复制分享码',
+        confirmText: '复制代码',
         success: res => { if (res.confirm) wx.setClipboardData({ data: r.share_code }); }
       });
     } catch (err) {
@@ -1145,7 +1159,8 @@ Page({
     wx.showModal({
       title: '移入回收站',
       content: '「' + (trip.name || '这个行程') + '」将被移入回收站，可在「我的 → 回收站」中一键恢复或彻底删除。确定移除？',
-      confirmText: '移入回收站',
+      confirmText: '确认移除',
+      cancelText: '取消',
       confirmColor: THEME.DANGER,
       success: (res) => {
         if (!res.confirm) return;
@@ -1158,13 +1173,21 @@ Page({
             if (app && app.globalData) app.globalData.currentTripId = null;
             wx.hideLoading();
             wx.showToast({ title: '已移入回收站', icon: 'success' });
-            setTimeout(() => wx.switchTab({ url: '/pages/trips/trips' }), 800);
+            setTimeout(() => {
+              wx.switchTab({
+                url: '/pages/trips/trips',
+                fail: () => { this.deletingTrip = false; }
+              });
+            }, 600);
           })
           .catch(err => {
             this.deletingTrip = false;
             wx.hideLoading();
             wx.showToast({ title: (err && err.message) || '删除失败', icon: 'none' });
           });
+      },
+      fail: () => {
+        wx.showToast({ title: '弹窗打开失败，请重试', icon: 'none' });
       }
     });
   },
