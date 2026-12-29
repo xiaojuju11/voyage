@@ -2,7 +2,7 @@
   <view class="ai-head">
     <view class="ai-eyebrow">{{generated ? '路线草稿' : (mode === 'parse' ? '智能解析' : '行程规划')}}</view>
     <view class="ai-title">{{generated || loading ? (mode === 'trip' ? city : (cityInput || '提取结果')) : (mode === 'parse' ? '小红书链接 / 攻略提取' : (mode === 'quick' ? '规划新的旅程' : '为已有行程排期'))}}</view>
-    <view class="ai-sub" wx:if="{{!generated && !loading}}">{{mode === 'parse' ? '粘贴小红书分享链接、口令或攻略文字，自动提取景点与路线并勾选添加' : (mode === 'quick' ? '填写目的地、天数与偏好，生成可编辑的每日安排' : '结合已有行程日期与偏好，生成可导入的日程草稿')}}</view>
+    <view class="ai-sub" wx:if="{{!generated && !loading}}">{{mode === 'parse' ? '粘贴小红书分享链接，自动从公开正文和配图中提取景点与路线。也可直接粘贴攻略文字。' : (mode === 'quick' ? '填写目的地、天数与偏好，生成可编辑的每日安排' : '结合已有行程日期与偏好，生成可导入的日程草稿')}}</view>
   </view>
 
   <block wx:if="{{!generated && !loading}}">
@@ -26,7 +26,7 @@
 
         <view wx:if="{{detectedXhsUrl}}" class="link-badge">
           <app-icon name="info" size="24" />
-          <text class="link-badge__text">已识别小红书链接，提取时将自动读取公开笔记</text>
+          <text class="link-badge__text">已识别小红书链接，将读取公开正文和配图</text>
         </view>
 
         <view class="parse-tools">
@@ -42,7 +42,7 @@
             <app-icon name="chevron-right" size="26" />
           </view>
         </picker>
-        <view class="parse-tip">注：如遇小红书登录或安全验证，请复制笔记正文文字粘贴到上方框内即可离线解析。</view>
+        <view class="parse-tip">公开图文会交由已配置的模型分析。遇到登录或安全验证时，请改为粘贴攻略正文。</view>
       </block>
 
       <block wx:elif="{{mode === 'quick'}}">
@@ -173,7 +173,7 @@
   </block>
 
   <view wx:elif="{{loading}}" class="loading-card">
-    <loading rows="{{3}}" text="{{detectedXhsUrl ? '正在读取小红书公开笔记并提取景点路线…' : '正在生成每日路线草稿…'}}" />
+    <loading rows="{{3}}" text="{{mode === 'parse' && detectedXhsUrl ? '正在读取公开图文、整理每日路线，多图笔记需要一些时间…' : '正在生成每日路线草稿…'}}" />
   </view>
 
   <block wx:else>
@@ -189,7 +189,20 @@
       <app-icon name="check" size="26" />
       <text>已从公开小红书笔记提取{{linkInfo.title ? '《' + linkInfo.title + '》' : ''}}{{linkInfo.author ? ' · ' + linkInfo.author : ''}}</text>
     </view>
-    <view class="src-hint is-warn" wx:if="{{linkInfo && !linkInfo.fetched && linkInfo.warning && generated}}">
+    <view wx:if="{{linkInfo && linkInfo.image_count && generated}}" class="image-summary">
+      <view class="image-summary__head" bindtap="toggleImageDetails">
+        <text>已识别 {{imageDetails.length}} / {{linkInfo.image_count}} 张配图</text>
+        <text wx:if="{{imageDetails.length}}" class="image-summary__toggle">{{showImageDetails ? '收起' : '核对图文'}}</text>
+      </view>
+      <block wx:if="{{showImageDetails}}">
+        <view wx:for="{{imageDetails}}" wx:key="index" class="image-summary__page">
+          <text>图 {{item.index}} · {{item.method}}</text>
+          <text wx:if="{{item.routes}}" class="image-summary__route">{{item.routes}}</text>
+          <text wx:if="{{item.text}}" selectable>{{item.text}}</text>
+        </view>
+      </block>
+    </view>
+    <view class="src-hint is-warn" wx:if="{{linkInfo && linkInfo.warning && generated}}">
       <app-icon name="info" size="26" />
       <text>{{linkInfo.warning}}</text>
     </view>

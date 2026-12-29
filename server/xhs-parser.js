@@ -4,7 +4,7 @@
 // 职责：
 //   1. 从粘贴文本 / 分享口令中识别小红书链接（xhslink.com / xiaohongshu.com）
 //   2. 严格白名单校验每一跳重定向目标，防止 SSRF
-//   3. 正常请求公开页面 HTML，从 __INITIAL_STATE__ 或 OpenGraph meta 中提取标题与正文
+//   3. 通过公开页面的 __INITIAL_STATE__ 或 OpenGraph 提取标题、正文与笔记配图
 //   4. 遇到登录墙、验证码、风控或网络失败时，如实返回可读错误，引导用户粘贴正文，绝不绕过验证
 
 const { AppError } = require('./errors');
@@ -67,11 +67,11 @@ function decodeHtmlEntities(str) {
     .replace(/&#39;|&apos;/gi, "'")
     .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
       const code = parseInt(hex, 16);
-      return Number.isFinite(code) ? String.fromCodePoint(code) : '';
+      return code <= 0x10ffff ? String.fromCodePoint(code) : '';
     })
     .replace(/&#(\d+);/g, (_, dec) => {
       const code = parseInt(dec, 10);
-      return Number.isFinite(code) ? String.fromCodePoint(code) : '';
+      return code <= 0x10ffff ? String.fromCodePoint(code) : '';
     });
 }
 
@@ -157,6 +157,41 @@ function sanitizeStateJson(raw) {
   return out;
 }
 
+// 只接收笔记公开的图片 CDN 地址，不使用正文链接、头像或推荐卡片。
+function imageUrl(value) {
+  if (typeof value !== 'string' || !value || value.length > 4096) return '';
+  try {
+    const url = new URL(value.startsWith('//') ? 'https:' + value : value);
+    if (!['http:', 'https:'].includes(url.protocol) || url.port || url.username || url.password) return '';
+    if (!/^(?:[a-z0-9-]+\.)*xhscdn\.com$/.test(url.hostname) && url.hostname !== 'ci.xiaohongshu.com') return '';
+    url.protocol = 'https:';
+    url.hash = '';
+    return url.href;
+  } catch { return ''; }
+}
+
+function noteImages(list) {
+  const urls = new Set();
+  for (const item of Array.isArray(list) ? list : []) {
+    const info = Array.isArray(item?.infoList) ? item.infoList : [];
+    const choices = [item, item?.urlDefault, item?.url, item?.url_default,
+      info.find(i => i?.imageScene === 'WB_DFT')?.url, ...info.map(i => i?.url), item?.urlPre];
+    const url = choices.map(imageUrl).find(Boolean);
+    if (url) urls.add(url);
+  }
+  return [...urls];
+}
+
+function metaImages(html) {
+  const images = [];
+  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
+    if (!/\b(?:property|name)\s*=\s*["'](?:og:image(?::secure_url)?|twitter:image)["']/i.test(tag)) continue;
+    const value = tag.match(/\bcontent\s*=\s*(["'])(.*?)\1/i);
+    if (value) images.push(decodeHtmlEntities(value[2]));
+  }
+  return noteImages(images);
+}
+
 function parseInitialState(html) {
   const m = html.match(/window\.__INITIAL_STATE__\s*=\s*/);
   if (!m) return null;
@@ -183,8 +218,9 @@ function parseInitialState(html) {
     const tags = Array.isArray(note.tagList)
       ? note.tagList.map(t => (t && t.name ? String(t.name).trim() : '')).filter(Boolean).slice(0, 10)
       : [];
-    if (!title && !desc) return null;
-    return { title, desc, author, tags };
+    const images = noteImages(note.imageList || note.image_list || note.images);
+    if (!title && !desc && !images.length) return null;
+    return { title, desc, author, tags, images };
   } catch (e) {
     return null;
   }
@@ -202,14 +238,19 @@ function isBlockedHtml(html) {
 
 function extractNoteFromHtml(html) {
   const s = String(html || '');
+  const pageTitle = extractTitleTag(s);
+  if (/安全验证|网站验证|登录后查看|^登录$/.test(pageTitle) || /(?:sec-captcha|captcha-container|拖动滑块)/i.test(s)) {
+    return { blocked: true, images: [] };
+  }
   const stateNote = parseInitialState(s);
-  if (stateNote && (stateNote.desc || stateNote.title)) {
-    return { ...stateNote, blocked: false };
+  if (stateNote) {
+    const images = stateNote.images.length ? stateNote.images : metaImages(s);
+    return { ...stateNote, images, blocked: false };
   }
 
   const title = extractMeta(s, 'property', 'og:title')
     || extractMeta(s, 'name', 'twitter:title')
-    || extractTitleTag(s);
+    || pageTitle;
   const desc = extractMeta(s, 'property', 'og:description')
     || extractMeta(s, 'name', 'description')
     || extractMeta(s, 'name', 'twitter:description');
@@ -226,14 +267,15 @@ function extractNoteFromHtml(html) {
   const meaningfulDesc = desc && desc.length >= 6 && !/^(?:小红书|你的生活指南|3\s*亿人的生活经验)/.test(desc) ? desc : '';
 
   if (!meaningfulTitle && !meaningfulDesc) {
-    return { title: '', desc: '', author: '', tags: [], blocked: isBlockedHtml(s) || /(?:安全验证|登录|访问异常)/.test(title) };
+    const blocked = isBlockedHtml(s) || /(?:安全验证|登录|访问异常)/.test(title);
+    return { title: '', desc: '', author: '', tags: [], images: blocked ? [] : metaImages(s), blocked };
   }
-  return { title: meaningfulTitle, desc: meaningfulDesc, author, tags, blocked: false };
+  return { title: meaningfulTitle, desc: meaningfulDesc, author, tags, images: metaImages(s), blocked: false };
 }
 
-async function readResponseTextLimited(res) {
+async function readLimited(res, limit) {
   const contentLength = Number(res.headers && typeof res.headers.get === 'function' ? res.headers.get('content-length') : 0);
-  if (contentLength && contentLength > MAX_BODY_BYTES) {
+  if (contentLength && contentLength > limit) {
     throw new AppError('该链接页面过大，暂不支持直接解析', 422);
   }
   if (res.body && typeof res.body.getReader === 'function') {
@@ -244,19 +286,47 @@ async function readResponseTextLimited(res) {
       const { done, value } = await reader.read();
       if (done) break;
       total += value.byteLength || value.length || 0;
-      if (total > MAX_BODY_BYTES) {
+      if (total > limit) {
         try { await reader.cancel(); } catch (e) {}
         throw new AppError('该链接页面过大，暂不支持直接解析', 422);
       }
       chunks.push(Buffer.from(value));
     }
-    return Buffer.concat(chunks).toString('utf8');
+    return Buffer.concat(chunks);
   }
-  const text = await res.text();
-  if (Buffer.byteLength(text, 'utf8') > MAX_BODY_BYTES) {
+  const bytes = Buffer.from(res.arrayBuffer ? await res.arrayBuffer() : await res.text());
+  if (bytes.length > limit) {
     throw new AppError('该链接页面过大，暂不支持直接解析', 422);
   }
-  return text;
+  return bytes;
+}
+
+async function fetchNoteImage(raw, signal) {
+  let url = imageUrl(raw);
+  for (let hop = 0; url && hop <= 2; hop++) {
+    const res = await fetch(url, { signal, redirect: 'manual', headers: {
+      'User-Agent': USER_AGENT, Accept: 'image/jpeg,image/png,image/webp'
+    } });
+    if (res.status >= 300 && res.status < 400) {
+      await res.body?.cancel();
+      const next = res.headers.get('location');
+      url = next && imageUrl(new URL(next, url).href);
+      continue;
+    }
+    const type = res.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+    if (!res.ok || !['image/png', 'image/jpeg', 'image/webp', 'application/octet-stream'].includes(type)) {
+      await res.body?.cancel();
+      break;
+    }
+    const bytes = await readLimited(res, 4 * 1024 * 1024);
+    let mime;
+    if (bytes.subarray(0, 3).toString('hex') === 'ffd8ff') mime = 'image/jpeg';
+    if (bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') mime = 'image/png';
+    if (bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP') mime = 'image/webp';
+    if (!mime || (type !== mime && type !== 'application/octet-stream')) break;
+    return { bytes, mime };
+  }
+  throw new Error('无法读取公开笔记配图');
 }
 
 async function fetchXhsNote(rawUrl, opts = {}) {
@@ -314,12 +384,12 @@ async function fetchXhsNote(rawUrl, opts = {}) {
       throw new AppError('小红书链接暂时无法打开（HTTP ' + res.status + '），请检查链接是否有效或改为粘贴正文。', 502);
     }
 
-    const html = await readResponseTextLimited(res);
+    const html = (await readLimited(res, MAX_BODY_BYTES)).toString('utf8');
     const note = extractNoteFromHtml(html);
     if (note.blocked) {
       throw new AppError('小红书对该链接启用了登录或安全验证，无法自动抓取。请复制笔记正文粘贴到上方输入框后重新解析。', 422);
     }
-    if (!note.title && !note.desc) {
+    if (!note.title && !note.desc && !note.images.length) {
       throw new AppError('未能从该链接读取到公开笔记正文，可能仅限 App 内查看。请复制笔记文字内容粘贴后再解析。', 422);
     }
 
@@ -336,6 +406,7 @@ async function fetchXhsNote(rawUrl, opts = {}) {
       desc: note.desc,
       author: note.author,
       tags: note.tags || [],
+      images: note.images,
       text: combined,
       fetched: true
     };
@@ -351,11 +422,13 @@ async function fetchXhsNote(rawUrl, opts = {}) {
 }
 
 module.exports = {
+  extractBalancedObject,
   isAllowedXhsUrl,
   extractXhsUrl,
   stripXhsBoilerplate,
   decodeHtmlEntities,
   parseInitialState,
   extractNoteFromHtml,
-  fetchXhsNote
+  fetchXhsNote,
+  fetchNoteImage
 };

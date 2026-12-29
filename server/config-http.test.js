@@ -24,6 +24,16 @@ function config(dotenv, env = {}) {
   assert.throws(() => config(keys, { CORS_ORIGINS: ' , ' }), /CORS_ORIGINS/);
   assert.equal(config(keys, { CORS_ORIGINS: 'https://travel.test' }).isProd, true);
   assert.equal(config(prod, { NODE_ENV: 'development' }).isProd, false);
+  const deepseek = {
+    VISION_MODEL: 'deepseek-flash', LLM_BASE_URL: 'https://api.deepseek.com/v1',
+    LLM_API_KEY: 'deepseek-test', DASHSCOPE_API_KEY: 'bailian-test'
+  };
+  assert.equal(config('', deepseek).VISION_API_KEY, 'deepseek-test');
+  assert.equal(config('', deepseek).VISION_BASE_URL, 'https://api.deepseek.com');
+  assert.equal(config('', { ...deepseek, VISION_BASE_URL: 'https://api.deepseek.com.example.org' }).VISION_API_KEY, '');
+  assert.equal(config('', { ...deepseek, LLM_BASE_URL: 'https://other.test' }).VISION_API_KEY, '');
+  assert.equal(config('', { ...deepseek, VISION_MODEL: 'qwen3-vl-plus' }).VISION_API_KEY, 'bailian-test');
+  assert.equal(config('', { ...deepseek, VISION_API_KEY: 'vision-test' }).VISION_API_KEY, 'vision-test');
   assert.throws(() => config('PORT=3000.5'), /PORT/);
   assert.throws(() => config('SHARE_BASE_URL=https://travel.test/foo'), /SHARE_BASE_URL/);
   const bytes = Buffer.from(JSON.stringify({ city: '贵阳🌿' }));

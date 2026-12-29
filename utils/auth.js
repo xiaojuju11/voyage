@@ -44,7 +44,13 @@ function login(options) {
     const code = await new Promise((resolve, reject) => {
       wx.login({
         success: res => (res.code ? resolve(res.code) : reject(new Error('wx.login 未返回 code'))),
-        fail: reject
+        fail: err => {
+          // wx.login 失败时通常只给 errMsg，页面和启动日志统一读取 Error.message。
+          const reason = err && (err.errMsg || err.message);
+          reject(new Error(api.USE_LOCAL && reason
+            ? '微信登录失败（' + reason + '）'
+            : '微信登录失败，请稍后重试'));
+        }
       });
     });
 
