@@ -5,6 +5,7 @@ const api = require('../../utils/api.js');
 const { pickActiveTrip } = require('../../utils/trip');
 const nav = require('../../utils/nav.js');
 const { syncTabBar, setTabBarHidden } = require('../../utils/tabbar.js');
+const { parseShareCode, openSharedTrip, scanShareCode } = require('../../utils/share-code.js');
 const model = require('./model.js');
 const CACHE_KEY = 'voyage.trips.cache';
 
@@ -164,12 +165,19 @@ Page({
 
   openTripMenu() {
     wx.showActionSheet({
-      itemList: ['输入分享码查看好友行程', '打开旅行日历'],
+      itemList: ['扫一扫 / 相册识别二维码', '输入分享码查看好友行程', '打开旅行日历'],
       success: ({ tapIndex }) => {
-        if (tapIndex === 0) this.openSharePrompt();
-        if (tapIndex === 1) nav.navigateTo({ url: '/subpages/calendar/calendar' });
+        if (tapIndex === 0) this.scanShare();
+        if (tapIndex === 1) this.openSharePrompt();
+        if (tapIndex === 2) nav.navigateTo({ url: '/subpages/calendar/calendar' });
       }
     });
+  },
+
+  scanShare() {
+    this.setData({ sharePrompt: false });
+    setTabBarHidden(this, false);
+    scanShareCode();
   },
 
   openSharePrompt() {
@@ -187,16 +195,14 @@ Page({
   },
 
   submitShareCode() {
-    const raw = String(this.data.shareInput || '').trim().toLowerCase();
-    // 兼容用户粘贴完整链接（如 https://domain/s/abcd1234）或纯 8 位分享码
-    const matched = /^(?:https?:\/\/[^/\s]+\/s\/)?([23456789abcdefghjkmnpqrstuvwxyz]{8})\/?(?:[?#].*)?$/.exec(raw);
-    if (!matched) {
-      wx.showToast({ title: '请输入 8 位分享码', icon: 'none' });
+    const code = parseShareCode(this.data.shareInput);
+    if (!code) {
+      wx.showToast({ title: '请输入有效的 8 位分享码', icon: 'none' });
       return;
     }
     this.setData({ sharePrompt: false });
     setTabBarHidden(this, false);
-    nav.navigateTo({ url: '/subpages/share/share?code=' + matched[1] });
+    openSharedTrip(code);
   },
 
   noop() {}

@@ -76,12 +76,15 @@
     </view>
 
     <view class="sh-actions">
-      <app-button type="secondary" size="lg" block icon="download" bind:tap="makeLongImage">导出完整长图 / PDF</app-button>
+      <app-button type="primary" size="lg" block icon="plus-w" loading="{{copying}}" disabled="{{copying}}" bind:tap="copyToMyTrips">{{copying ? '正在保存…' : '保存为我的行程'}}</app-button>
+      <view class="sh-actions__gap">
+        <app-button type="secondary" size="lg" block icon="download" bind:tap="makeLongImage">导出完整长图 / PDF</app-button>
+      </view>
       <view class="sh-actions__gap">
         <app-button type="secondary" size="lg" block icon="camera" bind:tap="makePoster">生成分享海报</app-button>
       </view>
       <view class="sh-actions__gap">
-        <app-button type="primary" size="lg" block bind:tap="goHome">我也要规划一段旅程</app-button>
+        <app-button type="secondary" size="lg" block bind:tap="goHome">返回首页</app-button>
       </view>
     </view>
 

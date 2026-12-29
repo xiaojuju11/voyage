@@ -4,10 +4,14 @@
 const api = require('../../utils/api.js');
 const { dateText } = require('../../utils/date.js');
 const { catKey } = require('../../utils/category.js');
+const { parseShareCode } = require('../../utils/share-code.js');
+const { invalidateTripCaches } = require('../../utils/trip.js');
+const THEME = require('../../utils/theme.js');
 
 Page({
   data: {
     loading: true,
+    copying: false,
     error: '',
     code: '',
     trip: null,
@@ -17,7 +21,8 @@ Page({
   },
 
   onLoad(options) {
-    const code = String((options && options.code) || '').trim();
+    const rawCode = String((options && options.code) || '').trim();
+    const code = parseShareCode(rawCode) || rawCode.toLowerCase();
     this.setData({ code });
     if (!code) {
       this.setData({ loading: false, error: '分享链接不完整' });
@@ -80,6 +85,35 @@ Page({
 
   goHome() {
     wx.reLaunch({ url: '/pages/index/index' });
+  },
+
+  copyToMyTrips() {
+    if (this.data.copying || !this.data.code || !this.data.trip) return;
+    wx.showModal({
+      title: '保存行程',
+      content: '将「' + (this.data.trip.title || '这份行程') + '」复制为你的新行程（含全部每日安排，不含对方私人账目与备注）。',
+      confirmText: '确认保存',
+      confirmColor: THEME.BRAND,
+      success: (res) => {
+        if (!res.confirm || this.data.copying) return;
+        this.setData({ copying: true });
+        api.share.copy(this.data.code)
+          .then((newTrip) => {
+            if (!newTrip || newTrip.id == null) throw new Error('保存失败，请重试');
+            invalidateTripCaches(newTrip.id);
+            const app = getApp();
+            if (app && app.globalData) app.globalData.currentTripId = String(newTrip.id);
+            wx.showToast({ title: '已保存到行程', icon: 'success' });
+            setTimeout(() => {
+              wx.redirectTo({ url: '/subpages/trip-detail/trip-detail?tripId=' + encodeURIComponent(newTrip.id) });
+            }, 800);
+          })
+          .catch((err) => {
+            this.setData({ copying: false });
+            wx.showToast({ title: (err && err.message) || '保存失败，请重试', icon: 'none' });
+          });
+      }
+    });
   },
 
   // 访客也能生成海报 / 导出长图：数据全走免登录的只读接口，不要求登录

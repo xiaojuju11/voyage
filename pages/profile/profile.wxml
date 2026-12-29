@@ -92,6 +92,11 @@
       <text class="menu-row__text">旅行助手</text>
       <app-icon name="chevron-right" size="26" />
     </button>
+    <button class="menu-row" hover-class="row-hover" hover-start-time="10" hover-stay-time="60" bindtap="openSharePrompt">
+      <app-icon name="scan" size="34" />
+      <text class="menu-row__text">扫码 / 输入分享码</text>
+      <app-icon name="chevron-right" size="26" />
+    </button>
   </view>
 
   <view class="list-card">
@@ -158,6 +163,31 @@
     <view class="dialog-actions">
       <button class="v-btn v-btn--secondary dialog-btn" hover-class="v-btn--hover" bindtap="closeEditProfile" disabled="{{savingNick}}">取消</button>
       <button class="v-btn v-btn--primary dialog-btn" hover-class="v-btn--hover" bindtap="saveProfile" disabled="{{savingNick}}" loading="{{savingNick}}">保存</button>
+    </view>
+  </view>
+</view>
+
+<view wx:if="{{shareVisible}}" class="overlay dialog-overlay" bindtap="closeSharePrompt" catchtouchmove="noop">
+  <view class="dialog" catchtap="noop" aria-role="dialog" aria-label="扫码或输入分享码">
+    <view class="dialog-title">查看好友行程</view>
+    <view class="dialog-description">扫描长图/海报上的二维码，或输入 8 位分享码（不区分大小写）即可只读查看</view>
+    <button class="v-btn v-btn--secondary v-btn--block" style="margin-bottom: 20rpx; border-color: var(--border-brand); background: var(--bg-accent-soft); color: var(--brand);" hover-class="v-btn--hover" bindtap="scanShare">
+      <app-icon name="scan" size="28" />
+      <text>扫一扫 / 相册识别二维码</text>
+    </button>
+    <input
+      class="nick-input"
+      value="{{shareInput}}"
+      maxlength="240"
+      placeholder="输入 8 位分享码或粘贴链接"
+      placeholder-class="nick-ph"
+      bindinput="onShareInput"
+      confirm-type="go"
+      bindconfirm="submitShareCode"
+    />
+    <view class="dialog-actions">
+      <button class="v-btn v-btn--secondary dialog-btn" hover-class="v-btn--hover" bindtap="closeSharePrompt">取消</button>
+      <button class="v-btn v-btn--primary dialog-btn" hover-class="v-btn--hover" bindtap="submitShareCode">查看行程</button>
     </view>
   </view>
 </view>
