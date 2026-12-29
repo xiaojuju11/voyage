@@ -2,6 +2,7 @@ const join = require('../../pages/favorites/join');
 const model = require('../../pages/favorites/model');
 const local = require('../../pages/favorites/local');
 const nav = require('../../utils/nav');
+const geo = require('../../utils/geo');
 
 Page({
   data: {
@@ -13,6 +14,8 @@ Page({
     checkingFavorite: true,
     favoritesOffline: false,
     mapAvailable: false,
+    mapPrecise: false,
+    mapCity: '',
     mapCenter: { lat: 0, lng: 0 },
     mapMarkers: [],
     mapScale: 15,
@@ -20,25 +23,35 @@ Page({
     ...join.initial()
   },
 
-  // 顶部地图数据：有坐标即以该地点为中心打点展示
-  buildMap(spot) {
-    if (!spot || !model.hasCoordinates(spot)) {
-      return { mapAvailable: false, mapMarkers: [] };
+  // 顶部地图数据：精确坐标 → 常见地标 → 城市中心兜底，保证每个安排点进来都有地图
+  buildMap(spot, fallbackCity) {
+    const point = geo.resolveMapPoint({
+      name: spot && spot.name,
+      city: (spot && spot.city) || fallbackCity || '',
+      lat: spot && spot.latitude,
+      lng: spot && spot.longitude
+    });
+    if (!point) {
+      return { mapAvailable: false, mapPrecise: false, mapCity: '', mapMarkers: [] };
     }
-    const lat = Number(spot.latitude);
-    const lng = Number(spot.longitude);
+    const precise = !!point.precise;
+    const name = (spot && spot.name) || point.city || '目的地';
+    const calloutText = precise ? name : ((point.city || '所在城市') + ' · 大致位置');
     return {
       mapAvailable: true,
-      mapCenter: { lat, lng },
+      mapPrecise: precise,
+      mapCity: point.city || '',
+      mapScale: precise ? 15 : 11,
+      mapCenter: { lat: point.lat, lng: point.lng },
       mapMarkers: [{
         id: 1,
-        latitude: lat,
-        longitude: lng,
+        latitude: point.lat,
+        longitude: point.lng,
         iconPath: '/images/trips/icons/pin.png',
         width: 28,
         height: 34,
         callout: {
-          content: spot.name || '目的地',
+          content: calloutText,
           color: '#FFFFFF',
           fontSize: 12,
           borderRadius: 10,
@@ -60,15 +73,15 @@ Page({
       // 来自其他页面的名称也可能已经解码。
     }
     this.spotQuery = { id, name, source: options.source };
+    let city = options.city || '';
+    try { city = decodeURIComponent(city); } catch (_) {}
+    this.spotQuery.city = city;
     // 行程安排带过来的坐标：先据此渲染地图，接口返回更完整资料后再合并
     const passedLat = Number(options.lat);
     const passedLng = Number(options.lng);
     if (Number.isFinite(passedLat) && Number.isFinite(passedLng) && (passedLat !== 0 || passedLng !== 0)) {
       this.spotQuery.latitude = passedLat;
       this.spotQuery.longitude = passedLng;
-      let city = options.city || '';
-      try { city = decodeURIComponent(city); } catch (_) {}
-      this.spotQuery.city = city;
       const initialSpot = {
         id,
         name,
@@ -76,7 +89,11 @@ Page({
         latitude: passedLat,
         longitude: passedLng
       };
-      this.setData(Object.assign({ spot: initialSpot, loading: false }, this.buildMap(initialSpot)));
+      this.setData(Object.assign({ spot: initialSpot, loading: false }, this.buildMap(initialSpot, city)));
+    } else if (city && name && !this.data.spot) {
+      // 安排没带坐标但知道城市：先按城市/地标定位渲染地图，接口返回后再细化
+      const placeholder = { id, name, city };
+      this.setData(Object.assign({ spot: placeholder, loading: false }, this.buildMap(placeholder, city)));
     }
     if (options.tripId) this.joinTarget = { tripId: options.tripId, dayId: options.dayId };
     if (!this.data.spot && options.source !== 'amap' && options.source !== 'guide') {
@@ -85,7 +102,7 @@ Page({
         this.setData(Object.assign({
           spot: cached,
           loading: false
-        }, this.buildMap(cached)));
+        }, this.buildMap(cached, city)));
       }
     }
   },
@@ -118,16 +135,19 @@ Page({
     }
     try {
       let spot = await model.getSpot(this.spotQuery);
-      // 接口查不到该地点，但行程安排已给坐标：保留已有信息，仍展示地图而非错误页
-      if (!spot && this.data.spot && this.spotQuery.latitude !== undefined) {
+      // 接口查不到该地点，但已有行程带来的名称/城市：保留已有信息，仍展示地图而非错误页
+      if (!spot && this.data.spot) {
         spot = this.data.spot;
+      }
+      if (!spot && this.spotQuery.name && this.spotQuery.city) {
+        spot = { id: this.spotQuery.id || '', name: this.spotQuery.name, city: this.spotQuery.city };
       }
       // 接口未反查到坐标时，保留行程安排传入的坐标，保证地图不消失
       if (spot && !model.hasCoordinates(spot) && this.spotQuery.latitude !== undefined) {
         spot.latitude = this.spotQuery.latitude;
         spot.longitude = this.spotQuery.longitude;
-        if (!spot.city && this.spotQuery.city) spot.city = this.spotQuery.city;
       }
+      if (spot && !spot.city && this.spotQuery.city) spot.city = this.spotQuery.city;
       let favoriteId = '';
       let favoritesOffline = false;
       if (spot) {
@@ -148,9 +168,14 @@ Page({
         favorite: !!favoriteId,
         favoritesOffline,
         loadError: spot ? '' : '暂未找到这个地点'
-      }, this.buildMap(spot)));
+      }, this.buildMap(spot, this.spotQuery.city)));
     } catch (error) {
       if (this.unloaded || this.spotRequest !== request) return;
+      // 已有行程带来的地点信息时继续展示（地图按城市兜底），不切到错误页
+      if (this.data.spot) {
+        this.setData({ loading: false, checkingFavorite: false });
+        return;
+      }
       this.setData({ loading: false, loadError: '地点详情暂不可用，请重试' });
     }
   },
@@ -198,13 +223,14 @@ Page({
 
   viewMap() {
     const spot = this.data.spot;
-    if (!spot || !model.hasCoordinates(spot)) return;
+    if (!spot || !this.data.mapAvailable) return;
+    const center = this.data.mapCenter;
     wx.openLocation({
-      latitude: spot.latitude,
-      longitude: spot.longitude,
+      latitude: center.lat,
+      longitude: center.lng,
       name: spot.name,
-      address: spot.address,
-      scale: 16,
+      address: spot.address || (this.data.mapCity && !this.data.mapPrecise ? this.data.mapCity + ' · 大致位置' : ''),
+      scale: this.data.mapPrecise ? 16 : 12,
       fail: () => wx.showToast({ title: '地图暂不可用，请稍后重试', icon: 'none' })
     });
   }
