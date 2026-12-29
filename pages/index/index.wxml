@@ -36,7 +36,7 @@
     >{{item}}</button>
   </view>
 
-  <button class="cover" hover-class="press" bindtap="openCover" disabled="{{loading && !hasTrip}}">
+  <view class="cover" hover-class="press" bindtap="openCover">
     <image class="photo" src="{{hasTrip ? trip.cover : '/images/story/hero-river.jpg'}}" mode="aspectFill" />
     <view class="cover__scrim"></view>
     <view class="cover__text">
@@ -44,10 +44,14 @@
       <view wx:if="{{hasTrip}}" class="dates tnum">{{trip.range}} · {{trip.days}} 天</view>
       <view class="cover__actions" wx:if="{{hasTrip || !loading}}">
         <view wx:if="{{hasTrip}}" class="cover__status tnum">{{trip.badge}}</view>
-        <view class="cover__open">{{hasTrip ? '查看行程' : '新建行程'}}</view>
+        <block wx:if="{{hasTrip && trip.badge === '已结束'}}">
+          <view class="cover__secondary">查看回顾</view>
+          <view class="cover__open" catchtap="goCreate">新建行程</view>
+        </block>
+        <view wx:else class="cover__open">{{hasTrip ? '查看行程' : '新建行程'}}</view>
       </view>
     </view>
-  </button>
+  </view>
 
   <button wx:if="{{hasTrip && trip.badge !== '已结束' && (routeText || tip)}}" class="route" bindtap="goRoute" hover-class="press">
     <view class="route-icon">
@@ -94,10 +98,16 @@
 
   <view class="section">
     <button class="heading" bindtap="goTrips" hover-class="press" aria-label="查看全部行程">我的行程</button>
-    <button class="calendar" bindtap="goCalendar" hover-class="press" aria-label="打开旅行日历">
-      <app-icon name="cal" size="28" />
-      <text>日历</text>
-    </button>
+    <view class="section__actions">
+      <button class="section-btn section-btn--primary" bindtap="goCreate" hover-class="press" aria-label="新建行程">
+        <app-icon name="plus" size="24" />
+        <text>新建</text>
+      </button>
+      <button class="calendar" bindtap="goCalendar" hover-class="press" aria-label="打开旅行日历">
+        <app-icon name="cal" size="28" />
+        <text>日历</text>
+      </button>
+    </view>
   </view>
 
   <view class="grid" wx:if="{{recentTrips.length}}">
