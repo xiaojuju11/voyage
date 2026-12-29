@@ -618,7 +618,11 @@ Page({
       const plans = this.data.currentDay.plans || [];
       const byId = {};
       plans.forEach(p => { byId[String(p.id)] = p; });
-      const next = (r.items || []).map(it => byId[String(it.id)]).filter(Boolean);
+      const next = (r.items || []).map(it => {
+        const local = byId[String(it.id)];
+        if (!local) return null;
+        return Object.assign({}, local, { time: it.time || '' });
+      }).filter(Boolean);
 
       if (next.length !== plans.length) {
         await this.fetchDays(this.data.trip.id);

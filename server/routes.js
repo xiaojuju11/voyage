@@ -1530,8 +1530,8 @@ function saveDayOrder(ctx) {
   return { items: db.prepare('SELECT * FROM day_items WHERE day_id=? ORDER BY sort_order, id').all(day.id).map(formatDayItem) };
 }
 
-// 单日路线优化：最近邻 + 2-opt 重排 sort_order。
-// 只改顺序，不改时间/名称/坐标；没有坐标的安排原样留在末尾，不会被丢掉。
+// 单日路线优化：按时段角色（早餐→上午→午餐→下午→晚餐→夜景→住宿）分段做最近邻 + 2-opt，
+// 同步更新 sort_order 和各时段内升序时间，避免早餐排到晚上、住宿排在中间、时间乱序。
 function reorderDay(ctx) {
   const day = assertDayOwner(ctx.params[0], ctx.userId);
   const dayId = day.id;
@@ -1540,9 +1540,9 @@ function reorderDay(ctx) {
   const plan = routeOrder.optimizeOrder(items);
 
   if (plan.changed) {
-    const upd = db.prepare('UPDATE day_items SET sort_order=? WHERE id=?');
+    const upd = db.prepare('UPDATE day_items SET sort_order=?, time=? WHERE id=?');
     withTransaction(() => {
-      plan.order.forEach((it, i) => upd.run(i + 1, it.id));
+      plan.order.forEach((it, i) => upd.run(i + 1, it.time || '', it.id));
     });
   }
 
