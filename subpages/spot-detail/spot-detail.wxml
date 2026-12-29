@@ -7,7 +7,20 @@
   </empty>
   <block wx:elif="{{spot}}">
     <view class="hero-media">
-      <image wx:if="{{spot.image}}" class="hero-img" src="{{spot.image}}" mode="aspectFill" binderror="onPhotoError" />
+      <!-- 有坐标优先展示真实地图，点进来即可看到地点位置 -->
+      <map
+        wx:if="{{mapAvailable}}"
+        class="hero-map"
+        latitude="{{mapCenter.lat}}"
+        longitude="{{mapCenter.lng}}"
+        scale="{{mapScale}}"
+        markers="{{mapMarkers}}"
+        show-location="{{false}}"
+        enable-zoom="{{true}}"
+        enable-scroll="{{false}}"
+        enable-rotate="{{false}}"
+      />
+      <image wx:elif="{{spot.image}}" class="hero-img" src="{{spot.image}}" mode="aspectFill" binderror="onPhotoError" />
       <view wx:else class="hero-placeholder">
         <app-icon name="map-pin" size="56" />
         <text class="hero-placeholder__text">{{spot.city || spot.category || '目的地'}}</text>
@@ -28,6 +41,15 @@
         <app-icon name="{{favorite ? 'star-filled' : 'star'}}" size="36" />
       </button>
     </view>
+
+    <!-- 顶部已显示地图时，原有封面图移至下方保留 -->
+    <image
+      wx:if="{{mapAvailable && spot.image}}"
+      class="spot-cover"
+      src="{{spot.image}}"
+      mode="aspectFill"
+      binderror="onPhotoError"
+    />
 
     <view wx:if="{{favoritesOffline}}" class="offline-bar">
       <text class="offline-bar__text">收藏服务暂不可用</text>

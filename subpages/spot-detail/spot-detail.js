@@ -13,8 +13,41 @@ Page({
     checkingFavorite: true,
     favoritesOffline: false,
     mapAvailable: false,
+    mapCenter: { lat: 0, lng: 0 },
+    mapMarkers: [],
+    mapScale: 15,
     loadError: '',
     ...join.initial()
+  },
+
+  // 顶部地图数据：有坐标即以该地点为中心打点展示
+  buildMap(spot) {
+    if (!spot || !model.hasCoordinates(spot)) {
+      return { mapAvailable: false, mapMarkers: [] };
+    }
+    const lat = Number(spot.latitude);
+    const lng = Number(spot.longitude);
+    return {
+      mapAvailable: true,
+      mapCenter: { lat, lng },
+      mapMarkers: [{
+        id: 1,
+        latitude: lat,
+        longitude: lng,
+        iconPath: '/images/trips/icons/pin.png',
+        width: 28,
+        height: 34,
+        callout: {
+          content: spot.name || '目的地',
+          color: '#FFFFFF',
+          fontSize: 12,
+          borderRadius: 10,
+          bgColor: '#1C3D33',
+          padding: 6,
+          display: 'ALWAYS'
+        }
+      }]
+    };
   },
 
   onLoad(options) {
@@ -31,11 +64,10 @@ Page({
     if (options.source !== 'amap' && options.source !== 'guide') {
       const cached = local.getSpot(id, name);
       if (cached) {
-        this.setData({
+        this.setData(Object.assign({
           spot: cached,
-          mapAvailable: model.hasCoordinates(cached),
           loading: false
-        });
+        }, this.buildMap(cached)));
       }
     }
   },
@@ -80,16 +112,15 @@ Page({
         favoritesOffline = result.offline;
       }
       if (this.unloaded || this.spotRequest !== request) return;
-      this.setData({
+      this.setData(Object.assign({
         spot,
         loading: false,
         checkingFavorite: false,
         favoriteId,
         favorite: !!favoriteId,
         favoritesOffline,
-        mapAvailable: !!spot && model.hasCoordinates(spot),
         loadError: spot ? '' : '暂未找到这个地点'
-      });
+      }, this.buildMap(spot)));
     } catch (error) {
       if (this.unloaded || this.spotRequest !== request) return;
       this.setData({ loading: false, loadError: '地点详情暂不可用，请重试' });
