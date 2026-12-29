@@ -122,6 +122,7 @@ const PLAN_SYSTEM = [
   '住宿要求：每天最后加一条 category「住宿」的安排（最后一天返程可省），',
   'name 写推荐入住区域或酒店名，note 写「片区 + 人均参考 + 交通是否方便」；',
   '合规：不编造实时房价、房态和预订链接，价格只写「人均约 XX 元」这类区间；',
+  '避免重复：同一城市的早点、午晚餐饮、住宿每天要换不同店铺/片区，不要连着两天写同一家；景点也不要每天重复；',
   'name 不超过 20 字，note 不超过 40 字；优先使用用户提供的候选地点，不要编造门票价格和营业时间。'
 ].join('\n');
 
@@ -312,6 +313,7 @@ function buildPoiPlan(dates, city, spotPool, foodPool, title, source, options) {
   const spots = (spotPool || []).filter(s => s && s.name);
   const foods = (foodPool || []).filter(f => f && f.name);
   const stays = (opts.stayPool || []).filter(s => s && s.name);
+  const breakfastList = (opts.breakfasts || []).filter(b => b && b.name);
   const breakfast = opts.breakfast && opts.breakfast.name ? opts.breakfast : null;
   if (!spots.length && !foods.length) {
     return {
@@ -352,11 +354,14 @@ function buildPoiPlan(dates, city, spotPool, foodPool, title, source, options) {
     return item;
   };
 
-  const days = dates.map(date => {
+  const days = dates.map((date, dayIdx) => {
     const items = [];
-    // 早餐：有城市早点就用真实店名，没有就给「街头早点」这类可执行建议
-    items.push(breakfast
-      ? { time: '07:50', name: breakfast.name, category: '餐饮', note: breakfast.note || '当地早点，出门就近吃', duration: '40 分钟' }
+    // 早餐：有城市早点就按天轮换真实店名，没有就给「街头早点」这类可执行建议
+    const bf = breakfastList.length
+      ? breakfastList[dayIdx % breakfastList.length]
+      : breakfast;
+    items.push(bf
+      ? { time: '07:50', name: bf.name, category: '餐饮', note: bf.note || '当地早点，出门就近吃', duration: '40 分钟' }
       : { time: '07:50', name: city + '街头早点', category: '餐饮', note: '就近吃当地早饭，人均约 15-30 元', duration: '40 分钟' });
     const s1 = pickSpot();
     if (s1) items.push({ time: '09:30', name: s1.name, category: s1.category || '景点', note: s1.note || '上午游览', duration: '2h', lat: s1.lat ?? null, lng: s1.lng ?? null });
@@ -393,7 +398,7 @@ async function fallbackPlan(trip, spots, amapData) {
   const src = realAmap.spots.length ? 'amap' : (dbSpots.length ? 'guide' : 'rule');
   const plan = buildPoiPlan(dates, trip.city, spotPool, foodPool, trip.city + ' · 行程草稿', src, {
     stayPool,
-    breakfast: cityGuides.guideBreakfast(trip.city)
+    breakfasts: cityGuides.guideBreakfasts(trip.city)
   });
   return fillMissingCoords(plan, trip.city);
 }
@@ -456,7 +461,7 @@ async function quickPlan(input) {
   const liveAmap = (amapData.spots.length || amapData.foods.length) ? amapData : await fetchAmapCandidates(city);
   const plan = buildPoiPlan(dates, city, liveAmap.spots, liveAmap.foods, city + ' · 精选路线', 'amap', {
     stayPool: liveAmap.hotels || [],
-    breakfast: cityGuides.guideBreakfast(city)
+    breakfasts: cityGuides.guideBreakfasts(city)
   });
   return fillMissingCoords(plan, city);
 }

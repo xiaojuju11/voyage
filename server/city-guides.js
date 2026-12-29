@@ -363,73 +363,193 @@ const GUIDES = {
 // 约定：只给「区域 + 人均参考」，不写实时房价/房态，避免误导预订。
 const CITY_EXTRAS = {
   北京: {
-    breakfast: { name: '姚记炒肝鼓楼店', note: '炒肝配包子，早上七点就排队' },
+    breakfasts: [
+      { name: '姚记炒肝鼓楼店', note: '炒肝配包子，早上七点就排队' },
+      { name: '护国寺小吃街', note: '豆汁焦圈豌豆黄，老北京早点一网打尽' },
+      { name: '老磁器口豆汁店', note: '天坛北门老铺，豆汁配焦圈' },
+      { name: '锦芳小吃（磁器口）', note: '面茶配糖耳朵，老北京甜口早点' },
+    ],
+    extras: [
+      { name: '天坛公园', note: '祈年殿回音壁，早上看大爷遛鸟' },
+      { name: '国子监与孔庙', note: '国子监街安静，古树和牌楼好看' },
+      { name: '798 艺术区', note: '旧厂房改的画廊区，慢慢逛半天' }
+    ],
     stays: [
       { name: '前门大栅栏片区', note: '地铁2/7号线，步行到天安门20分钟，人均约300元' },
-      { name: '三里屯工体片区', note: '夜生活商圈，地铁10号线直达，人均约400元' }
+      { name: '三里屯工体片区', note: '夜生活商圈，地铁10号线直达，人均约400元' },
+      { name: '西单金融街片区', note: '地铁1/4号线，逛西单方便，人均约350元' },
+      { name: '国贸 CBD 片区', note: '地铁 1/10 号线，商务出行方便，人均约 420 元' }
     ]
   },
   上海: {
-    breakfast: { name: '大壶春生煎', note: '老字号生煎，配一碗咖喱牛肉汤' },
+    breakfasts: [
+      { name: '大壶春生煎', note: '老字号生煎，配一碗咖喱牛肉汤' },
+      { name: '小杨生煎（吴江路）', note: '皮薄汁多，趁热吃最香' },
+      { name: '老盛昌汤包', note: '汤包配小馄饨，本地人的早饭' },
+      { name: '沈大成（南京东路）', note: '糕团配小馄饨，上海早点老味道' },
+    ],
+    extras: [
+      { name: '田子坊', note: '弄堂小店密集，买手信方便' },
+      { name: '外滩源', note: '外滩背面安静一段，傍晚看陆家嘴' },
+      { name: '上海博物馆', note: '青铜与书画馆藏强，需提前预约' }
+    ],
     stays: [
       { name: '人民广场南京东路', note: '地铁1/2/8号线换乘核心，人均约400元' },
-      { name: '静安寺片区', note: '商圈安静，去外滩豫园都近，人均约450元' }
+      { name: '静安寺片区', note: '商圈安静，去外滩豫园都近，人均约450元' },
+      { name: '新天地淮海路', note: '石库门街区，地铁1/10/13号线，人均约480元' },
+      { name: '徐家汇片区', note: '地铁 1/9/11 号线，逛街吃饭都方便，人均约 400 元' }
     ]
   },
   成都: {
-    breakfast: { name: '赖汤圆总店', note: '甜水面配汤圆，成都人的早饭' },
+    breakfasts: [
+      { name: '赖汤圆总店', note: '甜水面配汤圆，成都人的早饭' },
+      { name: '龙抄手春熙路总店', note: '红油抄手配锅盔，一碗就饱' },
+      { name: '甘记肥肠粉', note: '肥肠粉加冒节子，重口但过瘾' },
+      { name: '钟水饺（武侯祠）', note: '红油水饺配甜水面，早上也开门' },
+    ],
+    extras: [
+      { name: '杜甫草堂', note: '竹林红墙，慢慢逛两小时' },
+      { name: '望江楼公园', note: '薛涛井与竹海，江边散步清静' },
+      { name: '九眼桥', note: '夜里江边灯火，适合收尾喝一杯' }
+    ],
     stays: [
       { name: '春熙路太古里', note: '地铁2/3号线，逛吃都在步行圈，人均约250元' },
-      { name: '宽窄巷子周边', note: '老城院落民宿多，出门就是巷子，人均约200元' }
+      { name: '宽窄巷子周边', note: '老城院落民宿多，出门就是巷子，人均约200元' },
+      { name: '玉林路片区', note: '小酒馆与串串店密集，夜生活方便，人均约220元' },
+      { name: '天府广场骡马市', note: '地铁1号线，市中心交通便利，人均约260元' }
     ]
   },
   重庆: {
-    breakfast: { name: '花市豌杂面', note: '豌杂面二两，重庆人的早晨' },
+    breakfasts: [
+      { name: '花市豌杂面', note: '豌杂面二两，重庆人的早晨' },
+      { name: '胖妹面庄（较场口）', note: '牛肉面辣得实在，早上就排队' },
+      { name: '老麻抄手', note: '抄手配凉糕，麻得刚好' },
+      { name: '吴抄手', note: '清汤抄手配锅魁，不辣也能吃' },
+    ],
+    extras: [
+      { name: '李子坝轻轨穿楼', note: '观景平台看轻轨进楼，拍照必到' },
+      { name: '重庆中国三峡博物馆', note: '免费，看三峡文物与城市史' },
+      { name: '朝天门码头', note: '两江交汇处，傍晚看船来船往' }
+    ],
     stays: [
       { name: '解放碑洪崖洞', note: '夜景中心，地铁1/2号线，人均约250元' },
-      { name: '南滨路', note: '江景房看对岸灯火，人均约300元' }
+      { name: '南滨路', note: '江景房看对岸灯火，人均约300元' },
+      { name: '观音桥', note: '商圈大，地铁3/9号线，吃住都方便，人均约230元' },
+      { name: '解放碑', note: '老城中心，步行可到洪崖洞，人均约 280 元' }
     ]
   },
   西安: {
-    breakfast: { name: '老孙家肉丸糊辣汤', note: '糊辣汤配馍，西安的早市味道' },
+    breakfasts: [
+      { name: '老孙家肉丸糊辣汤', note: '糊辣汤配馍，西安的早市味道' },
+      { name: '子午路张记肉夹馍', note: '腊汁肉夹馍配粉丝汤，早上就开门' },
+      { name: '贾三灌汤包子', note: '回民街灌汤包，配八宝稀饭' },
+      { name: '老碗会（钟楼）', note: 'biangbiang 面与甑糕，早饭管饱' },
+    ],
+    extras: [
+      { name: '碑林博物馆', note: '石刻书法精华，一小时看重点' },
+      { name: '大唐芙蓉园', note: '晚上灯光与演出，先查场次时间' },
+      { name: '小雁塔与西安博物院', note: '人少清静，看唐代小雁塔' }
+    ],
     stays: [
       { name: '钟楼回民街', note: '地铁2号线，去哪儿都方便，人均约220元' },
-      { name: '大雁塔曲江', note: '新区酒店新，晚上可看喷泉，人均约280元' }
+      { name: '大雁塔曲江', note: '新区酒店新，晚上可看喷泉，人均约280元' },
+      { name: '小寨长安路', note: '地铁2号线，高校商圈吃饭便宜，人均约200元' },
+      { name: '北大街钟楼', note: '地铁 2 号线，去城墙与回民街都近，人均约 240 元' }
     ]
   },
   杭州: {
-    breakfast: { name: '游埠豆浆', note: '咸豆浆配油条烧饼，本地早点' },
+    breakfasts: [
+      { name: '游埠豆浆', note: '咸豆浆配油条烧饼，本地早点' },
+      { name: '新丰小吃（延安路）', note: '虾肉小笼配牛肉粉丝，实惠管饱' },
+      { name: '奎元馆片儿川', note: '老字号面馆，一碗片儿川开场' },
+      { name: '知味观（湖滨）', note: '小笼配猫耳朵，老字号早点' },
+    ],
+    extras: [
+      { name: '西溪湿地', note: '坐摇橹船进芦苇荡，半天刚好' },
+      { name: '南宋官窑博物馆', note: '小众安静，看青瓷与龙窑' },
+      { name: '小河直街', note: '运河边老街区，咖啡小店多' }
+    ],
     stays: [
       { name: '西湖湖滨', note: '步行到断桥十分钟，人均约400元' },
-      { name: '武林门凤起路', note: '地铁1号线，商圈吃饭方便，人均约320元' }
+      { name: '武林门凤起路', note: '地铁1号线，商圈吃饭方便，人均约320元' },
+      { name: '河坊街南宋御街', note: '老城步行街，晚上逛吃方便，人均约300元' },
+      { name: '黄龙体育中心', note: '去西湖西线近，环境安静，人均约 300 元' }
     ]
   },
   长沙: {
-    breakfast: { name: '公交新村粉店', note: '雪里蕻肉丝粉，长沙人的早午餐' },
+    breakfasts: [
+      { name: '公交新村粉店', note: '雪里蕻肉丝粉，长沙人的早午餐' },
+      { name: '刘聋子米粉', note: '牛肉粉加码，辣得地道' },
+      { name: '双燕楼馄饨', note: '绉纱馄饨配葱油饼，老长沙味' },
+      { name: '杨裕兴面馆', note: '鸡蛋面配卤蛋，长沙老面馆' },
+    ],
+    extras: [
+      { name: '谢子龙影像艺术馆', note: '建筑出片，靠江边可顺路散步' },
+      { name: '梅溪湖国际文化艺术中心', note: '曲面建筑，湖边夜景好看' },
+      { name: '长沙简牍博物馆', note: '免费，看走马楼吴简' }
+    ],
     stays: [
       { name: '五一广场', note: '地铁1/2号线换乘，夜宵街在楼下，人均约230元' },
-      { name: '岳麓山大学城', note: '安静便宜，去岳麓山步行可达，人均约160元' }
+      { name: '岳麓山大学城', note: '安静便宜，去岳麓山步行可达，人均约160元' },
+      { name: '北辰三角洲', note: '湘江边新区，江景房视野好，人均约280元' },
+      { name: '大学城后湖', note: '艺术园与后湖边上，人少清静，人均约180元' }
     ]
   },
   广州: {
-    breakfast: { name: '银记肠粉', note: '布拉肠配艇仔粥，老广早餐' },
+    breakfasts: [
+      { name: '银记肠粉', note: '布拉肠配艇仔粥，老广早餐' },
+      { name: '陶陶居（早茶）', note: '一盅两件，虾饺烧卖必点' },
+      { name: '点都德（早茶）', note: '全天早茶，凤爪肠粉都稳' },
+      { name: '伍湛记及第粥', note: '及第粥配油条，广州人早饭' },
+    ],
+    extras: [
+      { name: '白云山', note: '爬一段云台花园，俯瞰城市' },
+      { name: '黄埔古港', note: '古村与糖水铺，江边慢走' },
+      { name: '越秀公园五羊石像', note: '老城地标，顺路看中山纪念堂' }
+    ],
     stays: [
       { name: '北京路上下九', note: '老城中心，早茶店密集，人均约250元' },
-      { name: '珠江新城', note: '新区高楼，地铁3/5号线，人均约380元' }
+      { name: '珠江新城', note: '新区高楼，地铁3/5号线，人均约380元' },
+      { name: '天河体育中心', note: '地铁1/3号线换乘，商圈密集，人均约320元' },
+      { name: '北京路步行街', note: '老城逛街方便，早茶店多，人均约 300 元' }
     ]
   },
   厦门: {
-    breakfast: { name: '浮屿面线糊', note: '面线糊配油条，闽南人的早饭' },
+    breakfasts: [
+      { name: '浮屿面线糊', note: '面线糊配油条，闽南人的早饭' },
+      { name: '1980 烧肉粽', note: '肉粽配花生汤，一甜一咸刚好' },
+      { name: '月华沙茶面', note: '沙茶面加豆干，汤头浓' },
+      { name: '黄则和花生汤', note: '花生汤配糯米糕，甜口早饭' },
+    ],
+    extras: [
+      { name: '沙坡尾', note: '老渔港文创区，傍晚看船与日落' },
+      { name: '集美学村', note: '嘉庚建筑，龙舟池边走走' },
+      { name: '五缘湾湿地公园', note: '看海与候鸟，骑行很舒服' }
+    ],
     stays: [
       { name: '中山路轮渡', note: '去鼓浪屿码头步行可达，人均约300元' },
-      { name: '曾厝垵', note: '海边民宿聚集，出门就是环岛路，人均约220元' }
+      { name: '曾厝垵', note: '海边民宿聚集，出门就是环岛路，人均约220元' },
+      { name: '厦大南普陀', note: '思明南路口，逛厦大与南普陀步行可达，人均约260元' },
+      { name: '会展中心软件园', note: '新区酒店新，去环岛路方便，人均约 240 元' }
     ]
   },
   昆明: {
-    breakfast: { name: '建新园过桥米线', note: '老字号米线，汤头清爽' },
+    breakfasts: [
+      { name: '建新园过桥米线', note: '老字号米线，汤头清爽' },
+      { name: '文山早点', note: '荷包蛋米线配烤肉，本地人吃法' },
+      { name: '端仕小锅卤饵丝', note: '小锅现煮，饵丝软糯' },
+      { name: '福照楼（早点）', note: '烧饵块配豆浆，昆明街头早饭' },
+    ],
+    extras: [
+      { name: '官渡古镇', note: '老街上吃官渡粑粑，看金刚塔' },
+      { name: '黑龙潭公园', note: '唐梅宋柏，清幽好走' },
+      { name: '云南铁路博物馆', note: '窄轨火车与老站房，小众但有趣' }
+    ],
     stays: [
       { name: '翠湖文林街', note: '老城文化区，步行逛云大，人均约220元' },
-      { name: '南屏街', note: '交通方便，逛街吃饭都近，人均约200元' }
+      { name: '南屏街', note: '交通方便，逛街吃饭都近，人均约200元' },
+      { name: '滇池路海埂', note: '靠滇池，早上可去看海鸥，人均约260元' },
+      { name: '翠湖片区', note: '老城中心，走路逛翠湖与讲武堂，人均约 230 元' }
     ]
   }
 };
@@ -477,18 +597,44 @@ function guidePlan(city, dates) {
   if (!guide) return null;
   const extras = CITY_EXTRAS[guide.name] || {};
   const stays = extras.stays || [];
+  const breakfasts = extras.breakfasts || (extras.breakfast ? [extras.breakfast] : []);
+  const spare = (extras.extras || []).map(it => Object.assign({}, it));
+  const usedSpots = new Set();
+
   const days = dates.map((date, i) => {
     const src = guide.days[i % guide.days.length];
+    const reused = i >= guide.days.length;
     const items = src.items.map(it => Object.assign({}, it));
+
+    // 超过片区线数时会复用前面的线路：把已经出现过的景点换成该城市还没用过的备选景点，
+    // 避免「第 4 天和第 1 天一模一样」。
+    items.forEach(it => {
+      if (it.category !== '景点') return;
+      if (!usedSpots.has(it.name)) {
+        usedSpots.add(it.name);
+        return;
+      }
+      if (!reused) return;
+      const idx = spare.findIndex(s => s.name && !usedSpots.has(s.name));
+      if (idx < 0) return;
+      const pick = spare.splice(idx, 1)[0];
+      it.name = pick.name;
+      if (pick.note) it.note = pick.note;
+      usedSpots.add(pick.name);
+    });
+
     const hasMorningMeal = items.some(it => it.category === '餐饮' && minutesOf(it.time) < 10 * 60);
-    if (!hasMorningMeal && extras.breakfast) {
-      // 早餐卡在当天第一件事之前 45 分钟，最早不早于 07:00、最晚 08:00
+    if (!hasMorningMeal && breakfasts.length) {
+      // 早餐按天轮换，卡在当天第一件事之前 45 分钟，最早不早于 07:00、最晚 08:00
+      // 每城备了 4 家，四天行程正好错开不重样
+      const bIdx = i % breakfasts.length;
+      const bf = breakfasts[bIdx];
       const firstMin = items.reduce((min, it) => Math.min(min, minutesOf(it.time)), 9 * 60);
       const bMin = Math.max(7 * 60, Math.min(8 * 60, firstMin - 45));
       const bTime = String(Math.floor(bMin / 60)).padStart(2, '0') + ':' + String(bMin % 60).padStart(2, '0');
       items.push({
-        time: bTime, name: extras.breakfast.name, category: '餐饮',
-        note: extras.breakfast.note, duration: '40 分钟'
+        time: bTime, name: bf.name, category: '餐饮',
+        note: bf.note, duration: '40 分钟'
       });
     }
     const stay = stays.length ? stays[i % stays.length] : null;
@@ -512,13 +658,30 @@ function guideStays(city) {
   return extra ? (extra.stays || []).map(s => Object.assign({}, s)) : [];
 }
 
-function guideBreakfast(city) {
+function guideBreakfasts(city) {
   const key = normalizeCity(city);
   const extra = CITY_EXTRAS[key];
-  return extra && extra.breakfast ? Object.assign({}, extra.breakfast) : null;
+  if (!extra) return [];
+  const list = extra.breakfasts || (extra.breakfast ? [extra.breakfast] : []);
+  return list.map(b => Object.assign({}, b));
+}
+
+// index 可选：按天轮换早点，默认第一家常吃店
+function guideBreakfast(city, index) {
+  const list = guideBreakfasts(city);
+  if (!list.length) return null;
+  const i = Number(index) || 0;
+  return list[i % list.length];
+}
+
+// 该城市还没写进片区线的备选景点（用于超长行程换花样）
+function guideExtras(city) {
+  const key = normalizeCity(city);
+  const extra = CITY_EXTRAS[key];
+  return extra && extra.extras ? extra.extras.map(s => Object.assign({}, s)) : [];
 }
 
 module.exports = {
   GUIDES, CITY_EXTRAS, findGuide, cityNames, guideSpots, guidePlan,
-  guideStays, guideBreakfast, normalizeCity
+  guideStays, guideBreakfast, guideBreakfasts, guideExtras, normalizeCity
 };
