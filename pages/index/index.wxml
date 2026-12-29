@@ -24,18 +24,6 @@
     <button class="find" bindtap="explore" hover-class="press">搜索</button>
   </view>
 
-  <view class="cities">
-    <button
-      wx:for="{{cities}}"
-      wx:key="*this"
-      class="city"
-      data-city="{{item}}"
-      bindtap="explore"
-      hover-class="press"
-      aria-label="查找{{item}}景点"
-    >{{item}}</button>
-  </view>
-
   <view class="cover" hover-class="press" bindtap="openCover">
     <image class="photo" src="{{hasTrip ? trip.cover : '/images/story/hero-river.jpg'}}" mode="aspectFill" />
     <view class="cover__scrim"></view>

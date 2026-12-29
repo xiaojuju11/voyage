@@ -165,7 +165,6 @@ Page({
     destination: '',
     headerTop: 24,
     headerHeight: 36,
-    cities: ['杭州', '成都', '厦门'],
     recentTrips: [],
     stats: { trips: 0, cities: 0, days: 0 },
     favoritesOffline: true,
