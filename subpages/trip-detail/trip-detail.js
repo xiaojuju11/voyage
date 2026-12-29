@@ -637,8 +637,18 @@ Page({
   // ---------- 地点条目 ----------
   onPlan(e) {
     if (this.data.editing) return;
-    const name = e.currentTarget.dataset.name;
-    nav.navigateTo({ url: '/subpages/spot-detail/spot-detail?name=' + encodeURIComponent(name) });
+    const ds = e.currentTarget.dataset;
+    const name = ds.name;
+    const lat = Number(ds.lat);
+    const lng = Number(ds.lng);
+    const city = (this.data.trip && this.data.trip.city) || '';
+    // 把安排自带坐标一并带过去，地点详情页可立即展示地图，不必等接口反查
+    let url = '/subpages/spot-detail/spot-detail?name=' + encodeURIComponent(name);
+    if (Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)) {
+      url += '&lat=' + lat + '&lng=' + lng;
+    }
+    if (city) url += '&city=' + encodeURIComponent(city);
+    nav.navigateTo({ url });
   },
 
   // ---------- 天气弹层 s06 ----------

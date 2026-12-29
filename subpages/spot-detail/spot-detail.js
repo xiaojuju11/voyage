@@ -60,8 +60,26 @@ Page({
       // 来自其他页面的名称也可能已经解码。
     }
     this.spotQuery = { id, name, source: options.source };
+    // 行程安排带过来的坐标：先据此渲染地图，接口返回更完整资料后再合并
+    const passedLat = Number(options.lat);
+    const passedLng = Number(options.lng);
+    if (Number.isFinite(passedLat) && Number.isFinite(passedLng) && (passedLat !== 0 || passedLng !== 0)) {
+      this.spotQuery.latitude = passedLat;
+      this.spotQuery.longitude = passedLng;
+      let city = options.city || '';
+      try { city = decodeURIComponent(city); } catch (_) {}
+      this.spotQuery.city = city;
+      const initialSpot = {
+        id,
+        name,
+        city,
+        latitude: passedLat,
+        longitude: passedLng
+      };
+      this.setData(Object.assign({ spot: initialSpot, loading: false }, this.buildMap(initialSpot)));
+    }
     if (options.tripId) this.joinTarget = { tripId: options.tripId, dayId: options.dayId };
-    if (options.source !== 'amap' && options.source !== 'guide') {
+    if (!this.data.spot && options.source !== 'amap' && options.source !== 'guide') {
       const cached = local.getSpot(id, name);
       if (cached) {
         this.setData(Object.assign({
@@ -99,7 +117,17 @@ Page({
       this.setData({ loadError: '' });
     }
     try {
-      const spot = await model.getSpot(this.spotQuery);
+      let spot = await model.getSpot(this.spotQuery);
+      // 接口查不到该地点，但行程安排已给坐标：保留已有信息，仍展示地图而非错误页
+      if (!spot && this.data.spot && this.spotQuery.latitude !== undefined) {
+        spot = this.data.spot;
+      }
+      // 接口未反查到坐标时，保留行程安排传入的坐标，保证地图不消失
+      if (spot && !model.hasCoordinates(spot) && this.spotQuery.latitude !== undefined) {
+        spot.latitude = this.spotQuery.latitude;
+        spot.longitude = this.spotQuery.longitude;
+        if (!spot.city && this.spotQuery.city) spot.city = this.spotQuery.city;
+      }
       let favoriteId = '';
       let favoritesOffline = false;
       if (spot) {

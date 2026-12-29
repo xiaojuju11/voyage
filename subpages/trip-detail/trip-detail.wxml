@@ -101,6 +101,8 @@
           class="plan {{index === 0 ? 'plan--first' : ''}} {{dragIndex === index ? 'plan--dragging' : ''}}"
           data-index="{{index}}"
           data-name="{{item.name}}"
+          data-lat="{{item.lat}}"
+          data-lng="{{item.lng}}"
           bindtap="onPlan"
           hover-class="{{editing ? '' : 'press'}}"
           hover-start-time="10"
