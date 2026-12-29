@@ -11,6 +11,7 @@ for (const suite of suites) {
   const result = spawnSync(process.execPath, ['--no-warnings', suite], {
     cwd: __dirname, stdio: 'inherit', timeout: 90000, windowsHide: true,
     env: { ...process.env, NODE_ENV: 'test', DB_PATH: ':memory:', AMAP_KEY: '', LLM_API_KEY: '',
+      VISION_API_KEY: '', DASHSCOPE_API_KEY: '', XHS_LOCAL_OCR: '0',
       WX_APPSECRET: '', WX_APPID: '', SHARE_BASE_URL: '', PORT: '3000', TOKEN_TTL: '3600', LLM_TIMEOUT: '3000' }
   });
   if (result.error) console.error(result.error);

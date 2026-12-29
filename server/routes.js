@@ -11,6 +11,7 @@ const { ok, fail, readBody } = require('./http-utils');
 const amap = require('./amap');
 const llm = require('./llm');
 const xhsParser = require('./xhs-parser');
+const { readNoteImages } = require('./xhs-vision');
 const settlementCalc = require('./settlement-calc');
 const routeOrder = require('./route-order');
 const qrcode = require('./qrcode');
@@ -19,6 +20,7 @@ const config = require('./config');
 const { AppError } = require('./errors');
 // 日期函数直接复用前后端共享的 utils/date（有单测），不再各写一份
 const { isoOf, parseISO, dayCount: dayCountBetween, todayStr } = require('../utils/date');
+const { mapLimit } = require('../utils/pool');
 
 const n = v => Number(v);
 const numOrNull = v => {
@@ -2381,11 +2383,12 @@ async function parsePlan(ctx) {
   const xhsUrl = xhsParser.extractXhsUrl(rawText);
   let parseText = rawText;
   let linkInfo = null;
+  let note;
 
   if (xhsUrl) {
     const extraText = xhsParser.stripXhsBoilerplate(rawText);
     try {
-      const note = await xhsParser.fetchXhsNote(xhsUrl);
+      note = await xhsParser.fetchXhsNote(xhsUrl);
       const parts = [note.text];
       if (extraText && extraText.length >= 6 && !note.text.includes(extraText)) {
         parts.push(extraText);
@@ -2417,14 +2420,29 @@ async function parsePlan(ctx) {
     }
   }
 
+  if (note) {
+    const images = await readNoteImages(note.images);
+    Object.assign(linkInfo, images);
+    const body = [note.desc, xhsParser.stripXhsBoilerplate(rawText)].filter(Boolean).join('\n').trim();
+    const imageOnly = !note.desc || /^(?:详细)?(?:攻略|路线|行程|内容|详情)?(?:都|全|请)?(?:见图|看图|在图|如图|在配图|见配图|看配图|图中)/.test(note.desc.trim());
+    if (!images.pages.length && (parseText.length < 6 ||
+        (imageOnly && !/Day\s*\d|第[一二三四五六七八九十\d]+天|→|->|\d{1,2}[:：]\d{2}/i.test(body)))) {
+      throw new AppError((images.warning || '公开页面没有可读的攻略配图。') + '请粘贴包含具体地点的攻略文字。', 422);
+    }
+  }
+
   const draft = await llm.parseGuideText({
     text: parseText,
+    pages: linkInfo?.pages,
     startDate: b.start_date
   });
+  if (!draft.days?.some(d => d.items?.length)) {
+    throw new AppError('未识别出明确的旅游地点，请补充景点名称或按天排列的路线。', 422);
+  }
   if (draft && Array.isArray(draft.days) && draft.days.length && draft.city && draft.city !== '旅行地' && amap.keyConfigured()) {
     const startDate = draft.days[0].date;
     const endDate = draft.days[draft.days.length - 1].date;
-    const coords = await planCoordinates(draft.city, startDate, endDate, draft.days);
+    const coords = await planCoordinates(draft.city, startDate, endDate, draft.days, !!linkInfo?.pages?.length);
     draft.days.forEach(d => {
       (d.items || []).forEach(it => {
         const g = it && it.lat == null && it.lng == null ? coords[it.name] : null;
@@ -2473,10 +2491,31 @@ async function saveQuickPlan(ctx) {
   return createTrip(ctx, { days, coords });
 }
 
-async function planCoordinates(city, startDate, endDate, days) {
+// 图上常见的是景点简称。只匹配同城同名或常见景区后缀，不取附近停车场、分店等结果。
+async function imageStopLocation(name, city) {
+  const region = city.trim().replace(/市$/, '');
+  const clean = text => text.replace(/\s/g, '').replace(/[（）]/g, ch => ch === '（' ? '(' : ')');
+  const wanted = clean(name);
+  try {
+    const result = await amap.search({ query: { keyword: name, city, pageSize: 8 } });
+    const candidates = result.list.filter(p => p.location && p.city.replace(/市$/, '') === region);
+    const match = candidates.find(p => clean(p.name) === wanted) || candidates.find(p => {
+      const label = clean(p.name).replace(/(?:风景名胜区|风景区|景区|遗址公园|公园)$/, '');
+      return label === wanted || label === region + wanted;
+    });
+    if (match) return match.location;
+  } catch { /* 部分 Key 只开通了地理编码 */ }
+  try {
+    const result = await amap.geocode({ query: { address: name, city } });
+    if (result.formatted_address.includes(region) && clean(result.formatted_address).includes(wanted)) {
+      return result.location;
+    }
+  } catch { /* 未匹配时保留名称，由用户核对 */ }
+  return null;
+}
 
-  // 若已配置高德 key，并发为缺坐标的 AI 景点补一次地理编码（整体限 1500ms，不拖慢导入）
-  const coordMap = {};
+async function planCoordinates(city, startDate, endDate, days, fromImages = false) {
+  const coordMap = Object.create(null);
   if (amap.keyConfigured() && city) {
     const names = [];
     days.slice(0, 10).forEach(d => {
@@ -2488,14 +2527,17 @@ async function planCoordinates(city, startDate, endDate, days) {
     });
     const targetNames = names.slice(0, 15);
     const budgetMs = Math.min(Math.max(targetNames.length * 450 + 1500, 3000), 8000);
-    const jobs = targetNames.map(async nm => {
-      const geo = await tryGeocodeCoords(nm, city);
-      if (geo) coordMap[nm] = geo;
+    const deadline = Date.now() + budgetMs;
+    const jobs = mapLimit(targetNames, fromImages ? 2 : targetNames.length, async nm => {
+      if (Date.now() >= deadline) return;
+      const geo = fromImages ? await imageStopLocation(nm, city) : await tryGeocodeCoords(nm, city);
+      if (geo && Date.now() <= deadline) coordMap[nm] = geo;
     });
+    let timer;
     await Promise.race([
-      Promise.all(jobs),
-      new Promise(resolve => setTimeout(resolve, budgetMs))
-    ]);
+      jobs,
+      new Promise(resolve => { timer = setTimeout(resolve, budgetMs); })
+    ]).finally(() => clearTimeout(timer));
   }
 
   return coordMap;

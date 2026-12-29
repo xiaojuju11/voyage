@@ -319,7 +319,7 @@ const planner = {
   generate: (tripId, preferences, extra) => post('/trips/' + tripId + '/ai-plan', Object.assign({ preferences }, extra || {})),
   apply: (tripId, days) => post('/trips/' + tripId + '/ai-plan/apply', { days }),
   quick: data => post('/planner/quick', data),
-  parse: data => post('/planner/parse', data),
+  parse: data => post('/planner/parse', data, { timeout: 120000 }),
   save: data => post('/planner/save', data),
   cities: () => get('/planner/cities', undefined, { cacheTtl: 300000 })
 };

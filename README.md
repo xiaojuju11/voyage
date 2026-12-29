@@ -75,14 +75,23 @@ npm start
 | `WX_APPID` / `WX_APPSECRET` | 自动降级为开发模式登录（`mock-dev-user`） |
 | `AMAP_KEY` | 天气、POI 搜索与路线请求返回明确降级错误，前端跳过展示不白屏 |
 | `LLM_API_KEY` | AI 规划与随行助手降级为内置城市攻略库与规则引擎响应 |
+| `VISION_API_KEY` | 小红书配图优先使用视觉模型。未配置时，Windows 开发机可用本地中文 OCR 读取文字和编号 |
 
 如需启用真实微信登录、高德地图或大模型能力，可复制模板 [server/.env.example](server/.env.example) 后按需填写：
 
 ```powershell
-Copy-Item server\.env.example server\.env
+if (!(Test-Path server\.env)) { Copy-Item server\.env.example server\.env }
 ```
 
 > `server/.env` 已由 `.gitignore` 忽略，不会随代码提交。
+
+**小红书图文解析**　在「AI 旅行规划 → 解析攻略」粘贴公开分享链接，点「提取景点与路线」。预览时点「核对图文」逐张检查识别文字和站点顺序，确认后再导入。
+
+- 识别地图箭头和颜色图例时，在 `server/.env` 选择模型，修改后重启后端。独立的 `VISION_API_KEY` 优先级最高，切换服务前请清空旧值。
+  - [DeepSeek 图像理解](https://api-docs.deepseek.com/zh-cn/guides/vision/) 使用 `VISION_MODEL=deepseek-flash`，`VISION_BASE_URL` 留空即可使用官方地址。文本服务也使用 DeepSeek 官方接口时，视觉请求可以复用 `LLM_API_KEY`。
+  - 千问默认使用 `VISION_MODEL=qwen3-vl-plus`。填写 `DASHSCOPE_API_KEY`，根据[百炼业务空间与地域](https://help.aliyun.com/zh/model-studio/base-url)设置 `VISION_BASE_URL`。
+- Windows 开发环境默认启用本机中文 OCR，需要安装中文识别语言包。设 `XHS_LOCAL_OCR=0` 可以关闭。文字模式支持带编号或文字箭头的路线，无法判断纯图形连线。
+- 模型调用可能消耗额度。启用视觉服务后会向其发送公开配图，文本模型接收正文与识别结果，高德接收城市和地点名。详见[接口说明](docs/api.md#小红书图文解析)。
 
 ### 3. 导入微信开发者工具并运行
 

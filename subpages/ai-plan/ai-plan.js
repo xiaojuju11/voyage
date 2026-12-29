@@ -100,6 +100,8 @@ Page({
     allSelected: false,
     source: '',
     linkInfo: null,
+    showImageDetails: false,
+    imageDetails: [],
     detectedXhsUrl: '',
     error: '',
     // quick / parse 模式专属
@@ -243,6 +245,10 @@ Page({
     this.setData({ guideText: '', detectedXhsUrl: '', error: '' });
   },
 
+  toggleImageDetails() {
+    this.setData({ showImageDetails: !this.data.showImageDetails });
+  },
+
   fillSampleGuide() {
     this.setData({ guideText: SAMPLE_GUIDE_TEXT, detectedXhsUrl: '', error: '' });
   },
@@ -323,6 +329,13 @@ Page({
       allSelected: decorated.allSelected,
       source: (res && res.source) || '',
       linkInfo: (res && res.link_info) || null,
+      showImageDetails: false,
+      imageDetails: ((res && res.link_info && res.link_info.pages) || []).map(page => ({
+        index: page.index,
+        method: page.engine === 'vision' ? (res.link_info.vision_provider || '') + '图文识别' : '本机文字识别',
+        text: page.text,
+        routes: page.routes.map(route => (route.day ? 'D' + route.day + ' · ' : '') + route.stops.join(' → ')).join('\n')
+      })),
       generated: true,
       editingPlan: false,
       loading: false

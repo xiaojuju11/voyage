@@ -71,6 +71,22 @@ if (SHARE_BASE_URL) {
   }
 }
 
+// 仅当两个地址都明确指向 DeepSeek 官方接口时，才允许视觉模型复用文本密钥。
+const llmBase = (process.env.LLM_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
+const visionModel = (process.env.VISION_MODEL || 'qwen3-vl-plus').trim();
+const deepseekVision = visionModel.startsWith('deepseek-');
+const visionBase = (process.env.VISION_BASE_URL || (deepseekVision
+  ? 'https://api.deepseek.com' : 'https://dashscope.aliyuncs.com/compatible-mode/v1')).trim().replace(/\/+$/, '');
+const isDeepSeek = base => /^https:\/\/api\.deepseek\.com(?:\/v1)?$/.test(base);
+function visionKey() {
+  if (process.env.VISION_API_KEY?.trim()) return process.env.VISION_API_KEY.trim();
+  if (deepseekVision && isDeepSeek(visionBase) && isDeepSeek(llmBase)) return process.env.LLM_API_KEY || '';
+  if (!deepseekVision && /^https:\/\/(?:dashscope(?:-intl|-us)?\.aliyuncs\.com|[a-z0-9.-]+\.maas\.aliyuncs\.com)\/compatible-mode\/v1$/.test(visionBase)) {
+    return (process.env.DASHSCOPE_API_KEY || '').trim();
+  }
+  return '';
+}
+
 const config = {
   NODE_ENV,
   isProd,
@@ -92,9 +108,14 @@ const config = {
 
   // 大模型（可选）
   LLM_API_KEY: process.env.LLM_API_KEY || '',
-  LLM_BASE_URL: (process.env.LLM_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, ''),
+  LLM_BASE_URL: llmBase,
   LLM_MODEL: process.env.LLM_MODEL || 'gpt-4o-mini',
   LLM_TIMEOUT: num('LLM_TIMEOUT', 12000, 1000, 120000),
+
+  VISION_API_KEY: visionKey(),
+  VISION_BASE_URL: visionBase,
+  VISION_MODEL: visionModel,
+  XHS_LOCAL_OCR: process.platform === 'win32' && bool('XHS_LOCAL_OCR', NODE_ENV === 'development'),
 
   // 日志与 CORS
   LOG_REQUESTS: bool('LOG_REQUESTS', true),
@@ -122,6 +143,8 @@ function summary() {
     mockLogin: !config.WX_APPSECRET,
     amap: !!config.AMAP_KEY,
     llm: !!config.LLM_API_KEY,
+    vision: !!config.VISION_API_KEY,
+    localOcr: config.XHS_LOCAL_OCR,
     shareBase: config.SHARE_BASE_URL || '（未配，二维码内容为分享码）',
     cors: config.CORS_ORIGINS.includes('*') ? '*' : config.CORS_ORIGINS.length + ' 个来源'
   };

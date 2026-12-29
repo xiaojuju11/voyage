@@ -388,6 +388,38 @@ button.regenerate {
   color: #9A6700;
 }
 
+.image-summary {
+  margin-top: 16rpx;
+  padding: 18rpx 20rpx;
+  border-radius: var(--r-md);
+  background: var(--bg-subtle);
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+}
+.image-summary__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 48rpx;
+}
+.image-summary__toggle,
+.image-summary__route {
+  color: var(--brand);
+  font-weight: 500;
+}
+.image-summary__page {
+  margin-top: 14rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx solid var(--border-hairline);
+  word-break: break-all;
+  white-space: pre-wrap;
+}
+.image-summary__page text {
+  display: block;
+  margin-bottom: 6rpx;
+}
+
 /* 错误提示 */
 .err {
   margin-top: 20rpx;
