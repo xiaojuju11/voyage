@@ -96,7 +96,8 @@ function formatFailMsg(err, targetHost) {
 
 async function request(path, method = 'GET', data = {}, opts = {}) {
   const upperMethod = String(method || 'GET').toUpperCase();
-  const skipAuth = !!opts.skipAuth || path === '/auth/login' || path.indexOf('/share/') === 0;
+  const isPublicShareRead = upperMethod === 'GET' && path.indexOf('/share/') === 0;
+  const skipAuth = !!opts.skipAuth || path === '/auth/login' || isPublicShareRead;
   const canUseGetOpt = upperMethod === 'GET' && !opts._retried && !opts._host && !opts.noCache;
   const cacheKey = canUseGetOpt ? stableQueryKey(path, data, skipAuth) : '';
   const cacheTtl = typeof opts.cacheTtl === 'number' ? opts.cacheTtl : (canUseGetOpt && !skipAuth ? HOT_GET_TTL : 0);

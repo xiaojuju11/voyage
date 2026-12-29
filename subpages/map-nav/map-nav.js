@@ -107,10 +107,11 @@ Page({
     fallback();
   },
 
-  // 开发者工具未模拟高德 App / 手机未装高德时：退回微信内置地图（其「去这里」仍可选择地图 App）
+  // 用户取消时不重复弹内置地图；开发者工具未模拟或无法直接拉起外部地图 App 时退回微信内置地图
   openBuiltinMap(dest, err) {
-    if (err) console.warn('[map-nav] openMapApp 失败，改用微信内置地图:', err && err.errMsg);
-    wx.showToast({ title: '未能拉起高德地图，请确认已安装', icon: 'none' });
+    const errMsg = String((err && err.errMsg) || '');
+    if (/cancel/i.test(errMsg)) return;
+    if (err) console.warn('[map-nav] openMapApp 失败，改用微信内置地图:', errMsg);
     wx.openLocation({
       latitude: dest.latitude,
       longitude: dest.longitude,

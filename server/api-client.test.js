@@ -92,6 +92,18 @@ async function t(name, fn) {
     assert.strictEqual(networkCalls.length, beforeConfig);
   });
 
+  await t('share 只读 GET 免登录，share.copy 携带 Authorization token', async () => {
+    await api.share.get('abcd1234');
+    const getCall = networkCalls[networkCalls.length - 1];
+    assert.strictEqual(getCall.method, 'GET');
+    assert.strictEqual(getCall.header.Authorization, undefined);
+
+    await api.share.copy('abcd1234');
+    const copyCall = networkCalls[networkCalls.length - 1];
+    assert.strictEqual(copyCall.method, 'POST');
+    assert.strictEqual(copyCall.header.Authorization, 'Bearer test-token');
+  });
+
   console.log('\n[2] utils/pool.js mapLimit');
   await t('严格限制最大并发数并保持返回顺序', async () => {
     let running = 0;

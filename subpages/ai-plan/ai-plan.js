@@ -9,6 +9,7 @@
 const api = require('../../utils/api.js');
 const { invalidateTripCaches } = require('../../utils/trip.js');
 const { isoOf, offsetDay } = require('../../utils/date.js');
+const { isValidPoint } = require('../../utils/geo.js');
 const THEME = require('../../utils/theme.js');
 
 const PRESET_TEXTS = ['少走路', '亲子', '美食优先', '文艺打卡', '想看夜景'];
@@ -673,7 +674,8 @@ Page({
 
   navigatePoi(e) {
     const poi = this.data.poi.list[Number(e.currentTarget.dataset.index)];
-    if (!poi || poi.lat == null || poi.lng == null) {
+    const hasCoords = poi && poi.lat != null && poi.lat !== '' && poi.lng != null && poi.lng !== '' && isValidPoint(poi);
+    if (!hasCoords) {
       wx.showToast({ title: '该地点暂无坐标', icon: 'none' });
       return;
     }
