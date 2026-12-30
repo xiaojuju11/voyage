@@ -184,7 +184,7 @@ function isAllowedItemImageUrl(url) {
   const s = String(url || '').trim();
   if (!s) return false;
   if (s.startsWith(ITEM_MEDIA_PREFIX)) return AVATAR_NAME_RE.test(s.slice(ITEM_MEDIA_PREFIX.length));
-  return /^https?:\/\/[^\s"'<>]{1,1000}$/i.test(s);
+  return /^(?:https?|cloud):\/\/[^\s"'<>]{1,1000}$/i.test(s);
 }
 
 function parseImagesJson(raw, maxCount = ITEM_MAX_IMAGES) {
@@ -265,7 +265,7 @@ function removeLocalAvatarFile(avatarUrl) {
 function isAllowedAvatarUrl(url) {
   if (!url) return true;
   if (url.startsWith(AVATAR_PREFIX)) return AVATAR_NAME_RE.test(url.slice(AVATAR_PREFIX.length));
-  return /^https?:\/\/.{1,1000}$/i.test(url);
+  return /^(?:https?|cloud):\/\/[^\s"'<>]{1,1000}$/i.test(url);
 }
 
 function getProfile(ctx) {

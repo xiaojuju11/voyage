@@ -6,6 +6,7 @@
   "main": "server.js",
   "scripts": {
     "build:client": "node build-client.js",
+    "build:cloud": "node build-client.js",
     "test": "node verify.js",
     "test:client": "node check-client.js --compile",
     "start": "node --no-warnings server.js",

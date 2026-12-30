@@ -19,9 +19,20 @@ function releaseUrl(value) {
   return raw;
 }
 
+function cloudTarget(env, service) {
+  const cloudEnv = String(env || '').trim();
+  const cloudService = String(service || '').trim();
+  if (!/^[a-zA-Z0-9_-]{3,64}$/.test(cloudEnv)) {
+    throw new Error('请设置 RELEASE_CLOUD_ENV 为有效的微信云托管环境 ID');
+  }
+  if (!/^[a-zA-Z0-9_-]{1,64}$/.test(cloudService)) {
+    throw new Error('请设置 RELEASE_CLOUD_SERVICE 为有效的微信云托管服务名');
+  }
+  return { cloudEnv, cloudService };
+}
+
 // 只复制小程序运行文件，发布包中不读取本地开发配置。
-function build(origin, parent) {
-  const apiOrigin = releaseUrl(origin);
+function writeBundle(backendCode, parent) {
   fs.mkdirSync(parent, { recursive: true });
   const out = fs.mkdtempSync(path.join(parent, 'voyage-'));
   const files = entry.slice();
@@ -43,13 +54,29 @@ function build(origin, parent) {
   project.setting.uploadWithSourceMap = false;
   project.packOptions = { ignore: [], include: [] };
   fs.writeFileSync(path.join(out, 'project.config.json'), JSON.stringify(project, null, 2));
-  fs.writeFileSync(path.join(out, 'utils/backend.js'), 'module.exports = { releaseUrl: ' + JSON.stringify(apiOrigin) + ' };\n');
+  fs.writeFileSync(path.join(out, 'utils/backend.js'), backendCode);
   execFileSync(process.execPath, [path.join(__dirname, 'check-client.js'), '--root', out], { stdio: 'inherit' });
   return out;
 }
 
+function build(origin, parent) {
+  const apiOrigin = releaseUrl(origin);
+  return writeBundle('module.exports = { releaseUrl: ' + JSON.stringify(apiOrigin) + ' };\n', parent);
+}
+
+function buildCloud(env, service, parent) {
+  const { cloudEnv, cloudService } = cloudTarget(env, service);
+  return writeBundle(
+    'module.exports = { cloudEnv: ' + JSON.stringify(cloudEnv) + ', cloudService: ' + JSON.stringify(cloudService) + ' };\n',
+    parent
+  );
+}
+
 if (require.main === module) {
-  const out = build(process.env.RELEASE_API_ORIGIN, path.join(__dirname, 'dist'));
+  const distDir = path.join(__dirname, 'dist');
+  const out = (process.env.RELEASE_CLOUD_ENV || process.env.RELEASE_CLOUD_SERVICE)
+    ? buildCloud(process.env.RELEASE_CLOUD_ENV, process.env.RELEASE_CLOUD_SERVICE, distDir)
+    : build(process.env.RELEASE_API_ORIGIN, distDir);
   console.log('请在微信开发者工具中导入', out);
 }
-module.exports = { build, releaseUrl };
+module.exports = { build, buildCloud, releaseUrl, cloudTarget };

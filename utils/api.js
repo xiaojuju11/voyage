@@ -9,11 +9,43 @@
 //
 // 各业务模块的方法在文件末尾，直接 api.trips.list() 这样调用即可。
 
-// 发布构建会生成只包含正式 HTTPS 域名的 backend.js。
+// 发布构建会生成只包含正式 HTTPS 域名或微信云托管配置的 backend.js。
 const backend = require('./backend');
 const BASE_URL = backend.releaseUrl || '';
-const USE_LOCAL = !BASE_URL;
+const CLOUD_ENV = String(backend.cloudEnv || '').trim();
+const CLOUD_SERVICE = String(backend.cloudService || '').trim();
+const USE_CLOUD = !!(CLOUD_ENV && CLOUD_SERVICE);
+const USE_LOCAL = !BASE_URL && !USE_CLOUD;
 const DEV_HOST = backend.devHost || '';
+let cloudInited = false;
+
+function ensureCloudReady() {
+  if (!USE_CLOUD || cloudInited) return;
+  if (typeof wx !== 'undefined' && wx.cloud && typeof wx.cloud.init === 'function') {
+    wx.cloud.init({ env: CLOUD_ENV, traceUser: true });
+    cloudInited = true;
+  }
+}
+
+function buildQueryString(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return '';
+  const parts = [];
+  Object.keys(data).forEach((k) => {
+    const v = data[k];
+    if (v !== undefined && v !== null) {
+      parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(v)));
+    }
+  });
+  return parts.join('&');
+}
+
+function parseBody(raw) {
+  if (raw && typeof raw === 'object') return raw;
+  if (typeof raw === 'string') {
+    try { return JSON.parse(raw); } catch (e) { return {}; }
+  }
+  return {};
+}
 
 function isDevtools() {
   try {
@@ -136,66 +168,96 @@ async function request(path, method = 'GET', data = {}, opts = {}) {
     const timeout = typeof opts.timeout === 'number' ? opts.timeout : defaultTimeout;
 
     return new Promise((resolve, reject) => {
+      const onSuccess = (res) => {
+        if (USE_LOCAL && targetHost !== activeHost) activeHost = targetHost;
+        const body = parseBody(res && res.data);
+        const statusCode = Number((res && res.statusCode) || 0);
+        if (statusCode === 401) {
+          // token 失效：清掉本地态与内存缓存，若未重试过且已注册自动登录则刷新 token 后自动重放一次
+          if (!skipAuth && !opts._retried && token && getToken() && token !== getToken()) {
+            return request(path, upperMethod, data, { ...opts, _retried: true }).then(resolve, reject);
+          }
+          if (!skipAuth && token === getToken()) {
+            try { wx.removeStorageSync('voyage_token'); } catch (e) {}
+          }
+          clearCache(true);
+          if (!skipAuth && !opts._retried && authHandler) {
+            authHandler({ force: true })
+              .then(() => request(path, upperMethod, data, Object.assign({}, opts, { _retried: true })))
+              .then(resolve, reject);
+            return;
+          }
+          const err = new Error(body.message || '登录已过期，请重新登录');
+          err.status = 401;
+          err.code = body.code || 401;
+          return reject(err);
+        }
+        if (statusCode >= 200 && statusCode < 300 && body.code === 0) {
+          if (canUseGetOpt && cacheTtl > 0 && inFlightGets.get(cacheKey) === promise) {
+            if (getCache.size >= GET_CACHE_MAX) getCache.delete(getCache.keys().next().value);
+            getCache.set(cacheKey, { time: Date.now(), value: body.data });
+          } else if (upperMethod !== 'GET' && !skipAuth) {
+            // 写操作后清理非静态 GET 缓存，确保随后读取到最新服务端状态
+            clearCache(false);
+          }
+          resolve(body.data);
+        } else {
+          const err = new Error(body.message || ('HTTP ' + statusCode));
+          err.status = statusCode;
+          err.code = body.code;
+          reject(err);
+        }
+      };
+
+      const onFail = (err) => {
+        const nextTried = triedHosts.concat(targetHost);
+        if (USE_LOCAL && (upperMethod === 'GET' || path === '/auth/login') && LOCAL_CANDIDATES.length > 1) {
+          const fallbackHost = LOCAL_CANDIDATES.find(h => nextTried.indexOf(h) < 0);
+          if (fallbackHost) {
+            request(path, upperMethod, data, Object.assign({}, opts, { _host: fallbackHost, _triedHosts: nextTried }))
+              .then(resolve, reject);
+            return;
+          }
+        }
+        const hostLabel = USE_LOCAL && nextTried.length > 1 ? nextTried.join(' / ') : targetHost;
+        const e = new Error(formatFailMsg(err, hostLabel));
+        e.offline = true;
+        reject(e);
+      };
+
+      if (USE_CLOUD) {
+        ensureCloudReady();
+        if (!wx.cloud || typeof wx.cloud.callContainer !== 'function') {
+          const e = new Error('当前微信版本不支持云托管，请更新微信后重试');
+          e.offline = true;
+          reject(e);
+          return;
+        }
+        const isQueryMethod = upperMethod === 'GET' || upperMethod === 'DELETE' || upperMethod === 'HEAD';
+        const qs = isQueryMethod ? buildQueryString(data) : '';
+        const callPath = '/api' + path + (qs ? (path.indexOf('?') >= 0 ? '&' : '?') + qs : '');
+        const callOpts = {
+          config: { env: CLOUD_ENV },
+          path: callPath,
+          method: upperMethod,
+          header: Object.assign({ 'X-WX-SERVICE': CLOUD_SERVICE }, header),
+          timeout,
+          success: onSuccess,
+          fail: onFail
+        };
+        if (!isQueryMethod) callOpts.data = data;
+        wx.cloud.callContainer(callOpts);
+        return;
+      }
+
       wx.request({
         url: targetHost + '/api' + path,
         method: upperMethod,
         data,
         header,
         timeout,
-        success(res) {
-          if (USE_LOCAL && targetHost !== activeHost) activeHost = targetHost;
-          const body = res.data || {};
-          if (res.statusCode === 401) {
-            // token 失效：清掉本地态与内存缓存，若未重试过且已注册自动登录则刷新 token 后自动重放一次
-            if (!skipAuth && !opts._retried && token && getToken() && token !== getToken()) {
-              return request(path, upperMethod, data, { ...opts, _retried: true }).then(resolve, reject);
-            }
-            if (!skipAuth && token === getToken()) {
-              try { wx.removeStorageSync('voyage_token'); } catch (e) {}
-            }
-            clearCache(true);
-            if (!skipAuth && !opts._retried && authHandler) {
-              authHandler({ force: true })
-                .then(() => request(path, upperMethod, data, Object.assign({}, opts, { _retried: true })))
-                .then(resolve, reject);
-              return;
-            }
-            const err = new Error(body.message || '登录已过期，请重新登录');
-            err.status = 401;
-            err.code = body.code || 401;
-            return reject(err);
-          }
-          if (res.statusCode >= 200 && res.statusCode < 300 && body.code === 0) {
-            if (canUseGetOpt && cacheTtl > 0 && inFlightGets.get(cacheKey) === promise) {
-              if (getCache.size >= GET_CACHE_MAX) getCache.delete(getCache.keys().next().value);
-              getCache.set(cacheKey, { time: Date.now(), value: body.data });
-            } else if (upperMethod !== 'GET' && !skipAuth) {
-              // 写操作后清理非静态 GET 缓存，确保随后读取到最新服务端状态
-              clearCache(false);
-            }
-            resolve(body.data);
-          } else {
-            const err = new Error(body.message || ('HTTP ' + res.statusCode));
-            err.status = res.statusCode;
-            err.code = body.code;
-            reject(err);
-          }
-        },
-        fail(err) {
-          const nextTried = triedHosts.concat(targetHost);
-          if (USE_LOCAL && (upperMethod === 'GET' || path === '/auth/login') && LOCAL_CANDIDATES.length > 1) {
-            const fallbackHost = LOCAL_CANDIDATES.find(h => nextTried.indexOf(h) < 0);
-            if (fallbackHost) {
-              request(path, upperMethod, data, Object.assign({}, opts, { _host: fallbackHost, _triedHosts: nextTried }))
-                .then(resolve, reject);
-              return;
-            }
-          }
-          const hostLabel = USE_LOCAL && nextTried.length > 1 ? nextTried.join(' / ') : targetHost;
-          const e = new Error(formatFailMsg(err, hostLabel));
-          e.offline = true;
-          reject(e);
-        }
+        success: onSuccess,
+        fail: onFail
       });
     });
   };
@@ -221,15 +283,62 @@ function resolveUrl(url) {
   return s;
 }
 
+// 云托管免域名模式下，将 base64 dataUrl 上传到微信云对象存储，返回 cloud:// 文件 ID 供 <image> 直接渲染
+function uploadDataUrlToCloud(dataUrl, folder) {
+  ensureCloudReady();
+  const m = /^data:image\/(png|jpe?g|webp|gif);base64,([A-Za-z0-9+/=\s]+)$/i.exec(String(dataUrl || '').trim());
+  if (!m) return Promise.reject(new Error('请上传 PNG / JPG / WebP / GIF 格式的图片'));
+  const ext = m[1].toLowerCase() === 'jpeg' ? 'jpg' : m[1].toLowerCase();
+  const base64 = m[2].replace(/\s+/g, '');
+  const fs = typeof wx !== 'undefined' && typeof wx.getFileSystemManager === 'function' ? wx.getFileSystemManager() : null;
+  const userDir = typeof wx !== 'undefined' && wx.env && wx.env.USER_DATA_PATH;
+  if (!fs || !userDir || !wx.cloud || typeof wx.cloud.uploadFile !== 'function') {
+    return Promise.reject(new Error('当前环境不支持云存储图片上传'));
+  }
+  const stamp = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+  const filePath = userDir + '/voyage_' + stamp + '.' + ext;
+  const cloudPath = 'voyage/' + folder + '/' + stamp + '.' + ext;
+  try {
+    fs.writeFileSync(filePath, base64, 'base64');
+  } catch (e) {
+    return Promise.reject(new Error('图片临时写入失败，请重试'));
+  }
+  return new Promise((resolve, reject) => {
+    const cleanup = () => { try { fs.unlinkSync(filePath); } catch (_) {} };
+    wx.cloud.uploadFile({
+      config: { env: CLOUD_ENV },
+      cloudPath,
+      filePath,
+      success(res) {
+        cleanup();
+        if (res && res.fileID) resolve(res.fileID);
+        else reject(new Error('云存储上传未返回文件地址'));
+      },
+      fail(err) {
+        cleanup();
+        reject(new Error((err && err.errMsg) || '图片上传失败，请重试'));
+      }
+    });
+  });
+}
+
 const auth = {
   login: code => post('/auth/login', { code }, { skipAuth: true }),
   profile: () => get('/profile'),
   updateProfile: data => put('/profile', data),
-  uploadAvatar: dataUrl => post('/profile/avatar', { dataUrl })
+  uploadAvatar: dataUrl => (
+    USE_CLOUD
+      ? uploadDataUrlToCloud(dataUrl, 'avatars').then(fileID => put('/profile', { avatar: fileID }))
+      : post('/profile/avatar', { dataUrl })
+  )
 };
 
 const uploads = {
-  image: dataUrl => post('/uploads/image', { dataUrl })
+  image: dataUrl => (
+    USE_CLOUD
+      ? uploadDataUrlToCloud(dataUrl, 'items').then(fileID => ({ url: fileID }))
+      : post('/uploads/image', { dataUrl })
+  )
 };
 
 const trips = {
@@ -372,7 +481,7 @@ const amap = {
 };
 
 module.exports = {
-  BASE_URL, HOST, USE_LOCAL,
+  BASE_URL, HOST, USE_LOCAL, USE_CLOUD, CLOUD_ENV, CLOUD_SERVICE,
   registerAuth, clearCache, resolveUrl, get, post, put, del, request,
   auth, uploads, trips, stays, spots, finance, share, checklist, notes, assistant, planner, guides, posts, amap
 };

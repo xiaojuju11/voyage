@@ -3,6 +3,7 @@
 // 登录态由 utils/auth.js 统一管理，其他页面不要自己写 wx.login。
 
 const auth = require('./utils/auth');
+const backend = require('./utils/backend');
 
 App({
   globalData: {
@@ -12,6 +13,9 @@ App({
   },
 
   onLaunch() {
+    if (backend.cloudEnv && typeof wx !== 'undefined' && wx.cloud && typeof wx.cloud.init === 'function') {
+      wx.cloud.init({ env: backend.cloudEnv, traceUser: true });
+    }
     // 静默登录：有本地 token 直接用，没有则 wx.login 换 token。
     // 失败不阻塞首屏——各页面调用 api 时若未登录会收到明确错误提示。
     auth.login()
