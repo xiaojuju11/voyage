@@ -98,6 +98,16 @@ async function request(path, method = 'GET', data = {}, opts = {}) {
   const upperMethod = String(method || 'GET').toUpperCase();
   const isPublicShareRead = upperMethod === 'GET' && path.indexOf('/share/') === 0;
   const skipAuth = !!opts.skipAuth || path === '/auth/login' || isPublicShareRead;
+  // wx.request 会把值为 undefined 的字段序列化成字符串 "undefined" 发出去，
+  // 后端再拿它当筛选条件（city=undefined、scenic=undefined）就永远查不到数据。
+  // 这里统一剔除空值，避免请求带上假参数。
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    const clean = {};
+    Object.keys(data).forEach(k => {
+      if (data[k] !== undefined && data[k] !== null) clean[k] = data[k];
+    });
+    data = clean;
+  }
   const canUseGetOpt = upperMethod === 'GET' && !opts._retried && !opts._host && !opts.noCache;
   const cacheKey = canUseGetOpt ? stableQueryKey(path, data, skipAuth) : '';
   const cacheTtl = typeof opts.cacheTtl === 'number' ? opts.cacheTtl : (canUseGetOpt && !skipAuth ? HOT_GET_TTL : 0);
