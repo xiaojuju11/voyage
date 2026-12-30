@@ -1,3 +1,5 @@
+const dns = require('node:dns');
+try { dns.setDefaultResultOrder('ipv4first'); } catch (_) {}
 const { AppError } = require('./errors');
 
 // 高德地图 Web 服务代理 —— Owner: zxj
@@ -20,14 +22,15 @@ const AMAP_BASE = 'https://restapi.amap.com';
 const CACHE_TTL = 5 * 60 * 1000;   // 5 分钟内存缓存，降低 key 的 QPS 消耗
 const CACHE_MAX = 200;
 const ADCODE_TTL = 24 * 60 * 60 * 1000; // 城市 adcode 几乎不变，缓存 24 小时减少一次串行 geocode
-const REQUEST_TIMEOUT = 3000;
+const REQUEST_TIMEOUT = 5000;
 // 个人免费版高德 Key 限流约 3 QPS：对真实上游请求做 ~350ms 最小间隔节流，并在触发 QPS 限流时退避重试一次
 const MIN_INTERVAL_MS = 350;
 const QPS_RETRY_DELAY_MS = 450;
 const QPS_MAX_RETRIES = 1;
-// 熔断：网络层失败（超时/断连）后，在冷却期内直接快速失败，避免每个请求都白等超时、堵死客户端连接池
+// 熔断：网络断连立即熔断，单次偶发超时不立刻熔断（连续 2 次超时再进入冷却期），避免冷启动抖动把后续高德请求全部拦死
 const BREAKER_COOLDOWN = 30 * 1000;
 let breakerUntil = 0;
+let consecutiveTimeouts = 0;
 let throttleTail = Promise.resolve();
 let lastRequestAt = 0;
 
@@ -183,14 +186,20 @@ async function call(path, params, opts) {
           throw new AppError(json.info || '高德接口返回异常', 502);
         }
         breakerUntil = 0;
+        consecutiveTimeouts = 0;
         if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
         cache.set(cacheKey, { time: Date.now(), value: json });
         return json;
       }
     } catch (err) {
       if (err instanceof AppError) throw err;
+      if (err && err.name === 'AbortError') {
+        consecutiveTimeouts += 1;
+        if (consecutiveTimeouts >= 2) breakerUntil = Date.now() + BREAKER_COOLDOWN;
+        throw new AppError('高德服务请求超时（' + REQUEST_TIMEOUT / 1000 + ' 秒）', 502);
+      }
+      consecutiveTimeouts = 0;
       breakerUntil = Date.now() + BREAKER_COOLDOWN;
-      if (err && err.name === 'AbortError') throw new AppError('高德服务请求超时（' + REQUEST_TIMEOUT / 1000 + ' 秒）', 502);
       // 网络断连、DNS 失败或响应体非 JSON 等外部异常统一归为 502，避免当作 500 内部错误
       throw new AppError('高德服务连接失败，请检查网络', 502);
     } finally {
@@ -356,6 +365,7 @@ async function weather(ctx) {
 
 function resetBreaker() {
   breakerUntil = 0;
+  consecutiveTimeouts = 0;
   lastRequestAt = 0;
   throttleTail = Promise.resolve();
   cache.clear();

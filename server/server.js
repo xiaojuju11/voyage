@@ -3,8 +3,11 @@
 
 const http = require('node:http');
 const crypto = require('node:crypto');
+const dns = require('node:dns');
 const fs = require('node:fs');
 const path = require('node:path');
+// Windows 热点/代理环境下部分国内上游（如高德）优先返回 IPv6 易触发超时，统一改为 IPv4 优先
+try { dns.setDefaultResultOrder('ipv4first'); } catch (_) {}
 const config = require('./config');
 const { dispatch, getSharedTrip } = require('./routes');
 const { serveShare } = require('./share-page');
